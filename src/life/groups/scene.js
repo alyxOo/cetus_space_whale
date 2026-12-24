@@ -52,13 +52,15 @@ const FOLLOWS = 1.7; // how briskly your frame follows your turns, per second
 /**
  * Call follow(dt, player, calf) first in every frame, with your animal after it has moved
  * @param {{ altitude: (place: Vector3, body: any) => number, nearest?: (place: Vector3) => any }} world  see world/world.js
- * @param {Events} events
+ * @param {Partial<Events>} events  may be filled in later, before the first group moves
  */
 export function createScene(world, events) {
   /** @type {Group | null} */
   let speaker = null;
   let spokenAt = -Infinity;
-  const last = new Vector3();
+  /** @type {Body | null} */
+  let known = null; // whoever was you in the last frame. scene.player may be somebody else already
+  const last = new Vector3(); // and where
   const before = new Quaternion();
   const turn = new Quaternion();
   const heading = new Quaternion();
@@ -106,7 +108,8 @@ export function createScene(world, events) {
       scene.time += dt;
       scene.stamp++;
       forgetTheGone();
-      if (scene.player !== player) {
+      if (known !== player) {
+        known = player;
         last.copy(player.position);
         heading.copy(player.heading);
       }
