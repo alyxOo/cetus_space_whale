@@ -537,7 +537,7 @@ export function createLife(world, effects, audio, { phenomena = null } = {}) {
           late: g === second ? chance.span(2.5, 6) : 0,
         });
       jellyfish.hear(at, now(), strength);
-      if (kind === 'call') calf?.hear(true);
+      if (kind === 'call') calf?.hear();
       if (player) {
         scene.loud.animal = player;
         scene.loud.until = scene.time + 2;
