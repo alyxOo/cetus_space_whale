@@ -90,7 +90,8 @@ export function clearance(a, b, soft, firm) {
   found.gap = Infinity;
   found.lack = way.x = way.y = way.z = 0;
   if (!lookOver(a, b, max(soft, firm))) return found;
-  const [s, t] = [a.size, b.size];
+  const s = a.size;
+  const t = b.size;
   for (let j = 0; j < t.length; j += PART) {
     lookAt(t, j);
     for (let i = 0; i < s.length; i += PART) {
@@ -159,7 +160,8 @@ export function lookAhead(a, b, soft, firm, look) {
   pace.x = vx * a.rx + vy * a.ry + vz * a.rz;
   pace.y = vx * a.ux + vy * a.uy + vz * a.uz;
   pace.z = vx * a.fx + vy * a.fy + vz * a.fz;
-  const [s, t] = [a.size, b.size];
+  const s = a.size;
+  const t = b.size;
   const small = min(a.L, b.L);
   for (let j = 0; j < t.length; j += PART) {
     lookAt(t, j);

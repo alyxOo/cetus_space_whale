@@ -178,7 +178,8 @@ function clearOfYou(member, { you, young }) {
 function clearOfCalf(mother, outlines) {
   const { group, calf, young } = mother;
   const { L } = group;
-  const [softYoung, firmYoung] = [SOFT.calves * young.L, FIRM.calves * young.L]; // between two of them
+  const softYoung = SOFT.calves * young.L; // between two of them
+  const firmYoung = FIRM.calves * young.L;
   // whoever plays has to look out as well
   const give = calf.mode === 'beside' ? 0.25 : 0.55;
   for (const other of group.members) {
