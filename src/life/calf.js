@@ -28,7 +28,7 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
   const random = createRandom(seed);
   const between = ([a, b]) => random.span(a, b);
   const L = mother.length;
-  const motion = createMotion();
+  const motion = createMotion({ level: 1.6 });
   const frame = new Quaternion();
   const local = new Vector3(); // from the mother's middle to the calf, seen from the mother
   const drift = new Vector3();
@@ -343,7 +343,9 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
     tilt = damp(tilt, Math.abs(way) < 0.4 ? nod : 0, 2, dt);
     if (direction.lengthSq() < 1) direction.copy(mother.forward);
     direction.normalize().addScaledVector(frameUp, tilt).normalize();
-    steer(body, motion, direction, frameUp, dt, playing ? 3.4 : 6, playing ? 3 : 7, 1.6);
+    motion.most = playing ? 3.4 : 6;
+    motion.grip = playing ? 3 : 7;
+    steer(body, motion, direction, frameUp, dt);
 
     // never inside her body, whatever she does
     for (let i = 0; i < 2; i++) {

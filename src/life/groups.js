@@ -19,7 +19,6 @@ import {
   NOSE,
   PART,
   share,
-  spinBody,
   steer,
   TAIL,
   taper,
@@ -529,7 +528,9 @@ export function createGroup({ species, count, young = 0, home, seed, makeBody = 
   // look along the ground, not into it
   group.ceiling.copy(home.body ? start : group.ceiling);
   const along = new Vector3().crossVectors(start, random.ball().normalize()).normalize();
-  for (let i = 0; i < 40; i++) steer(group, group.motion, along, group.ceiling, 0.1, 3, 2);
+  Object.assign(group.motion, { most: 3, grip: 2, level: 0.9 });
+  for (let i = 0; i < 40; i++) steer(group, group.motion, along, group.ceiling, 0.1);
+  group.motion.grip = group.motion.level = 0.6;
   group.order.copy(group.heading);
   group.goal.copy(group.centre).addScaledVector(group.forward, 200);
   begin(group, pickMood(group));
@@ -985,12 +986,12 @@ function guide(group, dt, scene) {
     if (aim.lengthSq() < 0.01) aim.copy(group.forward);
     aim.normalize();
   }
-  const most = clamp(
+  group.motion.most = clamp(
     (0.34 * group.spec.swim.turn * max(1, pace / group.cruise)) / sqrt(max(1, group.members.length / 4)),
     0.08,
     mood === 'flee' ? 1.2 : 0.5,
   );
-  steer(group, group.motion, aim, group.ceiling, dt, most, 0.6, 0.6);
+  steer(group, group.motion, aim, group.ceiling, dt);
   group.speed = damp(group.speed, pace, mood === 'flee' || group.eager ? 1.8 : away > 2500 ? 3 : 0.5, dt);
   group.velocity.copy(group.forward).multiplyScalar(group.speed);
   group.centre.addScaledVector(group.velocity, dt);
@@ -1339,8 +1340,9 @@ function swimMember(m, n, dt, scene, frame) {
   nose.normalize();
   if (hold > 0 || m.loops || m.outward) above.copy(m.back).applyQuaternion(frame.heading).normalize();
   else above.copy(bound ? frame.up : group.ceiling);
-  const brisk = m.loops ? 3 : group.mood === 'flee' ? 2 : 1.3;
-  steer(body, m.motion, nose, above, dt, group.spec.swim.turn * (m.loops ? 1.6 : 1.1), brisk);
+  m.motion.grip = m.loops ? 3 : group.mood === 'flee' ? 2 : 1.3;
+  m.motion.most = group.spec.swim.turn * (m.loops ? 1.6 : 1.1);
+  steer(body, m.motion, nose, above, dt);
 
   // it swims along its nose, with a little slip to the side
   const f = body.forward;
@@ -2123,4 +2125,3 @@ export const arrival = (group, from, strength, time, speedOfSound) => {
   const d = group.centre.distanceTo(from);
   return d > HEARING[group.species] * strength ? Infinity : time + d / speedOfSound;
 };
-export { spinBody };
