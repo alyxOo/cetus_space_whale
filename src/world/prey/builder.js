@@ -56,20 +56,22 @@ export function createBuilder() {
       tubes.push({ first, rings, sides });
     },
     /**
-     * a thin blade for a leg, a feeler or a fin. bend: how far its middle is lifted
+     * a thin blade for a leg, a feeler or a fin. bend: how far its middle is lifted. across: which way it is wide, x if nothing else is said.
+     * tip: how wide it still is at the end, as a share
      * @param {Point} from
      * @param {Point} to
-     * @param {{ width: number, part: number, steps: number, bend?: number }} shape
+     * @param {{ width: number, part: number, steps: number, bend?: number, across?: 'x' | 'z', tip?: number }} shape
      */
-    blade(from, to, { width, part, steps, bend = 0 }) {
+    blade(from, to, { width, part, steps, bend = 0, across = 'x', tip = 0.15 }) {
       for (let i = 0; i <= steps; i++) {
         const u = i / steps;
-        const w = width * (1 - u * 0.85);
+        const w = width * (1 - u * (1 - tip));
+        const [wideX, wideZ] = across === 'x' ? [w, 0] : [0, w];
         const x = lerp(from[0], to[0], u);
         const y = lerp(from[1], to[1], u) + bend * sin(u * PI);
         const z = lerp(from[2], to[2], u);
-        const k = corner(x - w, y, z, part + u * 0.09);
-        corner(x + w, y, z, part + u * 0.09);
+        const k = corner(x - wideX, y, z - wideZ, part + u * 0.09);
+        corner(x + wideX, y, z + wideZ, part + u * 0.09);
         if (i < steps) square(k, 2);
       }
     },

@@ -1,5 +1,6 @@
-// Swarms of glowing food. They live near worlds and in clouds, never far out in the empty dark. A swarm that is eaten or left behind turns up again
-// somewhere ahead. Nothing jumps: what gets displaced drifts back to its swarm.
+// Swarms of glowing food: krill, plankton, fish or squid, whatever the animal that you are eats in the sea, see `eats` in data/species.js.
+// They live near worlds and in clouds, never far out in the empty dark. A swarm that is eaten or left behind turns up again somewhere ahead.
+// Nothing jumps: what gets displaced drifts back to its swarm.
 // The rules count food in portions. From afar a portion is a point of light, close by it is a few animals. This file knows the swarms and what happens to
 // them in every frame, the parts stand in krill/:
 //   portions.js   what a portion is
@@ -9,18 +10,18 @@
 //   targets.js    which swarm and which prey is worth the way
 //   lights.js     the food from afar
 //   singles.js    the animals close by
-//   habits.js     the numbers for krill, fish and squid
+//   menu.js       which kinds there are
+//   habits.js     how each kind lives
 import { FEEDING } from '../config.js';
-import { ceil, min, v3 } from '../core/math.js';
+import { ceil, floor, min, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { byTier } from '../render/stage.js';
-import { habitOf } from './krill/habits.js';
 import { createHunt } from './krill/hunt.js';
 import { createLights } from './krill/lights.js';
+import { createMenu } from './krill/menu.js';
 import { driftHome, swimRounds, turnSchool } from './krill/motion.js';
 import { findPlace } from './krill/places.js';
 import { createPortions, DRAWN, EATEN, FREE, HERDED } from './krill/portions.js';
-import { createSingles } from './krill/singles.js';
 import { createTargets } from './krill/targets.js';
 
 /** @typedef {import('./krill/hunt.js').Hunter} Hunter */
@@ -44,6 +45,8 @@ const swarmSize = (size) => size ** 0.6;
 /** @typedef {ReturnType<typeof createSwarm>} Swarm */
 const createSwarm = (id, full) => ({
   id,
+  /** what it is made of @type {import('./krill/menu.js').Food | null} */
+  food: null,
   full, // so many portions belong to it
   first: id * full, // they begin with this one
   end: (id + 1) * full, // and end before this one
@@ -57,7 +60,7 @@ const createSwarm = (id, full) => ({
   busy: 0, // portions in a ball or on their way into a mouth
 });
 
-/** world: see world.js. parent: what the lights and the animals are added to */
+/** world: see world.js. parent: what the lights and the animals are added to. Before the first update() somebody has to be hungry, see setPrey() */
 export function createKrill(world, parent) {
   const swarmCount = byTier(ceil(FEEDING.swarms * 0.7), FEEDING.swarms, FEEDING.swarms);
   const perSwarm = byTier(ceil(FEEDING.perSwarm * 0.75), FEEDING.perSwarm, FEEDING.perSwarm);
@@ -65,16 +68,20 @@ export function createKrill(world, parent) {
   const { base, mood, dressed, home, at } = portions;
   const swarms = Array.from({ length: swarmCount }, (_, id) => createSwarm(id, perSwarm));
   const lights = createLights(portions, parent);
-  const singles = createSingles(portions, parent);
-  const hunt = createHunt(portions, (i) => dress(i, 0));
-  let habit = habitOf('krill', 1);
+  const swarmOf = (i) => swarms[floor(i / perSwarm)];
+  const hunt = createHunt(
+    portions,
+    (i) => dress(i, 0),
+    (i) => swarmOf(i).food.habit,
+  );
   let hunterSize = 1;
-  singles.become(habit);
+  const menu = createMenu(portions, parent);
 
   /* ---------- coming and going ---------- */
   /** a new place somewhere ahead. Returns false if there is none */
   function settle(swarm, eye, forward) {
     if (!findPlace(swarm.center, world, eye, forward)) return false;
+    swarm.food = menu.pick();
     swarm.radius = chance.span(...RADIUS) * swarmSize(hunterSize);
     // no two swarms in the same place
     const isTaken = swarms.some((o) => o !== swarm && o.left && o.center.distanceTo(swarm.center) < o.radius + swarm.radius);
@@ -102,7 +109,7 @@ export function createKrill(world, parent) {
   let crowded = Infinity; // how far away the closest swarm is that finds no room for its animals
   /** from now on a portion is seen as animals, if there is room for them. off: how far away its swarm is */
   function dress(i, off) {
-    if (!singles.dress(i)) crowded = min(crowded, off);
+    if (!swarmOf(i).food.singles.dress(i)) crowded = min(crowded, off);
   }
   /** the closest swarms are the ones to look at. The farthest one becomes a cloud of lights again if a much closer one needs the room */
   function makeRoom(eye) {
@@ -114,13 +121,14 @@ export function createKrill(world, parent) {
       farthest = off;
       swarm = one;
     }
-    if (swarm) singles.undress(swarm);
+    swarm?.food.singles.undress(swarm);
   }
 
   /* ---------- a frame in the life of a swarm ---------- */
   let frame = 0;
   let clock = 0; // seconds
   function live(swarm, dt, eye, hunter) {
+    const { habit, singles } = swarm.food;
     const off = swarm.center.distanceTo(eye) - swarm.radius;
     const isTouched = !!hunter && swarm.center.distanceTo(hunter.mouth) - swarm.radius < TOUCHED;
     const every = off < habit.range || isTouched ? 1 : LAZY;
@@ -157,9 +165,10 @@ export function createKrill(world, parent) {
   const { nearest, easiest } = createTargets(portions, swarms);
   return {
     swarms,
-    singles,
     nearest,
     easiest,
+    /** the single animals of a kind that the hunter eats */
+    singlesOf: menu.singlesOf,
     /** how much food is right before the mouth, in portions */
     get inReach() {
       return hunt.inReach;
@@ -176,13 +185,15 @@ export function createKrill(world, parent) {
     set pixels(value) {
       lights.uniforms.uPixel.value = value;
     },
-    /** what the hunter eats, and how large he is: 1 is a humpback */
-    setPrey(kind, size) {
-      for (const swarm of swarms) swarm.radius *= swarmSize(size / hunterSize);
+    /** Another hunter. eats: { kind: how often he meets it }, see data/species.js. size: 1 is a humpback */
+    setPrey(eats, size) {
+      menu.take(eats, size);
+      for (const swarm of swarms) {
+        swarm.radius *= swarmSize(size / hunterSize);
+        swarm.food = menu.pick();
+      }
       hunterSize = size;
-      habit = habitOf(kind, size);
       lights.uniforms.uGrown.value = swarmSize(size);
-      singles.become(habit);
       dressed.fill(0);
       for (let i = 0; i < portions.count; i++) if (mood[i] !== EATEN) mood[i] = FREE;
     },
@@ -197,7 +208,7 @@ export function createKrill(world, parent) {
       if (eye.distanceToSquared(base) > BASE ** 2) {
         way.subVectors(base, eye);
         portions.shift(way);
-        singles.shift(way);
+        menu.shift(way);
         base.copy(eye);
       }
       crowded = Infinity;
@@ -207,9 +218,9 @@ export function createKrill(world, parent) {
         if (swarm.left) live(swarm, dt, eye, hunter);
         else goOut(swarm);
       }
-      hunt.take(habit);
+      hunt.take();
       if (crowded < Infinity) makeRoom(eye);
-      singles.update(dt, eye, hunter);
+      menu.update(dt, eye, hunter);
       for (const swarm of swarms) {
         if (!swarm.left) continue;
         hunt.carry(swarm, dt);
@@ -220,7 +231,7 @@ export function createKrill(world, parent) {
     },
     dispose() {
       lights.dispose();
-      singles.dispose();
+      menu.dispose();
     },
   };
 }

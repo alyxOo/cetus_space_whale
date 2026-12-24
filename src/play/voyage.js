@@ -1,19 +1,17 @@
 // Builds everything that belongs to one voyage, in the order in which the parts need each other, and takes it away again.
 import { forgetPlans } from '../core/clock.js';
-import { SPECIES } from '../data/species.js';
-import { texts } from '../data/texts.js';
 import { createEndless, VOYAGES } from '../data/voyages.js';
 import { createLife } from '../life/life.js';
 import { prepareSkins } from '../life/skins.js';
 import { appear, hideAway } from '../render/appear.js';
 import { compilePasses } from '../render/bake.js';
 import { pictureMaterials } from '../render/post.js';
-import { scene } from '../render/stage.js';
+import { view as screen } from '../render/quality.js';
+import { camera, scene } from '../render/stage.js';
 import { createConstellation } from '../world/constellation.js';
 import { createGates } from '../world/gates.js';
 import { createKrill } from '../world/krill.js';
 import { createPhenomena } from '../world/phenomena.js';
-import { PREY_OF } from '../world/prey.js';
 import { createRocks } from '../world/rocks.js';
 import { createWorld } from '../world/world.js';
 import { createPilot } from './autopilot.js';
@@ -48,12 +46,11 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
   tell(0.8);
 
   const flight = createFlight({ world, phenomena, gates, rocks, krill, on });
-  const view = createCamera({ world, flight });
+  const view = createCamera({ world, flight, camera, screen });
   const feeding = createFeeding({ krill, effects, audio, onFill });
   const ways = createWays({ world, flight, rocks, krill });
   const pilot = createPilot({ world, krill, gates, phenomena, life, flight, ways });
-  const foodName = () => texts.hud.food[PREY_OF[SPECIES[state.species].feeding]];
-  const pointing = createPointing({ world, krill, gates, phenomena, life, flight, ways, view, foodName });
+  const pointing = createPointing({ world, krill, gates, phenomena, life, flight, ways, view });
   return {
     voyage,
     world,
@@ -66,6 +63,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
     flight,
     view,
     feeding,
+    ways,
     pilot,
     pointing,
     passes, // resolves when the shaders of the picture are ready

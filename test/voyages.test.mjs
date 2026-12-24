@@ -6,11 +6,18 @@ import { EDGE } from '../src/config.js';
 import { PHENOMENA } from '../src/data/phenomena.js';
 import { SPECIES } from '../src/data/species.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
+import { createSolar } from '../src/data/voyages/solar.js';
 import { SURFACES } from '../src/world/surfaces.js';
 
 const endless = Array.from({ length: 150 }, (_, i) => createEndless(i * 37 + 1));
-const all = [...Object.values(VOYAGES), ...endless];
-const title = (voyage) => `${voyage.name} (${voyage.seed ?? voyage.id})`;
+// the planets never stand still, so the solar system has to work on every day. One look every five weeks for a hundred years
+const solar = Array.from({ length: 1040 }, (_, i) => {
+  const date = new Date(Date.UTC(1977, 8, 5) + i * 35.17 * 86400000);
+  return Object.assign(createSolar(date), { day: date.toISOString().slice(0, 10) });
+});
+const all = [...Object.values(VOYAGES), ...endless, ...solar];
+const title = (voyage) => `${voyage.name} (${voyage.seed ?? voyage.day ?? voyage.id})`;
+const edgeOf = (voyage) => voyage.edge ?? EDGE;
 /** how far a world reaches, with its rings */
 const reach = (body) => body.radius * Math.max(1, body.ring?.outer ?? 1);
 
@@ -26,9 +33,9 @@ test('worlds keep their distance', () => {
 test('everything lies inside the current at the edge', () => {
   for (const voyage of all) {
     for (const { name, at, radius } of voyage.bodies)
-      assert.ok(at.length() + radius * 2 < EDGE, `${title(voyage)}: ${name} at ${Math.round(at.length())}`);
+      assert.ok(at.length() + radius * 2 < edgeOf(voyage), `${title(voyage)}: ${name} at ${Math.round(at.length())}`);
     for (const { name, position } of PHENOMENA[voyage.id] ?? [])
-      if (position) assert.ok(position.length() < EDGE, `${title(voyage)}: ${name}`);
+      if (position) assert.ok(position.length() < edgeOf(voyage), `${title(voyage)}: ${name}`);
   }
 });
 

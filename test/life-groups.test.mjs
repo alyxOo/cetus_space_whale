@@ -4,8 +4,11 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { createCalf } from '../src/life/calf.js';
+import { SHAPES } from '../src/life/groups/shapes.js';
+import { WHIMS } from '../src/life/groups/whims.js';
 import { begin, createGroup, createScene, hear, isBound, meet, merge, settle, split, updateGroup } from '../src/life/groups.js';
-import { feeling, MANNERS, PAIR_COUNT, SOCIAL } from '../src/life/social.js';
+import { PAIRS } from '../src/life/social/pairs.js';
+import { feeling, MANNERS, SOCIAL } from '../src/life/social.js';
 import { closeness, createGhost, spinBody } from '../src/life/steering.js';
 
 const DT = 1 / 60;
@@ -47,11 +50,20 @@ const call = (s, wait = 0.3) =>
   hear(s.group, { from: s.player.position, species: s.player.species, kind: 'call', at: s.scene.time + wait });
 
 test('every pair of species has a feeling in both directions', () => {
-  assert.equal(PAIR_COUNT, 36);
+  assert.equal(PAIRS.length, 36);
   for (const a of SPECIES_IDS) for (const b of SPECIES_IDS) assert.ok(MANNERS[feeling(a, b)], `${a} and ${b}`);
   assert.equal(feeling('dolphin', 'orca'), 'flee');
   assert.equal(feeling('humpback', 'orca'), 'drive');
   assert.equal(feeling('spermwhale', 'orca'), 'guard');
+});
+
+test('everything that the habits in social.js name can be done', () => {
+  for (const species of SPECIES_IDS) {
+    const { shape, day, spell, own } = SOCIAL[species];
+    for (const name of Object.values(shape).flat()) assert.ok(SHAPES[name], `${species}: nobody knows the shape ${name}`);
+    for (const whim of own.whims) assert.ok(WHIMS[whim], `${species}: nobody knows the whim ${whim}`);
+    for (const mood of Object.keys(day)) assert.ok(shape[mood] && spell[mood], `${species}: ${mood} needs a shape and a spell`);
+  }
 });
 
 for (const species of SPECIES_IDS)

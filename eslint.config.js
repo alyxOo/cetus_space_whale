@@ -11,7 +11,7 @@ const READABLE = {
 };
 
 export default [
-  { ignores: ['index.html', 'sw.js', 'dist', 'shots', 'node_modules', 'src/globals.d.ts'] },
+  { ignores: ['index.html', 'sw.js', 'shots', 'src/globals.d.ts', 'apps/web', 'apps/desktop/dist'] },
   js.configs.recommended,
   {
     languageOptions: {

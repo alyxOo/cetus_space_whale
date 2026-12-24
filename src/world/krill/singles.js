@@ -1,5 +1,5 @@
-// The single animals of the food. The rules count in portions, and here each portion is a few animals with a place, a way and a will of their own: a dozen
-// krill for a whale, one fish for a dolphin. They live in one of three groups.
+// The single animals of one kind of food. The rules count in portions, and here each portion is a few animals with a place, a way and a will of their own:
+// a dozen krill for a whale, one fish for a dolphin. They live in one of three groups.
 //   wild     out in the water, loosely around the place of their portion, see singles/wild.js
 //   ball     gathered before the nose of a singer, each on its own circle, see singles/ball.js
 //   stream   on their way into a mouth, each on its own path, until they are deep in the throat, see singles/stream.js
@@ -22,10 +22,10 @@ const STEP = 1 / 30; // seconds. Ball and wild ones move in even steps, so a fas
 const CLOSING = 0.12; // how far a mouth is open that lets nobody in any more
 
 /**
- * A portion is where its animals are. Returns a function that finds the middle of all of them
+ * A portion is where its animals are. Returns a function that finds the middle of all of them. mark: what stands in `dressed` for portions of this kind
  * @param {import('./portions.js').Portions} portions
  */
-function createFinder({ count, mood, dressed, home, at }, groups, space) {
+function createFinder({ count, mood, dressed, home, at }, { groups, space, mark }) {
   const column = () => new Float32Array(count);
   const animals = new Uint16Array(count); // of each portion
   const sum = { x: column(), y: column(), z: column() };
@@ -44,7 +44,7 @@ function createFinder({ count, mood, dressed, home, at }, groups, space) {
       }
     }
     for (let k = 0; k < count; k++) {
-      if (!dressed[k]) continue;
+      if (dressed[k] !== mark) continue;
       if (animals[k] === 0) {
         // there was no room for them
         dressed[k] = 0;
@@ -61,8 +61,11 @@ function createFinder({ count, mood, dressed, home, at }, groups, space) {
   };
 }
 
-/** @param {import('./portions.js').Portions} portions */
-export function createSingles(portions, parent) {
+/**
+ * mark: the number of this kind, from 1 on. It stands in `dressed` for all portions that are seen as animals of it
+ * @param {import('./portions.js').Portions} portions
+ */
+export function createSingles(portions, parent, mark = 1) {
   const most = byTier(1000, 2600, 4000); // animals in each group
   const { base, mood, dressed, span } = portions;
   const space = createSpace();
@@ -70,7 +73,7 @@ export function createSingles(portions, parent) {
   const ball = createBall(most, space);
   const stream = createStream(most);
   const groups = [wild, ball, stream];
-  const findPortions = createFinder(portions, groups, space);
+  const findPortions = createFinder(portions, { groups, space, mark });
 
   // where the places of a group are counted from, for the shaders
   /** @type {Hunter | null} */
@@ -161,14 +164,18 @@ export function createSingles(portions, parent) {
     stream,
     /** how they swim and how much room they need at the moment @type {Habit | null} */
     habit: null,
-    /** other food */
+    /** they live like this from now on. Whoever was there is gone */
     become(habit) {
-      const { kind } = habit;
+      const { shape } = habit;
       singles.habit = habit;
-      shapes[kind] ??= [PREY[kind](true), PREY[kind](false)];
-      for (const group of groups) group.crowd.n = 0;
+      shapes[shape] ??= [PREY[shape](true), PREY[shape](false)];
       // a squid swims with its back first, but goes in with its arms first
-      for (const picture of pictures) picture.wear(shapes[kind], habit, habit.pulses && picture !== streamPicture);
+      for (const picture of pictures) picture.wear(shapes[shape], habit, habit.pulses && picture !== streamPicture);
+      singles.clear();
+    },
+    clear() {
+      for (const group of groups) group.crowd.n = 0;
+      for (const picture of pictures) picture.clear();
     },
     /** From now on portion k is seen as animals. Returns false if there is no room for them */
     dress(k) {
@@ -176,7 +183,7 @@ export function createSingles(portions, parent) {
       // those that are called or drawn in go on into another group at once
       if (mood[k] !== FREE && ball.crowd.n + habit.many > most) return false;
       if (!wild.dress(k, habit)) return false;
-      dressed[k] = 1;
+      dressed[k] = mark;
       return true;
     },
     /** nobody can see the animals of this swarm any more */

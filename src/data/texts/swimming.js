@@ -8,22 +8,51 @@ const AGES = [
   { below: Infinity, words: 'nearly grown' },
 ];
 const withArticle = (animal) => `${/^[aeio]/i.test(animal) ? 'an' : 'a'} ${animal.toLowerCase()}`;
+/** something you have pointed at, see play/pointing.js. Places have names of their own, the others are only one of many */
+const theOne = ({ kind, name }) => (kind === 'world' || kind === 'sight' ? name : `the ${name.toLowerCase()}`);
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
+
+/** what the swarms are made of, by the kinds in world/krill/habits.js */
+const FOOD = {
+  krill: 'krill',
+  plankton: 'plankton',
+  herring: 'herring',
+  sardines: 'sardines',
+  cod: 'Arctic cod',
+  salmon: 'salmon',
+  halibut: 'halibut',
+  squid: 'squid',
+};
+/** 'cod, halibut or squid' */
+const oneOf = (kinds) => {
+  const names = kinds.map((kind) => FOOD[kind]);
+  const last = names.pop();
+  return names.length ? `${names.join(', ')} or ${last}` : last;
+};
 
 export const swimming = {
+  /** the name of a swarm, by its kind */
+  food: Object.fromEntries(Object.entries(FOOD).map(([kind, name]) => [kind, capital(name)])),
+  /** what a species eats, for the logbook */
+  eats: (kinds) => `Here it eats ${oneOf(kinds).replace(' or ', ' and ')}.`,
+
   /** the controls of each device, [what to press, what it does] */
   controls: {
-    mouse: (flipped) => [
-      ['Mouse', flipped ? 'Steer. Up swims down, down swims up' : 'Point where you want to swim'],
-      ['[W] [A] [S] [D]', flipped ? 'Or steer with keys. W climbs, S dives' : 'Or steer with keys. W dives, S climbs'],
-      ['Left button or [Space]', 'Tap to call, hold to sing'],
-      ['Right button or [Shift]', 'Swim fast'],
+    keys: (flipped) => [
+      ['[W] [A] [S] [D] or arrows', flipped ? 'Steer. W climbs, S dives' : 'Steer. W dives, S climbs'],
+      ['[Space]', 'Tap to call, hold to sing'],
+      ['[Shift]', 'Hold to swim fast'],
       ['[Q] [E]', 'Tap for half a roll, hold to keep rolling'],
       ['[T]', 'Autopilot'],
+      ['Click', 'Mark a world, an animal or food. The autopilot swims there'],
+      ['Drag, wheel', 'Look around, closer or farther'],
+      ['[C]', 'Camera back to its place'],
       ['[M] [F] [P]', 'Sound, full screen, pause'],
     ],
     touch: () => [
       ['Tap', 'Swim there. Worlds, animals, food and gates close to your finger catch it'],
       ['Drag', 'Steer as you go'],
+      ['Two fingers', 'Look around, closer or farther'],
       ['Sing', 'Tap to call, hold to sing'],
       ['Fast', 'Hold to swim fast'],
       ['Curved arrows', 'Tap for half a roll, hold to keep rolling'],
@@ -31,6 +60,7 @@ export const swimming = {
     ],
     gamepad: (flipped) => [
       ['Left stick', flipped ? 'Steer. Forward climbs, back dives' : 'Steer. Forward dives, back climbs'],
+      ['Right stick', 'Look around. Press it to bring the camera back'],
       ['[A]', 'Tap to call, hold to sing'],
       ['Right trigger', 'Swim fast'],
       ['Shoulder buttons', 'Tap for half a roll, hold to keep rolling'],
@@ -42,39 +72,44 @@ export const swimming = {
   /** shown one after another at the right moment, until they are done. any: the same on every device */
   lessons: {
     steer: {
-      mouse: 'Point where you want to swim',
       keys: '[W] dives, [S] climbs, [A] and [D] turn',
       touch: 'Tap where you want to swim',
       gamepad: 'Steer with the left stick',
     },
+    look: {
+      keys: 'Drag with the mouse to look around',
+      touch: 'Drag with two fingers to look around',
+      gamepad: 'Look around with the right stick',
+    },
     call: {
-      mouse: 'Click to call',
       keys: 'Tap [Space] to call',
       touch: 'Tap Sing to call',
       gamepad: 'Tap [A] to call',
     },
     sing: {
-      mouse: 'Hold the left button to sing',
       keys: 'Hold [Space] to sing',
       touch: 'Hold Sing to sing',
       gamepad: 'Hold [A] to sing',
     },
-    feed: { any: 'Swim into the krill. Your mouth opens by itself' },
+    /** by the way a species feeds. food: the kind that is close */
+    feed: {
+      lunge: (food) => `Swim into the ${FOOD[food]}. Your mouth opens by itself`,
+      filter: (food) => `Swim through the ${FOOD[food]}. Your mouth opens by itself`,
+      snap: (food) => `Swim after the ${FOOD[food]}. Your jaws snap by themselves`,
+      suction: (food) => `Swim up to the ${FOOD[food]}. You suck them in by yourself`,
+    },
     fast: {
-      mouse: 'Hold the right button or [Shift] to swim fast',
       keys: 'Hold [Shift] to swim fast',
       touch: 'Hold Fast to swim fast',
       gamepad: 'Hold the right trigger to swim fast',
     },
     roll: {
-      mouse: 'Tap [Q] or [E] to roll over',
       keys: 'Tap [Q] or [E] to roll over',
       touch: 'Tap a curved arrow to roll over',
       gamepad: 'Tap a shoulder button to roll over',
     },
     autopilot: {
-      mouse: 'Press [T] and it swims by itself',
-      keys: 'Press [T] and it swims by itself',
+      keys: 'Press [T] and it swims by itself, to whatever you click',
       touch: 'Tap Auto and it swims by itself',
       gamepad: 'Press [Y] and it swims by itself',
     },
@@ -95,11 +130,15 @@ export const swimming = {
     company: 'Swimming with you',
     calf: (age) => `Your calf, ${AGES.find(({ below }) => age < below).words}`,
     badge: 'Autopilot',
-    badgeHint: 'Steer any time, it goes on afterwards',
+    badgeHint: {
+      keys: 'Click where it shall swim, drag to look around',
+      touch: 'Tap where it shall swim, two fingers look around',
+      gamepad: 'Steer any time, it goes on afterwards',
+    },
+    film: 'Film camera', // gives the camera back
     helm: 'You steer',
     helmHint: 'Let go and the autopilot goes on',
     gate: 'Gate',
-    food: { krill: 'Krill', fish: 'Small fish', squid: 'Squid' },
     fathoms: (n) => `${n.toLocaleString('en-US')} fathoms`,
     soon: (seconds) => `about ${seconds} s`,
     percent: (n) => `${n} %`,
@@ -107,10 +146,10 @@ export const swimming = {
     enough: (world) => `Enough to wake ${world}`,
     waking: (world, percent) => `Waking ${world}, ${percent} %`,
     singing: 'Singing',
-    empty: 'Krill fills your song',
+    empty: (kinds) => `Eat ${oneOf(kinds)} to fill your song`,
     /** what the mouth is doing, by the way a species feeds */
     mouth: {
-      lunge: { open: 'Mouth wide open', full: 'A mouthful of krill and water', straining: 'Baleen strains out the krill' },
+      lunge: { open: 'Mouth wide open', full: 'A mouthful of food and water', straining: 'Baleen lets only the water out' },
       filter: { open: 'Straining plankton as you swim', full: 'Swallowing', straining: 'Swallowing' },
       snap: { open: 'Snapping at prey', full: 'Got it', straining: 'Swallowing' },
       suction: { open: 'Sucking in prey', full: 'Got it', straining: 'Swallowing' },
@@ -120,7 +159,7 @@ export const swimming = {
   /** lines of news for the rules of the game */
   news: {
     asleep: (world) => `${world} is asleep. Sing to it`,
-    hungry: (world) => `${world} needs a fuller song. Eat some krill first`,
+    hungry: (world) => `${world} needs a fuller song. Eat something first`,
     awake: (world) => `${world} is awake`,
     settle: (animals, world) => `${animals} are coming home to ${world}`,
     stop: (animals, world) => `${animals} rest at ${world} on their way`,
@@ -144,6 +183,9 @@ export const swimming = {
     edge: 'Nothing but the dark out there. A current turns you round',
     autoOn: 'It swims by itself now',
     autoOff: 'You are steering again',
+    /** goal: what you have marked, see play/pointing.js */
+    onTheWay: (goal) => (goal.name ? `On the way to ${theOne(goal)}` : 'On the way there'),
+    marked: (goal) => `${capital(theOne(goal))} is marked. The autopilot would swim there`,
     saved: 'Your voyage is saved',
     meteors: 'Look up, shooting stars',
     record: 'The golden record of Voyager 1 is playing. The song of a humpback whale is really on it',

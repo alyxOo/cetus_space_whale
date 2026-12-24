@@ -54,7 +54,7 @@ function paintClap(strip) {
  */
 export function createEating(engine, { wet, echoing, ping, bubbles }, painted, currentMusic) {
   const { context, random, gain, filter, play, hiss, thud, noise, out } = engine;
-  const flow = gain(0, out.effects);
+  const flow = gain(0, out.effects.clear);
   play(noise, { to: filter('bandpass', 620, 0.8, flow), loop: true, speed: 0.8 });
   play(noise, { to: filter('highpass', 3800, 0.5, gain(0.22, flow)), loop: true, speed: 1.1 });
 

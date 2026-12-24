@@ -4,14 +4,14 @@ import { abs, max, smoothstep, v3 } from '../../core/math.js';
 import { GLOW } from '../../render/material.js';
 import { addPart, createGroup, disposeGroup } from './parts/space.js';
 
-const RADIUS = 58500;
 const SIGHT = 16000; // how far inside you begin to see it
 const HOLD = 34; // units a second, how strongly the wind from between the stars holds against you
 
-export function heliopause({ scale }, { world }) {
+/** distance: from the Sun */
+export function heliopause({ distance, scale }, { world }) {
   const group = createGroup(world.sun.position, scale);
   addPart(
-    new THREE.SphereGeometry(RADIUS, 128, 80),
+    new THREE.SphereGeometry(distance, 192, 120),
     {
       ...GLOW,
       side: THREE.DoubleSide,
@@ -24,20 +24,20 @@ export function heliopause({ scale }, { world }) {
     5,
     group,
   );
-  const position = group.localToWorld(v3(0, 0, -RADIUS));
+  const position = group.localToWorld(v3(0, 0, -distance));
   return {
     group,
     position,
     update(dt, eye) {
       const d = eye.length();
-      if (d > 1) group.localToWorld(position.copy(eye).multiplyScalar(RADIUS / d));
-      group.visible = d > RADIUS - SIGHT;
+      if (d > 1) group.localToWorld(position.copy(eye).multiplyScalar(distance / d));
+      group.visible = d > distance - SIGHT;
     },
     current(p, out) {
       const d = p.length();
-      return out.copy(p).multiplyScalar((-HOLD * (1 - smoothstep(0, 1500, abs(d - RADIUS)))) / max(d, 1));
+      return out.copy(p).multiplyScalar((-HOLD * (1 - smoothstep(0, 1500, abs(d - distance)))) / max(d, 1));
     },
-    room: (p) => 700 + abs(p.length() - RADIUS),
+    room: (p) => 700 + abs(p.length() - distance),
     dispose: () => disposeGroup(group),
   };
 }

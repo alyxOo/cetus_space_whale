@@ -7,7 +7,7 @@ import { make } from '../page/elements.js';
 export const VOYAGE_IDS = ['cetus', 'solar', 'endless'];
 const PICTURE = { width: 320, height: 200 };
 
-/** a function that puts places of any size into the picture, seen from above, with room at the edges */
+/** A function that puts places of any size into the picture, seen from above, with room at the edges */
 export function fit(points, { width, height } = PICTURE, edge = 26) {
   const xs = points.map((p) => p.x);
   const zs = points.map((p) => p.z);
@@ -16,7 +16,7 @@ export function fit(points, { width, height } = PICTURE, edge = 26) {
   return (p) => [width / 2 + (p.x - (left + right) / 2) * k, height / 2 + (p.z - (top + bottom) / 2) * k];
 }
 /** @param {number[]} from @param {number[]} to */
-export const line = ([x1, y1], [x2, y2]) => make('line', { x1, y1, x2, y2 });
+const line = ([x1, y1], [x2, y2]) => make('line', { x1, y1, x2, y2 });
 /** @param {number[]} place @param {number | string} r */
 export const star = ([cx, cy], r, name = 'star') => make('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r, class: name });
 /** the lines between the stars of the Whale */

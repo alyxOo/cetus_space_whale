@@ -11,7 +11,7 @@ renderer.setPixelRatio(1);
 renderer.autoClear = false;
 
 export const scene = new Scene();
-export const camera = new PerspectiveCamera(60, 1, 1, 1500000);
+export const camera = new PerspectiveCamera(60, 1, 1, 5000000);
 
 const phone = matchMedia('(pointer:coarse)').matches;
 const memory = navigator.deviceMemory ?? 8;

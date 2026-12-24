@@ -1,14 +1,13 @@
 // The food and how it is eaten, with the real animal and the real feeding.
-// options: me (species, humpback by default), what: free (swarms as they swim), song (the ball before the nose of a singer), gulp (a series of pictures through
+// options: me (species, humpback by default), food: what it eats (a kind from src/world/krill/habits.js, the first of its own by default), what: free (swarms as they swim), close (three single animals), song (the ball before the nose of a singer), gulp (a series of pictures through
 // one mouthful), rest (a gate and a rock). view: side, player or both. shots, every (seconds between them), begin (seconds after the mouth has opened)
-import { done, look, options, scene, shared, snap, THREE } from './kit.js';
+import { camera, done, draw, look, options, scene, shared, snap, THREE } from './kit.js';
 import { advanceClock } from '../src/core/clock.js';
 import { SPECIES } from '../src/data/species.js';
 import { createAnimal } from '../src/life/animal.js';
 import { createFeeding } from '../src/play/feeding.js';
 import { createGates } from '../src/world/gates.js';
 import { createKrill } from '../src/world/krill.js';
-import { PREY_OF } from '../src/world/prey.js';
 import { createRocks } from '../src/world/rocks.js';
 import { startSky } from './life-sky.js';
 
@@ -31,11 +30,13 @@ const world = {
 const silent = new Proxy({}, { get: () => () => 0 });
 const { me = 'humpback', what = 'free', view = 'both', shots = 8, every = 0.15, begin = 0.05 } = options;
 const spec = SPECIES[me];
+const { food = Object.keys(spec.eats)[0] } = options;
 const s = spec.view;
 shared.uSize.value = s;
 const krill = createKrill(world, scene);
 krill.pixels = innerHeight / Math.tan((28 * Math.PI) / 180) / 2;
-krill.setPrey(PREY_OF[spec.feeding], s);
+krill.setPrey({ [food]: 1 }, s);
+const singles = krill.singlesOf(food);
 const animal = createAnimal(me, { seed: 1 + me.length * 17, detail: 'high', skin: 1024, parent: scene });
 const flight = { boost: 0, speed: 0, velocity: v(0, 0, 0) };
 const feeding = createFeeding({ krill, effects: silent, audio: silent, onFill() {} });
@@ -68,7 +69,7 @@ function side(wide = 13) {
 }
 const spent = [];
 /** time passes. speed: how fast it swims, toward: a point it turns to */
-function step(dt, { speed = 42 * s ** 0.7, toward = null, singing = false, food = true } = {}) {
+function step(dt, { speed = 42 * s ** 0.7, toward = null, singing = false, eats = true } = {}) {
   advanceClock(dt);
   flight.boost *= Math.exp(-dt * 0.42);
   flight.speed = speed * (1 + flight.boost);
@@ -86,7 +87,7 @@ function step(dt, { speed = 42 * s ** 0.7, toward = null, singing = false, food 
   const back = eye.clone();
   if (view !== 'side') player();
   const t = performance.now();
-  krill.update(dt, eye, food ? feeding.hunter : null);
+  krill.update(dt, eye, eats ? feeding.hunter : null);
   spent.push(performance.now() - t);
   if (view === 'side') eye.copy(back);
 }
@@ -118,18 +119,43 @@ if (what === 'free') {
   for (const distance of [260, 90, 45, 14]) {
     animal.position.copy(swarm.center).add(v(0, 0, -distance * s ** 0.6));
     animal.place();
-    for (let i = 0; i < 90; i++) step(DT, { speed: 0, food: false });
+    for (let i = 0; i < 90; i++) step(DT, { speed: 0, eats: false });
     player();
-    await snap(`${me}-free-${distance}`);
+    await snap(`${me}-${food}-${distance}`);
+  }
+}
+if (what === 'close') {
+  const swarm = meet(300);
+  animal.position.copy(swarm.center).add(v(0, 0, -14 * s ** 0.6));
+  animal.place();
+  for (let i = 0; i < 120; i++) step(DT, { speed: 0, eats: false });
+  const { crowd } = singles.wild;
+  const { size } = singles.habit;
+  // their places are counted from a point close by, which stands in the shaders as seen from the camera
+  player();
+  draw();
+  const base = v(0, 0, 0);
+  scene.traverse(({ visible, material }) => visible && material?.uniforms?.uFrom && base.copy(material.uniforms.uFrom.value));
+  base.add(camera.position);
+  camera.near = 0.02;
+  for (const k of [0, 1, 2]) {
+    const i = Math.floor((crowd.n * (k + 0.5)) / 3);
+    const at = v(crowd.x[i], crowd.y[i], crowd.z[i]).add(base);
+    const nose = v(crowd.hx[i], crowd.hy[i], crowd.hz[i]);
+    const across = v(0, 1, 0).cross(nose).normalize();
+    const from = at.clone().addScaledVector(across, size * 1.7);
+    from.addScaledVector(v(0, 1, 0), size * [0.3, 1.4, 0.1][k]).addScaledVector(nose, size * [0.9, 0.2, -0.3][k]);
+    look(from.toArray(), at.toArray(), 50);
+    await snap(`${me}-${food}-close-${k}`);
   }
 }
 if (what === 'song') {
   meet(70 * s ** 0.6);
   for (let i = 0; i < 60 * 1; i++) step(DT, { speed: 12 * s ** 0.7, singing: true });
-  await picture(`${me}-song-0`);
+  await picture(`${me}-${food}-song-0`);
   for (let i = 0; i < 60 * 3; i++) step(DT, { speed: 12 * s ** 0.7, singing: true });
-  await picture(`${me}-song-1`);
-  console.log(`${me}: herded ${krill.herded}, animals in the ball ${krill.singles.ball.crowd.n}`);
+  await picture(`${me}-${food}-song-1`);
+  console.log(`${me}: herded ${krill.herded}, animals in the ball ${singles.ball.crowd.n}`);
 }
 if (what === 'gulp') {
   const swarm = meet(75 * s ** 0.6);
@@ -145,8 +171,8 @@ if (what === 'gulp') {
       step(DT, { toward: song ? null : swarm.center });
       time += DT;
     }
-    await picture(`${me}-gulp-${k}`);
-    const { wild, ball, stream } = krill.singles;
+    await picture(`${me}-${food}-gulp-${k}`);
+    const { wild, ball, stream } = singles;
     console.log(
       `${time.toFixed(2)} s: mouth ${feeding.mouth}, open ${animal.uniforms.uJaw.value[0].toFixed(2)}, in reach ${krill.inReach}, eaten ${feeding.eaten - before}, animals wild ${wild.crowd.n} ball ${ball.crowd.n} stream ${stream.crowd.n}`,
     );
@@ -171,6 +197,6 @@ if (what === 'rest') {
 }
 spent.sort((a, b) => a - b);
 console.log(
-  `${me} ${what}: food costs ${(spent.reduce((a, b) => a + b, 0) / spent.length).toFixed(2)} ms a frame, the slowest hundredth ${spent[Math.floor(spent.length * 0.99)].toFixed(1)}; eaten ${feeding.eaten}`,
+  `${me} ${food} ${what}: costs ${(spent.reduce((a, b) => a + b, 0) / spent.length).toFixed(2)} ms a frame, the slowest hundredth ${spent[Math.floor(spent.length * 0.99)].toFixed(1)}; eaten ${feeding.eaten}`,
 );
 done();

@@ -79,6 +79,7 @@ const note =
     events.push([name, ...values]);
     if (name === 'change' && isGraphics(values[0])) chooseGraphics(values[0], values[1]);
     else if (name === 'change') prefs[values[0]] = values[1];
+    if (name === 'setVolume') prefs.volumes = { ...prefs.volumes, [values[0]]: values[1] };
     if (name === 'swimAs') state.species = values[0];
     if (name === 'setAuto') state.auto = values[0];
     if (name === 'resume') ((state.mode = 'play'), menus.hide());
@@ -88,6 +89,7 @@ const note =
 const input = createInput();
 const hud = createHud();
 const names = ['start', 'resume', 'restart', 'leave', 'change', 'swimAs', 'fullscreen', 'setAuto', 'setCourse', 'restored'];
+names.push('setVolume', 'tryVolume', 'listen');
 const menus = createMenus({ ...Object.fromEntries(names.map((name) => [name, note(name)])), voyages: { cetus } });
 menus.setVoyage(cetus, phenomena);
 
@@ -126,6 +128,7 @@ const SCENES = {
   voyages: () => (menus.show('title'), menus.show('voyages')),
   animals: () => (menus.show('title'), menus.show('animals')),
   settings: () => (menus.show('title'), menus.show('settings')),
+  volume: () => (menus.show('title'), menus.show('settings'), menus.show('volume')),
   graphics: () => (menus.show('title'), menus.show('settings'), menus.show('graphics')),
   mix: () => (SCENES.pause(), menus.show('graphics'), chooseGraphics('clouds', 'finest'), menus.refresh()),
   credits: () => (menus.show('title'), menus.show('credits')),
@@ -164,6 +167,12 @@ const SCENES = {
   waking: () => play({ singing: true, song: 58, songNeeded: 41, hearing: { name: 'Diphda', wake: 0.59 }, companions: company }),
   news: () => (play({ song: 72, target: { ...target, x: 0.4, y: -0.8, behind: true } }), hud.say(texts.news.join('Orcas'), 30)),
   film: () => (play({ companions: company, target: null }), (state.auto = true), hud.say(texts.news.autoOn, 30)),
+  mark: () => (
+    play({ companions: company, target: { ...target, picked: true }, isYours: true }),
+    (state.auto = true),
+    hud.hover({ name: 'Kaffaljidhma', x: 0.3, y: 0.5 }),
+    hud.say(texts.news.onTheWay({ kind: 'world', name: 'Baten Kaitos' }), 30)
+  ),
 };
 
 Object.assign(picture, { width: 1536, height: 864 });

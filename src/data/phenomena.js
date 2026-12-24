@@ -31,4 +31,9 @@ export const PHENOMENA = { cetus: CETUS_LANDMARKS, solar: SOLAR_LANDMARKS };
  * @property {number} [pole] of that planet, 1: north, -1: south
  * @property {string} [from] ids of the two worlds between which it lies
  * @property {string} [to]
+ *
+ * around the Sun, all three on the map
+ * @property {number} [distance] from the Sun to its middle
+ * @property {number} [wide] from there to its edges
+ * @property {number} [reach] how far from the Sun it is felt
  */

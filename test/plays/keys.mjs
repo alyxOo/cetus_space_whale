@@ -48,7 +48,7 @@ export default async ({ page, game, run, shot, log }) => {
   now = await press('Space', 1);
   check('Space sings', now.voice === true);
   check('and stops', (await read()).voice === false);
-  let before = await read();
+  const before = await read();
   await page.keyboard.press('KeyE');
   await run(0.2);
   now = await read();
@@ -63,10 +63,86 @@ export default async ({ page, game, run, shot, log }) => {
   now = await read();
   check('all at once', now.voice && now.fast > 90 && now.turned > 0, JSON.stringify(now));
   for (const k of ['KeyD', 'ShiftLeft', 'Space', 'KeyE']) await page.keyboard.up(k);
+  // the mouse looks around and marks places, but it never steers
+  const camera = () =>
+    game(() => {
+      const { camera, player, parts } = window.game;
+      const offset = camera.position.clone().sub(player.position);
+      const far = offset.length() / player.spec.view;
+      return { behind: -offset.normalize().dot(player.forward), far, isYours: parts.view.isYours, turned: parts.flight.yaw };
+    });
+  /** a world that can be seen, and where it stands in the picture, in pixels */
+  const visible = () =>
+    game(() => {
+      const { camera, parts } = window.game;
+      for (const body of parts.world.bodies) {
+        const at = body.position.clone().project(camera);
+        const [x, y] = [(at.x * 0.5 + 0.5) * innerWidth, (0.5 - at.y * 0.5) * innerHeight];
+        const isFree = at.z < 1 && x > 200 && x < innerWidth - 200 && y > 100 && y < innerHeight - 160;
+        if (isFree && parts.pointing.look(x / innerWidth, y / innerHeight)?.thing === body) return { x, y, id: body.id, name: body.name };
+      }
+      return null;
+    });
+  const drag = async (x, y) => {
+    await page.mouse.move(500, 300);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) {
+      await page.mouse.move(500 + (x * i) / 10, 300 + (y * i) / 10);
+      await run(1 / 30);
+    }
+    await page.mouse.up();
+    await run(0.3);
+  };
+  await level();
+  await run(3);
+  await drag(380, 0);
+  let view = await camera();
+  check('dragging turns the camera', view.behind < 0.2 && Math.abs(view.turned) < 0.05, JSON.stringify(view));
+  await shot('turned');
+  await page.keyboard.down('KeyD');
+  await run(6);
+  await page.keyboard.up('KeyD');
+  await run(1.5);
+  view = await camera();
+  check('steering brings it back', view.behind > 0.8, JSON.stringify(view));
+  const usual = view.far;
+  await page.mouse.wheel(0, 500);
+  await page.waitForTimeout(60);
+  await run(1);
+  view = await camera();
+  check('the wheel moves it away', view.far > usual * 1.6, `${usual.toFixed(1)} to ${view.far.toFixed(1)}`);
+  await page.keyboard.press('KeyC');
+  await run(3);
+  view = await camera();
+  check('C puts it back', Math.abs(view.far - usual) < usual * 0.25, view.far.toFixed(1));
+
   await page.keyboard.press('KeyT');
   await run(0.5);
   check('T starts the autopilot', (await read()).auto);
+  await run(6);
+  await drag(-200, -60);
+  view = await camera();
+  check('on autopilot the camera is yours', view.isYours, JSON.stringify(view));
+  await run(4);
   await shot('auto');
+  let world = null;
+  for (let i = 0; !world && i < 12; i++) {
+    await drag(260, 0);
+    world = await visible();
+  }
+  await page.mouse.move(world.x, world.y);
+  await run(0.1);
+  await shot('hover');
+  check('the name shows under the mouse', (await page.textContent('#hover')) === world.name, world.name);
+  await page.mouse.click(world.x, world.y);
+  await run(0.5);
+  const goal = await game(() => window.game.parts.pilot.goal?.thing.id);
+  check('a click sends the autopilot there', goal === world.id, `${goal} ${world.id}`);
+  check('with a sign', (await page.locator('#target.picked b').textContent()) === world.name);
+  await shot('marked');
+  await page.keyboard.press('KeyC');
+  await run(2);
+  check('C gives the camera back to the film', !(await camera()).isYours);
   await page.keyboard.press('KeyT');
   await run(0.5);
   check('T stops it', !(await read()).auto);

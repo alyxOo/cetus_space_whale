@@ -71,7 +71,7 @@ export function createDrums({ hiss, thud, out }, faders) {
         type: 'highpass',
         pitch: 5200,
         q: 0.4,
-        to: [faders.hat, out.reverb],
+        to: [faders.hat, out.music.reverb],
       });
     },
     /** noise that rises into the next part */

@@ -85,7 +85,7 @@ export function worldOf(voyage, awake = true) {
 }
 /** swarms that turn up near the next world, as in world/krill.js */
 export function fakeKrill(world, eye) {
-  const swarms = Array.from({ length: 16 }, () => ({ center: v(1e9), radius: 18, left: 0 }));
+  const swarms = Array.from({ length: 16 }, () => ({ center: v(1e9), radius: 18, left: 0, food: { kind: 'krill' } }));
   let k = 0;
   return {
     swarms,

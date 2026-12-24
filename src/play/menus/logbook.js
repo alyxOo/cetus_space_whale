@@ -114,6 +114,7 @@ export function createLogbook({ screens, setCourse, resume }) {
       make('h3', {}, known ? entry.name : '?'),
       known && entry.line && line(entry.line),
       species ? line(whereItLives(species)) : !known && line(lookFor(entry.position)),
+      species && known && line(texts.eats(Object.keys(SPECIES[species].eats))),
       species && !isFriend(species) && trustDots(species),
       known && make('ul', {}, ...entry.facts.map((fact) => make('li', {}, fact))),
       entry.position && setCourse && make('button', { class: 'plate', onclick: () => swimTo(entry.id) }, make('span', {}, words.course)),

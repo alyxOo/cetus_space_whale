@@ -1,11 +1,12 @@
-// A finger on the picture: the animal swims to the place it points at. Thumbs are wide and animals are small, so the finger catches on to what is worth
-// the way: animals, food, gates, landmarks and worlds. The small thing in front wins over the large one behind it.
+// Pointing at the picture with a finger or a click: the animal swims to the place that is meant. Thumbs are wide and animals are small, so it catches on
+// to what is worth the way: animals, food, gates, landmarks and worlds. The small thing in front wins over the large one behind it.
 import { abs, acos, asin, clamp, hypot, max, min, sqrt, v3 } from '../core/math.js';
 import { SPECIES } from '../data/species.js';
 import { texts } from '../data/texts.js';
 
-const CATCH = 60; // pixels around the finger in which it catches on to something
+const CATCH = { finger: 60, mouse: 26 }; // pixels around the point in which it catches on to something
 const GRIP = 1.5; // what it has caught already holds this much longer
+const SKY = { far: 900, radius: 45 }; // units. Where a click into the open sky leads to, and how close is close enough
 const COST = { animal: 0, food: 0.04, gate: 0.08, sight: 0.14, world: 0.18 }; // who wins when several are close
 const SEEN = { animal: 1500, food: 1100, gate: 2600 }; // units. Beyond this they are too small to mean them
 
@@ -14,10 +15,32 @@ const to = v3();
 const a = v3();
 const b = v3();
 
-/** view: { eye, ray(x, y, out), pixel (its angle) }, see play/camera.js. foodName(): what the swarms are called for this species */
-export function createPointing({ world, krill, gates, phenomena, life, flight, ways, view, foodName }) {
-  let goal = null; // { kind, thing, name, position, radius, age }: what it swims to
-  let free = null; // a direction in space, when there was nothing to catch
+/** worlds and landmarks have a name of their own */
+const NAMES = {
+  animal: ({ species }) => SPECIES[species].name,
+  food: ({ food }) => texts.food[food.kind],
+  gate: () => texts.hud.gate,
+};
+const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
+
+/**
+ * What somebody has pointed at.
+ * @typedef {object} Goal
+ * @property {'animal' | 'food' | 'gate' | 'sight' | 'world' | 'spot'} kind  spot: a place in the open sky
+ * @property {any} thing  the animal, the swarm, the gate, the landmark or the world itself
+ * @property {string} name
+ * @property {import('three').Vector3} position  of an animal it moves along
+ * @property {number} radius
+ * @property {number} [age]  seconds since it was picked
+ * @property {boolean} [close]  a world: not the whole of it is meant, but the ground right there
+ * @property {import('three').Vector3} [spot]  a world: from its middle to the ground that was meant
+ */
+
+/** view: { eye, ray(x, y, out), pixel (its angle) }, see play/camera.js */
+export function createPointing({ world, krill, gates, phenomena, life, flight, ways, view }) {
+  /** @type {Goal | null} */
+  let goal = null; // what it swims to
+  let free = null; // a direction in space, when a finger found nothing to catch
 
   /** everything the finger could mean, as [kind, thing, radius] */
   function* around() {
@@ -29,8 +52,6 @@ export function createPointing({ world, krill, gates, phenomena, life, flight, w
     for (const body of world.bodies) yield ['world', body, body.radius];
   }
   const placeOf = (kind, thing) => (kind === 'food' ? thing.center : thing.position);
-  const nameOf = (kind, thing) =>
-    ({ animal: () => SPECIES[thing.species].name, food: foodName, gate: () => texts.hud.gate })[kind]?.() ?? thing.name;
 
   /** is a world in between? */
   function hidden(from, thing, far) {
@@ -82,7 +103,7 @@ export function createPointing({ world, krill, gates, phenomena, life, flight, w
     if (place.close) Object.assign(place, { position: v3().copy(position).addScaledVector(place.spot, radius), radius: 0 });
   }
 
-  // each gives the stick that leads there, or null when it has arrived
+  /** Each gives the stick that leads there, or null when it has arrived @type {Record<string, (goal: any) => object | null>} */
   const steer = {
     world({ thing, spot, close, age }) {
       const { animal, near, altitude } = flight;
@@ -117,11 +138,15 @@ export function createPointing({ world, krill, gates, phenomena, life, flight, w
       if (aside > abs(along) * 0.8) b.addScaledVector(thing.direction, (along < 0 ? -1 : 1) * min(aside, radius * 9));
       return ways.paced(ways.approach(b), b);
     },
+    spot({ position, radius }) {
+      const left = position.distanceTo(flight.animal.position);
+      return left < radius ? null : { ...ways.approach(position), fast: left > 500 };
+    },
     animal: ({ thing }) => ways.beside(thing).stick,
   };
 
   const pointing = {
-    /** what it swims to at the moment: { kind, thing, name, position, radius }, or null */
+    /** what it swims to at the moment, or null */
     get goal() {
       return goal;
     },
@@ -133,16 +158,35 @@ export function createPointing({ world, krill, gates, phenomena, life, flight, w
     at(x, y) {
       view.ray(x, y, ray);
       const { thing: before, age } = goal ?? {};
-      goal = find(view.eye, ray, CATCH * view.pixel);
+      goal = find(view.eye, ray, CATCH.finger * view.pixel);
       if (goal?.kind === 'world') narrow(goal);
       if (goal) goal.age = before === goal.thing ? age : 0;
       free = goal ? null : (free ?? v3()).copy(ray);
       return !!goal && goal.thing !== before;
     },
+    /** what a mouse would catch here, or null. Nothing sets out for it */
+    look(x, y) {
+      view.ray(x, y, ray);
+      return find(view.eye, ray, CATCH.mouse * view.pixel);
+    },
+    /** somebody has clicked here. It swims to what lies there, even if that is only a place in the open sky */
+    mark(x, y) {
+      free = null;
+      goal = pointing.look(x, y);
+      if (goal?.kind === 'world') narrow(goal);
+      goal ??= { kind: 'spot', thing: {}, name: '', position: v3().copy(view.eye).addScaledVector(ray, SKY.far), radius: SKY.radius };
+      goal.age = 0;
+      return goal;
+    },
     /** what lies straight ahead of the animal, for the autopilot to go on with */
     ahead() {
       if (goal && ['world', 'sight', 'animal'].includes(goal.kind)) return goal.thing;
       return find(flight.animal.position, flight.animal.forward, 0.16, ['world', 'sight'])?.thing ?? null;
+    },
+    /** goes for something that was marked before */
+    take(marked) {
+      free = null;
+      goal = { ...marked, age: 0 };
     },
     /** the stick that leads there. In the middle when it has arrived */
     step(dt) {

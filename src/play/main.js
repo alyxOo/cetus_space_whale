@@ -10,17 +10,19 @@ import { chooseGraphics, graphicsNow, isGraphics } from '../render/graphics.js';
 import { frameDrawn, isDue, keepPace, resetPace, resize, takeDetail, view as screen, wantsRebuild } from '../render/quality.js';
 import { camera, canvas, renderer, scene, shared } from '../render/stage.js';
 import { createEffects } from '../world/effects.js';
-import { PREY_OF } from '../world/prey.js';
 import { createAmbience } from './ambience.js';
 import { createFrame } from './frame.js';
 import { createHappenings } from './happenings.js';
 import { createHelm } from './helm.js';
+import { onBack } from './host.js';
 import { createHud } from './hud.js';
 import { createRate } from './hud/rate.js';
 import { createInput } from './input.js';
+import { listening } from './listening.js';
 import { createMenus } from './menus.js';
 import { createRules } from './rules.js';
 import { calves, isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
+import { isWorld } from './story.js';
 import { breathe, buildVoyage, finishLoading, raiseCurtain } from './voyage.js';
 
 const CYAN = v3(0.05, 0.62, 1.05);
@@ -57,15 +59,16 @@ const menus = createMenus({
     saveVoyage();
   },
   fullscreen,
+  ...listening,
   setAuto: helm.setAuto,
   voyages: VOYAGES,
   restored: () => g?.rules.restore(),
-  /** a place picked in the logbook: the marker shows the way, and the autopilot takes it */
+  /** a place picked in the logbook: a sign shows the way, and the autopilot takes it */
   setCourse(id) {
-    const place = [...g.world.bodies, ...g.phenomena.list].find((o) => o.id === id);
-    if (!place) return;
-    g.rules.setCourse(place);
-    if (state.alone) g.pilot.goTo(place);
+    const thing = [...g.world.bodies, ...g.phenomena.list].find((o) => o.id === id);
+    if (!thing) return;
+    const { name, position, radius } = thing;
+    helm.goTo({ kind: isWorld(thing) ? 'world' : 'sight', thing, name, position, radius });
   },
 });
 
@@ -128,14 +131,14 @@ function settle() {
 /** become another animal, right where you are */
 function swimAs(id) {
   const species = SPECIES[id] ? id : 'humpback';
-  const { view: size, feeding } = SPECIES[species];
+  const { view: size, eats } = SPECIES[species];
   const old = player;
   state.species = species;
   player = createAnimal(species, { seed: 1 + species.length * 17, detail: 'high', skin: true, parent: scene });
   player.uniforms.uGlow.value = 1;
   g.flight.take(player);
   g.feeding.take(player);
-  g.krill.setPrey(PREY_OF[feeding], size);
+  g.krill.setPrey(eats, size);
   shared.uSize.value = size;
   old?.dispose();
   player.place();
@@ -170,7 +173,6 @@ function begin(auto) {
   menus.hide();
   hud.show(true);
   g.flight.boost = 0.3;
-  input.pointer.inside = false; // the mouse still lies on the button. It steers once it moves
   helm.begin(auto);
   canvas.focus({ preventScroll: true });
   saveVoyage();
@@ -248,12 +250,11 @@ async function rebuild() {
   saveVoyage();
   await load(state.voyage, state.seed);
   if (mode === 'paused') {
-    Object.assign(state, { mode: 'play', song });
+    Object.assign(state, { mode, song });
     g.flight.put(spot, ahead);
     helm.setAuto(auto, true);
     g.view.jump();
     settle();
-    state.mode = 'paused';
     menus.show('pause');
   } else menus.show('title');
   menus.show('graphics');
@@ -278,6 +279,7 @@ function taps() {
     } else if (state.mode !== 'play') continue;
     else if (tap === 'auto') helm.toggle();
     else if (tap === 'steer') helm.take();
+    else if (tap === 'camera') g.view.giveBack();
     else if (tap === 'call') g.rules.call();
     else if (tap === 'rollLeft' || tap === 'rollRight') happenings.roll(1, tap === 'rollRight' ? 1 : -1);
   }
@@ -286,6 +288,11 @@ function taps() {
 const pauseNow = () => state.mode === 'play' && !busy && taps();
 addEventListener('keydown', (e) => (e.code === 'KeyP' || e.code === 'Escape') && pauseNow());
 addEventListener('click', (e) => /** @type {any} */ (e.target).closest?.('[data-tap="pause"]') && pauseNow());
+onBack(() => {
+  if (menus.open) return menus.goBack();
+  if (!busy) pause(true);
+  return true;
+});
 
 let last = 0; // when the last picture was drawn
 function frame(time) {

@@ -20,9 +20,9 @@ export function createDistance(engine) {
     const loud = strength / (1 + far / 90) ** 0.8;
     let stop = null;
     if (loud < FAINTEST || !takeSeat({ loud, until: at + seconds, stop: () => stop() })) return;
-    const place = panner(clamp(pan * (0.35 + far / 200), -0.9, 0.9), out.voices);
+    const place = panner(clamp(pan * (0.35 + far / 200), -0.9, 0.9), out.voices.water);
     const dry = gain(loud, filter('lowpass', 500 + 17000 * exp(-far / 520), 0.5, place));
-    const wet = gain((0.3 * strength) / (1 + far / 420), filter('lowpass', 700 + 9000 * exp(-far / 700), 0.5, out.reverb));
+    const wet = gain((0.3 * strength) / (1 + far / 420), filter('lowpass', 700 + 9000 * exp(-far / 700), 0.5, out.voices.reverb));
     const source = play(buffer, { at, to: dry });
     source.connect(wet);
     stop = () => {

@@ -1,5 +1,5 @@
-// What gets eaten, krill for baleen whales and filter feeders, small fish for hunters, squid for the deep divers: the shapes of their bodies.
-// How they live stands in krill/habits.js, how they look and move in krill/picture.js.
+// What gets eaten: the shapes of the bodies, from a copepod to a halibut.
+// How they live stands in krill/habits.js, how they move and what their skin looks like in krill/singles/picture.js.
 // Every shape is one unit long from the tail to the head, feelers and long arms come on top. It has its middle at the origin, looks along +z and carries
 // aE, the part of the body. Each comes in two finenesses: for the ones close by, and for all the others.
 import { cos, min, PI, pow, sin, sqrt, TAU } from '../core/math.js';
@@ -42,26 +42,86 @@ function krill(fine) {
   return b.finish({ tail: -0.6, head: 0.62, low: -0.56, high: 0.12 });
 }
 
-/** a slim silver fish with a forked tail */
-function fish(fine) {
+/** a copepod: a drop with a thin tail, one red eye, and two feelers as long as the whole animal that it rows and jumps with */
+function copepod(fine) {
+  const b = createBuilder();
+  const drop = (u) => pow(sin(PI * min(1, 0.07 + pow(u, 0.8) * 0.9)), 0.7);
+  b.tube(
+    (u) => [0.02 * sin(u * PI), 0.5 - u * 0.72],
+    (u) => 0.15 * drop(u) + 0.006,
+    (u) => 0.17 * drop(u) + 0.006,
+    fine ? 20 : 6,
+    fine ? 12 : 5,
+  );
+  const steps = fine ? 8 : 2;
+  b.blade([0, 0, -0.2], [0, -0.01, -0.44], { width: 0.03, part: FIN, tip: 0.8, steps });
+  for (const s of [-1, 1]) {
+    b.blade([s * 0.05, 0.03, 0.42], [s * 0.82, 0.06, 0.26], { width: 0.016, part: FEELER, bend: 0.05, across: 'z', steps });
+    b.blade([s * 0.01, -0.01, -0.42], [s * 0.09, -0.02, -0.56], { width: 0.022, part: FIN, steps });
+    if (!fine) continue;
+    for (let i = 0; i < 4; i++)
+      b.blade([s * 0.05, -0.13, 0.26 - i * 0.1], [s * 0.09, -0.27, 0.2 - i * 0.1], { width: 0.013, part: LEG, steps: 3 });
+  }
+  b.ball([0, 0.075, 0.42], { radius: 0.03, part: EYE, steps: fine ? 6 : 3 });
+  return b.finish({ tail: -0.5, head: 0.5, low: -0.17, high: 0.17 });
+}
+
+/**
+ * Any fish that beats its tail from side to side. broad, deep: half its width and height. fork: how far the tail opens, and tailTip how wide its ends are
+ * fins: those along the back and the belly, as [where, how high, how long], below zero for the belly
+ */
+function fish(fine, { broad, deep, fork, tailTip, fins }) {
   const b = createBuilder();
   const profile = (u) => pow(sin(PI * min(1, 0.04 + pow(u, 0.72) * 0.93)), 0.8);
   b.tube(
     (u) => [0, 0.55 - u * 1.05],
-    (u) => 0.075 * profile(u) + 0.004,
-    (u) => 0.15 * profile(u) + 0.008,
+    (u) => broad * profile(u) + 0.004,
+    (u) => deep * profile(u) + 0.008,
     fine ? 24 : 7,
     fine ? 12 : 5,
   );
   const steps = fine ? 6 : 1;
   for (const s of [-1, 1]) {
-    b.blade([0, 0, -0.47], [0, s * 0.2, -0.78], { width: 0.035, part: FIN, steps }); // half of the tail
-    b.blade([s * 0.07, -0.03, 0.22], [s * 0.2, -0.12, 0.04], { width: 0.03, part: FIN, steps });
-    if (fine) b.ball([s * 0.045, 0.035, 0.42], { radius: 0.028, part: EYE, steps: 6 });
+    b.blade([0, s * 0.01, -0.47], [0, s * fork, -0.74], { width: 0.045, part: FIN, across: 'z', tip: tailTip, steps });
+    b.blade([s * broad * 0.9, -0.03, 0.22], [s * (broad + 0.12), -0.12, 0.04], { width: 0.035, part: FIN, across: 'z', steps });
+    if (fine) b.ball([s * broad * 0.62, 0.035, 0.42], { radius: 0.028, part: EYE, steps: 6 });
   }
-  b.blade([0, 0.13, 0.12], [0, 0.24, -0.16], { width: 0.02, part: FIN, steps });
-  b.blade([0, -0.12, -0.12], [0, -0.21, -0.28], { width: 0.02, part: FIN, steps });
-  return b.finish({ tail: -0.78, head: 0.55, low: -0.15, high: 0.15 });
+  for (const [at, high, long] of fins) {
+    const edge = deep * 0.86 * profile(0.52 - at / 1.05);
+    b.blade([0, Math.sign(high) * edge, at], [0, Math.sign(high) * edge + high, at - long * 0.8], {
+      width: long / 2,
+      part: FIN,
+      across: 'z',
+      steps,
+    });
+  }
+  return b.finish({ tail: -0.76, head: 0.55, low: -deep, high: deep });
+}
+/** herring and sardines: slim, with one fin on the back and a deeply forked tail */
+const herring = (fine) => fish(fine, { broad: 0.072, deep: 0.145, fork: 0.19, tailTip: 0.25, fins: [[0.06, 0.09, 0.14], [-0.2, -0.05, 0.12]] }); // prettier-ignore
+/** a strong tail, and the small fat fin before it that only salmon and their relatives have */
+const salmon = (fine) => fish(fine, { broad: 0.098, deep: 0.14, fork: 0.15, tailTip: 0.7, fins: [[0.07, 0.08, 0.16], [-0.3, 0.035, 0.05], [-0.24, -0.06, 0.12]] }); // prettier-ignore
+/** three fins on the back, two on the belly, and a tail that is hardly forked */
+const cod = (fine) => fish(fine, { broad: 0.095, deep: 0.13, fork: 0.11, tailTip: 0.9, fins: [[0.16, 0.08, 0.13], [-0.03, 0.065, 0.15], [-0.24, 0.05, 0.13], [-0.03, -0.055, 0.15], [-0.24, -0.045, 0.13]] }); // prettier-ignore
+
+/** a halibut: flat, with both eyes on one side, and it swims lying down */
+function flatfish(fine) {
+  const b = createBuilder();
+  const profile = (u) => pow(sin(PI * min(1, 0.05 + pow(u, 0.85) * 0.91)), 0.75);
+  b.tube(
+    (u) => [0, 0.5 - u * 0.98],
+    (u) => 0.27 * profile(u) + 0.008,
+    (u) => 0.045 * profile(u) + 0.004,
+    fine ? 28 : 8,
+    fine ? 14 : 6,
+  );
+  const steps = fine ? 5 : 1;
+  for (const s of [-1, 1]) {
+    b.blade([s * 0.02, 0, -0.45], [s * 0.09, 0, -0.66], { width: 0.05, part: FIN, tip: 0.8, steps });
+    if (fine) b.ball([0.02 + s * 0.055, 0.032, 0.36 - s * 0.03], { radius: 0.026, part: EYE, steps: 6 });
+  }
+  b.blade([0.12, 0.03, 0.16], [0.2, 0.09, 0.02], { width: 0.03, part: FIN, across: 'z', steps });
+  return b.finish({ tail: -0.66, head: 0.5, low: -0.05, high: 0.05 });
 }
 
 /** a small squid: mantle with two fins, large eyes, a bundle of arms */
@@ -91,6 +151,4 @@ function squid(fine) {
 }
 
 /** the shapes: PREY.krill(true) is the fine one */
-export const PREY = { krill, fish, squid };
-/** what each way of feeding goes after */
-export const PREY_OF = { lunge: 'krill', filter: 'krill', snap: 'fish', suction: 'squid' };
+export const PREY = { krill, copepod, herring, salmon, cod, flatfish, squid };

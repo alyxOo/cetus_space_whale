@@ -28,6 +28,7 @@ export const menus = {
     credits: 'Credits',
     soundOn: 'Sound on',
     soundOff: 'Sound off',
+    quit: 'Quit',
   },
 
   /** the three voyages as the menu describes them. unit: what counts as a world there */
@@ -35,7 +36,7 @@ export const menus = {
     heading: 'Choose a voyage',
     cetus: {
       name: 'Cetus',
-      line: 'The stars of the Whale have gone dark. Eat krill to fill your song, then sing them awake.',
+      line: 'The stars of the Whale have gone dark. Eat to fill your song, then sing them awake.',
       done: (n, total) => `${n} of ${total} worlds awake`,
       count: 'worlds awake',
       fresh: 'New voyage',
@@ -82,6 +83,18 @@ export const menus = {
     calm: 'Calm motion',
     fullscreen: 'Full screen',
     saveFile: 'Save file',
+  },
+
+  volume: {
+    heading: 'Volume',
+    all: 'Everything',
+    music: 'Music',
+    animals: 'Animals',
+    sounds: 'Sounds',
+    // a word below some of them
+    about: { animals: 'Calls and songs, yours as well', sounds: 'Water, breath, food and gates' },
+    percent: (share) => `${Math.round(share * 100)} %`,
+    off: 'The sound is off.',
   },
 
   /** the graphics options, see data/graphics.js */
@@ -197,7 +210,7 @@ export const menus = {
     endless: { heading: 'This sky is awake', line: 'No one else has swum here, unless you give away its number.' },
     keep: 'Keep swimming',
     leave: 'Another voyage',
-    stats: { time: 'on the way', krill: 'krill eaten', worlds: 'worlds', friends: 'species that trust you' },
+    stats: { time: 'on the way', krill: 'bites taken', worlds: 'worlds', friends: 'species that trust you' },
     time: (seconds) =>
       seconds < 3600 ? count(Math.max(1, Math.round(seconds / 60)), 'minute', 'minutes') : `${(seconds / 3600).toFixed(1)} hours`,
   },

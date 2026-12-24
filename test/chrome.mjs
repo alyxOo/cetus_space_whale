@@ -9,6 +9,9 @@ const place = fs.existsSync(CHROME) ? { executablePath: CHROME } : { channel: 'c
 
 fs.mkdirSync(path.join(import.meta.dirname, '../shots'), { recursive: true }); // where the pictures go
 
+/** what Chrome says on a machine without a graphics card, and what is no fault of the game */
+export const isHarmless = (text) => /GPU stall|ReadPixels|KHR_parallel_shader_compile/.test(text);
+
 /** real: with the graphics card, or a good stand-in for it. Interfaces do not need it */
 export const launch = ({ real = false } = {}) =>
   chromium.launch({

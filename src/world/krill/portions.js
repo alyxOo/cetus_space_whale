@@ -18,7 +18,7 @@ export function createPortions(count) {
     base: v3(),
     /** what it is doing: FREE, DRAWN, HERDED or EATEN */
     mood: new Uint8Array(count).fill(EATEN),
-    /** 1: it is seen as animals, 0: it is only a light */
+    /** 0: it is only a light. Otherwise it is seen as animals, and this is the number of their kind, see singles.js */
     dressed: new Uint8Array(count),
     /** where it belongs at this moment, and how fast that place moves */
     home: { x: column(), y: column(), z: column(), vx: column(), vy: column(), vz: column() },

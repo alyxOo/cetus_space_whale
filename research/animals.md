@@ -220,6 +220,22 @@ The game shows the reef manta. What only the giant manta does is marked.
 - **Closed mouth and blowholes.** Not found on any of the four pages opened for it. What they do say: the sound comes from the larynx ([Nature 2024][nature]), the whales hold their breath and use the air again ([Smithsonian Magazine][smithsonianmag]), and they need not breathe out to make sound but trap the air in a sac at the larynx ([Wikipedia][whalesong], which cites Reidenberg and Laitman 2007).
 - **Toothed whales.** Their sound organ sits in the nose ([Nature 2024][nature]). Narwhals buzz in the last phase of a catch ([COSEWIC 2024][cosewicnarwhal]), so clicking goes on right up to the bite. For sperm whales, orcas and dolphins: not found.
 
+## What each of them eats in the game
+
+`eats` in `src/data/species.js` holds the food of each species and how often it meets it. The kinds stand in `src/world/krill/habits.js`.
+
+| Animal      | In the game                | From                                                                                                                                                                                                 |
+| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Humpback    | krill, herring             | Krill and small fish in schools ([FAO guide][fao], [Natural History Museum][nhm])                                                                                                                    |
+| Blue whale  | krill, nothing else        | Mainly krill ([FAO guide][fao], [Natural History Museum][nhm])                                                                                                                                       |
+| Sperm whale | squid                      | Squid, and deep-sea fish besides ([NOAA Fisheries][noaasperm])                                                                                                                                       |
+| Orca        | salmon, herring            | Fish eaters of the northern Pacific and of Norway ([SeaWorld][seaworld], [Washington report][wdfw]). Orcas that hunt mammals and sharks are left out: here nobody eats anybody who could be a friend |
+| Dolphin     | sardines, squid            | Fish, squid and crustaceans ([NOAA Fisheries][noaadolphin])                                                                                                                                          |
+| Narwhal     | Arctic cod, halibut, squid | Arctic cod made up half of the food by weight and halibut more than a third ([Finley and Gibb 1982][finley]). In winter halibut and squid ([Laidre and Heide-Jorgensen 2005][laidre])                |
+| Whale shark | plankton, krill            | It filters small crustaceans, fish eggs and small fish ([review][whalesharkfood], [Animal Diversity Web][adw])                                                                                       |
+| Hammerhead  | sardines, squid            | Fish and squid ([Save Our Seas][saveourseas], stomachs of 232 young ones: [Torres-Rojas 2010][torres])                                                                                               |
+| Reef manta  | plankton                   | Copepods and other small animals of the plankton ([study of 2021][mantafood])                                                                                                                        |
+
 ## The 36 pairs
 
 Twelve pairs have a source. For the other 24 the opened pages say nothing. They hold a placeholder in `social.json`: "never" with the Arctic narwhal, "together" for whale shark and manta, where I rely on general knowledge alone, "ignores" for the rest.
@@ -383,6 +399,18 @@ Opened and used:
 36. [Jellyfish and Comb Jellies, Smithsonian Ocean][smithsonian]
 37. [Bartashevich et al. 2024, how sardines escape marlins, Communications Biology][fountain]
 
+Found by search and read in excerpts only, for the table of food:
+
+- [What whales eat, Natural History Museum, London][nhm]
+- [Killer whales: diet and eating habits, SeaWorld][seaworld]
+- [Finley and Gibb 1982, summer diet of the narwhal in Pond Inlet, Canadian Journal of Zoology][finley]
+- [Laidre and Heide-Jorgensen 2005, winter feeding of narwhals][laidre]
+- [Food of the whale shark][whalesharkfood]
+- [Sperm whale, NOAA Fisheries][noaasperm]
+- [Common bottlenose dolphin, NOAA Fisheries][noaadolphin]
+- [Torres-Rojas et al. 2010, stomachs of young scalloped hammerheads, Aquatic Ecology][torres]
+- [What reef mantas eat, 2021][mantafood]
+
 [videsen]: https://research-repository.st-andrews.ac.uk/bitstream/10023/13227/1/Final_submision_funct_ecol.pdf
 [tackaberry]: https://pmc.ncbi.nlm.nih.gov/articles/PMC7060748/
 [vanaswegen]: https://go.mail-archive.com/marmam@lists.uvic.ca/msg15797.html
@@ -423,3 +451,12 @@ Opened and used:
 [jets]: https://cob.silverchair.com/jeb/article-split/224/12/jeb222083/269180/Cool-your-jets-biological-jet-propulsion-in-marine
 [smithsonian]: https://ocean.si.edu/node/109805
 [fountain]: https://pmc.ncbi.nlm.nih.gov/articles/PMC11603345/
+[nhm]: https://www.nhm.ac.uk/discover/what-do-whales-eat-for-dinner.html
+[seaworld]: https://seaworld.org/animals/all-about/killer-whale/diet/
+[finley]: https://doi.org/10.1139/z82-424
+[laidre]: https://faculty.washington.edu/klaidre/docs/LaidreandHJ_2005b.pdf
+[whalesharkfood]: https://core.ac.uk/download/83123742.pdf
+[torres]: https://www.vliz.be/imisdocs/publications/ocrd/211160.pdf
+[mantafood]: https://pmc.ncbi.nlm.nih.gov/articles/PMC8388554
+[noaasperm]: https://www.fisheries.noaa.gov/species/sperm-whale/science
+[noaadolphin]: https://www.fisheries.noaa.gov/species/common-bottlenose-dolphin/conservation-management

@@ -6,6 +6,8 @@ import { createMusic } from './music.js';
 import { createSounds } from './sounds.js';
 import { createVoices } from './voices.js';
 
+/** the parts of the sound as the player knows them, and their names on the desk in engine.js */
+const PARTS = { all: 'all', music: 'music', animals: 'voices', sounds: 'effects' };
 const LOOK_AHEAD = 0.22; // seconds of music planned in advance
 const BEAT = 40; // milliseconds between two looks at the clock
 
@@ -34,12 +36,17 @@ const startMusic = () => {
   music.mood(wish.mood);
   engine.setEcho(music.sixteenth * 3);
 };
+/** Hands a volume over to the desk. Half of the way on the fader sounds about half as loud */
+const setVolume = (part, seconds) => {
+  const share = part === 'all' && wish.muted ? 0 : prefs.volumes[part];
+  engine?.setVolume(PARTS[part], share * share, seconds);
+};
 const build = () => {
   const Context = window.AudioContext ?? window.webkitAudioContext;
   if (!Context) return false;
   context = new Context({ latencyHint: 'interactive' });
   engine = createEngine(context, { light: device.tier === 'low' });
-  engine.setVolume(wish.muted ? 0 : 1, 0.02);
+  for (const part of Object.keys(PARTS)) setVolume(part, 0.02);
   startMusic();
   voices = createVoices(engine);
   voices.setSea(seaOf(wish));
@@ -82,8 +89,10 @@ export const audio = {
   /** true: silent */
   mute(silent) {
     wish.muted = silent;
-    engine?.setVolume(silent ? 0 : 1);
+    setVolume('all');
   },
+  /** prefs.volumes has changed. part: all, music, animals or sounds */
+  follow: (part) => setVolume(part),
   get running() {
     return context?.state === 'running';
   },

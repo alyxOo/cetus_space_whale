@@ -10,12 +10,13 @@ const time = (t) => (number(t) >= 0 ? t : refuse(`the time ${t}`));
 class Param {
   lowest = Infinity; // of all values that anybody has asked for
   constructor(value, most = Infinity) {
-    this.now = value;
+    this.now = this.goal = value; // goal: what was asked for last
     this.most = most;
   }
   ask(x) {
     if (number(x) > this.most) refuse(`${x}, it can only take ${this.most}`);
     this.lowest = Math.min(this.lowest, x);
+    this.goal = x;
   }
   get value() {
     return this.now;
@@ -48,6 +49,7 @@ class Param {
 }
 
 class Node {
+  targets = []; // the nodes that hear it
   /** params: its usual values. types: the words it knows, the first one is the usual one */
   constructor(params = {}, types = []) {
     for (const [name, value] of Object.entries(params)) this[name] = new Param(value);
@@ -62,6 +64,7 @@ class Node {
   }
   connect(target) {
     if (!(target instanceof Node || target instanceof Param)) refuse(`a connection to ${target}`);
+    if (target instanceof Node) this.targets.push(target);
     return target;
   }
   disconnect() {}
@@ -98,12 +101,16 @@ class Source extends Node {
 /** sampleRate: a low one saves time, because nobody listens */
 export function createSoundCard({ sampleRate = 3000 } = {}) {
   const sources = [];
+  const gains = [];
   const card = {
     currentTime: 0,
     sampleRate,
     state: 'suspended',
     destination: new Node(),
-    createGain: () => new Node({ gain: 1 }),
+    createGain() {
+      gains.push(new Node({ gain: 1 }));
+      return gains.at(-1);
+    },
     createStereoPanner: () => new Node({ pan: 0 }),
     createDelay: (longest = 1) => Object.assign(new Node(), { delayTime: new Param(0, longest) }),
     createBiquadFilter: () => new Node({ frequency: 350, Q: 1, gain: 0 }, ['lowpass', 'highpass', 'bandpass', 'notch', 'peaking']),
@@ -119,6 +126,9 @@ export function createSoundCard({ sampleRate = 3000 } = {}) {
     resume: async () => (card.state = 'running'),
     suspend: async () => (card.state = 'suspended'),
 
+    /** everything that was started and has not been counted out by sounding() */
+    sources,
+    gains,
     /** how many sounds are heard now or planned already */
     sounding() {
       const left = sources.filter((source) => source.until > card.currentTime);

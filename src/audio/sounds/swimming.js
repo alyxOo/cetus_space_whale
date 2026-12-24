@@ -6,7 +6,7 @@ import { clamp, log, max } from '../../core/math.js';
  * @param {ReturnType<typeof import('./tones.js').createTones>} tones
  */
 export function createSwimming({ context, gain, filter, play, hiss, thud, noise, out }, { wet, bubbles }) {
-  const wind = gain(0, out.effects);
+  const wind = gain(0, out.effects.clear);
   const windColor = filter('bandpass', 300, 0.7, wind);
   play(noise, { to: windColor, loop: true });
 

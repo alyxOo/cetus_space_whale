@@ -3,7 +3,7 @@
 import { later } from '../../core/clock.js';
 import { abs, min, v3 } from '../../core/math.js';
 import { growTo, shareAt } from '../calf/growing.js';
-import { attend, createGroup, merge } from '../groups.js';
+import { attend, createGroup, measure, merge } from '../groups.js';
 import { waysOf } from './herds.js';
 
 const FAREWELL = { lasts: 16, calls: [1.5, 6, 11] }; // seconds: so long it still swims with you, and then it calls
@@ -11,7 +11,6 @@ const LOOKS = 0.5; // seconds from one look after those who stay to the next
 const LOST = 1500; // units: whoever is farther away than this has lost you
 const BEHIND = 5; // lengths of yours behind you: there they turn up again
 const GREW = 0.01; // when one has grown by this share the whole group is measured again
-const NOBODY = { members: [], near: false, friend: false };
 
 const way = v3();
 const last = v3();
@@ -74,10 +73,11 @@ export function createKin({ scene, groups, voices, yearsOf }) {
   }
   /** something has frightened them, or they have lost you */
   function comeBack() {
-    if (staying.mood === 'follow') return;
     const { position, forward, length } = scene.player;
+    const isLost = staying.centre.distanceTo(position) > LOST;
+    if (staying.mood === 'follow' && !isLost) return;
     way.copy(position).addScaledVector(forward, -BEHIND * length);
-    if (staying.far > LOST) moveAll(way.sub(staying.centre));
+    if (isLost) moveAll(way.sub(staying.centre));
     keep(staying);
   }
   function growOn() {
@@ -90,7 +90,7 @@ export function createKin({ scene, groups, voices, yearsOf }) {
       member.outline = null; // the others look again how large it is
       hasGrown = true;
     }
-    if (hasGrown) merge(staying, NOBODY); // this measures the group
+    if (hasGrown) measure(staying);
   }
   /** Those who stay have the places at your side. Others of your kind that swim along begin next to them */
   function lineUp() {

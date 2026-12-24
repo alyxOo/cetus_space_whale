@@ -11,7 +11,7 @@ export function createRings() {
     vs: `attribute vec4 aPlace,aAxis,aColour;varying vec2 vQ;varying vec4 vC;
       void main(){vec3 d=normalize(aAxis.xyz+1e-5),a=normalize(cross(d,abs(d.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.))),b=cross(d,a);vQ=position.xy*1.3;
       vC=vec4(aColour.rgb*aAxis.w,aColour.a);
-      gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(aPlace.xyz-cameraPosition+(a*vQ.x+b*vQ.y)*max(aPlace.w,0.)),1.);}`,
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(aPlace.xyz+(a*vQ.x+b*vQ.y)*max(aPlace.w,0.),1.);}`,
     fs: `varying vec2 vQ;varying vec4 vC;
       void main(){float r=length(vQ),n=VOL(vec3(vQ*.35,uT*.05)).g,k=exp(-pow((r-1.)/vC.a,2.))+.30*exp(-pow((r-.90)/(vC.a*1.6),2.));
       gl_FragColor=vec4(vC.rgb*k*(.55+.9*n),1.);}`,
@@ -53,7 +53,7 @@ export function createRings() {
         const t = clamp(ring.age / ring.seconds);
         const { position: p, direction: d } = ring;
         p.addScaledVector(d, ring.speed * dt);
-        aPlace.setXYZW(i, p.x, p.y, p.z, lerp(ring.from, ring.to, 1 - (1 - t) * (1 - t)));
+        pool.place(i, p, lerp(ring.from, ring.to, 1 - (1 - t) * (1 - t)));
         aAxis.setXYZW(i, d.x, d.y, d.z, pow(1 - t, 1.4) * ring.power);
       });
       aPlace.needsUpdate = aAxis.needsUpdate = true;

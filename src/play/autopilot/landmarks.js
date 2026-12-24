@@ -12,11 +12,11 @@ export function createLandmarkVisit({ phenomena, flight, ways, errand }) {
 
   return {
     step(dt) {
-      const { thing } = errand.goal;
+      const { goal } = errand;
+      const { thing } = goal;
       const { animal } = flight;
       const far = out.subVectors(animal.position, thing.position).length();
-      if (errand.clock > errand.goal.stay + LONGER) errand.goOn();
-      const { goal } = errand;
+      if (errand.clock > goal.stay + LONGER) errand.goOn();
       goal.passed ||= far < thing.radius * MIDDLE;
       if (!goal.passed) return ways.head(thing.position, thing);
       goal.song ??= thing.kind === 'auroraField' ? SONG : 0;

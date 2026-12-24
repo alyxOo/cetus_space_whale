@@ -3,4 +3,8 @@ sw.js
 shots/
 maps/
 src/styles/fonts.css
-package-lock.json
+**/package-lock.json
+apps/web
+apps/desktop/dist
+apps/android/app/build
+research/social.json

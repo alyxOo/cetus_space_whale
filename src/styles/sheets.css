@@ -317,6 +317,11 @@ button.beast:hover svg {
   stroke: rgb(207 192 245 / 0.45);
   stroke-width: 1.4;
 }
+.chart .way {
+  fill: none;
+  stroke: rgb(207 192 245 / 0.3);
+  stroke-width: 1.2;
+}
 .chart circle {
   fill: var(--mist);
   vector-effect: non-scaling-stroke;

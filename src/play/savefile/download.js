@@ -1,9 +1,10 @@
-// A new file among the downloads of the player, in every browser that has no better way.
+// A new file among the downloads of the player, in every browser that has no better way, and in an app that brings its own.
+import { canSave, save } from '../host.js';
 import { FILE_NAME } from './format.js';
 
 /** A frame can be forbidden to download, and then a file vanishes without a word. null: there is no way to know */
 export function mayDownload() {
-  if (self === top) return true;
+  if (self === top || canSave()) return true;
   const frame = /** @type {HTMLIFrameElement | null} */ (frameElement);
   if (frame) return !frame.hasAttribute('sandbox') || frame.sandbox.contains('allow-downloads');
   // a page without an origin sits in a sandbox, and one with window.claude in an artifact, which swallows every download
@@ -13,6 +14,10 @@ export function mayDownload() {
 export function handOver(text) {
   const isSure = mayDownload();
   if (isSure === false) throw new Error('downloads are forbidden here');
+  if (canSave()) {
+    if (!save(FILE_NAME, text)) throw new Error('the app could not write the file');
+    return true;
+  }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   link.download = FILE_NAME;

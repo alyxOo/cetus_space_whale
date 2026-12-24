@@ -65,6 +65,7 @@ export const store = {
 
 const usual = {
   sound: true,
+  volumes: { all: 1, music: 1, animals: 1, sounds: 1 }, // 0..1, where each fader stands
   invert: false,
   quality: 'auto', // how the picture is made, see render/graphics.js. These four and `graphics` stay on this device
   graphics: null, // a mix of one's own

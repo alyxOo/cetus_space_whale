@@ -6,7 +6,7 @@ export function createSparks() {
   const pool = createPool(byTier(700, 1200, 1800), ['aPlace', 'aSpeed', 'aColour'], {
     vs: `attribute vec4 aPlace,aSpeed,aColour;varying vec2 vQ;varying vec4 vC;varying float vS;
       void main(){float t=uT-aPlace.w,k=clamp(t/max(aSpeed.w,.01),0.,1.),a=step(0.,t)*(1.-k);
-      vec4 m=vec4(mat3(viewMatrix)*(aPlace.xyz-cameraPosition+aSpeed.xyz*t/(1.+t*.8)),1.);
+      vec4 m=modelViewMatrix*vec4(aPlace.xyz+aSpeed.xyz*t/(1.+t*.8),1.);
       vQ=position.xy;float r=aColour.w*(aColour.w>1.?.5+1.8*k:1.-k*.6);m.xy+=vQ*r*step(.001,a);gl_Position=projectionMatrix*m;
       vS=aColour.w;vC=vec4(aColour.rgb,a*a*smoothstep(uSize,6.*uSize,-m.z));}`,
     fs: `varying vec2 vQ;varying vec4 vC;varying float vS;
@@ -14,7 +14,7 @@ export function createSparks() {
       float f=vS>1.?exp(-r*3.2)*.10*(.4+1.2*VOL(vec3(vQ*.12+vC.rg,uT*.05)).g):exp(-r*7.)+2.*exp(-r*50.);
       gl_FragColor=vec4(vC.rgb*f*(1.-smoothstep(.7,1.,r)),vC.a);}`,
   });
-  const { aPlace, aSpeed, aColour } = pool.slots;
+  const { aSpeed, aColour } = pool.slots;
   return {
     mesh: pool.mesh,
     /** make(i) returns [position, velocity, seconds, colour, size] */
@@ -22,7 +22,7 @@ export function createSparks() {
       for (let n = 0; n < count; n++) {
         const [p, v, seconds, c, size] = make(n);
         const i = pool.next();
-        aPlace.setXYZW(i, p.x, p.y, p.z, shared.uT.value);
+        pool.place(i, p, shared.uT.value);
         aSpeed.setXYZW(i, v.x, v.y, v.z, seconds);
         aColour.setXYZW(i, c.x, c.y, c.z, size);
       }

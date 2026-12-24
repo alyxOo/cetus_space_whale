@@ -101,7 +101,61 @@
   transform: rotate(45deg);
 }
 
-/* ---- graphics: beside the picture, so that you see what you change ---- */
+/* a row with a fader */
+.setting.fader {
+  padding: 6px 0;
+}
+.fader div {
+  flex: 0 1 290px;
+  gap: 14px;
+  align-items: center;
+}
+.fader output {
+  flex: 0 0 3.2em;
+  font-weight: 700;
+  text-align: right;
+}
+.fader input {
+  flex: 1;
+  height: 46px;
+  cursor: pointer;
+  appearance: none;
+}
+.fader input::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(90deg, var(--sun), var(--coral), var(--magenta)) 0 0 / calc(var(--share) * 100%) 100% no-repeat
+    rgb(207 192 245 / 0.24);
+}
+.fader input::-moz-range-track {
+  height: 6px;
+  background: linear-gradient(90deg, var(--sun), var(--coral), var(--magenta)) 0 0 / calc(var(--share) * 100%) 100% no-repeat
+    rgb(207 192 245 / 0.24);
+}
+.fader input::-webkit-slider-thumb {
+  width: 14px;
+  height: 30px;
+  margin-top: -12px;
+  background: var(--ice);
+  border: 0;
+  border-radius: 0;
+  transform: skewX(var(--lean));
+  appearance: none;
+}
+.fader input::-moz-range-thumb {
+  width: 14px;
+  height: 30px;
+  background: var(--ice);
+  border: 0;
+  border-radius: 0;
+  transform: skewX(var(--lean));
+}
+.fader p {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--mist);
+}
+
+/* ---- volume and graphics: beside the picture, so that you see what you change ---- */
 .beside {
   right: auto;
   width: min(620px, 62vw);
@@ -292,4 +346,9 @@
 #question .row,
 #lost .go {
   margin-left: 6px;
+}
+@media (max-width: 760px) {
+  .fader div {
+    flex: 1 0 100%;
+  }
 }

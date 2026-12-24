@@ -513,38 +513,43 @@
   animation: flash 1.9s;
 }
 
-/* aim and finger, moved by play/input.js */
-#aim,
+/* the name of what lies under the mouse, moved by play/hud/hover.js */
+#hover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 16px 0 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--teal);
+  transition: opacity 0.2s;
+  will-change: transform;
+}
+#hover.left {
+  margin-left: -10px;
+  translate: -100% 0;
+}
+
+/* a ring around the finger, wide enough to be seen beside it, and one that spreads from a tap or a click. Moved by play/input/fingers.js */
 #finger {
   position: absolute;
   top: 0;
   left: 0;
-  will-change: transform;
-}
-#aim {
-  width: 26px;
-  height: 26px;
-  margin: -13px;
-  border: 2px solid var(--teal);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 1px rgb(11 4 36 / 0.6),
-    0 0 10px rgb(63 233 255 / 0.5);
-  opacity: 0.8;
-}
-#aim.busy {
-  border-color: var(--magenta);
-}
-/* a ring around the finger, wide enough to be seen beside it, and one that spreads from a tap */
-#finger {
   width: 0;
   height: 0;
   opacity: 0;
   transition: opacity 0.45s;
+  will-change: transform;
 }
-#finger.down {
+#finger.down,
+#finger.marked {
   opacity: 1;
   transition: none;
+}
+#finger.marked::before {
+  display: none;
 }
 #finger::before,
 #finger i {
@@ -557,7 +562,8 @@
 #finger i {
   opacity: 0;
 }
-#finger.down i {
+#finger.down i,
+#finger.marked i {
   animation: spread 0.55s ease-out;
 }
 @keyframes spread {

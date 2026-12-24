@@ -82,7 +82,7 @@ export function createSinging(engine, painted) {
     partOf,
     start(species, seed = 1) {
       stop();
-      const gate = gain(0, out.effects, gain(0.55, out.reverb));
+      const gate = gain(0, out.voices.clear, gain(0.55, out.voices.reverb));
       gate.gain.setTargetAtTime(0.5, context.currentTime, 0.03);
       const color = filter('lowpass', 4000, 0.6, gate);
       own = { gate, color, voice: SPECIES[species].voice === 'none' ? hum(color) : song(species, seed, color) };

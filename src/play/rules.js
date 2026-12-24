@@ -37,7 +37,7 @@ export function createRules({
   const course = createCourse({ flight, progress });
   const arrivals = createArrivals({ flight, phenomena, audio, hud, progress, course });
   const lessons = createLessons({ flight, krill, hud, voice });
-  const display = createDisplay({ world, flight, feeding, life, hud, pointing, course, voice });
+  const display = createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice });
   watchFriendships({ life, hud, audio });
   const childhood = createChildhood({ flight, life, hud });
   let saveIn = SAVES;
@@ -46,7 +46,11 @@ export function createRules({
     wakeUp: waking.wakeUp,
     call: voice.call,
     silence: voice.silence,
-    setCourse: course.pick,
+    /** marks something to go to, see course.js */
+    mark: course.mark,
+    get marked() {
+      return course.marked;
+    },
     display: display.update,
     /** how many worlds of the story are done */
     progress: progress.count,

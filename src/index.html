@@ -16,10 +16,10 @@
     <!--INSTALL-->
     <!--STYLE-->
   </head>
-  <body data-device="mouse">
+  <body data-device="keys">
     <canvas id="view" tabindex="-1" data-label="hud.view"></canvas>
 
-    <!-- what you see while you swim, filled by play/hud.js. The aim, the finger and the buttons belong to play/input.js -->
+    <!-- what you see while you swim, filled by play/hud.js. The finger and the buttons belong to play/input.js -->
     <div id="hud" class="away">
       <div class="shade shade-top"></div>
       <div class="shade shade-bottom"></div>
@@ -29,6 +29,7 @@
         <svg class="arrow" viewBox="0 0 28 28" aria-hidden="true"><path d="M26 14 4 25 9 14 4 3Z" /></svg>
         <p><b></b><span></span></p>
       </div>
+      <p id="hover" class="away" aria-hidden="true"></p>
       <div id="talk" class="marker" hidden>
         <p>
           <svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 9h.01M6 5.5a5 5 0 0 1 0 7M10.5 2.5a9 9 0 0 1 0 13" /></svg><b></b>
@@ -41,6 +42,7 @@
         <div id="mainStars" aria-hidden="true"></div>
       </div>
       <div id="corner">
+        <button class="plate" data-tap="camera" hidden><span data-text="hud.film"></span></button>
         <button class="plate auto" data-tap="auto" data-label="hud.autopilot"><span data-text="hud.auto"></span></button>
         <button class="plate icon" data-tap="mute" data-label="hud.sound" id="soundButton">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -100,7 +102,6 @@
         </div>
       </div>
 
-      <div id="aim" aria-hidden="true" hidden></div>
       <div id="finger" aria-hidden="true"><i></i></div>
       <div id="pads">
         <button data-hold="rollLeft" data-label="hud.rollLeft">
@@ -151,6 +152,7 @@
             <button data-show="settings" data-text="title.settings"></button>
             <button id="titleSound" aria-pressed="true"></button>
             <button data-show="credits" data-text="title.credits"></button>
+            <button id="quit" data-text="title.quit" hidden></button>
           </nav>
         </div>
       </section>
@@ -199,6 +201,16 @@
           <div class="settings"></div>
           <h3 data-text="pause.controls"></h3>
           <table class="controls"></table>
+        </div>
+      </section>
+
+      <section id="volume" class="screen sheet beside" role="dialog" aria-modal="true" aria-labelledby="volumeHeading" hidden>
+        <div class="inner">
+          <header>
+            <button class="back" data-back data-text="common.back"></button>
+            <h2 id="volumeHeading" data-text="volume.heading"></h2>
+          </header>
+          <div id="volumeRows"></div>
         </div>
       </section>
 

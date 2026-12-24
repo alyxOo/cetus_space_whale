@@ -129,7 +129,7 @@ export function createPlaces(engine, { ping }, painted) {
   // each is built when you first come near and runs quietly from then on
   const places = new Map();
   const build = (kind) => {
-    const side = panner(0, gain(1, out.water, gain(0.3, out.reverb)));
+    const side = panner(0, gain(1, out.effects.water, gain(0.3, out.effects.reverb)));
     const level = gain(0, side);
     HUMS[kind].build(engine, level, painted);
     return { level: level.gain, pan: side.pan, goal: 0, heard: 0 };
@@ -155,13 +155,13 @@ export function createPlaces(engine, { ping }, painted) {
     /** One flash of a pulsar */
     pulsar(closeness = 1) {
       const tick = painted('tick', { seconds: 0.12, rate: DEEP, level: 0.3 }, paintTick);
-      play(tick, { to: gain(0.35 * clamp(closeness) ** 1.5, out.effects, gain(0.8, out.reverb)) });
+      play(tick, { to: gain(0.35 * clamp(closeness) ** 1.5, out.effects.clear, gain(0.8, out.effects.reverb)) });
     },
     /** a comet passes, pan: from -1 to 1 where it comes from */
     comet(pan = -0.8) {
       const at = context.currentTime;
-      const place = panner(pan, out.effects);
-      place.connect(gain(0.5, out.reverb));
+      const place = panner(pan, out.effects.clear);
+      place.connect(gain(0.5, out.effects.reverb));
       place.pan.setValueAtTime(pan, at);
       place.pan.linearRampToValueAtTime(-pan, at + 2.6);
       hiss({

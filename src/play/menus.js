@@ -15,6 +15,7 @@ import { createScreens } from './menus/screens.js';
 import { createSettings } from './menus/settings.js';
 import { VOYAGE_IDS } from './menus/skies.js';
 import { createTitle } from './menus/title.js';
+import { createVolume } from './menus/volume.js';
 import { anySky, createVoyages } from './menus/voyages.js';
 import { allOf, at, fillTexts } from './page/elements.js';
 import { here } from './page/voyage.js';
@@ -42,6 +43,9 @@ function whyLost() {
  * @property {() => void} restart
  * @property {() => void} leave back to the title
  * @property {(key: string, value: any) => void} change a setting
+ * @property {(part: string, share: number) => void} setVolume of all, music, animals or sounds, 0..1
+ * @property {(part: string) => void} tryVolume lets you hear something of this part
+ * @property {(isOpen: boolean) => void} listen the volumes have come on the screen or gone from it
  * @property {(species: string) => void} swimAs also on the title
  * @property {() => void} fullscreen
  * @property {(on: boolean) => void} setAuto
@@ -69,6 +73,7 @@ export function createMenus(handlers) {
       animals: () => animals.draw(),
       logbook: () => logbook.draw(),
       settings: () => settings.draw(),
+      volume: () => volume.draw(),
       graphics: () => graphics.draw(),
       pause: drawPause,
       finale: drawFinale,
@@ -79,10 +84,16 @@ export function createMenus(handlers) {
       saving.hush();
     },
     onOpen(name, { isFirst, isBack }) {
+      listen(name === 'volume');
       if (isFirst) saving.begin();
       else if (!isBack && ['pause', 'title', 'finale'].includes(name)) saving.moment();
     },
   });
+  let isListening = false;
+  function listen(on) {
+    if (on !== isListening) handlers.listen(on);
+    isListening = on;
+  }
   const question = createQuestion(screens);
   const progress = createProgress(handlers.voyages);
   const loading = createLoading();
@@ -96,6 +107,7 @@ export function createMenus(handlers) {
   const logbook = createLogbook({ screens, setCourse: handlers.setCourse, resume });
   const saveTools = createSaveTools({ saving, screens, ask: question.ask });
   const settings = createSettings({ handlers, screens, saveRow: saveTools.row, refresh });
+  const volume = createVolume(handlers);
   const graphics = createGraphics({ change });
 
   /** every button that sets you swimming ends here or in resume() */
@@ -151,9 +163,18 @@ export function createMenus(handlers) {
     get choice() {
       return { ...choice };
     },
-    /** names: loading, title, voyages, animals, logbook, settings, graphics, credits, pause, finale, lost */
+    /** names: loading, title, voyages, animals, logbook, settings, volume, graphics, credits, pause, finale, lost */
     show: screens.show,
-    hide: screens.hide,
+    hide() {
+      listen(false);
+      screens.hide();
+    },
+    /** the same as Escape. false if there is nowhere to go back to */
+    goBack() {
+      if (['loading', 'title', 'lost'].includes(screens.open)) return false;
+      back();
+      return true;
+    },
     progress: loading.progress,
     refresh,
     /** the voyage that is loaded, for the logbook and for the count in the corner of the display */

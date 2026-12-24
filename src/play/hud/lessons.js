@@ -15,38 +15,44 @@ export function createLessons({ announce, isBusy }) {
   const known = new Set(store.get('lessons') ?? []);
   const queue = [];
   const resting = {}; // id -> when it may come again
-  const current = { id: null, left: 0, done: false, device: '' };
+  const current = { id: null, about: null, left: 0, done: false, device: '' };
   let time = 0;
 
   function write() {
-    const lines = texts.lessons[current.id];
+    const { id, about } = current;
+    const lines = texts.lessons[id];
     current.device = document.body.dataset.device;
-    writeWithKeys(lesson, lines.any ?? lines[current.device] ?? lines.keys);
+    writeWithKeys(lesson, about ? lines[about.way](about.food) : (lines.any ?? lines[current.device] ?? lines.keys));
   }
   function stepBack() {
     if (!current.done) resting[current.id] = time + RESTS;
     Object.assign(current, { id: null, left: BETWEEN });
     lesson.classList.add('away');
   }
-  function begin(id) {
-    Object.assign(current, { id, left: SHOWS, done: false });
+  function begin({ id, about }) {
+    Object.assign(current, { id, about, left: SHOWS, done: false });
     lesson.classList.remove('done');
     write();
     lesson.classList.remove('away');
     announce(lesson.textContent);
   }
   return {
-    /** may be called again and again while the moment lasts */
-    teach(id) {
-      if (known.has(id) || queue.includes(id) || current.id === id || time < (resting[id] ?? 0) || !texts.lessons[id]) return;
-      queue.push(id);
+    /**
+     * May be called again and again while the moment lasts
+     * @param {string} id  a key of texts.lessons
+     * @param {{ way: string, food: string } | null} [about]  what is there to eat, and how the animal does it
+     */
+    teach(id, about = null) {
+      const isWaiting = queue.some((next) => next.id === id);
+      if (known.has(id) || isWaiting || current.id === id || time < (resting[id] ?? 0) || !texts.lessons[id]) return;
+      queue.push({ id, about });
     },
     learned(id) {
       if (!known.has(id)) {
         known.add(id);
         store.set('lessons', [...known]);
       }
-      const i = queue.indexOf(id);
+      const i = queue.findIndex((next) => next.id === id);
       if (i >= 0) queue.splice(i, 1);
       if (current.id !== id || current.done) return;
       Object.assign(current, { done: true, left: GLAD });

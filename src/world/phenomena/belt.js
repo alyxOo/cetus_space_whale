@@ -8,8 +8,7 @@ import { addPart, createGroup, disposeGroup, wrapInto } from './parts/space.js';
 import { createStars } from './parts/stars.js';
 import { STONE } from './parts/stones.js';
 
-const WIDE = 1400; // to both sides of the middle
-const HIGH = 900;
+const HIGH = 2200; // above and below the plane of the planets
 
 /**
  * Many pebbles, some rocks, and boulders in a wider box, each cut as finely as they need it. The stones are as large as they are for you, so size and box are
@@ -59,13 +58,13 @@ function addStones({ count, detail, size, box }, { shape, random, scale, inside,
 }
 
 /** all the others, far away */
-function addFaintOnes(middle, random, parent) {
+function addFaintOnes({ distance, wide }, random, parent) {
   const count = byTier(2600, 5200, 9000);
   const places = [];
   const looks = [];
   for (let i = 0; i < count; i++) {
     const t = random() * TAU;
-    const r = middle + (random() + random() + random() - 1.5) * 0.62 * WIDE;
+    const r = distance + (random() + random() + random() - 1.5) * 0.62 * wide;
     places.push(cos(t) * r, (random() + random() - 1) * HIGH * 0.8, sin(t) * r);
     const light = random.span(0.3, 1.1);
     looks.push(light, light * 0.74, light * 0.62, random.span(7, 26));
@@ -73,17 +72,10 @@ function addFaintOnes(middle, random, parent) {
   createStars(places, looks, { parent, near: 1500, largest: 0.006 });
 }
 
-/** from, to: ids of the planets on both sides */
-export function belt({ from, to, scale }, { random, world }) {
-  const { sun, bodies } = world;
-  const group = createGroup(sun.position, scale);
-  /** how far from the Sun a planet stands, seen from above */
-  const orbit = (id) => {
-    const { position: at } = bodies.find((body) => body.id === id);
-    return hypot(at.x - sun.position.x, at.z - sun.position.z) / scale;
-  };
-  const MIDDLE = (orbit(from) + orbit(to)) / 2;
-  const inside = `float inside(vec3 p){float r=length(p.xz)-${MIDDLE.toFixed(1)};return (1.-smoothstep(.55,1.,abs(r)/${WIDE.toFixed(1)}))*(1.-smoothstep(.35,1.,abs(p.y)/${HIGH.toFixed(1)}));}`;
+/** distance: from the Sun to its middle. wide: from there to its edges */
+export function belt({ distance, wide, scale }, { random, world }) {
+  const group = createGroup(world.sun.position, scale);
+  const inside = `float inside(vec3 p){float r=length(p.xz)-${distance.toFixed(1)};return (1.-smoothstep(.55,1.,abs(r)/${wide.toFixed(1)}))*(1.-smoothstep(.35,1.,abs(p.y)/${HIGH.toFixed(1)}));}`;
 
   const player = v3(0, 1e9, 0);
   for (const [i, sort] of sortsOfStones().entries()) addStones(sort, { shape: i * 3 + 2, random, scale, inside, player, parent: group });
@@ -94,17 +86,17 @@ export function belt({ from, to, scale }, { random, world }) {
     inside,
     colour: 'vec3 grain(float h){return mix(vec3(1.,.72,.5),vec3(.6,.7,1.),h)*.7;}',
   });
-  addFaintOnes(MIDDLE, random, group);
-  const position = group.localToWorld(v3(MIDDLE, 0, 0));
+  addFaintOnes({ distance, wide }, random, group);
+  const position = group.localToWorld(v3(distance, 0, 0));
   return {
     group,
     position,
     update(dt, eye, you) {
       const r = hypot(eye.x, eye.z);
-      if (r > 1) group.localToWorld(position.set(eye.x, 0, eye.z).multiplyScalar(MIDDLE / r));
+      if (r > 1) group.localToWorld(position.set(eye.x, 0, eye.z).multiplyScalar(distance / r));
       player.copy(you?.position ?? eye);
     },
-    room: (p) => 360 + max(0, abs(hypot(p.x, p.z) - MIDDLE) - WIDE * 0.7, abs(p.y) - HIGH * 0.7),
+    room: (p) => 360 + max(0, abs(hypot(p.x, p.z) - distance) - wide * 0.7, abs(p.y) - HIGH * 0.7),
     dispose: () => disposeGroup(group),
   };
 }

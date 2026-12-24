@@ -18,9 +18,9 @@ for (const kind of options.kind ? options.kind.split(',') : JELLY_KINDS) {
     j.kind = { ...j.kind, lean: 0.1 };
     j.wake = Number(options.wake ?? 0.25);
   });
-  let r = own[0]?.radius ?? 60;
-  let down = { lion: 2.2, box: 0.9, crystal: 0.7, moon: 0.3, crown: 0.8, comb: 0.8 }[kind] ?? 0;
-  let far = { lion: 8.5, box: 6, crystal: 5, moon: 3.6, crown: 5, comb: 6, immortal: 12, angel: 9 }[kind] ?? 3.4;
+  const r = own[0]?.radius ?? 60;
+  const down = { lion: 2.2, box: 0.9, crystal: 0.7, moon: 0.3, crown: 0.8, comb: 0.8 }[kind] ?? 0;
+  const far = { lion: 8.5, box: 6, crystal: 5, moon: 3.6, crown: 5, comb: 6, immortal: 12, angel: 9 }[kind] ?? 3.4;
   if (kind === 'siphonophore') {
     const c = jellyfish.chains[0];
     c.home = {};

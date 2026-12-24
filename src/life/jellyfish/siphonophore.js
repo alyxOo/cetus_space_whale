@@ -12,13 +12,12 @@ const SEEN = SIGHT * 1.8; // units, up to here it is drawn
 const LONG = [170, 250]; // units
 const SPEED = 1.4; // units a second
 
-// aI: where on the stem a body sits, and a number of its own. uChain: the middle of the stem and its phase, uAlong: which way it swims
+// aI: where on the stem a body sits, and a number of its own. uPhase: a number of the stem, uAlong: which way it swims
 const VERTEX = `
   attribute vec4 aK;
   attribute vec2 aI;
-  uniform vec4 uChain;
   uniform vec3 uAlong;
-  uniform float uLong,uWake;
+  uniform float uLong,uWake,uPhase;
   varying vec4 vK;
   varying vec3 vW,vN;
   varying vec2 vH;
@@ -26,14 +25,14 @@ const VERTEX = `
   // the stem: a long lazy line that never stops winding
   vec3 stem(float s){
     vec3 F=uAlong,S=normalize(cross(vec3(0.,1.,0.),F)+1e-4),U=cross(F,S);
-    float x=(s-.5)*uLong,k=uChain.w;
-    return uChain.xyz+F*x*(.80+.1*sin(k))+S*(sin(s*6.2+uT*.10+k)*uLong*.105+sin(s*15.-uT*.17)*uLong*.013)
+    float x=(s-.5)*uLong,k=uPhase;
+    return F*x*(.80+.1*sin(k))+S*(sin(s*6.2+uT*.10+k)*uLong*.105+sin(s*15.-uT*.17)*uLong*.013)
       +U*(cos(s*4.9-uT*.08+k*2.)*uLong*.085+cos(s*17.+uT*.21)*uLong*.010);
   }
   void main(){
     float s=aI.x,front=step(s,.10),part=aK.x,u=aK.y;
     vec3 o=stem(s),d=normalize(stem(s+.004)-o),X=normalize(cross(d,vec3(.3,1.,.2))),Y=cross(d,X);
-    float a=aI.y*6.2832*(front>.5?2.:1.),far=distance(o,cameraPosition);
+    float a=aI.y*6.2832*(front>.5?2.:1.),far=distance(o,uEye);
     vec3 R=X*cos(a)+Y*sin(a);
     float size=front>.5?1.9:.85+.5*fract(aI.y*7.);
     vec3 w;
@@ -44,11 +43,11 @@ const VERTEX = `
         float k=u+float(i)*.04;
         p[i]=o+R*.4+vec3(sin(uT*.5+s*40.-k*3.),-1.6,cos(uT*.43+s*33.-k*2.6))*k*len*.55+R*k*len*.25;
       }
-      vec3 e=normalize(cross(normalize(p[1]-p[0]+1e-5),p[0]-cameraPosition));
+      vec3 e=normalize(cross(normalize(p[1]-p[0]+1e-5),p[0]-uEye));
       w=p[0]+e*aK.w*max(.045,far*.0005);
       vN=e;
     }else if(part>4.5){
-      vec3 e=normalize(cross(d,o-cameraPosition));
+      vec3 e=normalize(cross(d,o-uEye));
       w=mix(o,stem(s+1./220.),u)+e*aK.w*max(.10,far*.0006);
       vN=e;
     }else{
@@ -60,12 +59,12 @@ const VERTEX = `
       w=o+R*(front>.5?1.3:.45)+B*p*size;
       vN=B*normal;
     }
-    vW=w;
+    vW=(modelMatrix*vec4(w,1.)).xyz;
     vK=vec4(part,u,aK.z,aK.w);
     float run=exp(-pow(fract(s-uT*.16)*9.,2.));
-    vH=vec2(s,clamp(uWake*(.4+run*2.)+answer(o)+run*.12,0.,1.));
-    vFar=exp(-far*.0011)*smoothstep(1.5,10.,distance(w,cameraPosition));
-    gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(w-cameraPosition),1.);
+    vH=vec2(s,clamp(uWake*(.4+run*2.)+answer((modelMatrix*vec4(o,1.)).xyz)+run*.12,0.,1.));
+    vFar=exp(-far*.0011)*smoothstep(1.5,10.,distance(w,uEye));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
   }`;
 const LIGHT = `
   bool front=hue<.10;
@@ -90,12 +89,12 @@ function createChain(shape, spots, random, call, parent) {
   geometry.instanceCount = spots.length / 2;
   const uniforms = {
     ...call,
-    uChain: { value: new THREE.Vector4(0, -1e7, 0, random() * 9) },
+    uPhase: { value: random() * 9 },
     uAlong: { value: v3(1, 0.1, 0.2).normalize() },
     uLong: { value: random.span(LONG[0], LONG[1]) },
     uWake: { value: 0 },
   };
-  const mesh = add(new THREE.Mesh(geometry, createLight({ vs: VERTEX, glow: LIGHT, uniforms })), 6, parent);
+  const mesh = add(createLight(geometry, { vs: VERTEX, glow: LIGHT, uniforms }), 6, parent);
   mesh.visible = false;
   random(); // nobody needs this number any more, but without it all drifters would live elsewhere
   return { mesh, uniforms, position: v3(0, -1e7, 0), home: null, wake: 0, along: uniforms.uAlong.value };
@@ -128,10 +127,7 @@ export function createSiphonophores(random, call, parent) {
         position.addScaledVector(chain.along, SPEED * dt);
         chain.wake = max(0, chain.wake - dt * 0.25);
         for (const body of bodies) if (isNear(chain, body)) chain.wake = min(1, chain.wake + dt * 1.5);
-        const { value: middle } = uniforms.uChain;
-        middle.x = position.x;
-        middle.y = position.y;
-        middle.z = position.z;
+        mesh.position.copy(position);
         uniforms.uWake.value = chain.wake;
       }
     },

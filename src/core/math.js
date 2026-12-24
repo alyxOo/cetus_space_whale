@@ -7,7 +7,10 @@ export const TAU = PI * 2;
 export const clamp = (x, low = 0, high = 1) => (x < low ? low : x > high ? high : x);
 export const lerp = (a, b, t) => a + (b - a) * t;
 /** 0..1 in, 0..1 out, soft at both ends */
-export const ease = (t) => ((t = clamp(t)), t * t * (3 - 2 * t));
+export const ease = (t) => {
+  const x = clamp(t);
+  return x * x * (3 - 2 * x);
+};
 /** 0 below a, 1 above b, soft in between */
 export const smoothstep = (a, b, x) => ease((x - a) / (b - a));
 /** moves a toward b, independent of the frame rate. rate: how much per second */

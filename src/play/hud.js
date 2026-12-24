@@ -1,8 +1,9 @@
 // What you see while you swim, put together from the parts in hud/. It only reads the game.
-// Everything that happens on the page while swimming is drawn here, except the aim and the finger (input.js).
+// Everything that happens on the page while swimming is drawn here, except the ring under a finger or a click (input/fingers.js).
 import { at, createLabel, fillTexts, restart, setClass } from './page/elements.js';
 import { here } from './page/voyage.js';
 import { createCompany } from './hud/company.js';
+import { createHover } from './hud/hover.js';
 import { createLessons } from './hud/lessons.js';
 import { createTalk, createTarget } from './hud/markers.js';
 import { createMode } from './hud/mode.js';
@@ -21,6 +22,7 @@ import { createTally } from './hud/tally.js';
  * @property {{ name: string, species: string }[]} companions
  * @property {{ name: string, distance: number, x: number, y: number, behind: boolean, picked?: boolean } | null} target distance in units
  * @property {{ name: string, trust: number, x: number, y: number } | null} talk an animal that would hear you
+ * @property {boolean} [isYours] the player has taken the camera from the film
  * @property {import('three').Vector3} [position] of the player, for the chart and the hints in the logbook
  * @property {import('three').Vector3} [forward]
  */
@@ -46,10 +48,12 @@ export function createHud() {
     arrive: arrival.show,
     /** one line of news. They queue up */
     say: news.say,
-    /** may be called in every frame while the moment lasts. The ids are the keys of texts.lessons */
+    /** may be called in every frame while the moment lasts, see hud/lessons.js */
     teach: lessons.teach,
     /** remembered for good */
     learned: lessons.learned,
+    /** the name of what lies under the mouse: { name, x, y } with x and y from 0 to 1, or null */
+    hover: createHover(),
     /** a short light at the edge of the picture: krill, gate, wake or friend */
     flash(kind) {
       if (kind === 'krill') return song.gulp();
@@ -63,7 +67,7 @@ export function createHud() {
       time += dt;
       here.position = view.position ?? null;
       here.forward = view.forward ?? null;
-      mode.update(dt);
+      mode.update(dt, view);
       tally.update(dt);
       song.update(dt, view, time);
       target.update(dt, view.target);
