@@ -53,6 +53,7 @@ export function fakeWorld() {
   const world = {
     voyage: { id: 'cetus', main: Object.keys(STARS).filter((id) => STARS[id].main), homes: {} },
     bodies,
+    sun: { position: v(-470000, 178000, -299000) },
     clouds: [],
     nearest: (p) => bodies.reduce((m, b) => (b.position.distanceTo(p) - b.radius < m.position.distanceTo(p) - m.radius ? b : m)),
     altitude: (p, b) => p.distanceTo(b.position) - b.radius,

@@ -7,7 +7,7 @@ import { SPECIES } from '../data/species.js';
 import { texts } from '../data/texts.js';
 import { feeling, MANNERS } from '../life/social.js';
 import { camera, shared } from '../render/stage.js';
-import { effortOf, songFor } from './plans.js';
+import { effortOf, songFor } from './story.js';
 import { isFriend, noteExchange, noteMeeting, notePhenomenon, noteWorld, saveVoyage, state, trust } from './state.js';
 
 const CYAN = v3(0.05, 0.62, 1);
