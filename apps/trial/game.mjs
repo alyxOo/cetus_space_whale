@@ -10,19 +10,11 @@ const TELLS = 15000; // from one word about the progress to the next
 export const pictures = path.resolve(process.argv[2] ?? 'pictures');
 mkdirSync(pictures, { recursive: true });
 
-/** what the page keeps when the graphics are turned down as far as they go */
-const WEAK = {
+/** What the page keeps when the graphics are turned down as far as they go, for devices that only pretend to have a graphics card */
+export const WEAK = {
   quality: 'own',
   graphics: { resolution: 0.5, detail: 'low', clouds: 'low', edges: 'off', glow: 'off', shafts: false, film: false },
 };
-/** begins again with the simplest picture, for devices that only pretend to have a graphics card */
-export async function turnDown(page) {
-  await page.evaluate((prefs) => {
-    localStorage.setItem('cetus2-prefs', JSON.stringify(prefs));
-    location.reload();
-  }, WEAK);
-  await page.waitForLoadState();
-}
 
 /** page: the game, however it was opened. take(file): how a picture of it is taken there. Throws if anything is wrong */
 export async function tryGame(page, take = (file) => page.screenshot({ path: file, type: 'jpeg', quality: 70, timeout: PATIENCE })) {

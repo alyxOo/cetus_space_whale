@@ -2,9 +2,10 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { _android as android } from 'playwright-core';
-import { pictures, tryGame, turnDown } from './game.mjs';
+import { pictures, tryGame, WEAK } from './game.mjs';
 
 const APP = 'io.github.alyxoo.cetus.trial';
+const FLAGS = '/data/local/tmp/webview-command-line';
 const APKS = path.join(import.meta.dirname, '../android/app/build/outputs/apk/debug');
 const [apk] = globSync('*.apk', { cwd: APKS });
 if (!apk) throw new Error('nothing to try, run `gradle assembleDebug` in apps/android first');
@@ -16,28 +17,43 @@ const gone = new Promise((done, fail) => device.on('close', () => fail(new Error
 /** the whole screen, with everything that Android puts on it. PNG is all that it can do */
 const take = async (file) => writeFileSync(file.replace('.jpg', '.png'), await device.screenshot());
 
-/** what the app itself does, before there is much of a picture */
-async function tryApp(page) {
+/** Starts the app anew. flags: for the web view, which only listens to them on an emulator and in a trial version */
+async function open(flags = '') {
+  await shell(`am force-stop ${APP}`);
+  await shell(`echo "_ ${flags}" > ${FLAGS}`);
+  await shell(`am start -W -n ${APP}/io.github.alyxoo.cetus.MainActivity`);
+  const view = await device.webView({ pkg: APP }, { timeout: 120000 });
+  return view.page();
+}
+/** What the app itself does. Without WebGL the page says that it cannot show the game, and has time for everything else */
+async function tryApp() {
+  const page = await open('--disable-webgl --disable-3d-apis');
+  console.log(`the page is there: ${await page.evaluate(() => navigator.userAgent)}`);
+  await page.waitForFunction(() => !document.getElementById('lost').hidden, null, { timeout: 120000, polling: 500 });
+  await take(path.join(pictures, 'without-webgl.jpg'));
   const isSaved = await page.evaluate(() => window.app.save('cetus-trial.json', '{}'));
   if (!isSaved || !(await shell('ls /sdcard/Download')).includes('cetus-trial.json')) throw new Error('no file came into the downloads');
   await page.evaluate(() => window.app.keepAwake(true));
-  if (await page.evaluate(() => navigator.onLine && fetch('https://example.com/').then(Boolean, () => false)))
-    throw new Error('it can go online');
+  if (await page.evaluate(() => fetch('https://example.com/').then(Boolean, () => false))) throw new Error('it can go online');
   console.log('it writes files and stays offline');
+  await page.evaluate((prefs) => localStorage.setItem('cetus2-prefs', JSON.stringify(prefs)), WEAK);
+  await page.waitForTimeout(10000); // it reaches the disk a little later
+  // on this screen there is nowhere to go back to, so the app steps aside
+  await shell('input keyevent KEYCODE_BACK');
+  await page.waitForTimeout(2000);
+  if ((await shell('dumpsys activity activities | grep topResumedActivity')).includes(APP))
+    throw new Error('the back button does not leave the app');
+  console.log('the back button leaves it');
 }
 async function play() {
   await device.installApk(readFileSync(path.join(APKS, apk)));
   await shell('logcat -c');
-  await shell(`am start -W -n ${APP}/io.github.alyxoo.cetus.MainActivity`);
-  const page = await (await device.webView({ pkg: APP }, { timeout: 120000 })).page();
-  console.log(`the page is there: ${await page.evaluate(() => navigator.userAgent)}`);
-  await tryApp(page);
-  await turnDown(page);
+  await tryApp();
+  const page = await open();
   await tryGame(page, take);
-  // the back button in the pause goes on swimming
   await shell('input keyevent KEYCODE_BACK');
   await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: 60000, polling: 500 });
-  console.log('and the back button works');
+  console.log('and the back button goes on from a pause');
 }
 console.log(`${device.model()}, Android ${await shell('getprop ro.build.version.release')}`);
 try {
