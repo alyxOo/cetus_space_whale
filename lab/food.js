@@ -1,5 +1,5 @@
 // The food and how it is eaten, with the real animal and the real feeding.
-// options: me (species, humpback by default), food: what it eats (a kind from src/world/krill/habits.js, the first of its own by default), what: free (swarms as they swim), close (three single animals), song (the ball before the nose of a singer), gulp (a series of pictures through
+// options: me (species, humpback by default), food: what it eats (a kind from src/world/swarms/habits.js, the first of its own by default), what: free (swarms as they swim), close (three single animals), song (the ball before the nose of a singer), gulp (a series of pictures through
 // one mouthful), rest (a gate and a rock). view: side, player or both. shots, every (seconds between them), begin (seconds after the mouth has opened)
 import { camera, done, draw, look, options, scene, shared, snap, THREE } from './kit.js';
 import { advanceClock } from '../src/core/clock.js';
@@ -7,7 +7,7 @@ import { SPECIES } from '../src/data/species.js';
 import { createAnimal } from '../src/life/animal.js';
 import { createFeeding } from '../src/play/feeding.js';
 import { createGates } from '../src/world/gates.js';
-import { createKrill } from '../src/world/krill.js';
+import { createSwarms } from '../src/world/swarms.js';
 import { createRocks } from '../src/world/rocks.js';
 import { startSky } from './life-sky.js';
 
@@ -33,13 +33,13 @@ const spec = SPECIES[me];
 const { food = Object.keys(spec.eats)[0] } = options;
 const s = spec.view;
 shared.uSize.value = s;
-const krill = createKrill(world, scene);
-krill.pixels = innerHeight / Math.tan((28 * Math.PI) / 180) / 2;
-krill.setPrey({ [food]: 1 }, s);
-const singles = krill.singlesOf(food);
+const swarms = createSwarms(world, scene);
+swarms.pixels = innerHeight / Math.tan((28 * Math.PI) / 180) / 2;
+swarms.setPrey({ [food]: 1 }, s);
+const singles = swarms.singlesOf(food);
 const animal = createAnimal(me, { seed: spec.seed, detail: 'high', skin: 1024, parent: scene });
 const flight = { boost: 0, speed: 0, velocity: v(0, 0, 0) };
-const feeding = createFeeding({ krill, effects: silent, audio: silent, onFill() {} });
+const feeding = createFeeding({ swarms, effects: silent, audio: silent, onFill() {} });
 feeding.take(animal);
 const start = v(far, 60, 0);
 animal.position.copy(start);
@@ -87,7 +87,7 @@ function step(dt, { speed = 42 * s ** 0.7, toward = null, singing = false, eats 
   const back = eye.clone();
   if (view !== 'side') player();
   const t = performance.now();
-  krill.update(dt, eye, eats ? feeding.hunter : null);
+  swarms.update(dt, eye, eats ? feeding.hunter : null);
   spent.push(performance.now() - t);
   if (view === 'side') eye.copy(back);
 }
@@ -95,7 +95,7 @@ const DT = 1 / 60;
 for (let i = 0; i < 90; i++) step(DT, { speed: 0 });
 /** a full swarm straight ahead, so far away */
 function meet(distance) {
-  const swarm = krill.swarms
+  const swarm = swarms.list
     .filter((o) => o.left)
     .sort((a, b) => a.center.distanceTo(animal.position) - b.center.distanceTo(animal.position))[0];
   animal.position.copy(swarm.center).add(v(0, 0, -distance));
@@ -155,7 +155,7 @@ if (what === 'song') {
   await picture(`${me}-${food}-song-0`);
   for (let i = 0; i < 60 * 3; i++) step(DT, { speed: 12 * s ** 0.7, singing: true });
   await picture(`${me}-${food}-song-1`);
-  console.log(`${me}: herded ${krill.herded}, animals in the ball ${singles.ball.crowd.n}`);
+  console.log(`${me}: herded ${swarms.herded}, animals in the ball ${singles.ball.crowd.n}`);
 }
 if (what === 'gulp') {
   const swarm = meet(75 * s ** 0.6);
@@ -174,7 +174,7 @@ if (what === 'gulp') {
     await picture(`${me}-${food}-gulp-${k}`);
     const { wild, ball, stream } = singles;
     console.log(
-      `${time.toFixed(2)} s: mouth ${feeding.mouth}, open ${animal.uniforms.uJaw.value[0].toFixed(2)}, in reach ${krill.inReach}, eaten ${feeding.eaten - before}, animals wild ${wild.crowd.n} ball ${ball.crowd.n} stream ${stream.crowd.n}`,
+      `${time.toFixed(2)} s: mouth ${feeding.mouth}, open ${animal.uniforms.uJaw.value[0].toFixed(2)}, in reach ${swarms.inReach}, eaten ${feeding.eaten - before}, animals wild ${wild.crowd.n} ball ${ball.crowd.n} stream ${stream.crowd.n}`,
     );
   }
 }

@@ -12,7 +12,7 @@ const withArticle = (animal) => `${/^[aeio]/i.test(animal) ? 'an' : 'a'} ${anima
 const theOne = ({ kind, name }) => (kind === 'world' || kind === 'sight' ? name : `the ${name.toLowerCase()}`);
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
-/** what the swarms are made of, by the kinds in world/krill/habits.js */
+/** what the swarms are made of, by the kinds in world/swarms/habits.js */
 const FOOD = {
   krill: 'krill',
   plankton: 'plankton',

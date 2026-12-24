@@ -54,10 +54,10 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     animal.place();
   }
   function moveWorld(dt) {
-    const { world, flight, feeding, krill, gates, rocks, phenomena, life, constellation } = trip();
+    const { world, flight, feeding, swarms, gates, rocks, phenomena, life, constellation } = trip();
     const animal = player();
     const eye = camera.position;
-    krill.update(dt, eye, state.mode === 'play' ? feeding.hunter : null);
+    swarms.update(dt, eye, state.mode === 'play' ? feeding.hunter : null);
     gates.update(dt, eye);
     rocks.update(dt, eye, animal.forward);
     phenomena.update(dt, eye, animal);

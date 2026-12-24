@@ -80,7 +80,7 @@ export function createWave(canvas) {
     pen.fill();
   }
   return {
-    /** share 0..1: how full it is. needed: 0..1 or null, how much of it wakes the world that listens. singing 0..1. flow 0..1: krill streaming in. time: seconds */
+    /** share 0..1: how full it is. needed: 0..1 or null, how much of it wakes the world that listens. singing 0..1. flow 0..1: food streaming in. time: seconds */
     draw(share, { needed = null, singing = 0, flow = 0, time = 0 } = {}) {
       if (!canvas.isConnected || !canvas.offsetParent) return;
       measure();

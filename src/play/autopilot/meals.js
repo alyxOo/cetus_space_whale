@@ -6,7 +6,7 @@ import { chance } from '../../core/random.js';
 const ENOUGH = 0.25; // a swarm with less than this share left is not worth the way
 const HERD = { within: 150, seconds: 2.4, pause: 40 }; // it sings to a swarm this close, for so long, and not again before the pause is over
 
-export function createMeals({ krill, flight, ways }) {
+export function createMeals({ swarms, flight, ways }) {
   let herding = 0; // seconds that it goes on singing
   let herdIn = 0; // seconds until it may do that again
   const to = v3();
@@ -23,7 +23,7 @@ export function createMeals({ krill, flight, ways }) {
       const { animal, brisk } = flight;
       let best = null;
       let least = Infinity;
-      for (const swarm of krill.swarms) {
+      for (const swarm of swarms.list) {
         if (swarm.left < FEEDING.perSwarm * ENOUGH) continue;
         const far = to.subVectors(swarm.center, animal.position).length();
         const straight = to.dot(animal.forward) / (far || 1);

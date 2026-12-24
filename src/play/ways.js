@@ -8,7 +8,7 @@ const b = v3();
 const c = v3();
 const prey = v3();
 
-export function createWays({ world, flight, rocks, krill }) {
+export function createWays({ world, flight, rocks, swarms }) {
   const ways = {
     /** the stick toward a place. thing: what stands there, so that it is not in its own way */
     head(target, thing) {
@@ -79,7 +79,9 @@ export function createWays({ world, flight, rocks, krill }) {
       const { animal, speed } = flight;
       const { feeding, swim } = animal.spec;
       const isHunting = (feeding === 'snap' || feeding === 'suction') && swarm.center.distanceTo(animal.position) < swarm.radius * 2.5;
-      const aim = isHunting ? krill.easiest(swarm, animal.position, animal.forward, speed / (FLIGHT.turn * swim.turn), prey) : swarm.center;
+      const aim = isHunting
+        ? swarms.easiest(swarm, animal.position, animal.forward, speed / (FLIGHT.turn * swim.turn), prey)
+        : swarm.center;
       return ways.paced(ways.approach(aim), aim);
     },
 

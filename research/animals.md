@@ -222,7 +222,7 @@ The game shows the reef manta. What only the giant manta does is marked.
 
 ## What each of them eats in the game
 
-`eats` in `src/data/species.js` holds the food of each species and how often it meets it. The kinds stand in `src/world/krill/habits.js`.
+`eats` in `src/data/species.js` holds the food of each species and how often it meets it. The kinds stand in `src/world/swarms/habits.js`.
 
 | Animal      | In the game                | From                                                                                                                                                                                                 |
 | ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

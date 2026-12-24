@@ -54,9 +54,9 @@ export function createHud() {
     learned: lessons.learned,
     /** the name of what lies under the mouse: { name, x, y } with x and y from 0 to 1, or null */
     hover: createHover(),
-    /** a short light at the edge of the picture: krill, gate, wake or friend */
+    /** a short light at the edge of the picture: food, gate, wake or friend */
     flash(kind) {
-      if (kind === 'krill') return song.gulp();
+      if (kind === 'food') return song.gulp();
       if (kind === 'friend') talk.rejoice();
       flashLight.className = '';
       restart(flashLight, kind);

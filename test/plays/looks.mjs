@@ -25,12 +25,12 @@ export default async ({ page, game, run, shot, log, options }) => {
       ({ seconds, how }) => {
         const { game } = window;
         const { parts } = game;
-        const { flight, world, krill } = parts;
+        const { flight, world, swarms } = parts;
         for (let t = 0; t < seconds; t += 1 / 30) {
           const p = game.player.position;
           let goal = parts.rules.target.position;
           const near = flight.altitude < flight.near.radius * 0.6;
-          const swarm = krill.nearest(p, 900);
+          const swarm = swarms.nearest(p, 900);
           if (how === 'feed' && swarm) goal = swarm.center;
           const stick = flight.toward(p.clone().multiplyScalar(-1).add(goal).normalize());
           const old = Object.getOwnPropertyDescriptor(game.input, 'steer');

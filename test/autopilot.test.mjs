@@ -7,7 +7,7 @@ import { createPilot } from '../src/play/autopilot.js';
 import { createFlight } from '../src/play/flight.js';
 import { isFriend, logbook, noteExchange, state } from '../src/play/state.js';
 import { createWays } from '../src/play/ways.js';
-import { fakeAnimal, fakeKrill, fakeWorld } from './standins.mjs';
+import { fakeAnimal, fakeSwarms, fakeWorld } from './standins.mjs';
 import { swim } from './swim.mjs';
 
 const DT = 1 / 30;
@@ -37,16 +37,16 @@ function setUp({ species = 'humpback', at, lookAt, groups = [] } = {}) {
   flight.take(fakeAnimal(species));
   const [first] = world.bodies;
   flight.put(at?.(first) ?? first.position.clone().add(new Vector3(first.radius * 4, 0, 0)), lookAt?.(first) ?? first.position);
-  const krill = fakeKrill(world, flight.animal.position);
+  const swarms = fakeSwarms(world, flight.animal.position);
   const life = { groups };
   const pilot = createPilot({
     world,
-    krill,
+    swarms,
     gates: { road: () => [] },
     phenomena: { list: [] },
     life,
     flight,
-    ways: createWays({ world, flight, krill }),
+    ways: createWays({ world, flight, swarms }),
   });
   const run = (seconds, each = () => {}) => {
     for (let t = 0; t < seconds; t += DT) {

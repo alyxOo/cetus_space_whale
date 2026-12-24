@@ -96,7 +96,7 @@ async function load(id, seed) {
   loadVoyage(id, seed);
   resize();
   g = await buildVoyage(id, seed, { effects, audio, on: happenings.on, onFill: (percent) => g.rules.fill(percent), tell });
-  const { world, phenomena, life, krill, flight, view, voyage } = g;
+  const { world, phenomena, life, swarms, flight, view, voyage } = g;
   swimAs(state.species);
   flight.put(world.start.position, world.start.lookAt);
   g.rules = createRules({ ...g, effects, audio, hud, onWake: (body) => state.alone && g.pilot.admire(body), onFinale: finale });
@@ -105,7 +105,7 @@ async function load(id, seed) {
   audio.piece(id, seed);
   g.ambience = createAmbience({ ...g, audio, effects, hud });
   screen.onResize = (height) => {
-    krill.pixels = height / Math.tan((29 * Math.PI) / 180) / 2;
+    swarms.pixels = height / Math.tan((29 * Math.PI) / 180) / 2;
     world.sky.size.value = height / 1080;
   };
   resize();
@@ -138,7 +138,7 @@ function swimAs(id) {
   player.uniforms.uGlow.value = 1;
   g.flight.take(player);
   g.feeding.take(player);
-  g.krill.setPrey(eats, size);
+  g.swarms.setPrey(eats, size);
   shared.uSize.value = size;
   old?.dispose();
   player.place();

@@ -2,7 +2,7 @@
 // They live near worlds and in clouds, never far out in the empty dark. A swarm that is eaten or left behind turns up again somewhere ahead.
 // Nothing jumps: what gets displaced drifts back to its swarm.
 // The rules count food in portions. From afar a portion is a point of light, close by it is a few animals. This file knows the swarms and what happens to
-// them in every frame, the parts stand in krill/:
+// them in every frame, the parts stand in swarms/:
 //   portions.js   what a portion is
 //   places.js     where a swarm turns up
 //   motion.js     how it moves
@@ -16,15 +16,15 @@ import { FEEDING } from '../config.js';
 import { ceil, floor, min, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { byTier } from '../render/stage.js';
-import { createHunt } from './krill/hunt.js';
-import { createLights } from './krill/lights.js';
-import { createMenu } from './krill/menu.js';
-import { driftHome, swimRounds, turnSchool } from './krill/motion.js';
-import { findPlace } from './krill/places.js';
-import { createPortions, DRAWN, EATEN, FREE, HERDED } from './krill/portions.js';
-import { createTargets } from './krill/targets.js';
+import { createHunt } from './swarms/hunt.js';
+import { createLights } from './swarms/lights.js';
+import { createMenu } from './swarms/menu.js';
+import { driftHome, swimRounds, turnSchool } from './swarms/motion.js';
+import { findPlace } from './swarms/places.js';
+import { createPortions, DRAWN, EATEN, FREE, HERDED } from './swarms/portions.js';
+import { createTargets } from './swarms/targets.js';
 
-/** @typedef {import('./krill/hunt.js').Hunter} Hunter */
+/** @typedef {import('./swarms/hunt.js').Hunter} Hunter */
 
 const RADIUS = [13, 26]; // of a swarm in units, for a hunter as large as a humpback
 const GROWS = 0.5; // how much of a new swarm appears each second
@@ -45,7 +45,7 @@ const swarmSize = (size) => size ** 0.6;
 /** @typedef {ReturnType<typeof createSwarm>} Swarm */
 const createSwarm = (id, full) => ({
   id,
-  /** what it is made of @type {import('./krill/menu.js').Food | null} */
+  /** what it is made of @type {import('./swarms/menu.js').Food | null} */
   food: null,
   full, // so many portions belong to it
   first: id * full, // they begin with this one
@@ -61,7 +61,7 @@ const createSwarm = (id, full) => ({
 });
 
 /** world: see world.js. parent: what the lights and the animals are added to. Before the first update() somebody has to be hungry, see setPrey() */
-export function createKrill(world, parent) {
+export function createSwarms(world, parent) {
   const swarmCount = byTier(ceil(FEEDING.swarms * 0.7), FEEDING.swarms, FEEDING.swarms);
   const perSwarm = byTier(ceil(FEEDING.perSwarm * 0.75), FEEDING.perSwarm, FEEDING.perSwarm);
   const portions = createPortions(swarmCount * perSwarm);
@@ -164,7 +164,7 @@ export function createKrill(world, parent) {
 
   const { nearest, easiest } = createTargets(portions, swarms);
   return {
-    swarms,
+    list: swarms,
     nearest,
     easiest,
     /** the single animals of a kind that the hunter eats */

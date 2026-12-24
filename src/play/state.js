@@ -15,7 +15,7 @@ export const state = {
     return state.auto && !state.helm;
   },
   song: 0, // percent of a full song
-  krill: 0, // how many you have eaten on this voyage
+  krill: 0, // how much you have eaten on this voyage, whatever it was. Saved voyages know it by this name
   awake: new Set(), // ids of worlds you woke on this voyage
   visited: new Set(), // ids of worlds you have been close to on this voyage
   seconds: 0, // how long this voyage has lasted

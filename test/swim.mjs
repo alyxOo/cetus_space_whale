@@ -8,7 +8,7 @@ import { createFlight } from '../src/play/flight.js';
 import { songFor } from '../src/play/story.js';
 import { isFriend, logbook, noteExchange, state } from '../src/play/state.js';
 import { createWays } from '../src/play/ways.js';
-import { fakeAnimal, fakeKrill, fakeLandmarks, fakeLife, fakeRocks, fakeWorld } from './standins.mjs';
+import { fakeAnimal, fakeSwarms, fakeLandmarks, fakeLife, fakeRocks, fakeWorld } from './standins.mjs';
 
 const DT = 1 / 30;
 
@@ -31,22 +31,22 @@ export function swim(species, { most = 40, until = () => false, log = () => {} }
   };
   const on = new Proxy({}, { get: (_, name) => () => name === 'bump' && told.bumps++ });
   const animal = fakeAnimal(species);
-  const krill = fakeKrill(world, animal.position);
+  const swarms = fakeSwarms(world, animal.position);
   const phenomena = fakeLandmarks(world);
   const rocks = fakeRocks(world, animal);
-  const flight = createFlight({ world, phenomena, rocks, krill, on });
+  const flight = createFlight({ world, phenomena, rocks, swarms, on });
   flight.take(animal);
   const [start] = world.bodies;
   flight.put(start.position.clone().add(new Vector3(3000, 800, 2000)), start.position);
   const life = fakeLife(world, animal, (kind) => noteExchange(kind) === 'friend' && told.friends.push(kind));
   const pilot = createPilot({
     world,
-    krill,
+    swarms,
     gates: { road: () => [] },
     phenomena,
     life,
     flight,
-    ways: createWays({ world, flight, rocks, krill }),
+    ways: createWays({ world, flight, rocks, swarms }),
   });
   pilot.start();
   const story = world.bodies.filter((body) => body.main);
@@ -66,7 +66,7 @@ export function swim(species, { most = 40, until = () => false, log = () => {} }
     animal.speed = flight.speed;
     life.step(DT);
     rocks.step();
-    krill.step(animal.forward, (n) => (state.song = Math.min(100, state.song + n * SONG.perKrill)));
+    swarms.step(animal.forward, (n) => (state.song = Math.min(100, state.song + n * SONG.perBite)));
     if (pilot.goal && pilot.goal !== goal) {
       goal = pilot.goal;
       told.goals.push(goal.thing.id ?? goal.thing.species);

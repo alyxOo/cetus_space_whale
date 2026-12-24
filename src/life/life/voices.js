@@ -5,7 +5,7 @@ import { later } from '../../core/clock.js';
 import { clamp, linear, max, v3 } from '../../core/math.js';
 import { SPECIES_IDS } from '../../data/species.js';
 import { camera } from '../../render/stage.js';
-import { colourOf } from '../../world/krill/colours.js';
+import { colourOf } from '../../world/swarms/colours.js';
 import { ALONE, EATS } from '../calf/growing.js';
 import { SOCIAL } from '../social.js';
 

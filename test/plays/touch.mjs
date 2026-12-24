@@ -25,7 +25,7 @@ export default async ({ page, game, run, shot, log }) => {
       const { parts, camera, player } = window.game;
       const lists = {
         world: parts.world.bodies.map((b) => ({ p: b.position, r: b.radius, id: b.id })),
-        food: parts.krill.swarms.filter((s) => s.left > 20).map((s) => ({ p: s.center, r: s.radius, id: 'food' })),
+        food: parts.swarms.list.filter((s) => s.left > 20).map((s) => ({ p: s.center, r: s.radius, id: 'food' })),
       };
       const seen = lists[what]
         .map(({ p, r, id }) => {

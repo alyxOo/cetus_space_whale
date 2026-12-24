@@ -178,7 +178,7 @@ function prepare() {
     let root = game.player.mesh;
     while (root.parent) root = root.parent;
     walk(root, '');
-    const { flight, life, krill, rules, pilot } = game.parts;
+    const { flight, life, swarms, rules, pilot } = game.parts;
     const places = (list) => ofText((list ?? []).map((m) => (m.position ?? m.center ?? m.place)?.toArray?.().join() ?? '').join(';'));
     const state = {
       position: game.player.position.toArray().join(),
@@ -187,7 +187,7 @@ function prepare() {
       krill: game.state.krill,
       awake: [...game.state.awake].join(),
       visited: [...game.state.visited].join(),
-      swarms: places(krill.swarms),
+      swarms: places(swarms.list),
       groups: life.groups.map((g) => `${g.species} ${g.members.length} ${places(g.members)}`).join(' | '),
       goal: `${pilot.scene} ${pilot.goal?.kind ?? ''} ${pilot.goal?.thing?.id ?? pilot.goal?.thing?.name ?? ''}`,
       target: rules.target?.id ?? rules.target?.name ?? '',

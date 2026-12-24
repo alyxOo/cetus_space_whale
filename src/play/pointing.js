@@ -37,7 +37,7 @@ const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
  */
 
 /** view: { eye, ray(x, y, out), pixel (its angle) }, see play/camera.js */
-export function createPointing({ world, krill, gates, phenomena, life, flight, ways, view }) {
+export function createPointing({ world, swarms, gates, phenomena, life, flight, ways, view }) {
   /** @type {Goal | null} */
   let goal = null; // what it swims to
   let free = null; // a direction in space, when a finger found nothing to catch
@@ -46,7 +46,7 @@ export function createPointing({ world, krill, gates, phenomena, life, flight, w
   function* around() {
     for (const group of life.groups)
       if (group.near) for (const { body } of group.members) if (!body.ghost) yield ['animal', body, body.length * 0.45];
-    for (const swarm of krill.swarms) if (swarm.left > 12) yield ['food', swarm, swarm.radius];
+    for (const swarm of swarms.list) if (swarm.left > 12) yield ['food', swarm, swarm.radius];
     for (const gate of gates.list) yield ['gate', gate, gate.radius];
     for (const sight of phenomena.list) yield ['sight', sight, sight.radius];
     for (const body of world.bodies) yield ['world', body, body.radius];

@@ -27,7 +27,7 @@ export function driftHome({ pulled: { x, y, z } }, { first, end }, dt) {
 /**
  * Moves on the places where the portions of a swarm belong
  * @param {import('./portions.js').Portions} portions
- * @param {import('../krill.js').Swarm} swarm
+ * @param {import('../swarms.js').Swarm} swarm
  * @param {import('./habits.js').Habit} habit
  * @param {number} dt
  * @param {number} clock  seconds since the beginning

@@ -26,7 +26,7 @@ A module may only import from its own layer or the ones above it in this list.
 1. `core/`: maths, random, clock, store, and `crowd.js`: how small animals turn, follow each other and never touch
 2. `data/`: plain data. `species.js`, `voyages/`, `phenomena/`, `graphics.js`, `scale.js`, and every word on screen in `texts/`. `src/config.js` belongs here too
 3. `render/`: the renderer and the camera (`stage.js`), materials, shader code for everybody (`glsl.js`), baking, the passes after the picture (`post.js`), quality and graphics options
-4. `world/`: worlds, stars, gas, sky, landmarks (`phenomena/`), gates, rocks, food (`krill/`), effects of light
+4. `world/`: worlds, stars, gas, sky, landmarks (`phenomena/`), gates, rocks, food (`swarms/`), effects of light
 5. `life/`: the bodies of the animals (`anatomy/`, `fins`, `skins/`, `species/`, motion) and what they do (`groups/`, `steering/`, `calf/`, `school/`, `escorts/`, `jellyfish/`). `life.js` ties it together
 6. `audio/`: the sound desk (`engine.js`), voices, sounds and the music
 7. `play/`: what makes a game of it: state, input, flight, ways, feeding, autopilot, pointing, camera, rules, save file, display (`hud/`), menus. `main.js` runs the clock, `voyage.js` builds what belongs to one voyage, `frame.js` is the order of one frame
@@ -81,8 +81,8 @@ All of it comes from studies, see [research/animals.md](research/animals.md).
 
 ## Food
 
-`eats` in `data/species.js` says what a species eats and how often it meets it. `world/krill.js` puts swarms near worlds and in clouds, ahead of you, and counts them in portions, 64 to a swarm. From afar a portion is a light. Close by, `krill/singles.js` draws it as a few animals
-that live the way `krill/habits.js` says. `play/feeding.js` holds one way of eating for each kind of mouth (`lunge`, `filter`, `snap`, `suction`). Nothing disappears before it is deep in the throat, and nothing here may ever stop you from steering, singing or rolling.
+`eats` in `data/species.js` says what a species eats and how often it meets it. `world/swarms.js` puts swarms near worlds and in clouds, ahead of you, and counts them in portions, 64 to a swarm. From afar a portion is a light. Close by, `swarms/singles.js` draws it as a few animals
+that live the way `swarms/habits.js` says. `play/feeding.js` holds one way of eating for each kind of mouth (`lunge`, `filter`, `snap`, `suction`). Nothing disappears before it is deep in the throat, and nothing here may ever stop you from steering, singing or rolling.
 
 ## Swimming
 
@@ -124,7 +124,7 @@ Only `play/hud/`, `play/menus/`, `play/page/` and `play/input/` touch the page. 
 - **A landmark**: an entry in `data/phenomena/` and a maker for its `kind` in `world/phenomena/`
 - **An animal**: the same id in `data/species.js`, `life/species/` (shape, skin, gait), `life/social.js` and `life/social/pairs.js` (groups, distances, moods), `life/groups/company.js`, `life/steering/ghost.js` and `outline.js`,
   `audio/calls/`, `play/autopilot/temper.js` (habits) and `data/texts/animals.js`
-- **A kind of food**: its habits in `world/krill/habits.js`, its body in `world/prey.js`, its movement and skin in `world/krill/singles/picture.js`, its name in `data/texts/swimming.js`, and somebody who `eats` it
+- **A kind of food**: its habits in `world/swarms/habits.js`, its body in `world/prey.js`, its movement and skin in `world/swarms/singles/picture.js`, its name in `data/texts/swimming.js`, and somebody who `eats` it
 - **A shape, a mood or a whim of a group**: an entry in `life/groups/shapes.js` (`feeding.js` when they eat), `moods.js` or `whims.js`, and its name in `life/social.js`. A test tells you if one is missing
 - **A graphics option**: an entry in `data/graphics.js`, its words in `data/texts/menus.js`, and whoever draws asks `graphicsNow()`
 - **How it feels**: the numbers in `src/config.js`

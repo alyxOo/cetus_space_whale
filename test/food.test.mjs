@@ -8,9 +8,9 @@ import { between } from '../src/core/crowd.js';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 
-const { createKrill } = await import('../src/world/krill.js');
+const { createSwarms } = await import('../src/world/swarms.js');
 const { createFeeding } = await import('../src/play/feeding.js');
-const { FOODS } = await import('../src/world/krill/habits.js');
+const { FOODS } = await import('../src/world/swarms/habits.js');
 
 const silent = new Proxy({}, { get: () => () => 0 });
 const FAR = 150000; // out there the numbers are rough
@@ -26,12 +26,12 @@ function meet(species, { fps = 60, food = Object.keys(SPECIES[species].eats)[0] 
   };
   const spec = SPECIES[species];
   const size = spec.view;
-  const krill = createKrill(world, new Group());
-  krill.setPrey({ [food]: 1 }, size);
+  const swarms = createSwarms(world, new Group());
+  swarms.setPrey({ [food]: 1 }, size);
   const animal = createAnimal(species, { seed: 5, detail: 'low', parent: new Group() });
   const flight = { boost: 0, speed: 0, velocity: new Vector3() };
-  const s = { krill, animal, flight, size, singles: krill.singlesOf(food), filled: 0, eaten: 0, time: 0 };
-  s.feeding = createFeeding({ krill, effects: silent, audio: silent, onFill: (part) => (s.filled += part) });
+  const s = { swarms, animal, flight, size, singles: swarms.singlesOf(food), filled: 0, eaten: 0, time: 0 };
+  s.feeding = createFeeding({ swarms, effects: silent, audio: silent, onFill: (part) => (s.filled += part) });
   s.feeding.take(animal);
   const { hunter } = s.feeding;
   const { onEat } = hunter;
@@ -57,14 +57,14 @@ function meet(species, { fps = 60, food = Object.keys(SPECIES[species].eats)[0] 
         .copy(animal.position)
         .addScaledVector(animal.forward, -22 * size)
         .addScaledVector(animal.up, 8 * size);
-      krill.update(dt, eye, hunter);
+      swarms.update(dt, eye, hunter);
       each?.();
     }
   };
   animal.position.set(FAR, 60, 0);
   animal.place();
   s.swim(1.5, 0);
-  s.swarm = krill.swarms
+  s.swarm = swarms.list
     .filter((o) => o.left)
     .sort((a, b) => a.center.distanceTo(animal.position) - b.center.distanceTo(animal.position))[0];
   animal.position.copy(s.swarm.center).add(new Vector3(0, 0, -75 * size ** 0.6));
@@ -99,29 +99,29 @@ test('a hunter meets everything that it eats, as often as it should, and nothing
   const { eats, view } = SPECIES.narwhal;
   const met = {};
   for (let i = 0; i < 120; i++) {
-    s.krill.setPrey(eats, view);
-    for (const { food } of s.krill.swarms) met[food.kind] = (met[food.kind] ?? 0) + 1;
+    s.swarms.setPrey(eats, view);
+    for (const { food } of s.swarms.list) met[food.kind] = (met[food.kind] ?? 0) + 1;
   }
   assert.deepEqual(Object.keys(met).sort(), Object.keys(eats).sort());
   assert.ok(met.cod > met.halibut && met.halibut > met.squid, JSON.stringify(met));
-  s.krill.dispose();
+  s.swarms.dispose();
 });
 
 const MEALS = SPECIES_IDS.flatMap((species) => Object.keys(SPECIES[species].eats).map((food) => [species, food]));
 for (const [species, food] of MEALS)
   test(`${species} and ${food}: seen all the way into the throat, and every portion counts once`, () => {
     const s = meet(species, { food });
-    const { krill, feeding, size } = s;
+    const { swarms, feeding, size } = s;
     const { stream, wild, ball } = s.singles;
     const { gate, throat } = feeding.hunter;
     const before = new Map(); // who is on the way, by the number that is its own
     let gone = 0;
     let shallowest = Infinity;
     let slowest = Infinity;
-    const known = krill.swarms.map(({ left, center }) => ({ left, x: center.x }));
+    const known = swarms.list.map(({ left, center }) => ({ left, x: center.x }));
     let missing = 0; // portions that are not there any more
     const each = () => {
-      krill.swarms.forEach(({ left, center }, i) => {
+      swarms.list.forEach(({ left, center }, i) => {
         // whoever eats the last portion may find the swarm at a new place in the same moment
         missing += center.x === known[i].x ? Math.max(0, known[i].left - left) : known[i].left;
         known[i] = { left, x: center.x };
@@ -156,25 +156,25 @@ for (const [species, food] of MEALS)
     assert.ok(shallowest > 0.6, `somebody vanished too early: ${shallowest.toFixed(2)} of the way down`);
     assert.ok(slowest > 0.15, `somebody was only seen for ${slowest.toFixed(2)} s`);
     if (feeding.style !== 'lunge')
-      assert.ok(Math.abs(s.filled - s.eaten * SONG.perKrill * feeding.appetite) < 1e-6, 'the song counts something else');
+      assert.ok(Math.abs(s.filled - s.eaten * SONG.perBite * feeding.appetite) < 1e-6, 'the song counts something else');
     console.log(
       `  ${species}, ${food}: ${s.eaten} portions, ${gone} animals, last seen ${(shallowest * 100).toFixed(0)} % down the throat or deeper, on the way for ${slowest.toFixed(2)} s or longer, reach ${(size * FEEDING.reach).toFixed(1)}`,
     );
-    krill.dispose();
+    swarms.dispose();
   });
 
 test('a hunter never goes for more than it can hold, but a ball that it has called is all his', () => {
   const s = meet('dolphin');
   let most = 0;
-  s.swim(4, 42, { each: () => (most = Math.max(most, s.krill.drawn)) });
+  s.swim(4, 42, { each: () => (most = Math.max(most, s.swarms.drawn)) });
   assert.ok(s.eaten > 3 && most <= 8, `${most} at once, ${s.eaten} eaten`);
   const t = meet('dolphin');
   let called = 0;
-  t.swim(5, 14, { singing: true, each: () => (called = Math.max(called, t.krill.herded)) });
+  t.swim(5, 14, { singing: true, each: () => (called = Math.max(called, t.swarms.herded)) });
   assert.ok(called > 30, `only ${called} came`);
   assert.ok(t.eaten > called * 0.9, `${called} came, ${t.eaten} were eaten`);
-  s.krill.dispose();
-  t.krill.dispose();
+  s.swarms.dispose();
+  t.swarms.dispose();
 });
 
 test('a whole ball goes in with one gulp, at 20, 60 and 144 frames a second', () => {
@@ -182,13 +182,13 @@ test('a whole ball goes in with one gulp, at 20, 60 and 144 frames a second', ()
     const s = meet('humpback', { fps });
     s.swim(3.2, 14, { singing: true });
     const { singles } = s;
-    const { herded } = s.krill;
+    const { herded } = s.swarms;
     assert.ok(herded >= 48, `only ${herded} portions came at ${fps}`);
     assert.ok(singles.ball.crowd.n >= herded, 'the ball is only lights');
     s.swim(4.2, 42);
     console.log(`  ${fps} frames a second: ${herded} portions in the ball, ${s.eaten} eaten, song ${s.filled.toFixed(0)} %`);
     assert.ok(s.eaten >= herded * 0.95, `${s.eaten} of ${herded} at ${fps}`);
-    s.krill.dispose();
+    s.swarms.dispose();
   }
 });
 
@@ -218,6 +218,6 @@ test('nobody touches out in the water, nor in the ball before the nose', () => {
     console.log(`  ${food} for ${species}: ${n} in the water with ${free} overlaps, ${ball.crowd.n} in the ball with ${round}`);
     assert.ok(free <= n * 0.002, `${free} overlaps in the water`);
     assert.ok(round <= ball.crowd.n * 0.004, `${round} overlaps in the ball`);
-    s.krill.dispose();
+    s.swarms.dispose();
   }
 });

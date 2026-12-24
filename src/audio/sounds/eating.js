@@ -1,4 +1,4 @@
-// How the animals eat: lunges, baleen, jaws, sucking, water that runs through an open mouth, and every single krill.
+// How the animals eat: lunges, baleen, jaws, sucking, water that runs through an open mouth, and every single bite.
 import { clamp, min, PI, sin } from '../../core/math.js';
 import { BRIGHT, clicks, DEEP, pulses, rush } from '../synth.js';
 
@@ -58,8 +58,8 @@ export function createEating(engine, { wet, echoing, ping, bubbles }, painted, c
   play(noise, { to: filter('bandpass', 620, 0.8, flow), loop: true, speed: 0.8 });
   play(noise, { to: filter('highpass', 3800, 0.5, gain(0.22, flow)), loop: true, speed: 1.1 });
 
-  let krillRun = 0; // how many krill came quickly after each other
-  let lastKrill = -9;
+  let run = 0; // how many bites came quickly after each other
+  let lastBite = -9;
   return {
     /** a lunge: tons of water rush into the throat pouch */
     gulp(species = 'humpback') {
@@ -129,14 +129,14 @@ export function createEating(engine, { wet, echoing, ping, bubbles }, painted, c
     filterRush(amount) {
       flow.gain.setTargetAtTime(0.09 * clamp(amount), context.currentTime, 0.15);
     },
-    /** One krill. Quick ones after each other climb a scale that fits the music */
+    /** One bite. Quick ones after each other climb a scale that fits the music */
     blip() {
       const at = context.currentTime;
-      if (at - lastKrill < 0.05) return;
-      if (at - lastKrill > 1.6) krillRun = 0;
-      lastKrill = at;
-      const note = currentMusic().sweet((krillRun < 11 ? krillRun : 5 + (krillRun % 7)) - 2);
-      krillRun++;
+      if (at - lastBite < 0.05) return;
+      if (at - lastBite > 1.6) run = 0;
+      lastBite = at;
+      const note = currentMusic().sweet((run < 11 ? run : 5 + (run % 7)) - 2);
+      run++;
       ping({ at, note, seconds: 0.16, level: 0.1, to: echoing });
       ping({ at, note: note + 12, seconds: 0.06, level: 0.03, type: 'triangle' });
     },

@@ -19,7 +19,7 @@ export function createRules({
   world,
   phenomena,
   flight,
-  krill,
+  swarms,
   feeding,
   effects,
   audio,
@@ -36,7 +36,7 @@ export function createRules({
   const voice = createVoice({ world, flight, feeding, effects, audio, life, hud, onAwake: waking.wakeUp });
   const course = createCourse({ flight, progress });
   const arrivals = createArrivals({ flight, phenomena, audio, hud, progress, course });
-  const lessons = createLessons({ flight, krill, hud, voice });
+  const lessons = createLessons({ flight, swarms, hud, voice });
   const display = createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice });
   watchFriendships({ life, hud, audio });
   const childhood = createChildhood({ flight, life, hud });
@@ -71,7 +71,7 @@ export function createRules({
       const before = state.song;
       state.song = min(100, before + percent);
       state.krill = feeding.eaten;
-      if (before < 100 && state.song >= 100) hud.flash('krill');
+      if (before < 100 && state.song >= 100) hud.flash('food');
       hud.learned('feed');
       const { uPulse } = flight.animal.uniforms;
       if (uPulse.value > 0.45) uPulse.value = 0; // light runs along the body

@@ -16,7 +16,7 @@
  * @property {{ speed: number, turn: number, stroke: number }} swim compared with the humpback
  * @property {'lunge' | 'filter' | 'snap' | 'suction'} feeding lunge: gulps a swarm, then strains the water through the baleen. filter: swims through with
  *   the mouth open. snap: catches single animals. suction: sucks them in
- * @property {Record<string, number>} eats what it eats in the sea, and how often it meets each of them here. How they live stands in world/krill/habits.js,
+ * @property {Record<string, number>} eats what it eats in the sea, and how often it meets each of them here. How they live stands in world/swarms/habits.js,
  *   and where this is from in research/animals.md
  * @property {'larynx' | 'nose' | 'none'} voice larynx: baleen whales sing with the larynx, mouth and blowholes closed, so here they sing and gulp in turns.
  *   nose: toothed whales make sound below the blowhole, so they can click while they feed. none: fish have no voice

@@ -1,5 +1,5 @@
 // What gets eaten: the shapes of the bodies, from a copepod to a halibut.
-// How they live stands in krill/habits.js, how they move and what their skin looks like in krill/singles/picture.js.
+// How they live stands in swarms/habits.js, how they move and what their skin looks like in swarms/singles/picture.js.
 // Every shape is one unit long from the tail to the head, feelers and long arms come on top. It has its middle at the origin, looks along +z and carries
 // aE, the part of the body. Each comes in two finenesses: for the ones close by, and for all the others.
 import { cos, min, PI, pow, sin, sqrt, TAU } from '../core/math.js';

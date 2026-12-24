@@ -14,7 +14,7 @@ export const FLIGHT = {
   soundSpeed: 820, // units a second, 1500 m/s in sea water
 };
 export const SONG = {
-  perKrill: 0.45, // percent of a full song
+  perBite: 0.45, // percent of a full song
   spend: 22, // percent a second while singing to a sleeping world
   earshot: 1.0, // a world hears you within this many of its radii above the ground
 };

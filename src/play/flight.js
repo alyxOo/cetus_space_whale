@@ -36,9 +36,9 @@ const b = v3();
 
 /**
  * on: { bump(rock, direction), gate(gate, how many in a row), dive(), surface(isLeap), warp(), edge() } hears what happens on the way.
- * Without phenomena, gates, rocks or krill there is simply nothing of that kind in the sky
+ * Without phenomena, gates, rocks or swarms there is simply nothing of that kind in the sky
  */
-export function createFlight({ world, phenomena = null, gates = null, rocks = null, krill = null, on }) {
+export function createFlight({ world, phenomena = null, gates = null, rocks = null, swarms = null, on }) {
   const passages = createPassages({ world, gates, phenomena, on });
   const { edge = EDGE } = world.voyage; // how far it is to the end of the sky
   const before = v3(); // where it was one step ago
@@ -130,7 +130,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
 
   /** food ahead slows it down, so that nobody shoots past it */
   function roomBeforeFood(p) {
-    const swarm = krill?.nearest(p, FLIGHT.smell);
+    const swarm = swarms?.nearest(p, FLIGHT.smell);
     if (!swarm) return Infinity;
     const far = a.subVectors(swarm.center, p).length();
     return a.dot(flight.animal.forward) > far * 0.8 ? 120 * flight.brisk + far : Infinity;

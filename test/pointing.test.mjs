@@ -36,16 +36,16 @@ function setUp({ species = 'humpback', away = 6, animals = [], swarms = [], gate
       { near: true, members: animals.map((at) => ({ body: Object.assign(fakeAnimal('dolphin'), { position: place(...at), speed: 12 }) })) },
     ],
   };
-  const krill = {
-    swarms: swarms.map((at) => ({ center: place(...at), radius: 18, left: 64, food: { kind: 'krill' } })),
+  const food = {
+    list: swarms.map((at) => ({ center: place(...at), radius: 18, left: 64, food: { kind: 'krill' } })),
     easiest: (swarm) => swarm.center,
   };
   const gateList = gates.map((at) => ({ position: place(...at), direction: new Vector3(0, 0, 1), radius: 24 }));
   const phenomena = { list: sights.map((at) => ({ name: 'sight', position: place(...at), radius: 500 })) };
-  const ways = createWays({ world, flight, krill });
+  const ways = createWays({ world, flight, swarms: food });
   const pointing = createPointing({
     world,
-    krill,
+    swarms: food,
     gates: { list: gateList },
     phenomena,
     life,
@@ -65,7 +65,7 @@ function setUp({ species = 'humpback', away = 6, animals = [], swarms = [], gate
     }
     return { closest, seconds };
   };
-  return { world, body, flight, pointing, life, krill, gates: gateList, phenomena, swim };
+  return { world, body, flight, pointing, life, swarms: food, gates: gateList, phenomena, swim };
 }
 
 test('a finger catches on to what is close to it, and small things win over the world behind them', () => {
@@ -103,7 +103,7 @@ test('it gets where the finger points, as every species', () => {
     const food = setUp({ species, swarms: [[-300, 120, 700]] });
     food.pointing.at(-290, 130);
     assert.equal(food.pointing.goal.kind, 'food');
-    const swarm = food.krill.swarms[0];
+    const swarm = food.swarms.list[0];
     const a = food.swim(swarm.center);
     assert.ok(a.closest < swarm.radius, `${species}: food ${a.closest}`);
 

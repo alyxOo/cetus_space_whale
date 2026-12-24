@@ -10,7 +10,7 @@ import { view as screen } from '../render/quality.js';
 import { camera, scene } from '../render/stage.js';
 import { createConstellation } from '../world/constellation.js';
 import { createGates } from '../world/gates.js';
-import { createKrill } from '../world/krill.js';
+import { createSwarms } from '../world/swarms.js';
 import { createPhenomena } from '../world/phenomena.js';
 import { createRocks } from '../world/rocks.js';
 import { createWorld } from '../world/world.js';
@@ -37,7 +37,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
   const phenomena = createPhenomena(voyage, world);
   const gates = createGates(world, world.group);
   const rocks = createRocks(world, world.group);
-  const krill = createKrill(world, world.group);
+  const swarms = createSwarms(world, world.group);
   tell(0.7);
   await breathe();
   const life = createLife(world, effects, audio, { phenomena: phenomena.list });
@@ -45,19 +45,19 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
   await skins;
   tell(0.8);
 
-  const flight = createFlight({ world, phenomena, gates, rocks, krill, on });
+  const flight = createFlight({ world, phenomena, gates, rocks, swarms, on });
   const view = createCamera({ world, flight, camera, screen });
-  const feeding = createFeeding({ krill, effects, audio, onFill });
-  const ways = createWays({ world, flight, rocks, krill });
-  const pilot = createPilot({ world, krill, gates, phenomena, life, flight, ways });
-  const pointing = createPointing({ world, krill, gates, phenomena, life, flight, ways, view });
+  const feeding = createFeeding({ swarms, effects, audio, onFill });
+  const ways = createWays({ world, flight, rocks, swarms });
+  const pilot = createPilot({ world, swarms, gates, phenomena, life, flight, ways });
+  const pointing = createPointing({ world, swarms, gates, phenomena, life, flight, ways, view });
   return {
     voyage,
     world,
     phenomena,
     gates,
     rocks,
-    krill,
+    swarms,
     life,
     constellation,
     flight,
@@ -69,7 +69,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
     passes, // resolves when the shaders of the picture are ready
     dispose() {
       forgetPlans();
-      for (const part of [life, constellation, phenomena, krill, gates, rocks, world]) part?.dispose?.();
+      for (const part of [life, constellation, phenomena, swarms, gates, rocks, world]) part?.dispose?.();
     },
   };
 }

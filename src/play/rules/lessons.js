@@ -5,11 +5,11 @@ const HUNGRY = 40; // percent. With less of a song it is worth learning how to e
 const SMELLS = 700; // units to the middle of a swarm
 
 /** voice: see voice.js */
-export function createLessons({ flight, krill, hud, voice }) {
+export function createLessons({ flight, swarms, hud, voice }) {
   /** food that is close, and how you eat it */
   function findFood() {
     const { position, spec } = flight.animal;
-    const swarm = state.song < HUNGRY && krill.nearest(position, SMELLS);
+    const swarm = state.song < HUNGRY && swarms.nearest(position, SMELLS);
     return swarm && { way: spec.feeding, food: swarm.food.kind };
   }
   /** the lessons in their order, and when it is time for each of them. Some also tell what they are about */

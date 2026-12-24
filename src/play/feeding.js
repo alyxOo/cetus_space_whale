@@ -7,7 +7,7 @@
 import { SONG } from '../config.js';
 import { damp, max, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
-import { colourOf } from '../world/krill/colours.js';
+import { colourOf } from '../world/swarms/colours.js';
 import { createBites } from './feeding/bites.js';
 import { createFilter } from './feeding/filter.js';
 import { createLunge } from './feeding/lunge.js';
@@ -36,7 +36,7 @@ function countFromMouth(place, { mouth, right, up, forward }) {
   return place.set(-place.dot(right), place.dot(up), place.dot(forward));
 }
 
-export function createFeeding({ krill, effects, audio, onFill }) {
+export function createFeeding({ swarms, effects, audio, onFill }) {
   /**
    * What all ways share. state: for the display. portions: how much is in it. clock: seconds since it last did something
    * @type {{ state: 'closed' | 'open' | 'full' | 'straining', portions: number, clock: number }}
@@ -44,7 +44,7 @@ export function createFeeding({ krill, effects, audio, onFill }) {
   const mouth = { state: 'closed', portions: 0, clock: 0 };
   const lips = v3(); // the middle between them, in the world
 
-  /** What the swarms react to. What each of these means stands in world/krill/hunt.js */
+  /** What the swarms react to. What each of these means stands in world/swarms/hunt.js */
   const hunter = {
     mouth: v3(),
     forward: v3(),
@@ -71,7 +71,7 @@ export function createFeeding({ krill, effects, audio, onFill }) {
       feeding.eaten++;
     },
   };
-  const fill = (portions) => onFill(portions * SONG.perKrill * feeding.appetite);
+  const fill = (portions) => onFill(portions * SONG.perBite * feeding.appetite);
   const glitter = (colour) =>
     effects.sparks(1, () => [
       lips,
@@ -84,9 +84,9 @@ export function createFeeding({ krill, effects, audio, onFill }) {
       0.24 * hunter.size,
     ]);
 
-  const lunge = createLunge({ krill, hunter, mouth, effects, audio, fill });
-  const bites = createBites({ krill, hunter, mouth, audio });
-  const ways = { lunge, filter: createFilter({ krill, mouth, audio }), snap: bites, suction: bites };
+  const lunge = createLunge({ swarms, hunter, mouth, effects, audio, fill });
+  const bites = createBites({ swarms, hunter, mouth, audio });
+  const ways = { lunge, filter: createFilter({ swarms, mouth, audio }), snap: bites, suction: bites };
 
   const feeding = {
     hunter,
@@ -125,7 +125,7 @@ export function createFeeding({ krill, effects, audio, onFill }) {
       hunter.left = Infinity;
       mouth.clock += dt;
       ways[feeding.style].step(dt, { animal, flight, singing });
-      // the shader and the krill want to know how far the mouth is really open, which follows a little later
+      // the shader and the swarms want to know how far the mouth is really open, which follows a little later
       hunter.open = damp(hunter.open, animal.gape, animal.gape > hunter.open ? 9 : 12, dt);
     },
   };

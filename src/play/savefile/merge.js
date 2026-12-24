@@ -5,7 +5,7 @@ import { isVoyage, itemsOf, partsOf } from './check.js';
 /** @typedef {import('./check.js').Entries} Entries */
 
 export const union = (a, b) => [...new Set([...itemsOf(a), ...itemsOf(b)])];
-/** is voyage a further than voyage b? The finale counts most, then worlds, then time, then krill */
+/** is voyage a further than voyage b? The finale counts most, then worlds, then time, then what was eaten */
 export function isFurther(a, b) {
   const steps = (v) => [v?.finished ? 1 : 0, (v?.awake?.length ?? 0) + (v?.visited?.length ?? 0), v?.seconds ?? 0, v?.krill ?? 0];
   const [x, y] = [steps(a), steps(b)];

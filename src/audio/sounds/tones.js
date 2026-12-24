@@ -1,4 +1,4 @@
-// Short soft tones: krill, gates and good news are made of them, and bubbles are many of them at once.
+// Short soft tones: food, gates and good news are made of them, and bubbles are many of them at once.
 import { hertz } from '../music/notation.js';
 
 /** @param {import('../engine.js').Engine} engine */

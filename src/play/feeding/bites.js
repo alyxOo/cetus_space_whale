@@ -15,8 +15,8 @@ const BITES = {
 const HEARS = 220; // units to the middle of the swarm that a toothed whale clicks at
 const CALM = 0.9; // seconds from click to click far away from it. Close by they come 0.55 seconds sooner
 
-/** krill: the swarms, hunter: what they react to, mouth: what is in it, see play/feeding.js */
-export function createBites({ krill, hunter, mouth, audio }) {
+/** swarms: the food, hunter: what they react to, mouth: what is in it, see play/feeding.js */
+export function createBites({ swarms, hunter, mouth, audio }) {
   let biteIn = 0; // seconds until the next bite, the pause and the open mouth before it included
   let clickIn = 0;
 
@@ -24,14 +24,14 @@ export function createBites({ krill, hunter, mouth, audio }) {
   function bite(dt, animal) {
     const { pause, hold, wide, count, sound } = BITES[animal.spec.feeding];
     biteIn -= dt;
-    if (biteIn <= 0 && krill.inReach > 0) {
+    if (biteIn <= 0 && swarms.inReach > 0) {
       biteIn = pause * chance.span(0.85, 1.3) + hold;
       mouth.portions = 0;
       hunter.grab = count;
       sound(audio, animal.species);
     }
     // a ball that was called is swallowed in one go
-    if (biteIn > pause && krill.drawn > count) biteIn = max(biteIn, pause + 0.05);
+    if (biteIn > pause && swarms.drawn > count) biteIn = max(biteIn, pause + 0.05);
     const isOpen = biteIn > pause;
     if (!isOpen) hunter.grab = 0;
     animal.gape = isOpen ? wide : 0;
@@ -39,7 +39,7 @@ export function createBites({ krill, hunter, mouth, audio }) {
   }
 
   function click(dt, animal) {
-    const swarm = krill.nearest(animal.position, HEARS);
+    const swarm = swarms.nearest(animal.position, HEARS);
     if (!swarm) {
       clickIn = 0.4;
       return;
