@@ -37,8 +37,8 @@ const CROWD = 40; // portions. When so many are caught at once, they come one af
 const LASTS = 3; // times as long as usual, the stream of a called ball into the mouth of those who hunt one by one
 const ESCAPE = 0.12; // seconds before the lips. If the mouth closes, whoever is closer still gets in
 
-/** dress(i): from now on this portion is seen as animals, if there is room */
-export function createHunt(portions, dress) {
+/** dress(i): from now on this portion is seen as animals, if there is room. habitAt(i): how the animals of this portion live, see habits.js */
+export function createHunt(portions, dress, habitAt) {
   const { base, mood, dressed, home, at, age, span, hue } = portions;
   /** @type {Hunter | null} */
   let hunter = null;
@@ -95,7 +95,7 @@ export function createHunt(portions, dress) {
     },
 
     /** The flow takes hold of what is before the open mouth: first what is close and right in front of it, last what has to come round the head */
-    take(habit) {
+    take() {
       if (!caught.length) return;
       let farthest = reach * 0.35;
       for (const i of caught) {
@@ -106,15 +106,15 @@ export function createHunt(portions, dress) {
       }
       caught.sort((i, j) => trouble[i] - trouble[j]);
       const queue = hunter.sure ? 0 : min(1, caught.length / CROWD);
-      const soonest = timeFor(habit, 0, 1) * 0.7;
       let turn = 0;
       for (const i of caught) {
         // a hunter does not have to go for what he has called, it is his already
         const isCalled = mood[i] === HERDED;
         if (!isCalled && hunter.grab <= 0) continue;
+        const habit = habitAt(i);
         const far = lerp(clamp(distance[i] / farthest), turn++ / caught.length, isCalled ? 1 : queue);
         const seconds = min(timeFor(habit, far, isCalled && hunter.sure ? LASTS : hunter.steady), hunter.left - 0.05);
-        if (seconds < soonest) break; // the mouth closes before anybody else can get in
+        if (seconds < timeFor(habit, 0, 1) * 0.7) break; // the mouth closes before anybody else can get in
         if (!isCalled) hunter.grab--;
         if (!dressed[i]) dress(i);
         mood[i] = DRAWN;

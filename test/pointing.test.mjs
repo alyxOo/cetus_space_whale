@@ -36,7 +36,10 @@ function setUp({ species = 'humpback', away = 6, animals = [], swarms = [], gate
       { near: true, members: animals.map((at) => ({ body: Object.assign(fakeAnimal('dolphin'), { position: place(...at), speed: 12 }) })) },
     ],
   };
-  const krill = { swarms: swarms.map((at) => ({ center: place(...at), radius: 18, left: 64 })), easiest: (swarm) => swarm.center };
+  const krill = {
+    swarms: swarms.map((at) => ({ center: place(...at), radius: 18, left: 64, food: { kind: 'krill' } })),
+    easiest: (swarm) => swarm.center,
+  };
   const gateList = gates.map((at) => ({ position: place(...at), direction: new Vector3(0, 0, 1), radius: 24 }));
   const phenomena = { list: sights.map((at) => ({ name: 'sight', position: place(...at), radius: 500 })) };
   const ways = createWays({ world, flight, krill });
@@ -49,7 +52,6 @@ function setUp({ species = 'humpback', away = 6, animals = [], swarms = [], gate
     flight,
     ways,
     view,
-    foodName: () => 'Krill',
   });
   /** swims until it has arrived. Returns how close it came to `to` and how long it took */
   const swim = (to, most = 120) => {

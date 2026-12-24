@@ -48,7 +48,7 @@ export function createHud() {
     arrive: arrival.show,
     /** one line of news. They queue up */
     say: news.say,
-    /** may be called in every frame while the moment lasts. The ids are the keys of texts.lessons */
+    /** may be called in every frame while the moment lasts, see hud/lessons.js */
     teach: lessons.teach,
     /** remembered for good */
     learned: lessons.learned,

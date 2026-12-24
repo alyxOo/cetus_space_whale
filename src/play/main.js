@@ -10,7 +10,6 @@ import { chooseGraphics, graphicsNow, isGraphics } from '../render/graphics.js';
 import { frameDrawn, isDue, keepPace, resetPace, resize, takeDetail, view as screen, wantsRebuild } from '../render/quality.js';
 import { camera, canvas, renderer, scene, shared } from '../render/stage.js';
 import { createEffects } from '../world/effects.js';
-import { PREY_OF } from '../world/prey.js';
 import { createAmbience } from './ambience.js';
 import { createFrame } from './frame.js';
 import { createHappenings } from './happenings.js';
@@ -131,14 +130,14 @@ function settle() {
 /** become another animal, right where you are */
 function swimAs(id) {
   const species = SPECIES[id] ? id : 'humpback';
-  const { view: size, feeding } = SPECIES[species];
+  const { view: size, eats } = SPECIES[species];
   const old = player;
   state.species = species;
   player = createAnimal(species, { seed: 1 + species.length * 17, detail: 'high', skin: true, parent: scene });
   player.uniforms.uGlow.value = 1;
   g.flight.take(player);
   g.feeding.take(player);
-  g.krill.setPrey(PREY_OF[feeding], size);
+  g.krill.setPrey(eats, size);
   shared.uSize.value = size;
   old?.dispose();
   player.place();

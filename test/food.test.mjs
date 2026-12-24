@@ -6,15 +6,16 @@ import { advanceClock, createAnimal } from './bodies.mjs';
 import { FEEDING, SONG } from '../src/config.js';
 import { between } from '../src/core/crowd.js';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
+import { texts } from '../src/data/texts.js';
 
 const { createKrill } = await import('../src/world/krill.js');
 const { createFeeding } = await import('../src/play/feeding.js');
-const { PREY_OF } = await import('../src/world/prey.js');
+const { FOODS } = await import('../src/world/krill/habits.js');
 
 const silent = new Proxy({}, { get: () => () => 0 });
 const FAR = 150000; // out there the numbers are rough
-/** an animal before a full swarm */
-function meet(species, { fps = 60 } = {}) {
+/** an animal before a full swarm. food: the kind, or the first one that it eats */
+function meet(species, { fps = 60, food = Object.keys(SPECIES[species].eats)[0] } = {}) {
   const planet = { id: 'a', kind: 'planet', position: new Vector3(FAR, -3700, 0), radius: 3600 };
   const world = {
     voyage: { main: ['a'] },
@@ -26,10 +27,10 @@ function meet(species, { fps = 60 } = {}) {
   const spec = SPECIES[species];
   const size = spec.view;
   const krill = createKrill(world, new Group());
-  krill.setPrey(PREY_OF[spec.feeding], size);
+  krill.setPrey({ [food]: 1 }, size);
   const animal = createAnimal(species, { seed: 5, detail: 'low', parent: new Group() });
   const flight = { boost: 0, speed: 0, velocity: new Vector3() };
-  const s = { krill, animal, flight, size, filled: 0, eaten: 0, time: 0 };
+  const s = { krill, animal, flight, size, singles: krill.singlesOf(food), filled: 0, eaten: 0, time: 0 };
   s.feeding = createFeeding({ krill, effects: silent, audio: silent, onFill: (part) => (s.filled += part) });
   s.feeding.take(animal);
   const { hunter } = s.feeding;
@@ -85,11 +86,33 @@ function overlaps({ crowd }, habit, use = () => true) {
 const place = new Vector3();
 const seat = ({ crowd: { x, y, z } }, i, out = place) => out.set(x[i], y[i], z[i]);
 
-for (const species of SPECIES_IDS)
-  test(`${species}: food is seen all the way into the throat, and every portion counts once`, () => {
-    const s = meet(species);
+test('every species eats something that exists and has a name, and all food is eaten by somebody', () => {
+  const eaten = new Set(SPECIES_IDS.flatMap((species) => Object.keys(SPECIES[species].eats)));
+  assert.deepEqual([...eaten].sort(), [...FOODS].sort());
+  for (const kind of FOODS) assert.ok(texts.food[kind], kind);
+  assert.deepEqual(Object.keys(SPECIES.bluewhale.eats), ['krill']);
+  for (const species of ['orca', 'dolphin', 'hammerhead', 'spermwhale', 'narwhal']) assert.ok(!SPECIES[species].eats.krill, species);
+});
+
+test('a hunter meets everything that it eats, as often as it should, and nothing else', () => {
+  const s = meet('narwhal');
+  const { eats, view } = SPECIES.narwhal;
+  const met = {};
+  for (let i = 0; i < 120; i++) {
+    s.krill.setPrey(eats, view);
+    for (const { food } of s.krill.swarms) met[food.kind] = (met[food.kind] ?? 0) + 1;
+  }
+  assert.deepEqual(Object.keys(met).sort(), Object.keys(eats).sort());
+  assert.ok(met.cod > met.halibut && met.halibut > met.squid, JSON.stringify(met));
+  s.krill.dispose();
+});
+
+const MEALS = SPECIES_IDS.flatMap((species) => Object.keys(SPECIES[species].eats).map((food) => [species, food]));
+for (const [species, food] of MEALS)
+  test(`${species} and ${food}: seen all the way into the throat, and every portion counts once`, () => {
+    const s = meet(species, { food });
     const { krill, feeding, size } = s;
-    const { stream, wild, ball } = krill.singles;
+    const { stream, wild, ball } = s.singles;
     const { gate, throat } = feeding.hunter;
     const before = new Map(); // who is on the way, by the number that is its own
     let gone = 0;
@@ -135,7 +158,7 @@ for (const species of SPECIES_IDS)
     if (feeding.style !== 'lunge')
       assert.ok(Math.abs(s.filled - s.eaten * SONG.perKrill * feeding.appetite) < 1e-6, 'the song counts something else');
     console.log(
-      `  ${species}: ${s.eaten} portions, ${gone} animals, last seen ${(shallowest * 100).toFixed(0)} % down the throat or deeper, on the way for ${slowest.toFixed(2)} s or longer, reach ${(size * FEEDING.reach).toFixed(1)}`,
+      `  ${species}, ${food}: ${s.eaten} portions, ${gone} animals, last seen ${(shallowest * 100).toFixed(0)} % down the throat or deeper, on the way for ${slowest.toFixed(2)} s or longer, reach ${(size * FEEDING.reach).toFixed(1)}`,
     );
     krill.dispose();
   });
@@ -158,7 +181,8 @@ test('a whole ball goes in with one gulp, at 20, 60 and 144 frames a second', ()
   for (const fps of [20, 60, 144]) {
     const s = meet('humpback', { fps });
     s.swim(3.2, 14, { singing: true });
-    const { herded, singles } = s.krill;
+    const { singles } = s;
+    const { herded } = s.krill;
     assert.ok(herded >= 48, `only ${herded} portions came at ${fps}`);
     assert.ok(singles.ball.crowd.n >= herded, 'the ball is only lights');
     s.swim(4.2, 42);
@@ -169,14 +193,15 @@ test('a whole ball goes in with one gulp, at 20, 60 and 144 frames a second', ()
 });
 
 test('nobody touches out in the water, nor in the ball before the nose', () => {
-  for (const species of ['humpback', 'dolphin', 'spermwhale']) {
-    const s = meet(species);
-    const { wild, ball, habit } = s.krill.singles;
+  for (const food of FOODS) {
+    const species = food === 'krill' ? 'humpback' : SPECIES_IDS.find((id) => SPECIES[id].eats[food]);
+    const s = meet(species, { food });
+    const { wild, ball, habit } = s.singles;
     let free = 0;
     let round = 0;
     s.swim(2, 0, { each: () => (free = Math.max(free, overlaps(wild, habit))) });
     const { n } = wild.crowd;
-    if (species === 'humpback') {
+    if (food === 'krill') {
       s.swim(4, 14, { singing: true });
       // a few are always just arriving
       const at = s.feeding.hunter.point;
@@ -190,7 +215,7 @@ test('nobody touches out in the water, nor in the ball before the nose', () => {
       }
       assert.ok(ball.crowd.n > 300, `only ${ball.crowd.n} in the ball`);
     }
-    console.log(`  ${species}: ${n} in the water with ${free} overlaps, ${ball.crowd.n} in the ball with ${round}`);
+    console.log(`  ${food} for ${species}: ${n} in the water with ${free} overlaps, ${ball.crowd.n} in the ball with ${round}`);
     assert.ok(free <= n * 0.002, `${free} overlaps in the water`);
     assert.ok(round <= ball.crowd.n * 0.004, `${round} overlaps in the ball`);
     s.krill.dispose();

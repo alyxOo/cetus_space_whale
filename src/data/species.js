@@ -13,6 +13,8 @@
  * @property {{ speed: number, turn: number, stroke: number }} swim compared with the humpback
  * @property {'lunge' | 'filter' | 'snap' | 'suction'} feeding lunge: gulps a swarm, then strains the water through the baleen. filter: swims through with
  *   the mouth open. snap: catches single animals. suction: sucks them in
+ * @property {Record<string, number>} eats what it eats in the sea, and how often it meets each of them here. How they live stands in world/krill/habits.js,
+ *   and where this is from in research/animals.md
  * @property {'larynx' | 'nose' | 'none'} voice larynx: baleen whales sing with the larynx, mouth and blowholes closed, so here they sing and gulp in turns.
  *   nose: toothed whales make sound below the blowhole, so they can click while they feed. none: fish have no voice
  * @property {0 | 1 | 2} blowholes baleen whales have two, toothed whales one, fish none
@@ -28,6 +30,7 @@ export const SPECIES = {
     view: 1,
     swim: { speed: 1, turn: 1, stroke: 1 },
     feeding: 'lunge',
+    eats: { krill: 3, herring: 2 },
     voice: 'larynx',
     blowholes: 2,
   },
@@ -39,6 +42,7 @@ export const SPECIES = {
     view: 1.4,
     swim: { speed: 1.1, turn: 0.62, stroke: 0.6 },
     feeding: 'lunge',
+    eats: { krill: 1 },
     voice: 'larynx',
     blowholes: 2,
   },
@@ -50,6 +54,7 @@ export const SPECIES = {
     view: 1.02,
     swim: { speed: 0.95, turn: 0.78, stroke: 0.75 },
     feeding: 'suction',
+    eats: { squid: 1 },
     voice: 'nose',
     blowholes: 1,
   },
@@ -61,6 +66,7 @@ export const SPECIES = {
     view: 0.46,
     swim: { speed: 1.2, turn: 1.3, stroke: 1.35 },
     feeding: 'snap',
+    eats: { salmon: 3, herring: 2 },
     voice: 'nose',
     blowholes: 1,
   },
@@ -72,6 +78,7 @@ export const SPECIES = {
     view: 0.19,
     swim: { speed: 1.25, turn: 1.7, stroke: 2 },
     feeding: 'snap',
+    eats: { sardines: 3, squid: 1 },
     voice: 'nose',
     blowholes: 1,
   },
@@ -83,6 +90,7 @@ export const SPECIES = {
     view: 0.29,
     swim: { speed: 0.95, turn: 1.25, stroke: 1.4 },
     feeding: 'suction',
+    eats: { cod: 3, halibut: 2, squid: 1 },
     voice: 'nose',
     blowholes: 1,
   },
@@ -93,6 +101,7 @@ export const SPECIES = {
     view: 0.64,
     swim: { speed: 0.85, turn: 0.75, stroke: 0.7 },
     feeding: 'filter',
+    eats: { plankton: 3, krill: 1 },
     voice: 'none',
     blowholes: 0,
   },
@@ -103,6 +112,7 @@ export const SPECIES = {
     view: 0.17,
     swim: { speed: 1.1, turn: 1.6, stroke: 1.7 },
     feeding: 'snap',
+    eats: { sardines: 3, squid: 1 },
     voice: 'none',
     blowholes: 0,
   },
@@ -113,6 +123,7 @@ export const SPECIES = {
     view: 0.29,
     swim: { speed: 0.95, turn: 1.3, stroke: 0.8 },
     feeding: 'filter',
+    eats: { plankton: 1 },
     voice: 'none',
     blowholes: 0,
   },

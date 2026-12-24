@@ -5,7 +5,30 @@ const withArticle = (animal) => `${/^[aeio]/i.test(animal) ? 'an' : 'a'} ${anima
 const theOne = ({ kind, name }) => (kind === 'world' || kind === 'sight' ? name : `the ${name.toLowerCase()}`);
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
+/** what the swarms are made of, by the kinds in world/krill/habits.js */
+const FOOD = {
+  krill: 'krill',
+  plankton: 'plankton',
+  herring: 'herring',
+  sardines: 'sardines',
+  cod: 'Arctic cod',
+  salmon: 'salmon',
+  halibut: 'halibut',
+  squid: 'squid',
+};
+/** 'cod, halibut or squid' */
+const oneOf = (kinds) => {
+  const names = kinds.map((kind) => FOOD[kind]);
+  const last = names.pop();
+  return names.length ? `${names.join(', ')} or ${last}` : last;
+};
+
 export const swimming = {
+  /** the name of a swarm, by its kind */
+  food: Object.fromEntries(Object.entries(FOOD).map(([kind, name]) => [kind, capital(name)])),
+  /** what a species eats, for the logbook */
+  eats: (kinds) => `Here it eats ${oneOf(kinds).replace(' or ', ' and ')}.`,
+
   /** the controls of each device, [what to press, what it does] */
   controls: {
     keys: (flipped) => [
@@ -61,7 +84,13 @@ export const swimming = {
       touch: 'Hold Sing to sing',
       gamepad: 'Hold [A] to sing',
     },
-    feed: { any: 'Swim into the krill. Your mouth opens by itself' },
+    /** by the way a species feeds. food: the kind that is close */
+    feed: {
+      lunge: (food) => `Swim into the ${FOOD[food]}. Your mouth opens by itself`,
+      filter: (food) => `Swim through the ${FOOD[food]}. Your mouth opens by itself`,
+      snap: (food) => `Swim after the ${FOOD[food]}. Your jaws snap by themselves`,
+      suction: (food) => `Swim up to the ${FOOD[food]}. You suck them in by yourself`,
+    },
     fast: {
       keys: 'Hold [Shift] to swim fast',
       touch: 'Hold Fast to swim fast',
@@ -103,7 +132,6 @@ export const swimming = {
     helm: 'You steer',
     helmHint: 'Let go and the autopilot goes on',
     gate: 'Gate',
-    food: { krill: 'Krill', fish: 'Small fish', squid: 'Squid' },
     fathoms: (n) => `${n.toLocaleString('en-US')} fathoms`,
     soon: (seconds) => `about ${seconds} s`,
     percent: (n) => `${n} %`,
@@ -111,10 +139,10 @@ export const swimming = {
     enough: (world) => `Enough to wake ${world}`,
     waking: (world, percent) => `Waking ${world}, ${percent} %`,
     singing: 'Singing',
-    empty: 'Krill fills your song',
+    empty: (kinds) => `Eat ${oneOf(kinds)} to fill your song`,
     /** what the mouth is doing, by the way a species feeds */
     mouth: {
-      lunge: { open: 'Mouth wide open', full: 'A mouthful of krill and water', straining: 'Baleen strains out the krill' },
+      lunge: { open: 'Mouth wide open', full: 'A mouthful of food and water', straining: 'Baleen lets only the water out' },
       filter: { open: 'Straining plankton as you swim', full: 'Swallowing', straining: 'Swallowing' },
       snap: { open: 'Snapping at prey', full: 'Got it', straining: 'Swallowing' },
       suction: { open: 'Sucking in prey', full: 'Got it', straining: 'Swallowing' },
@@ -124,7 +152,7 @@ export const swimming = {
   /** lines of news for the rules of the game */
   news: {
     asleep: (world) => `${world} is asleep. Sing to it`,
-    hungry: (world) => `${world} needs a fuller song. Eat some krill first`,
+    hungry: (world) => `${world} needs a fuller song. Eat something first`,
     awake: (world) => `${world} is awake`,
     settle: (animals, world) => `${animals} are coming home to ${world}`,
     stop: (animals, world) => `${animals} rest at ${world} on their way`,

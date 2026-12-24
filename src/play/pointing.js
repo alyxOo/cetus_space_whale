@@ -15,6 +15,14 @@ const to = v3();
 const a = v3();
 const b = v3();
 
+/** worlds and landmarks have a name of their own */
+const NAMES = {
+  animal: ({ species }) => SPECIES[species].name,
+  food: ({ food }) => texts.food[food.kind],
+  gate: () => texts.hud.gate,
+};
+const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
+
 /**
  * What somebody has pointed at.
  * @typedef {object} Goal
@@ -28,8 +36,8 @@ const b = v3();
  * @property {import('three').Vector3} [spot]  a world: from its middle to the ground that was meant
  */
 
-/** view: { eye, ray(x, y, out), pixel (its angle) }, see play/camera.js. foodName(): what the swarms are called for this species */
-export function createPointing({ world, krill, gates, phenomena, life, flight, ways, view, foodName }) {
+/** view: { eye, ray(x, y, out), pixel (its angle) }, see play/camera.js */
+export function createPointing({ world, krill, gates, phenomena, life, flight, ways, view }) {
   /** @type {Goal | null} */
   let goal = null; // what it swims to
   let free = null; // a direction in space, when a finger found nothing to catch
@@ -44,8 +52,6 @@ export function createPointing({ world, krill, gates, phenomena, life, flight, w
     for (const body of world.bodies) yield ['world', body, body.radius];
   }
   const placeOf = (kind, thing) => (kind === 'food' ? thing.center : thing.position);
-  const nameOf = (kind, thing) =>
-    ({ animal: () => SPECIES[thing.species].name, food: foodName, gate: () => texts.hud.gate })[kind]?.() ?? thing.name;
 
   /** is a world in between? */
   function hidden(from, thing, far) {

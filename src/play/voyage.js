@@ -1,7 +1,5 @@
 // Builds everything that belongs to one voyage, in the order in which the parts need each other, and takes it away again.
 import { forgetPlans } from '../core/clock.js';
-import { SPECIES } from '../data/species.js';
-import { texts } from '../data/texts.js';
 import { createEndless, VOYAGES } from '../data/voyages.js';
 import { createLife } from '../life/life.js';
 import { prepareSkins } from '../life/skins.js';
@@ -14,7 +12,6 @@ import { createConstellation } from '../world/constellation.js';
 import { createGates } from '../world/gates.js';
 import { createKrill } from '../world/krill.js';
 import { createPhenomena } from '../world/phenomena.js';
-import { PREY_OF } from '../world/prey.js';
 import { createRocks } from '../world/rocks.js';
 import { createWorld } from '../world/world.js';
 import { createPilot } from './autopilot.js';
@@ -53,8 +50,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
   const feeding = createFeeding({ krill, effects, audio, onFill });
   const ways = createWays({ world, flight, rocks, krill });
   const pilot = createPilot({ world, krill, gates, phenomena, life, flight, ways });
-  const foodName = () => texts.hud.food[PREY_OF[SPECIES[state.species].feeding]];
-  const pointing = createPointing({ world, krill, gates, phenomena, life, flight, ways, view, foodName });
+  const pointing = createPointing({ world, krill, gates, phenomena, life, flight, ways, view });
   return {
     voyage,
     world,
