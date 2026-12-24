@@ -145,7 +145,7 @@ test('the space that a fish keeps free is as large as its real body, fins includ
     looked.add(school.kind);
     const { wide, high } = HABITS[school.kind];
     let over = 0;
-    const { position } = school.lists[0].mesh.geometry.attributes;
+    const { position } = school.picture.lists[0].mesh.geometry.attributes;
     for (let i = 0; i < position.count; i++) {
       const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
       // a rod with thick round ends

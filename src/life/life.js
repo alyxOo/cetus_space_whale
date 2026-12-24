@@ -658,7 +658,7 @@ export function createLife(world, effects, audio, { phenomena = null } = {}) {
         if (best) escorts.attach(best, best.species === 'whaleshark' ? 1 : 0.6);
       }
     }
-    escorts.update(dt, scene.time, camera.position, near);
+    escorts.update(dt, camera.position, near);
   }
 
   /* what an animal of yours looks at: whoever sounded, then its mother or young, then the closest stranger */

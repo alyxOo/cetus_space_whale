@@ -34,9 +34,9 @@ function measure({ room, size, shape }, count) {
  * @param {object} options
  * @param {number} options.count
  * @param {ReturnType<typeof import('../core/random.js').createRandom>} options.random
- * @param {import('./school/habits.js').FishHabit} [options.habit]
  */
-export function createSchool(kind, { count, random, habit = HABITS[kind] }) {
+export function createSchool(kind, { count, random }) {
+  const habit = HABITS[kind];
   const size = measure(habit, count);
   const crowd = createCrowd(count);
   const school = {
