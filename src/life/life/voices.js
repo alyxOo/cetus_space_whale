@@ -5,10 +5,14 @@ import { later } from '../../core/clock.js';
 import { clamp, linear, max, v3 } from '../../core/math.js';
 import { SPECIES_IDS } from '../../data/species.js';
 import { camera } from '../../render/stage.js';
+import { colourOf } from '../../world/krill/colours.js';
+import { ALONE, EATS } from '../calf/growing.js';
 import { SOCIAL } from '../social.js';
 
 const WHISPER = 16; // the whisper of a calf carries about 30 metres
 const WHISPERS = [35, 100]; // seconds from one whisper to the next
+const ANSWERS = [12, 30]; // the same once it is old enough to call
+const CRUMBS = 3; // sparks that fly when a calf has caught something
 const FAINT = { every: [70, 190], from: 900, to: 2600 }; // voices from far away: seconds between two of them, and how far away in units
 const SILENT = new Set(['rest', 'hunt']);
 
@@ -56,14 +60,30 @@ export function createVoices({ scene, groups, effects, audio, chance }) {
     },
     /** what a calf does, yours and the wild ones, see createCalf() */
     young: {
-      onBreath: (body) => body.position.distanceTo(camera.position) < 320 && voices.breath(body, 0.35),
-      onWhisper(body) {
+      onBreath: (body) => body.position.distanceTo(camera.position) < 320 && voices.breath(body, body.length / body.spec.length),
+      /** it answers its mother: a small one whispers, a larger one calls, and at last it does so with a grown voice */
+      onWhisper(body, age = 0) {
         const { distance, pan } = placeInEar(body);
-        if (distance > WHISPER + body.length * 3 || scene.time < whisperAt) return;
-        whisperAt = scene.time + chance.span(...WHISPERS);
-        audio.voice(body.species, 'whisper', { seed: body.seed, distance, pan, strength: 0.45, calf: true });
+        const calls = age > EATS;
+        if ((!calls && distance > WHISPER + body.length * 3) || scene.time < whisperAt) return;
+        whisperAt = scene.time + chance.span(...(calls ? ANSWERS : WHISPERS));
+        const how = { seed: body.seed, distance, pan, strength: calls ? 0.65 : 0.45, calf: age < ALONE };
+        audio.voice(body.species, calls ? 'answer' : 'whisper', how);
+        if (calls) return voices.ring(body, 0.5);
         const s = sizeOf(body);
         effects.ring(body.mouth, body.forward, s, 6 * s, 0.9, tints[body.species], { width: 0.06, speed: 20, power: 0.25 });
+      },
+      /** it has caught something */
+      onBite(body) {
+        const { velocity } = scene.carrier;
+        const colour = colourOf(chance());
+        effects.sparks(CRUMBS, () => [
+          body.mouth,
+          chance.ball().multiplyScalar(body.length).add(velocity),
+          0.45,
+          colour,
+          0.02 * body.length,
+        ]);
       },
     },
     /** now and then a voice from far away */

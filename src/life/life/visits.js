@@ -136,7 +136,7 @@ export function createVisits({ world, landmarks, groups, scene, met, random, cha
       for (const g of groups) if (g.route) journey(g, EVERY, chance);
       scene.planet = findPlanet();
       sendHome();
-      const hasCompany = groups.some((g) => g.far < COMPANY && g.mood !== 'leave');
+      const hasCompany = groups.some((g) => g.far < COMPANY && g.mood !== 'leave' && !g.kin);
       lonely = hasCompany ? 0 : lonely + EVERY;
       if (hasCompany || lonely < patience || scene.carrier.speed > TOO_FAST) return;
       const { position } = scene.player;

@@ -27,6 +27,7 @@ export const FEEDING = {
   lungeSeconds: 2,
   strainSeconds: 1.9,
 };
+export const CHILDHOOD = 75 * 60; // seconds of swimming until your calf is grown
 export const CAMERA = { back: 22, backTall: 28, height: 5.2, tilt: 0.165, side: 0.3 };
 export const PACE = { slowFrame: 18.8, goodFrame: 17.8, lowest: 0.42 };
 export const EDGE = 64000 * SPREAD; // beyond this distance from the origin a current turns you round

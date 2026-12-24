@@ -4,9 +4,7 @@ import * as THREE from 'three';
 import { now } from '../core/clock.js';
 import { createRandom } from '../core/random.js';
 import { PHENOMENA } from '../data/phenomena.js';
-import { byTier, camera, scene as stage } from '../render/stage.js';
-import { createAnimal } from './animal.js';
-import { createCalf } from './calf.js';
+import { camera, scene as stage } from '../render/stage.js';
 import { createEscorts } from './escorts.js';
 import { gatheringPlace } from './gathering.js';
 import { begin, createScene, isBound, onCalf, updateGroup } from './groups.js';
@@ -14,6 +12,7 @@ import { createJellyfish } from './jellyfish.js';
 import { createAnswers } from './life/answers.js';
 import { createClosest } from './life/closest.js';
 import { closestStranger, createEyes } from './life/eyes.js';
+import { createFamily } from './life/family.js';
 import { mingle } from './life/herds.js';
 import { createHosts } from './life/hosts.js';
 import { populate } from './life/population.js';
@@ -58,7 +57,8 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
   const lookFor = createEyes({ scene, groups, chance });
   const spread = createAnswers({ scene, groups, chance });
   const serveHosts = createHosts({ scene, groups, escorts });
-  let calf = null;
+  const family = createFamily({ scene, groups, parent, voices, chance, emit });
+  let isPrepared = false;
   let mingleIn = 0;
 
   /** something from which your calf hides */
@@ -68,7 +68,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
   }
   /** the first time you see one of its kind */
   function greet(group) {
-    if (!group.near || met.has(group.species)) return;
+    if (!group.near || group.kin || met.has(group.species)) return;
     const [{ body }] = group.members;
     if (body.position.distanceTo(scene.player.position) >= Math.max(70, 7 * group.L + scene.player.length)) return;
     met.add(group.species);
@@ -90,7 +90,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
   function moveSmallLife(dt) {
     closest.clear();
     closest.consider(scene.player, 1e5);
-    if (calf) closest.consider(calf.animal, 1e5);
+    if (family.calf) closest.consider(family.calf.animal, 1e5);
     for (const g of groups) if (g.near && g.far < 700) for (const m of g.members) closest.consider(m.body, 260);
     shoals.update(dt, camera.position, closest.list);
     jellyfish.update(dt, camera.position, closest.list);
@@ -104,36 +104,43 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
     shoals,
     jellyfish,
     /** builds the shapes and brushes of all animals you may meet, a small step each time: for await (const step of life.prepare()) … */
-    prepare: wardrobe.prepare,
-    get calf() {
-      return calf?.animal ?? null;
+    async *prepare() {
+      yield* wardrobe.prepare();
+      yield* family.prepare();
+      isPrepared = true;
     },
-    /** you are this animal now: it gets its own young, or the company its kind really has */
-    setPlayer(animal) {
+    /** your calf, or null */
+    get calf() {
+      return family.calf?.animal ?? null;
+    },
+    /** how far it has grown up, as { age: 0..1, number }. Null for a kind that does not look after its young */
+    get childhood() {
+      return family.childhood;
+    },
+    /** you have been swimming for dt seconds, so your calf is older now */
+    raise: family.raise,
+    /** You are this animal now: it gets its own young, or the company its kind really has. childhood: that of its calf when you left it */
+    setPlayer(animal, childhood = null) {
       if (scene.player) escorts.release(scene.player);
-      calf?.dispose();
-      calf = null;
       scene.player = animal;
-      if (SOCIAL[animal.species].calf) {
-        const seed = animal.seed * 13 + 5;
-        const body = createAnimal(animal.species, { seed, age: 'calf', detail: byTier('low', 'high', 'high'), parent });
-        calf = createCalf(animal, body, { seed, ...voices.young });
-      } else escorts.attach(animal);
       // groups that followed the old you have to get to know the new one
       for (const g of groups) if (isBound(g)) begin(g, 'travel');
+      family.take(childhood);
+      if (!SOCIAL[animal.species].calf) escorts.attach(animal);
+      if (isPrepared) for (const step of family.prepare()) void step; // later on nobody waits for small steps
     },
     /** a sound left `from` this moment. kind: call, song or click */
     hear({ from, species, kind = 'call', strength = 1 }) {
       spread({ from, species, kind, strength });
       jellyfish.hear(from, now(), strength);
-      if (kind === 'call') calf?.hear();
+      if (kind === 'call') family.calf?.hear();
       if (scene.player) turnHeads(scene, scene.player, 2);
     },
     /** the closest wild animal, or null */
     nearest: (position, range) => closestStranger(groups, position, range),
     /** the animals that travel with you at the moment */
     with: () => groups.flatMap((g) => (g.mood === 'follow' ? g.members.map((m) => m.body) : [])),
-    /** answer { animal, group, exchange }, join { group }, leave { group }, meet { species, animal }, befriend { species, group } */
+    /** answer { animal, group, exchange }, join { group }, leave { group }, meet { species, animal }, befriend { species, group }, calf { what } */
     on(event, handler) {
       (handlers[event] ??= []).push(handler);
     },
@@ -143,6 +150,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
     update(dt, player) {
       if (player !== scene.player) life.setPlayer(player);
       if (dt <= 0) return;
+      const { calf } = family;
       scene.eye.copy(camera.position);
       scene.follow(dt, player, calf?.animal ?? null);
       // your young first: everybody else makes room for it
@@ -151,6 +159,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
         calf.update(dt, { danger: isDangerous(player), prey: toy?.position ?? null });
         calf.animal.look = lookFor(calf.animal, calf, dt);
       }
+      family.update(dt);
       moveGroups(dt);
       visits.update(dt);
       voices.listen(dt);
@@ -163,7 +172,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
           m.body.dispose();
           m.calf?.dispose();
         }
-      calf?.dispose();
+      family.dispose();
       for (const part of [shoals, jellyfish, plankton, escorts]) part.dispose();
       groups.length = 0;
       stage.remove(parent);
