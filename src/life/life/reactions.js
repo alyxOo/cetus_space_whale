@@ -65,7 +65,7 @@ export function createReactions({ scene, groups, voices, effects, chance, emit }
     sign({ body }, group, sign) {
       if (group.far > SEEN.sign) return;
       if (sign === 'bubbles') {
-        if (chance() < 0.35) effects.bubbles(body.blowholes[0], 2);
+        if (!body.ghost && chance() < 0.35) effects.bubbles(body.blowholes[0], 2); // only a drawn body has blowholes
       } else if (sign === 'buzz' && !(scene.time < group.buzzAt) && scene.mayTalk(group)) {
         // the last moment of a catch, now and then one that you hear
         group.buzzAt = scene.time + chance.span(...BUZZES);
