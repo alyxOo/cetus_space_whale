@@ -125,8 +125,9 @@ test('nobody swims through its own group, whatever they do', () => {
   for (const species of SPECIES_IDS) {
     const { shape, calf, cast } = SOCIAL[species];
     if (cast[1] < 2) continue;
-    const scenes = Object.entries(shape).flatMap(([mood, s]) => [s].flat().map((one) => [mood, one]));
-    for (const [mood, one] of [...scenes, ['flee', null], ['guard', null]]) {
+    const moods = { flee: null, guard: null, ...shape };
+    const scenes = Object.entries(moods).flatMap(([mood, s]) => [s].flat().map((one) => [mood, one]));
+    for (const [mood, one] of scenes) {
       if (mood === 'sing') continue;
       const s = sea();
       const group = s.add(species, { young: calf ? 1 : 0 });
@@ -387,6 +388,9 @@ test('the outlines for steering fit the bodies that are drawn', () => {
       if (clearance(trace(A), trace(B), 2 * L, 2 * L).gap > 0.05 * L) missed++;
     }
     assert.ok(touching > 10, `${species}: only ${touching} touches to compare`);
-    assert.ok(missed <= touching * 0.05, `${species}: ${missed} of ${touching} touches are missed by the outlines in life/steering.js`);
+    assert.ok(
+      missed <= touching * 0.05,
+      `${species}: ${missed} of ${touching} touches are missed by the outlines in life/steering/outline.js`,
+    );
   }
 });
