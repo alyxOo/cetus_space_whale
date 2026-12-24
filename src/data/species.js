@@ -1,17 +1,24 @@
 // The animals you can meet, talk to and later swim as. Shape, skin, voice and social life live in their own modules
 // (life/anatomy, life/skins, audio/voices, life/social), all of them keyed by the same ids.
-//
-// length    nose to tail in units. One unit is 1.1 metres, and all of them are as large as in the sea. Of the whales up to the notch between the flukes,
-//           of the narwhal without its tusk. A manta is measured from the tips of its head fins to the root of its tail, its wings are 3.6 units wide
-// young     how long a newborn is, as a share of its mother
-// view      how large it is as a whole, 1 is the humpback. Whoever you are fills the picture: the camera, the light behind your fins, the rings of your
-//           voice, your mouth and the swarms you eat all follow this number, so a small animal sees a larger world and never becomes a tiny one
-// swim      speed, turn and stroke compared with the humpback
-// feeding   lunge: gulps a swarm, then strains the water through the baleen. filter: swims through with the mouth open.
-//           snap: catches single animals. suction: sucks them in
-// voice     larynx: baleen whales sing with the larynx, mouth and blowholes closed, so here they sing and gulp in turns.
-//           nose: toothed whales make sound below the blowhole, so they can click while they feed. none: fish have no voice
-// blowholes baleen whales have two, toothed whales one, fish none
+
+/**
+ * @typedef {object} Species
+ * @property {string} name
+ * @property {'mammal' | 'fish'} kind
+ * @property {number} length nose to tail in units. One unit is 1.1 metres, and all of them are as large as in the sea. Of the whales up to the notch between
+ *   the flukes, of the narwhal without its tusk. A manta is measured from the tips of its head fins to the root of its tail, its wings are 3.6 units wide
+ * @property {number} [young] how long a newborn is, as a share of its mother. Fish leave theirs alone
+ * @property {number} view how large it is as a whole, 1 is the humpback. Whoever you are fills the picture: the camera, the light behind your fins, the rings
+ *   of your voice, your mouth and the swarms you eat all follow this number, so a small animal sees a larger world and never becomes a tiny one
+ * @property {{ speed: number, turn: number, stroke: number }} swim compared with the humpback
+ * @property {'lunge' | 'filter' | 'snap' | 'suction'} feeding lunge: gulps a swarm, then strains the water through the baleen. filter: swims through with
+ *   the mouth open. snap: catches single animals. suction: sucks them in
+ * @property {'larynx' | 'nose' | 'none'} voice larynx: baleen whales sing with the larynx, mouth and blowholes closed, so here they sing and gulp in turns.
+ *   nose: toothed whales make sound below the blowhole, so they can click while they feed. none: fish have no voice
+ * @property {0 | 1 | 2} blowholes baleen whales have two, toothed whales one, fish none
+ */
+
+/** @type {Record<string, Species>} */
 export const SPECIES = {
   humpback: {
     name: 'Humpback whale',
