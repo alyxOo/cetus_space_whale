@@ -61,23 +61,24 @@ export function createSlicedSun({ position, radius, ink }, parent) {
 }
 
 const SURFACE = `
-uniform mat4 modelMatrix;uniform float uWake,uHum,uR,uFlare,uGrain;uniform vec3 uDir,uAir,uInk[4],uSeed;varying vec3 vP,vW;
+uniform mat4 modelMatrix;uniform float uWake,uHum,uR,uFlare,uGrain,uCalm;uniform vec3 uDir,uAir,uInk[4],uSeed;varying vec3 vP,vW;
 // slow convection: big cells made of small ones. x: how hot, y: how much of a spot
 vec2 boil(vec3 P,float close,float nearer){
   vec3 q=P*uGrain+uSeed*.137;
-  float a=VOL(q+vec3(0.,uT*.0030,0.)).r,b=VOL(q*2.7+a*.5+vec3(uT*.0045,0.,0.)).g,c=VOL(q*8.1+b*.4-vec3(0.,uT*.007,0.)).g,d=VOL(q*27.+c*.5+vec3(uT*.011,0.,0.)).g,e=VOL(q*83.+d*.4-vec3(0.,0.,uT*.017)).g;
-  float h=a*.50+b*.30+c*.16+(d-.5)*.13*nearer+(e-.5)*.10*close+.02;
-  float s=VOL(P*1.15+uSeed*.31+vec3(uT*.0006,0.,0.)).r+.22*(VOL(P*4.3+uSeed*.2).g-.5),spot=smoothstep(.70,.80,s)*(1.-smoothstep(.45,.75,abs(P.y)));
+  // the coarse layers bend each other, so that the block of noise never shows its repetition
+  float z=VOL(P*.37+uSeed*.2).r,a=VOL(q*.71+z*.6+vec3(0.,uT*.0030,0.)).r,b=VOL(q*2.7+a*.5+vec3(uT*.0045,0.,0.)).g,c=VOL(q*8.1+b*.4-vec3(0.,uT*.007,0.)).g,d=VOL(q*27.+c*.5+vec3(uT*.011,0.,0.)).g,e=VOL(q*83.+d*.4-vec3(0.,0.,uT*.017)).g;
+  c=mix(.5,c,nearer*.55+.45); // from afar the small cells melt together
+  float h=mix(a*.50+b*.30+c*.18,.10+a*.16+b*.20+c*.52,uCalm)+(d-.5)*mix(.13,.30,uCalm)*nearer+(e-.5)*mix(.10,.22,uCalm)*close+.01;
+  float s=VOL(P*.83+uSeed*.31+vec3(uT*.0006,0.,0.)).r+.26*(VOL(P*3.7+uSeed*.2).g-.5)+.10*(c-.5),spot=smoothstep(.70,.79,s)*(1.-smoothstep(.45,.75,abs(P.y)));
   return vec2(h,spot);
 }
 void main(){
   vec3 P=normalize(vP),G=normalize(mat3(modelMatrix)*P),E=cameraPosition-vW;float far=length(E);vec3 V=E/far;
-  float ndv=clamp(dot(G,V),0.,1.),nearer=1.-smoothstep(uR*.2,uR*1.6,far),close=1.-smoothstep(uR*.03,uR*.35,far);
+  float ndv=clamp(dot(G,V),0.,1.),nearer=1.-smoothstep(uR*.2,uR*1.8,far),close=1.-smoothstep(uR*.03,uR*.35,far);
   vec2 k=boil(P,close,nearer);float h=k.x;
-  vec3 c=mix(mix(uInk[0],uInk[1],smoothstep(.34,.52,h)),uInk[2],smoothstep(.52,.70,h))*mix(.8,3.6,smoothstep(.36,.68,h));
+  vec3 c=mix(mix(uInk[0],uInk[1],smoothstep(.34,.52,h)),uInk[2],smoothstep(.50,.72,h))*mix(mix(.8,1.7,uCalm),mix(3.6,3.,uCalm),smoothstep(.36,.68,h));
   c*=mix(vec3(1.),vec3(.16,.09,.08),k.y);c+=uInk[2]*smoothstep(.02,.4,k.y)*(1.-k.y)*1.4; // spots with a bright edge
-  c*=mix(vec3(.30,.16,.10),vec3(1.),pow(ndv,.55)); // darker and redder toward the limb
-  c+=uInk[3]*pow(smoothstep(.56,.80,VOL(P*uGrain*2.7+.3).g),3.)*1.6;
+  c*=mix(vec3(.34,.19,.12),vec3(1.),pow(ndv,.55)); // darker and redder toward the limb
   c*=1.+uFlare*2.2*smoothstep(.35,.0,acos(clamp(dot(P,normalize(vec3(.3,.25,.9))),-1.,1.)))+uFlare*.5;
   // asleep: embers under ash
   vec3 z=mix(vec3(.010,.008,.018),vec3(.085,.022,.040),smoothstep(.42,.72,h))+ambient(G,normalize(uSunP-vW))*.05+uAir*(.05+.20*uHum)*pow(1.-ndv,3.4);
@@ -85,21 +86,23 @@ void main(){
   c=mix(z,c,on)+exp(-pow((d-front)/.026,2.))*step(.002,uWake)*(1.-step(.999,uWake))*(uAir*1.8+vec3(.5,.25,.5));
   SOLID(deep(c,vW));
 }`;
-// what stands around the limb: glow, streamers and loops of fire
+// What stands around the star. Seen along a ray only its closest point to the star matters: how high it is and above which place
 const CORONA = `
-uniform float uWake,uHum,uFlare;uniform vec3 uAir,uInk[4],uCtr,uSeed;varying vec2 vQ;varying float vA;
+uniform float uWake,uHum,uFlare,uR,uCalm;uniform vec3 uAir,uInk[4],uCtr,uSeed;varying vec3 vW;
 void main(){
-  float r=length(vQ),o=max(r-1.,0.),a=atan(vQ.y,vQ.x);vec2 e=vQ/max(r,1e-3);
-  float n=VOL(vec3(e*.7,r*.5-uT*.010)+uSeed*.21).g,rays=VOL(vec3(e*1.9,uT*.0035)+uSeed*.1).g;
-  // loops: thin arcs that rise from the edge and fall back
-  float fire=0.;
-  for(int i=0;i<3;i++){float k=float(i);vec2 w=e*(2.1+k*1.3);float where=VOL(vec3(w*.6,k*.37+uT*.0016)+uSeed*.3).r,tall=smoothstep(.56,.74,where)*(.10+.05*k);fire+=exp(-pow((o-tall*(.55+.45*VOL(vec3(w*3.1,uT*.006+k)).g))/(.006+.02*tall),2.))*smoothstep(.02,.07,tall)+smoothstep(tall,0.,o)*smoothstep(.02,.09,tall)*.30*VOL(vec3(e*9.,o*7.-uT*.03)).g;}
-  vec3 c=(uInk[1]*exp(-o*9.)*(.5+1.6*smoothstep(.40,.75,n))+uInk[0]*2.*exp(-o*2.6)*.30*(.5+rays)+uInk[2]*fire*2.2+uInk[3]*exp(-o*22.)*.8)*(1.+uFlare*2.)*uWake*uWake;
+  vec3 d=normalize(vW-cameraPosition),eye=(cameraPosition-uCtr)/uR,p=eye+d*max(0.,-dot(eye,d));
+  float r=length(p),o=max(r-1.,0.);vec3 e=p/max(r,1e-3);
+  float n=VOL(e*.55+vec3(0.,uT*.0025,0.)+uSeed*.21).r,rays=VOL(e*1.7+vec3(uT*.0012)+uSeed*.1).g,fine=VOL(e*4.3+o*.35-uT*.004).g;
+  // tongues of fire: where the ground is stirred they rise, soft at the tip
+  float stirred=smoothstep(.50,.72,VOL(e*1.1+uSeed*.3+uT*.0009).r),tall=.012+(.05+.11*stirred)*smoothstep(.35,.75,fine);
+  float fire=smoothstep(tall,tall*.25,o)*(.35+.9*smoothstep(.40,.65,VOL(e*9.+vec3(0.,0.,o*3.-uT*.02)).g))*(.25+stirred);
+  vec3 c=(uInk[1]*exp(-o*11.)*(.35+1.1*smoothstep(.35,.7,n))+uInk[0]*2.2*exp(-o*3.2)*.30*(.35+1.1*rays)+mix(uInk[1],uInk[2],.35)*fire*1.9*mix(1.,.6,uCalm)+uInk[3]*exp(-o*30.)*.6)*(1.+uFlare*2.)*uWake*uWake;
   c+=uAir*exp(-o*10.)*(.018+.16*uHum)*(1.-uWake);
-  gl_FragColor=vec4(c*smoothstep(.985,1.004,r)*(1.-smoothstep(1.9,2.4,r)),vA);
+  gl_FragColor=vec4(c*(1.-smoothstep(.9,1.35,o)),1.);
 }`;
 
-/** A star you can visit. spec: { radius, at, ink: [dark, middle, bright, white hot], pulse: seconds of one breath, flares } */
+/** A star you can visit. spec: { radius, at, ink: [dark, middle, bright, white hot], grain: size of the cells, calm: 0 churning giant, 1 like our Sun,
+ * pulse: seconds of one breath, flares: seconds between two flares } */
 export function createStar(spec, { parent, awake }) {
   const R = spec.radius;
   const position = v3().copy(spec.at);
@@ -107,6 +110,7 @@ export function createStar(spec, { parent, awake }) {
     uInk: { value: spec.ink.map(linear) },
     uR: { value: R },
     uGrain: { value: spec.grain ?? 0.82 },
+    uCalm: { value: spec.calm ?? 0 },
     uSeed: { value: v3(((spec.seed ?? 1) * 17) % 13, ((spec.seed ?? 1) * 7) % 11, 0) },
     uCtr: { value: position },
     uWake: { value: 0 },
@@ -132,18 +136,19 @@ export function createStar(spec, { parent, awake }) {
   );
   const corona = add(
     new THREE.Mesh(
-      new THREE.PlaneGeometry(2, 2),
+      new THREE.SphereGeometry(R * 2.4, 48, 32),
       createMaterial({
         ...GLOW,
         uniforms,
-        vs: `uniform float uR;uniform vec3 uCtr;varying vec2 vQ;varying float vA;void main(){
-  vec3 o=uCtr-cameraPosition;float d=length(o),r=uR/sqrt(max(.02,1.-uR*uR/(d*d)));vQ=position.xy*2.4;vec4 p=viewMatrix*vec4(uCtr,1.);p.xy+=vQ*r;vA=smoothstep(1.01,1.25,d/uR);gl_Position=projectionMatrix*p;}`,
+        side: THREE.BackSide,
+        vs: 'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fs: CORONA,
       }),
     ),
     5,
     parent,
   );
+  corona.position.copy(position);
   const inverse = new THREE.Quaternion();
   let asleep = !awake;
   let angle = 0;

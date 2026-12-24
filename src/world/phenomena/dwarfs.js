@@ -36,7 +36,7 @@ export function irregular({ position }, { random }) {
     const light = 0.4 + pow(random(), 7) * 2.6;
     looks.set([...colour.map((c) => c * light), 3 + pow(random(), 9) * 10], i * 4);
   }
-  createStars(places, looks, { parent: group, near: 90 });
+  createStars(places, looks, { parent: group, near: 330 });
   // bubbles that the winds of young stars have blown into the gas
   const bubbles = byTier(5, 8, 11);
   const shell = new THREE.InstancedBufferGeometry().copy(new THREE.SphereGeometry(1, 48, 32));

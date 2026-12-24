@@ -22,11 +22,14 @@ const GASSY = `
 vec4 paint(vec3 d){
   vec3 t=normalize(cross(vec3(0.,1.,0.),d)+1e-5),b=cross(d,t);
   float e=uStep*1.5;vec2 l=look(d,0.);
-  return vec4(l.x,.5+.5*clamp((vec2(look(normalize(d+t*e),0.).x,look(normalize(d+b*e),0.).x)-l.x)/e*.05,-1.,1.),l.y);
+  return vec4(l.x,.5+.5*clamp((vec2(look(normalize(d+t*e),0.).x,look(normalize(d+b*e),0.).x)-l.x)/e*RAISED,-1.,1.),l.y);
 }
 float rise(vec3 p){return 0.;}`;
-const HEAD =
-  'uniform float uStep;uniform vec4 uMix;uniform vec3 uEye;\nfloat HIGH(float x){x=clamp(x,-1.,1.);return .5+.5*sign(x)*sqrt(abs(x));}\n';
+const HEAD = `
+#define RAISED .05
+uniform float uStep;uniform vec4 uMix;uniform vec3 uEye;
+float HIGH(float x){x=clamp(x,-1.,1.);return .5+.5*sign(x)*sqrt(abs(x));}
+`;
 const FLOW = `
 vec3 flow(vec3 p,float a){
   for(int i=0;i<6;i++){float k=float(i);vec3 c=swirl(p*(1.75+k*.80)+k*7.3);p=normalize(p+(c-p*dot(c,p))*a/(1.+k*.42));}
@@ -94,7 +97,7 @@ ${EARTHY}`,
   city: {
     lift: 0.012,
     clouds: 'noise',
-    cover: 0.3,
+    cover: 0.14,
     mix: [0, 1, 0, 0], // how much open country, size of the quarters
     paint: `
 float dense(vec3 p){return smoothstep(-.22+uMix.x,.34+uMix.x,fb(p*1.7+2.,6));}
@@ -108,11 +111,11 @@ vec2 look(vec3 p,float h){
   v+=exp(-pow((a.y-a.x)/.026,2.))*.85+exp(-pow((b.y-b.x)/.045,2.))*.55*d+exp(-pow((c.y-c.x)/.070,2.))*.36*d*d;
   v+=step(.35,o.z)*(1.-smoothstep(.10,.34,o.x))*(pow(.5+.5*cos(o.x*150.),10.)*.75+exp(-o.x*o.x*420.)*1.4);
   v+=step(.30,g.z)*exp(-g.x*g.x*20.)*(.10+1.15*d)*.95;
-  return vec2(HIGH(max(h*56.,0.)),clamp(v*(.16+.84*d)*.62,0.,1.));
+  return vec2(HIGH(max(h*56.,0.)),clamp(v*(.20+.80*d)*.80,0.,1.));
 }
 ${EARTHY}`,
     colour: `
-  float v=m.a,hue=VOL(P*3.1+.4).r*.6+VOL(P*9.7).g*.4;
+  float v=m.a,hue=VOL(P*1.7+.4).r*.8+VOL(P*4.3).r*.2;
   alb=mix(uInk[0],uInk[1],grit);rough=.42;gloss=.8;
   vec3 lamp=hue<.50?uInk[2]:hue<.56?uInk[3]:hue<.62?uInk[4]:uInk[5];
   glow+=lamp*v*v*(4.4+1.6*night)+vec3(1.,.80,.55)*pow(v,5.)*5.;
@@ -123,11 +126,11 @@ ${EARTHY}`,
   // a small giant of storms within storms
   storms: {
     gas: true,
-    mix: [0.105, 9.5, 0.5, 0.75], // turbulence, bands, share of the red spots, lightning
+    mix: [0.078, 9.5, 0.5, 0.75], // turbulence, bands, share of the red spots, lightning
     paint: `${FLOW}
 vec2 look(vec3 p,float h){
   vec3 q=flow(p,uMix.x);
-  float n=fb(q*vec3(2.1,5.2,2.1)+9.,8);
+  float n=fb(q*vec3(2.1,5.2,2.1)+9.,6);
   return vec2(clamp(.5+.27*sin(q.y*uMix.y+1.7*fb(q*1.7,4))+.52*n,0.,1.),smoothstep(.02,.52,fb(q*vec3(3.6,10.,3.6)+31.,8)+.12*sin(q.y*21.)));
 }
 ${GASSY}`,
@@ -151,7 +154,7 @@ vec2 look(vec3 p,float h){
   float r=length(s)/uMix.z*step(0.,dot(p,O))+step(dot(p,O),0.)*9.,g=3.4*exp(-r*r);
   vec3 q=p*cos(g)+cross(O,p)*sin(g)+O*dot(O,p)*(1.-cos(g));
   q=flow(q,uMix.x);q=normalize(q+swirl(q*vec3(7.,11.,7.))*uMix.x*.30+swirl(q*vec3(17.,27.,17.))*uMix.x*.12);
-  float y=(q.y+.006*fb(q*3.,4))*uMix.y,t=.5+uMix.w*(.20*sin(y*25.+.6)+.15*sin(y*43.+2.)+.13*sin(y*11.+1.2))+.36*fb(q*vec3(2.8,26.,2.8)+3.,9)+.10*fb(q*vec3(9.,40.,9.),6);
+  float y=(q.y+.006*fb(q*3.,4))*uMix.y,t=.5+uMix.w*(.20*sin(y*25.+.6)+.15*sin(y*43.+2.)+.13*sin(y*11.+1.2)+.36*fb(q*vec3(2.8,26.,2.8)+3.,8)+.10*fb(q*vec3(9.,40.,9.),5));
   return vec2(clamp(t,0.,1.),max(1.-smoothstep(.75,1.05,r),smoothstep(.36,.55,fb(q*vec3(6.,15.,6.)+77.,6))*.35));
 }
 ${GASSY}`,
@@ -297,34 +300,42 @@ ${EARTHY}`,
   glow+=uInk[5]*smoothstep(.62,.74,VOL(P*29.).g)*night*m.a*.5;`,
   },
 
-  // a world that grew like a geode
+  // a world that grew like a geode: six sided points of every size, light in the gaps between them
   crystal: {
-    lift: 0.026,
+    lift: 0.028,
     clouds: false,
-    mix: [1, 1, 1, 0], // size, height, glow
+    mix: [1, 1, 1, 0], // size, how many large ones, glow
     paint: `
-vec4 facet(vec3 p,out float edge){
-  vec3 i=floor(p),f=fract(p),best=vec3(0.);float a=9.,b=9.,id=0.;
-  for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),o=h33(i+g)*.42+.5,v=g+o-f;float d=length(v);if(d<a){b=a;a=d;best=v;id=fract(sin(dot(i+g+uSeed,vec3(1.,57.,113.)))*4375.5);}else if(d<b)b=d;}
-  edge=b-a;return vec4(best,id);
+// x: height of the highest point here, y: how far the next one is below it
+vec2 druse(vec3 p,float scale,float share){
+  vec3 q=p*scale,i=floor(q),f=fract(q),t=normalize(cross(vec3(.31,.89,.33),p)),b=cross(p,t);
+  float first=0.,second=0.;
+  for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){
+    vec3 g=vec3(x,y,z),o=h33(i+g);
+    float id=fract(dot(o,vec3(17.3,9.1,5.7))*7.31);
+    if(id>share)continue;
+    vec3 v=f-g-o*.42-.5;float w=o.x*3.14159,c=cos(w),s=sin(w);
+    vec2 e=mat2(c,s,-s,c)*vec2(dot(v,t),dot(v,b));
+    e+=.10*o.yz; // leaning
+    float hexagon=max(abs(e.x),max(abs(e.x*.5+e.y*.866),abs(e.x*.5-e.y*.866))),h=.34+.42*id/share-hexagon*(.62+.40*fract(id*31.))-3.*max(0.,abs(dot(v,p))-.5);
+    if(h>first){second=first;first=h;}else second=max(second,h);
+  }
+  return vec2(first,first-second)/scale;
 }
-float gem(vec3 p,float scale,float tilt){
-  float e;vec4 c=facet(p*scale,e);vec3 n=normalize(vec3(fract(c.w*7.1),fract(c.w*13.7),fract(c.w*29.3))-.5);
-  return max(0.,(c.w*.75+dot(c.xyz,n)*tilt)*smoothstep(.0,.07,e))/scale;
-}
-float field(vec3 p){return smoothstep(-.12,.22,fb(p*1.4+5.,5));}
-float rise(vec3 p){vec3 q=p*uMix.x;float f=field(p);return (gem(q,3.1,.95)*.24*f*f+gem(q,8.7,.9)*.34*f+gem(q,23.,.8)*.26)*uMix.y+.002;}
+float field(vec3 p){return smoothstep(-.18,.25,fb(p*1.4+5.,5));}
+float rise(vec3 p){vec3 q=p*uMix.x;return max(druse(q,3.7,.42*uMix.y).x*field(p),max(druse(q,9.1,.75).x*(.55+.45*field(p)),druse(q,25.,1.).x));}
 vec2 look(vec3 p,float h){
-  float e,k,j;vec3 q=p*uMix.x;vec4 a=facet(q*3.1,e),b=facet(q*8.7,k),c=facet(q*23.,j);
-  return vec2(HIGH(max(h*12.8,0.)),clamp(max(exp(-e*30.)*field(p),max(exp(-k*22.)*.72,exp(-j*17.)*.30)),0.,1.));
+  vec3 q=p*uMix.x;vec2 a=druse(q,3.7,.42*uMix.y),b=druse(q,9.1,.75),c=druse(q,25.,1.);
+  float gap=max(exp(-abs(a.x*field(p)-h)*400.)*exp(-a.y*150.),max(exp(-abs(b.x*(.55+.45*field(p))-h)*500.)*exp(-b.y*260.),exp(-abs(c.x-h)*900.)*exp(-c.y*520.)*.6));
+  return vec2(HIGH(max(h*7.5-.12,0.)),clamp(gap,0.,1.));
 }
 ${EARTHY}`,
     colour: `
-  float v=VOL(P*1.9).r*.6+(.5+.5*e)*.4,k=m.a,film=fract(s.x*1.7+s.y*2.3+v*1.4);
-  alb=mix(uInk[0],uInk[1],smoothstep(.35,.62,v));alb=mix(alb,uInk[2],smoothstep(.55,.95,film)*.55);rough=.14+.2*grit;gloss=2.4;
-  vec3 inner=mix(uInk[3],uInk[4],smoothstep(.3,.7,film));
-  glow+=inner*(pow(k,2.2)*1.3+.16*pow(1.-ndv,1.5)+.10*smoothstep(.6,1.,film))*(.45+.75*night)*uMix.z;
-  alb=mix(alb,uInk[5],smoothstep(.6,.92,e));`,
+  float v=VOL(P*1.9).r*.6+(.5+.5*e)*.4,k=m.a,film=fract(s.x*1.3+s.y*1.9+v*1.1);
+  alb=mix(uInk[0],uInk[1],smoothstep(.30,.60,v));alb=mix(alb,uInk[2],smoothstep(.62,.95,film)*.6);rough=.16+.2*grit;gloss=2.6;fine*=.35;
+  vec3 inner=mix(uInk[3],uInk[4],smoothstep(.3,.7,VOL(P*3.3+.2).r));
+  glow+=inner*(pow(k,2.)*1.5+.14*pow(1.-ndv,1.5)+.08*smoothstep(.5,1.,film))*(.40+.80*night)*uMix.z;
+  alb=mix(alb,uInk[5],smoothstep(.55,.95,e)*.7);`,
   },
 
   // one side always faces the star: an open sea like an eye, ice all around it
@@ -370,7 +381,7 @@ ${EARTHY}`,
     lift: 0.026,
     sea: true,
     clouds: 'noise',
-    cover: 0.42,
+    cover: 0.24,
     mix: [0.16, 1, 1, 0], // how much stands above the lakes, size, night glow
     paint: `
 float hills(vec3 p){vec3 q=p*uMix.y;return fb(q*1.35+1.4+.35*vec3(fb(q*2.,4),fb(q*2.+9.,4),fb(q*2.+17.,4)),7)+uMix.x;}
@@ -379,9 +390,9 @@ float river(vec3 p){
   return max(pow(max(0.,1.-abs(gn(w*1.9+2.))),46.),pow(max(0.,1.-abs(gn(w*4.4+9.))),34.)*.9);
 }
 float rise(vec3 p){
-  float a=hills(p),h=a<0.?a*.02:a*.045+ridge(p*3.4+2.,8)*smoothstep(.12,.55,a)*.085,w=smoothstep(.25,.75,river(p))*(1.-smoothstep(.30,.55,a));
+  float a=hills(p),h=a<0.?a*.02:a*.045+ridge(p*3.4+2.,8)*smoothstep(.05,.48,a)*.092,w=smoothstep(.30,.75,river(p)*(.80+.75*gn(p*4.7+3.)))*(1.-smoothstep(.30,.55,a));
   vec3 c=cells(p*74.);
-  return mix(h+.004,-.002,w)+(1.-w)*step(0.,a)*max(0.,.5-c.x)*.0062*(1.-smoothstep(.45,.62,a));
+  return mix(h+.004,-.010,w)+(1.-w)*step(0.,a)*max(0.,.5-c.x)*.0062*(1.-smoothstep(.45,.62,a));
 }
 vec2 look(vec3 p,float h){return vec2(HIGH(h<0.?h*30.:h*9.6),smoothstep(-.1,.45,fb(p*2.6+20.,6)+.2*gn(p*23.)));}
 ${EARTHY}`,
@@ -402,7 +413,7 @@ ${EARTHY}`,
     lift: 0.012,
     sea: true,
     clouds: 'noise',
-    cover: 0.6,
+    cover: 0.36,
     mix: [0.1, 1, 0, 0], // how much stands above the lakes, size
     paint: `
 float hills(vec3 p){vec3 q=p*uMix.y;return fb(q*1.6+8.+.3*vec3(fb(q*2.4,4),fb(q*2.4+9.,4),fb(q*2.4+17.,4)),7)+uMix.x-.10*smoothstep(.5,.95,abs(p.y));}
@@ -452,11 +463,11 @@ ${EARTHY}`,
   // dark glass with colours like a soap bubble
   opal: {
     gas: true,
-    mix: [0.13, 1, 1, 0], // turbulence, size, shine
+    mix: [0.088, 1, 1, 0], // turbulence, size, shine
     paint: `${FLOW}
 vec2 look(vec3 p,float h){
   vec3 q=flow(p*uMix.y,uMix.x);
-  float a=fb(q*1.7+4.,8),b=fb(q*vec3(3.1,6.,3.1)+a*1.6+11.,8);
+  float a=fb(q*1.7+4.,6),b=fb(q*vec3(3.1,6.,3.1)+a*1.6+11.,6);
   return vec2(clamp(.5+.75*a+.25*b,0.,1.),smoothstep(.35,.95,pow(max(0.,1.-abs(b*2.1)),5.)));
 }
 ${GASSY}`,
@@ -500,10 +511,12 @@ ${EARTHY}`,
 };
 
 /* The real planets wear photographs. The cube map under them only holds height, slopes and a mask. */
-export const CHART = `
+export const CHART = `uniform vec2 uPhoto;
 vec2 onMap(vec3 d){return vec2(atan(d.z,-d.x)*.15915494,.5-asin(clamp(d.y,-1.,1.))*.31830989);}
 // no seam where the map ends: the step in the derivative is taken out
-vec4 chart(sampler2D t,vec3 d){vec2 u=onMap(d),x=dFdx(u),y=dFdy(u);x.x-=floor(x.x+.5);y.x-=floor(y.x+.5);return textureGrad(t,u,x,y);}`;
+vec4 chart(sampler2D t,vec3 d){vec2 u=onMap(d),x=dFdx(u),y=dFdy(u);x.x-=floor(x.x+.5);y.x-=floor(y.x+.5);return textureGrad(t,u,x,y);}
+// photographs of planets are brightened a lot. uPhoto turns that back: contrast, strength of the colours
+vec3 developed(vec3 c){c=pow(c,vec3(uPhoto.x));return max(mix(vec3(dot(c,vec3(.3,.5,.2))),c,uPhoto.y),0.);}`;
 const MAPPED = `uniform sampler2D uMap,uExtra;uniform vec4 uPeak[16];uniform float uRise[16];uniform vec3 uBlank;
 ${CHART}
 // mountains and basins that everybody knows: direction and width in uPeak, height in uRise
@@ -524,11 +537,20 @@ float rise(vec3 p){
 vec2 look(vec3 p,float h){vec3 c=textureLod(uMap,onMap(p),0.).rgb;return vec2(HIGH(h*18.),1.-smoothstep(.010,.045,distance(sqrt(c),uBlank)));}
 ${EARTHY}`,
     colour: `
-  vec3 c=chart(uMap,P).rgb;
+  vec3 c=developed(chart(uMap,P).rgb);
   float v=VOL(P*2.3).r*.5+VOL(P*7.1).g*.3+(.5+.5*e)*.5,seen=1.-m.a;
   c*=mix(.72+.42*v,1.,seen);
+  if(uInk[3].r>0.){ // long cracks, as on Europa
+    float bend=(VOL(P*1.3).g-.5)*.07+(VOL(P*6.).g-.5)*.007,l=0.;
+    for(int i=0;i<18;i++){
+      float k=float(i);vec3 n=normalize(vec3(h11(k*3.1),h11(k*5.7+1.),h11(k*9.3+2.))-.5);
+      float d=abs(dot(P,n)-(h11(k*2.3+.7)-.5)*1.1+bend),thin=.0028+.0060*h11(k*1.7+.3);
+      l=max(l,(exp(-d*d/(thin*thin))-.45*exp(-d*d/(thin*thin*.06)))*smoothstep(-.25,.35,dot(P,n.zxy)+h11(k*7.)-.5));
+    }
+    c=mix(c,uInk[3],l*.62);
+  }
   c*=1.+(grit-.5)*.9*uMix.w;c*=.86+.28*smoothstep(-.3,.5,e);
-  alb=c*uInk[0];rough=.88;gloss=.10*uInk[1].x;
+  alb=c*uInk[0];rough=.88;gloss=.08;
   glow+=uInk[2]*night*smoothstep(.66,.78,VOL(P*5.3).g)*smoothstep(.55,.35,dot(c,vec3(.33)));`,
   },
 
@@ -561,20 +583,47 @@ ${EARTHY}`,
     gas: true,
     map: true,
     mix: [1, 1, 1, 1], // unused, contrast, lightning
-    paint: `${FLOW}${MAPPED}
+    paint: `#undef RAISED
+#define RAISED .009
+${FLOW}${MAPPED}
 vec2 look(vec3 p,float h){
-  vec3 q=flow(p,.010);float t=dot(sqrt(textureLod(uMap,onMap(q),0.).rgb),vec3(.35,.45,.20));
-  return vec2(clamp(.5+(t-.75)*1.2+.16*fb(q*vec3(9.,44.,9.),6)+.10*fb(q*vec3(3.,60.,3.)+4.,6),0.,1.),fb(q*vec3(14.,40.,14.)+9.,6)+.5);
+  vec3 q=flow(p,.008);float t=dot(sqrt(textureLod(uMap,onMap(q),0.).rgb),vec3(.35,.45,.20));
+  return vec2(clamp(.5+(t-.75)*1.2+.13*fb(q*vec3(9.,44.,9.),6)+.08*fb(q*vec3(3.,60.,3.)+4.,6),0.,1.),fb(q*vec3(14.,40.,14.)+9.,6)+.5);
 }
 ${GASSY}`,
     colour: `
-  vec3 c=chart(uMap,P).rgb;
+  vec3 c=developed(chart(uMap,P).rgb);
   float v=(m.r-.5)*.8+(m.a-.5)*.5+(VOL(P*vec3(5.,38.,5.)).g-.5)*.35;
-  alb=c*(1.+v*.55*uMix.y)*uInk[0];alb=mix(vec3(dot(alb,vec3(.3,.5,.2))),alb,1.25);rough=.75;gloss=.12;`,
+  alb=c*(1.+v*.55*uMix.y)*uInk[0];rough=.75;gloss=.12;`,
   },
 });
 
+// Pluto: a smooth, bright plain in the shape of a heart, and west of it the dark land that was first called the Whale
+SURFACES.heart = {
+  lift: 0.02,
+  clouds: false,
+  only: true,
+  mix: [0.5, 1, 0, 0],
+  paint: `${CRATER}
+vec2 local(vec3 p){vec3 H=normalize(vec3(-.10,.36,1.)),e=normalize(cross(vec3(0.,1.,0.),H)),n=cross(H,e);return dot(p,H)<.1?vec2(9.):vec2(dot(p,e),dot(p,n))/.40;}
+float heart(vec3 p){vec2 q=local(p);q.y=q.y*1.02+.10;q+=.07*vec2(fb(p*6.,4),fb(p*6.+9.,4));float a=dot(q,q)-1.;return smoothstep(.10,-.10,a*a*a-q.x*q.x*q.y*q.y*q.y);}
+float whale(vec3 p){vec2 q=local(p)-vec2(-2.05,-1.05);q+=.30*vec2(fb(p*3.+4.,5),fb(p*3.+14.,5));return smoothstep(.95,.45,length(q*vec2(.72,1.75)));}
+float rise(vec3 p){
+  vec2 q=local(p);float k=heart(p),west=k*smoothstep(.12,-.10,q.x);
+  vec3 c=cells(p*11.+.2*vec3(gn(p*7.),gn(p*7.+4.),gn(p*7.+8.)));
+  float rough=fb(p*3.,7)*.020+craters(p,4.1,uMix.x,.38)*.26+craters(p,11.,uMix.x,.36)*.40+craters(p,29.,uMix.x,.34)*.45+ridge(p*6.,6)*.012;
+  float shore=smoothstep(.0,.5,k)*smoothstep(1.,.5,k)*smoothstep(.2,-.3,q.x);
+  return mix(rough+shore*(.012+.030*ridge(p*13.,4)),-.008-.0022*smoothstep(.07,.0,c.y-c.x),west)+k*(1.-west)*.004+.008;
+}
+vec2 look(vec3 p,float h){return vec2(HIGH(h*18.),clamp(.42+.30*fb(p*2.1+6.,6)+.62*heart(p)-.55*whale(p),0.,1.));}
+${EARTHY}`,
+  colour: `
+  float v=m.a+.10*(grit-.5);
+  alb=mix(uInk[3],uInk[0],smoothstep(.0,.22,v));alb=mix(alb,uInk[1],smoothstep(.22,.55,v));alb=mix(alb,uInk[4],smoothstep(.50,.72,v));alb=mix(alb,uInk[2],smoothstep(.70,.92,v));
+  alb*=.80+.40*grit;rough=.75-.25*smoothstep(.7,.95,v);gloss=.10+.35*smoothstep(.7,.95,v);`,
+};
+
 /** everything a recipe needs to be painted by startCube */
 export const paintCode = (id) => HEAD + SURFACES[id].paint;
-/** the recipes that need no photograph */
-export const SURFACE_IDS = Object.keys(SURFACES).filter((id) => !SURFACES[id].map);
+/** the recipes for invented worlds, that is without photographs and without Pluto */
+export const SURFACE_IDS = Object.keys(SURFACES).filter((id) => !SURFACES[id].map && !SURFACES[id].only);

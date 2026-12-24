@@ -87,8 +87,8 @@ export const texts = {
     humpback: {
       plural: 'humpback whales',
       facts: [
-        'Humpbacks sing with the larynx. Mouth and blowholes stay closed, and the air moves back and forth inside.',
-        'All the males of a region sing the same song, and it slowly changes from year to year.',
+        'Humpbacks sing with the larynx while they hold their breath. They probably use the same air again and again.',
+        'Males sing on the breeding grounds. One song can last more than twenty minutes, and it changes over the years.',
         'They gulp a whole swarm with a mouthful of water, then press the water out through the baleen.',
         'Mothers and calves talk very quietly, probably so that orcas do not hear them.',
         'The black and white pattern under the tail is as individual as a fingerprint.',
@@ -98,25 +98,25 @@ export const texts = {
       plural: 'blue whales',
       facts: [
         'The largest animal that we know has ever lived, up to about 30 meters long.',
-        'Its calls are among the loudest of all animals, and mostly too low for human ears.',
-        'It usually travels alone or in twos, and still hears others from very far away.',
+        'Its calls reach up to 188 decibels and lie at the lower edge of what we can hear.',
+        'It usually travels alone or in twos. Where there is plenty of krill, a dozen or more can gather.',
         'It gulps krill the way humpbacks do, with a throat that opens like an accordion.',
       ],
     },
     spermwhale: {
       plural: 'sperm whales',
       facts: [
-        'It makes the loudest clicks of any animal and finds squid in the dark by their echo.',
+        'Its clicks carry about 60 kilometers. With their echo it finds squid in the dark.',
         'Families talk in short rhythms of clicks called codas. Each clan has its own.',
         'Now and then a whole group naps upright in the water for a few minutes.',
-        'Its head makes up about a third of the body, and its brain is the largest of all animals.',
+        'Its blowhole sits at the front of the head and off center, so the blow leans forward and to the left.',
       ],
     },
     orca: {
       plural: 'orcas',
       facts: [
-        'Orcas are the largest of the dolphins.',
-        'Many stay with their mother all their lives, and grandmothers lead the family.',
+        'Male orcas grow up to 9 meters long, and their back fin up to 1.8 meters high.',
+        'Many stay with their mother all their lives, and even grown males help to mind the calves.',
         'Every family has calls of its own, handed down from the old to the young.',
         'The grey patch behind the back fin looks different on every orca.',
       ],
@@ -127,7 +127,8 @@ export const texts = {
         'Every bottlenose dolphin makes up its own whistle when it is young and uses it like a name.',
         'It sleeps with one half of the brain at a time, and the other half keeps breathing.',
         'Dolphins like to ride the wave that large whales push ahead of them.',
-        'They click through the nose, below the blowhole, and listen for the echo with the lower jaw.',
+        'They make their clicks in the nose, not in the throat.',
+        'A newborn swims about 10 centimeters from its mother. The water she moves carries it along.',
       ],
     },
     narwhal: {
@@ -136,7 +137,7 @@ export const texts = {
         'The tusk is a tooth. It grows through the upper lip and can reach 3 meters.',
         'Narwhals have no back fin, which may help them under the ice.',
         'Near the sea floor they swim on their backs most of the time.',
-        'Their clicks form one of the narrowest beams of sound known from any animal.',
+        'Their clicks leave the head in a narrow beam of sound.',
       ],
     },
     whaleshark: {
@@ -144,25 +145,27 @@ export const texts = {
       facts: [
         'The largest fish of all, up to about 18 meters long. It eats plankton and small fish.',
         'It swims with its mouth open and strains the water through pads in front of its gills.',
-        'Every whale shark has its own pattern of spots. Researchers compare them with a program first made for photos of stars.',
+        'Every whale shark has its own pattern of spots and keeps it for life.',
         'Its young are on their own from birth.',
       ],
     },
     hammerhead: {
       plural: 'hammerheads',
       facts: [
-        'By day scalloped hammerheads gather in schools of hundreds. At night each one hunts alone.',
+        'By day they gather in schools of up to 700. At night they split into small groups or hunt alone.',
+        'At night they swim tilted on their side, which probably saves strength.',
         'The wide head carries many small organs that feel the electric fields of hidden prey.',
-        'With an eye at each end of the head it sees above and below at the same time.',
-        'Sharks have no voice. They feel sounds and movements in the water along their whole body.',
+        'With an eye at each end of the head it sees almost all around and judges distances ahead very well.',
+        'They avoid the bubbles of divers. A researcher had to hold his breath to swim among them.',
       ],
     },
     manta: {
       plural: 'manta rays',
       facts: [
-        'The largest of all rays, up to about 7 meters from wing tip to wing tip.',
-        'It has the largest brain of any fish.',
-        'When there is plenty of plankton, many mantas circle together in a slow spiral.',
+        'Its wings span up to 3.6 meters in the Maldives. A newborn already measures about 1.4 meters.',
+        'To feed, mantas line up head to tail, sometimes more than 40 in a row.',
+        'When there is plenty of plankton, up to 150 mantas circle in a ring, always the same way round.',
+        'It turns one backward loop after another through a swarm of plankton.',
         'The marks on its belly are different on every manta.',
       ],
     },
@@ -272,6 +275,7 @@ export const texts = {
     song: 'Song',
     view: 'Game view: an animal swimming through space',
     company: 'Swimming with you',
+    calf: 'Your calf',
     badge: 'Autopilot',
     badgeHint: 'Steer to take over',
     fathoms: (n) => `${n.toLocaleString('en-US')} fathoms`,
@@ -284,7 +288,7 @@ export const texts = {
     empty: 'Krill fills your song',
     /** what the mouth is doing, by the way a species feeds */
     mouth: {
-      lunge: { open: 'Mouth wide open', full: 'A mouthful of krill and water', straining: 'Straining krill through the baleen' },
+      lunge: { open: 'Mouth wide open', full: 'A mouthful of krill and water', straining: 'Baleen strains out the krill' },
       filter: { open: 'Straining plankton as you swim', full: 'Swallowing', straining: 'Swallowing' },
       snap: { open: 'Snapping at prey', full: 'Got it', straining: 'Swallowing' },
       suction: { open: 'Sucking in prey', full: 'Got it', straining: 'Swallowing' },
@@ -309,6 +313,8 @@ export const texts = {
     autoOn: 'It swims by itself now',
     autoOff: 'You are steering again',
     saved: 'Your voyage is saved',
+    meteors: 'Look up, shooting stars',
+    record: 'The golden record of Voyager 1 is playing. The song of a humpback whale is really on it',
   },
 
   logbook: {
@@ -333,6 +339,7 @@ export const texts = {
     lives: (world) => `Often seen near ${world}.`,
     livesUnknown: (where) => `Said to live near a place that you have not found yet, ${where}.`,
     roams: 'It roams between the worlds. Listen for its voice.',
+    roamsSilent: 'It roams between the worlds, mostly where there is plenty to eat.',
     awaken: 'Sing here, and the ones that live here come home.',
   },
 
@@ -370,7 +377,7 @@ export const texts = {
   loading: {
     start: 'Waking up',
     facts: [
-      'A humpback sings with its mouth closed.',
+      'A humpback holds its breath while it sings.',
       'Baleen whales have two blowholes, toothed whales have one.',
       'Only toothed whales find their way by echo. Humpbacks do not.',
       'Every bottlenose dolphin has a whistle that works like a name.',
@@ -378,7 +385,7 @@ export const texts = {
       'The tusk of a narwhal is a tooth.',
       'Sound travels more than four times faster in water than in air.',
       'The constellation Cetus shows the sea monster of a Greek myth. Today it is mostly drawn as a whale.',
-      'Orcas belong to the dolphins.',
+      'Humpbacks sometimes swim for miles to chase orcas away from their prey.',
       'A humpback calf swims so close to its mother that they almost touch.',
       'Whale sharks are fish. They breathe through gills and never come up for air.',
       'Tau Ceti, a star in the Whale, is only about 12 light-years away.',

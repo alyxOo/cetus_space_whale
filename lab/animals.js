@@ -1,9 +1,8 @@
 // contact sheets of the animals. options: species=orca,dolphin shots=views,mouth,seeds,calf,stroke,roll skin=1024
-import { camera, canvas, done, look, options, renderer, shared, snap, THREE } from './kit.js';
-import { paintCube, drawPass, FLAT } from '../src/render/bake.js';
+import { canvas, done, look, options, renderer, shared } from './kit.js';
+import { paintCube } from '../src/render/bake.js';
 import { createAnimal } from '../src/life/animal.js';
 import { SPECIES_IDS, SPECIES } from '../src/data/species.js';
-import { v3 } from '../src/core/math.js';
 
 const names = (options.species ?? SPECIES_IDS.join()).split(',');
 const shots = (options.shots ?? 'views').split(',');
@@ -40,6 +39,7 @@ const settle = (animal, how = {}, seconds = 2) => {
 for (const name of names) {
   const start = performance.now();
   const animal = createAnimal(name, { seed: +(options.seed ?? 3), skin });
+  animal.uniforms.uGlow.value = +(options.glow ?? 0);
   settle(animal);
   const L = animal.length;
   const reach = name === 'manta' ? 1.75 : name === 'narwhal' ? 1.3 : 1;
@@ -152,5 +152,4 @@ for (const name of names) {
     await window.saveShot(name + '-seeds', copy.toDataURL('image/jpeg', 0.9));
   }
 }
-void [camera, snap, THREE, drawPass, FLAT, v3];
 done();

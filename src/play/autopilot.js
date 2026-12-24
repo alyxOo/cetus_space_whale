@@ -183,7 +183,7 @@ export function createPilot({ world, krill, gates, phenomena, life, flight }) {
     if (story.length) return toward(story.sort((x, y) => x.position.distanceTo(p) - y.position.distanceTo(p))[0]);
     return toward(near(world.bodies, Infinity) ?? chance.pick(world.bodies));
   }
-  const toward = (thing) => ({ kind: thing.facts && thing.kind ? 'world' : 'sight', thing, stay: chance.span(16, 30) });
+  const toward = (thing) => ({ kind: 'wake' in thing ? 'world' : 'sight', thing, stay: chance.span(16, 30) });
 
   function go(next) {
     goal = next;
@@ -283,6 +283,11 @@ export function createPilot({ world, krill, gates, phenomena, life, flight }) {
       if (backOver > 0 && flight.onBack) pilot.taps.push('rollLeft');
       backOver = 0;
     },
+    /** somebody picked a place in the logbook */
+    goTo(thing) {
+      trick = null;
+      go(toward(thing));
+    },
     /** something happened: a world woke up */
     admire(body) {
       goal = { kind: 'world', thing: body, stay: chance.span(9, 15) };
@@ -301,7 +306,7 @@ export function createPilot({ world, krill, gates, phenomena, life, flight }) {
       song -= dt;
       if (backOver > 0 && (backOver -= dt) <= 0 && flight.onBack) pilot.taps.push('rollLeft');
       if (!goal || (goal.kind === 'animal' && goal.thing.gone)) go(choose());
-      const thing = goal.thing;
+      let { thing } = goal;
       const singable = goal.kind === 'world' && thing.sleeps && !thing.awake;
 
       // talk to whoever is around
@@ -312,7 +317,8 @@ export function createPilot({ world, krill, gates, phenomena, life, flight }) {
       }
       if (toSocial <= 0 && friend && !singable && stage === 'go' && goal.kind !== 'animal') {
         toSocial = chance.span(60, 110);
-        goal = { kind: 'animal', thing: friend, stay: chance.span(12, 22) };
+        thing = friend;
+        goal = { kind: 'animal', thing, stay: chance.span(12, 22) };
         stage = 'stay';
         clock = 0;
       }

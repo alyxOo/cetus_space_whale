@@ -1,6 +1,6 @@
 // The sound desk: where everything is mixed, the deep water around it, and small tools to build sounds with.
 // Works on a running AudioContext and on an OfflineAudioContext, so tests can render what the player would hear.
-import { clamp, exp, max, PI, sin } from '../core/math.js';
+import { clamp, exp, max, min, PI, sin } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 
 export const hertz = (note) => 440 * 2 ** ((note - 69) / 12);
@@ -55,26 +55,39 @@ export function createEngine(context, { light = false } = {}) {
   const aside = gain(1, water); // the music steps aside while an animal speaks
   const music = gain(0.5, aside);
 
+  /* noise to filter waves, wind and drums from */
+  const noise = context.createBuffer(1, (sampleRate * 2.3) | 0, sampleRate);
+  {
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
+  }
+
   /* deep water: a few late echoes from far away layers, then a long tail that turns dark, because water swallows high notes first */
   const deepWater = () => {
     const seconds = light ? 2.6 : 4.8;
     const length = (sampleRate * seconds) | 0;
     const buffer = context.createBuffer(2, length, sampleRate);
+    const source = noise.getChannelData(0);
     for (let side = 0; side < 2; side++) {
       const data = buffer.getChannelData(side);
       let a = 0;
       let b = 0;
+      let open = 0;
+      let loud = 0;
       for (let i = 0; i < length; i++) {
-        const t = i / length;
-        const open = 0.42 * exp(-t * 5.2) + 0.03;
-        a += (random() * 2 - 1 - a) * open;
+        if (i % 64 === 0) {
+          const t = i / length;
+          open = 0.42 * exp(-t * 5.2) + 0.03;
+          loud = (1 - t) ** 3.2 * min(1, i / 700) * (1 + 1.6 * exp(-t * 26));
+        }
+        a += (source[(i * 7 + side * 31337) % source.length] - a) * open;
         b += (a - b) * open;
-        data[i] = b * (1 - t) ** 3.2 * (i < 700 ? i / 700 : 1) * (1 + 1.6 * exp(-t * 26));
+        data[i] = b * loud;
       }
       for (let k = 0; k < 7; k++) {
         const at = ((0.045 + 0.06 * k + random.span(0, 0.05)) * sampleRate) | 0;
-        const strength = (k % 2 ? -1 : 1) * 0.5 * 0.74 ** k;
-        for (let i = 0; i < 90; i++) if (at + i < length) data[at + i] += strength * sin((PI * i) / 90) * 0.12;
+        const strength = (k % 2 ? -1 : 1) * 0.06 * 0.74 ** k;
+        for (let i = 0; i < 90; i++) if (at + i < length) data[at + i] += strength * sin((PI * i) / 90);
       }
     }
     return buffer;
@@ -93,13 +106,6 @@ export function createEngine(context, { light = false } = {}) {
     echoes.first.connect(echoes.second);
     echoes.second.connect(gain(0.38, dull));
     echoes.second.connect(gain(0.22, reverb));
-  }
-
-  /* noise to filter waves, wind and drums from */
-  const noise = context.createBuffer(1, (sampleRate * 2.3) | 0, sampleRate);
-  {
-    const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
   }
 
   /** plays a buffer once or in a loop */

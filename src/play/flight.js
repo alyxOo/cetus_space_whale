@@ -70,7 +70,7 @@ export function createFlight({ world, phenomena, gates, rocks, on }) {
       const p = flight.animal.position;
       flight.near = world.nearest(p);
       flight.altitude = flight.near ? world.altitude(p, flight.near) : Infinity;
-      flight.room = max(0, world.room(p));
+      flight.room = max(0, min(world.room(p), phenomena?.room?.(p) ?? Infinity));
       const { near } = flight;
       flight.level = near && near.kind !== 'star' ? 1 - smoothstep(near.radius * 0.3, near.radius * 1.15, flight.altitude) : 0;
       if (near) {
@@ -154,7 +154,7 @@ export function createFlight({ world, phenomena, gates, rocks, on }) {
       flight.touchRocks();
       flight.passGates(before, dt);
       flight.passClouds(dt);
-      const portal = phenomena?.portal?.(p);
+      const portal = phenomena?.portal?.(p, animal.forward);
       if (portal) {
         p.copy(portal.position);
         facing(animal.heading, portal.direction, UP);

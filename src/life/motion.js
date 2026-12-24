@@ -1,6 +1,6 @@
 // How the animals move: one shader function that bends the whole body, its twin in JavaScript for the points that others need
 // (mouth, fin tips, blowholes), and the springs that drive both.
-import { abs, atan2, clamp, cos, damp, ease, exp, hypot, lerp, max, min, PI, pow, sin, v3 } from '../core/math.js';
+import { abs, atan2, clamp, cos, damp, ease, exp, hypot, lerp, max, min, PI, pow, sin, sqrt, v3 } from '../core/math.js';
 import { now } from '../core/clock.js';
 
 /** the style of each species. All lengths are parts of the body length, rates are radians a second
@@ -25,7 +25,7 @@ vec2 rot(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c
 // a manta: the wave runs out through the wings, the tips follow late
 void flap(inout vec3 p,inout vec3 n,inout vec3 t){float part=aI.x,span=uHub.x,side=p.x<0.?-1.:1.,r=clamp(abs(p.x)/span,0.,1.);
   if(part>1.5&&part<2.5){float u=aI.z;p.x+=span*.12*u*u*(sin(uWave.x*.5-u*3.)+uTurn.x*1.5);p.y+=span*.10*u*sin(uWave.x-2.2-u*2.);}
-  if(part>11.5){float u=aI.z,a=(1.-uCurl)*(1.9*u+.25)*side,b=uCurl*.5;vec3 o=vec3(side*.18*span,0.,uForm.x*.91);p-=o;p.xz=rot(p.xz,a*.62);n.xz=rot(n.xz,a*.62);p.yz=rot(p.yz,b*u-(1.-uCurl)*.2);p+=o;}
+  if(part>11.5){float u=aI.z,a=(1.-uCurl)*(.15+.75*u)*side*.5;vec3 o=vec3(side*.18*span,0.,uForm.x*.80);p-=o;p.y*=mix(.40,1.,uCurl);p.x*=mix(2.1,1.,uCurl);p.xz=rot(p.xz,a);n.xz=rot(n.xz,a);p.yz=rot(p.yz,uCurl*.45*u-.12);p+=o;}
   float e=pow(r,1.55),lag=uWave.x-r*uWave.z-(uForm.x-p.z)*.22/span*5.,A=uWave.y*(1.+.25*side*uTurn.x);
   float up=A*e*(sin(lag)+.16)+uTurn.w*r*side*span*.18,slope=A*(1.55*pow(max(r,1e-3),.55)*(sin(lag)+.16)-uWave.z*e*cos(lag))/span+uTurn.w*.18;
   float a=atan(slope)*side;p.x*=1.-.10*e*(1.-cos(a));p.y+=up;n.xy=rot(n.xy,a);t.xy=rot(t.xy,a);
@@ -150,10 +150,11 @@ export function bendPoint(pose, point, part, side, u, out = v3()) {
 }
 
 const STEP = 1 / 60;
-/** Drives the pose. Everything hangs on soft springs, so tips always arrive a little late */
-export function createMotion(pose, species, length, seed) {
+/** Drives the pose. Everything hangs on soft springs, so tips always arrive a little late. grown: how large it is compared with an adult */
+export function createMotion(pose, species, grown, seed) {
   const gait = GAITS[species];
-  const size = length / 12.6; // turns and curls are drawn for the humpback and scaled
+  const size = pose.uForm.value[1] / 12.6; // turns and curls are drawn for the humpback and scaled
+  const brisk = min(1.7, 1 / sqrt(grown)); // the young beat faster
   const fins = [0, 1].map(() => ({ raise: -0.2, sweep: 0.2, twist: 0, vRaise: 0, vSweep: 0, vTwist: 0 }));
   const fish = pose.uKind.value > 0.5;
   const manta = pose.uKind.value > 1.5;
@@ -193,7 +194,7 @@ export function createMotion(pose, species, length, seed) {
     lazy = damp(lazy, rest, 1.4, dt);
     const w = pose.uWave.value;
     const [slow, quick] = gait.beat;
-    w[0] += dt * lerp(slow, quick, pow(clamp(fast * 0.8 + push * 0.35), 0.8)) * (1 - 0.72 * lazy) * (1 - 0.35 * brake);
+    w[0] += dt * brisk * lerp(slow, quick, pow(clamp(fast * 0.8 + push * 0.35), 0.8)) * (1 - 0.72 * lazy) * (1 - 0.35 * brake);
     const wanted =
       gait.sweep *
       pose.uForm.value[1] *

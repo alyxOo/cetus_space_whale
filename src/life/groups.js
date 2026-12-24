@@ -12,6 +12,8 @@ import { closeness, createGhost, createMotion, NOSE, share, spinBody, steer, TAI
 
 /** the moods in which a group swims in your frame instead of its own */
 const BOUND = new Set(['curious', 'follow', 'drive', 'hunt']);
+/** near a planet you do 100 to 400 units a second. In the open you are far too quick for anybody who is not with you already */
+export const TOO_FAST = 700;
 export const isBound = (group) => BOUND.has(group.mood);
 
 // speed of the whole group in each shape, compared with cruising
@@ -32,6 +34,8 @@ const PACE = {
   carousel: 0.12,
   cyclone: 0.1,
   sweep: 0.85,
+  ranks: 1.1,
+  stack: 0.7,
   sieve: 0.55,
   backs: 0.4,
   somersault: 0.15,
@@ -154,9 +158,24 @@ const SHAPES = {
     o.set(cos(a) * k, sin(a * 2 + m.u) * 0.15 * g.L + mine * 0.3 * g.L, sin(a) * k);
     m.bite = mine > 0.8 ? 0.8 : 0;
   },
+  ranks(m, i, n, t, g, o) {
+    // hunters far apart on one front, all with the same heading
+    o.set(sideOf(i) * rankOf(i) * (2 * g.girth + 2.6 * g.L), sin(t * 0.13 + m.v * 9) * 0.3 * g.L, (m.v - 0.5) * 1.4 * g.L);
+  },
+  stack(m, i, n, t, g, o) {
+    // piggyback: up to four on top of each other, beating their wings in time
+    const layer = i % 4;
+    const pile = floor(i / 4);
+    o.set(
+      pile * (2 * g.girth + 0.5 * g.L) + sin(t * 0.3 + pile) * 0.1 * g.L,
+      layer * (2 * g.depth + 0.16 * g.L),
+      -layer * 0.16 * g.L + sin(t * 0.21) * 0.1 * g.L,
+    );
+  },
   cyclone(m, i, n, t, g, o) {
-    const r = max(2.1 * g.L, (n * 1.3 * g.L) / TAU);
-    const a = (t * g.cruise * 0.7 - i * 1.3 * g.L) / r;
+    // a chain that has closed into a ring, always anticlockwise seen from above
+    const r = max(1.6 * g.L, (n * 1.3 * g.L) / TAU);
+    const a = (i * 1.3 * g.L - t * g.cruise * 0.7) / r;
     o.set(cos(a) * r, -(i % 3) * 0.3 * g.L + sin(t * 0.3) * 0.2 * g.L, sin(a) * r);
     m.bite = 0.85;
   },
@@ -205,7 +224,7 @@ const SHAPES = {
   rosette(m, i, n, t, g, o) {
     // heads together, tails outward, the young in the middle
     const a = (i / n) * TAU;
-    const r = max(g.L * (NOSE + 0.22), n > 1 ? (2 * g.girth + 0.1 * g.L) / (2 * sin(PI / n)) : 0);
+    const r = max(g.L * (NOSE + 0.3), n > 1 ? (2 * g.girth + 0.1 * g.L) / (2 * sin(PI / n)) : 0);
     o.set(cos(a) * r, 0, sin(a) * r);
     m.face.set(-cos(a), 0, -sin(a));
     m.back.set(0, 1, 0);
@@ -483,8 +502,9 @@ export function begin(group, mood, seconds) {
   group.mood = mood;
   group.since = 0;
   group.lasts = seconds ?? spellOf(group, mood);
-  group.shape =
+  const shape =
     { flee: 'tight', wary: 'loose', leave: null, guard: 'rosette' }[mood] ?? group.social.shape[mood] ?? group.social.shape.travel;
+  group.shape = Array.isArray(shape) ? group.random.pick(shape) : shape;
   if (mood === 'flee' && group.species === 'dolphin') group.shape = 'band';
   if (group.members.length === 1 && ['close', 'tight', 'rosette'].includes(group.shape)) group.shape = 'loose';
   group.gap = (group.social.gap[mood] ?? group.social.gap.travel) * group.L;
@@ -536,7 +556,7 @@ function react(group, scene) {
     group.replier = random() < 0.75 ? closest(group, group.from) : random.pick(group.members);
     group.replyAt = scene.time + random.span(...social.answer);
   }
-  const reachable = group.far < 700 && scene.player && scene.carrier.speed < 260;
+  const reachable = group.far < 900 && scene.player && scene.carrier.speed < TOO_FAST;
   if (group.mood === 'follow') group.until = max(group.until, scene.time + 25);
   else if (tells === 'drive' && reachable) attend(group, 'drive', random.span(16, 24));
   else if (tells === 'hunt' && reachable) attend(group, 'hunt', random.span(14, 22));
@@ -576,12 +596,14 @@ export function join(group, scene) {
   scene.events.join(group);
 }
 function sayGoodbye(group, scene) {
+  const together = group.mood === 'follow';
   begin(group, 'leave', 30);
   group.restless = group.random.span(80, 150);
+  chooseGoal(group, scene);
+  if (!together) return;
   const m = group.members[0];
   m.sounding = 1.3;
   scene.events.leave(m, group);
-  chooseGoal(group, scene);
 }
 
 /* ---------------------------------------------------------------- where to */
@@ -602,7 +624,7 @@ function chooseGoal(group, scene) {
     outward.divideScalar(far);
     if (visiting && player.position.distanceTo(body.position) < body.radius * 2.6 + 400) {
       // they come round to your side of the planet
-      outward.copy(player.position).addScaledVector(player.forward, 260).sub(body.position);
+      outward.copy(player.position).addScaledVector(player.forward, 160).addScaledVector(scene.carrier.velocity, 1.2).sub(body.position);
       const own = clamp(outward.length() - body.radius, 30, body.radius);
       outward.normalize();
       side.copy(random.ball(side)).cross(outward).normalize();
@@ -623,7 +645,7 @@ function chooseGoal(group, scene) {
     group.goal.addScaledVector(outward, height - above);
   } else if (visiting && player.position.distanceTo(home.position) < home.radius + 2500) {
     random.ball(side).multiplyScalar(140);
-    group.goal.copy(player.position).addScaledVector(player.forward, 260).add(side);
+    group.goal.copy(player.position).addScaledVector(player.forward, 160).addScaledVector(scene.carrier.velocity, 1.2).add(side);
   } else {
     random.ball(side).multiplyScalar(home.radius);
     side.y *= 0.5;
@@ -652,6 +674,23 @@ function guide(group, dt, scene) {
   else if (mood === 'wary') pace = group.cruise * 1.8;
   else if (mood === 'leave') pace = lerp(group.cruise * 1.4, group.dash * 0.8, smoothstep(0, 5, group.since));
   else if (left > 700) pace = max(pace, group.cruise * 1.3);
+  // they want to see you: quick until they are close
+  if (group.eager) {
+    const yours = scene.carrier.speed;
+    const tells = feeling(group.species, player.species);
+    if (group.restless > 0 || (away > 2600 && group.since > 20)) group.eager = false;
+    else if (away < 600 && yours < TOO_FAST) {
+      // close enough: from here on they keep up with you, some at your side, some at a distance
+      group.eager = false;
+      group.restless = group.random.span(60, 120);
+      if (tells === 'flee' || tells === 'guard') return begin(group, 'wary', 12);
+      return attend(group, tells === 'drive' || tells === 'hunt' ? tells : 'curious', group.random.span(13, 22));
+    } else pace = max(pace, clamp(yours * 1.25 + (away - 300) * 0.25, group.cruise * 1.5, 2 * TOO_FAST));
+    if ((group.retarget = (group.retarget ?? 0) - dt) < 0) {
+      group.retarget = 1;
+      chooseGoal(group, scene);
+    }
+  }
   // out of sight they travel between the worlds much faster
   if (away > 1500 && left > 400)
     pace = max(pace, group.cruise) * (1 + 30 * smoothstep(1500, 9000, away)) + smoothstep(1500, 6000, away) * min(700, left * 0.25);
@@ -695,7 +734,7 @@ function guide(group, dt, scene) {
     mood === 'flee' ? 1.2 : 0.5,
   );
   steer(group, group.motion, aim, group.ceiling, dt, most, 0.6, 0.6);
-  group.speed = damp(group.speed, pace, mood === 'flee' ? 1.5 : 0.5, dt);
+  group.speed = damp(group.speed, pace, mood === 'flee' || group.eager ? 1.8 : 0.5, dt);
   group.velocity.copy(group.forward).multiplyScalar(group.speed);
   group.centre.addScaledVector(group.velocity, dt);
 }
@@ -723,7 +762,7 @@ function readShape(group, m, i, n, scene) {
     const manners = MANNERS[feeling(group.species, scene.player.species)];
     const far = group.social.near * manners.distance * group.L;
     if (group.mood === 'follow') COMPANY[group.species](m, i, n, t, group, p, raw, kin);
-    else if (group.mood === 'curious') orbit(m, i, n, t, group, p, raw, far, group.cruise * 0.6 * (m.u > 0.5 ? 1 : 1));
+    else if (group.mood === 'curious') orbit(m, i, n, t, group, p, raw, far, group.cruise * 0.6);
     else if (group.mood === 'drive') {
       // between you and everybody else, flukes and fins toward you
       const a = (i - (n - 1) / 2) * 0.5 + 0.2 * sin(t * 0.3 + m.u * 6);
@@ -781,7 +820,8 @@ function swimMember(m, i, n, dt, scene, frame) {
   old.copy(m.place);
   want.copy(raw).sub(m.place);
   const wide = want.length();
-  const step = min(wide * rate, quick);
+  // far away nobody sees how fast they catch up
+  const step = min(wide * rate, quick + (isBound(group) ? max(0, wide - 70) * 0.7 : 0));
   if (wide > 1e-4) m.place.addScaledVector(want, (step * dt) / wide);
   if (isBound(group)) passAround(m.place, scene.company, body);
   m.pace.copy(m.place).sub(old).divideScalar(dt);
@@ -905,7 +945,7 @@ function keepDistance(group, dt, scene) {
     if (a.calf) for (const b of members) if (b !== a) shove(b, crowding(a.calf.animal, b.body, 0.12 * L));
   }
   for (const m of members) {
-    m.shove.lerp(m.shoveGoal, share(16, dt));
+    m.shove.lerp(m.shoveGoal, share(11, dt));
     m.shoveGoal.set(0, 0, 0);
     m.body.position.addScaledVector(m.shove, dt);
   }
@@ -920,8 +960,8 @@ function crowding(p, q, soft) {
   close = closeness(p, q);
   const { gap } = close;
   if (gap >= soft) return 0;
-  const firm = soft > 0 ? 0.03 * L : 0.001 * L;
-  return (soft > 0 ? ((soft - gap) / soft) * 0.5 * L : 0) + (gap < firm ? (firm - gap) * 9 : 0);
+  const firm = soft > 0 ? 0.03 * L : 0.015 * L;
+  return (soft > 0 ? ((soft - gap) / soft) * 0.5 * L : 0) + (gap < firm ? (firm - gap) * 15 : 0);
 }
 /** asks a member to move out of the way at this speed */
 function shove(m, speed) {
@@ -931,10 +971,30 @@ function shove(m, speed) {
   m.shoveGoal.z += close.z * speed;
 }
 
+/** calves of sperm whales swim with one female, then with another */
+function changeMinder(group) {
+  const { members, random } = group;
+  const from = members.find((m) => m.calf);
+  const free = members.filter((m) => !m.calf);
+  if (!from || !free.length || from.calf.mode !== 'beside') return;
+  const to = random.pick(free);
+  if (to.body.position.distanceTo(from.body.position) > 3 * group.L) return;
+  to.calf = from.calf;
+  from.calf = null;
+  to.calf.adopt(to.body);
+}
+
 /** now and then two of them close the gap: a fin on a flank, or a slow roll against each other */
 function planTouch(group, scene) {
   const { random, social, members, mood } = group;
   group.touchAt = random.span(7, 15);
+  if (social.calf?.minded && random() < 0.3) return changeMinder(group);
+  // humpbacks roll over and show their bellies to dolphins
+  if (group.species === 'humpback' && isBound(group) && scene.player?.species === 'dolphin') {
+    const m = random.pick(members);
+    m.halves = m.halves ? 0 : random() < 0.5 ? 1 : -1;
+    return;
+  }
   const withYou = mood === 'follow' && scene.player && scene.player.species === group.species;
   if (
     !(mood === 'social' || mood === 'rest' || mood === 'play' || withYou) ||
@@ -1044,12 +1104,12 @@ export function updateGroup(group, dt, scene) {
   if (isBound(group)) {
     // time is up, or you were too fast for them
     if (!player || !near || (group.mood === 'follow' && scene.time > group.until)) sayGoodbye(group, scene);
-    else if (group.mood !== 'follow' && group.since > group.lasts) begin(group, 'travel');
+    else if (group.mood !== 'follow' && (group.since > group.lasts || scene.carrier.speed > 2 * TOO_FAST)) begin(group, 'travel');
   } else if (group.mood === 'leave') {
     // it stays a while where it went, until you call again or it comes back by itself
     if (group.since > 25 && group.far > 600) begin(group, pickMood(group));
   } else if (group.since > group.lasts) {
-    if (group.friend && group.restless <= 0 && group.far < 900 && scene.carrier.speed < 200 && group.random() < 0.5)
+    if (group.friend && group.restless <= 0 && group.far < 900 && scene.carrier.speed < TOO_FAST && group.random() < 0.5)
       attend(group, 'curious', 12);
     else begin(group, pickMood(group));
     chooseGoal(group, scene);
@@ -1059,9 +1119,17 @@ export function updateGroup(group, dt, scene) {
     join(group, scene);
 
   const bound = isBound(group);
-  group.carried = clamp(group.carried + (bound ? 0.75 : -0.3) * dt);
+  // the planet to keep off: the one you are at while it follows you, its own when it has left
+  if (bound) group.body = scene.planet ?? null;
+  else if (group.far > 1400) group.body = group.home.body ?? null;
+  // whoever lets go of you while you race through the open does not get dragged along
+  const yours = scene.carrier.speed;
+  group.carried = clamp(group.carried + (bound ? 0.75 + yours / 300 : -0.3 - yours / 900) * dt);
   if (group.reframe) reframe(group, scene);
-  if (!bound) guide(group, dt, scene);
+  if (!bound) {
+    guide(group, dt, scene);
+    if (group.reframe) return; // it has just turned to you
+  }
   if (!near) return carry(group);
   if (group.contact) {
     group.contact.t += dt;
@@ -1074,9 +1142,10 @@ export function updateGroup(group, dt, scene) {
   for (let i = 0; i < n; i++) swimMember(group.members[i], i, n, dt, scene, frame);
   keepDistance(group, dt, scene);
   const afraid = group.mood === 'flee' || group.mood === 'guard';
+  const haven = group.shape === 'rosette' ? group.centre : null;
   for (const m of group.members) {
     lookAround(m, dt, scene);
-    m.calf?.update(dt, { danger: afraid, resting: group.mood === 'rest', cruise: group.dash * 0.9, range: 0.4 });
+    m.calf?.update(dt, { danger: afraid, haven, resting: group.mood === 'rest', cruise: group.dash * 0.9, range: 0.4 });
   }
   if (isBound(group)) {
     // where the group is, for sound and sight
@@ -1128,7 +1197,8 @@ function talk(group, dt, scene) {
   if ((group.chatAt -= dt) < 0) {
     group.chatAt = group.mood === 'sing' ? random.span(5, 8) : group.mood === 'hunt' ? 20 : random.span(14, 38);
     const m = random.pick(members);
-    if (group.spec.voice !== 'none' && group.mood !== 'hunt' && group.mood !== 'rest') {
+    // whoever hunts or hides keeps silent
+    if (group.spec.voice !== 'none' && !['hunt', 'rest', 'flee'].includes(group.mood)) {
       m.sounding = 1.2;
       events.chat(m, group, group.mood === 'sing' ? 'song' : group.shape === 'dive' ? 'click' : 'call');
     }
@@ -1193,10 +1263,15 @@ export function split(group, keep = Math.ceil(group.members.length / 2)) {
 
 /** how two wild groups treat each other when they meet. Called about once a second */
 export function meet(a, b, scene) {
-  if (isBound(a) || isBound(b)) return '';
+  if (isBound(a) && isBound(b)) return '';
   const d = a.centre.distanceTo(b.centre);
   if (a.species === b.species)
-    return d < 70 + a.L * 2 && a.mood === 'travel' && b.mood === 'travel' && a.members.length + b.members.length <= a.social.largest * 1.5
+    return d < 70 + a.L * 2 &&
+      a.mood === 'travel' &&
+      b.mood === 'travel' &&
+      !isBound(a) &&
+      !isBound(b) &&
+      a.members.length + b.members.length <= a.social.largest * 1.5
       ? 'merge'
       : '';
   if (d > 260) return '';
@@ -1209,7 +1284,8 @@ export function meet(a, b, scene) {
       x.from.copy(y.centre);
       begin(x, 'flee', 10);
       x.goal.copy(x.centre).multiplyScalar(2).sub(y.centre);
-    } else if (tells === 'guard' && x.mood !== 'guard') begin(x, 'guard', 16);
+    } else if (isBound(x) || isBound(y)) continue;
+    else if (tells === 'guard' && x.mood !== 'guard') begin(x, 'guard', 16);
     else if (tells === 'drive' && x.mood !== 'leave' && y.mood !== 'wary') {
       // straight at them, until they turn away
       x.goal.copy(y.centre);
@@ -1251,6 +1327,7 @@ export function createScene(world, events) {
       rates: new Vector3(),
     },
     loud: { animal: null, until: 0 },
+    planet: null, // the one you are close to
     follow(dt, player, calf) {
       scene.time += dt;
       const { carrier, frame, company } = scene;

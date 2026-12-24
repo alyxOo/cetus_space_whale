@@ -5,7 +5,7 @@
 // row of pulses. Fish have no voice, their sounds are those of a body moving water.
 // Blue whales are played one to two octaves higher and dolphins a little lower than in nature, so that people and small speakers can hear them.
 import { createRandom } from '../core/random.js';
-import { clamp, cos, curve, ease, exp, floor, log, max, min, PI, sin, sqrt, TAU } from '../core/math.js';
+import { clamp, cos, curve, ease, exp, floor, log, min, PI, sin, sqrt, TAU } from '../core/math.js';
 import { clicks, createStrip, falling, finish, pulses, resonate, rush, tone, trim, wander } from './synth.js';
 
 const LOW = 24000; // samples a second, enough for baleen whales
@@ -743,14 +743,14 @@ for (const [id, strike] of Object.entries(swimmerOf))
 /** how strong the loud parts of each voice are painted, so that all animals sound equally near */
 const LEVEL = {
   humpback: 0.2,
-  bluewhale: 0.26,
+  bluewhale: 0.21,
   spermwhale: 0.17,
-  orca: 0.13,
-  dolphin: 0.085,
-  narwhal: 0.13,
-  whaleshark: 0.26,
+  orca: 0.14,
+  dolphin: 0.09,
+  narwhal: 0.085,
+  whaleshark: 0.22,
   hammerhead: 0.2,
-  manta: 0.2,
+  manta: 0.24,
 };
 
 /** the voice of one animal: what makes it different from the others of its kind */

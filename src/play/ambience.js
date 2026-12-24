@@ -1,0 +1,67 @@
+// What the places around you sound like, which mood the music is in, and what the landmarks do when you come close.
+import { clamp, v3 } from '../core/math.js';
+import { later, now } from '../core/clock.js';
+import { texts } from '../data/texts.js';
+import { camera } from '../render/stage.js';
+
+/** landmarks with a voice of their own, by their kind in data/phenomena.js */
+const VOICES = { galaxy: 'blackhole', pulsar: 'pulsar' };
+
+export function createAmbience({ world, phenomena, flight, audio, hud }) {
+  let mood = '';
+  let calm = 0; // seconds since the mood last changed
+  let recordAt = -1e9;
+  const side = v3();
+  /** -1 left .. 1 right, as the camera sees it */
+  const pan = (position) => {
+    side.subVectors(position, camera.position).normalize();
+    const e = camera.matrixWorld.elements;
+    return clamp(side.x * e[0] + side.y * e[1] + side.z * e[2], -1, 1) * 0.8;
+  };
+
+  phenomena.on?.((event, { phenomenon, strength = 1 }) => {
+    if (event === 'sweep') audio.pulsar(strength);
+    else if (event === 'ride') {
+      audio.comet(pan(phenomenon.position));
+      flight.boost = Math.max(flight.boost, 0.6);
+    } else if (event === 'meteors') hud.say(texts.news.meteors, 4);
+    else if (event === 'record' && now() - recordAt > 90) {
+      // the golden record on board really holds the song of a humpback whale
+      recordAt = now();
+      hud.say(texts.news.record, 7);
+      later(1.5, () => audio.voice('humpback', 'song', { seed: 1970, distance: 60, pan: 0, strength: 0.7 }));
+    }
+  });
+
+  return {
+    update(dt, mode) {
+      const p = flight.animal.position;
+      const { near, altitude } = flight;
+      if (near && altitude < near.radius * 1.4) {
+        const close = 1 - altitude / (near.radius * 1.4);
+        const voice = near.kind === 'star' ? 'star' : near.kind === 'giant' ? 'wind' : near.icy ? 'ice' : null;
+        if (voice) audio.near(voice, close, pan(near.position));
+      }
+      const landmark = phenomena.nearest?.(p);
+      const kind = VOICES[landmark?.phenomenon.kind];
+      if (kind) {
+        const close = 1 - landmark.distance / (landmark.phenomenon.radius * 1.3);
+        if (close > 0) audio.near(kind, close, pan(landmark.phenomenon.position));
+      }
+      calm += dt;
+      if (calm < 6) return;
+      const wanted =
+        mode === 'finale'
+          ? 'finale'
+          : near && altitude < near.radius * 0.9
+            ? 'near'
+            : flight.fast > 0.5 && flight.room > 1500
+              ? 'travel'
+              : 'drift';
+      if (wanted === mood) return;
+      mood = wanted;
+      calm = 0;
+      audio.mood(mood);
+    },
+  };
+}

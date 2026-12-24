@@ -181,13 +181,14 @@ export function createKrill(world, parent) {
       return best;
     },
     /**
-     * hunter: { mouth, forward, right, up (Vector3), velocity (Vector3), length, open 0..1, herding, point (Vector3, where the ball gathers), onEat(hue) }, or null
+     * hunter: { mouth, forward, right, up (Vector3), velocity (Vector3), length, open 0..1, herding, point (Vector3, where the ball gathers),
+     *   grab (how many it may still go for), sure (what it went for cannot get away), onEat(hue) }, or null
      */
     update(dt, eye, hunter) {
       const p = at.array;
       const time = now();
-      const reach = hunter ? hunter.length * FEEDING.reach : 0;
-      const swallow = hunter ? hunter.length * 0.17 : 0;
+      const reach = hunter ? hunter.length * FEEDING.reach + 5 : 0;
+      const swallow = hunter ? hunter.length * 0.15 + 0.5 : 0;
       const pulling = hunter && hunter.open > 0.25;
       const seen = SEEN * SEEN;
       const follow = hunter ? exp(-dt * 0.3) : 0;
@@ -242,7 +243,8 @@ export function createKrill(world, parent) {
             const ahead = dx * hunter.forward.x + dy * hunter.forward.y + dz * hunter.forward.z;
             if (d < reach && ahead > -swallow) krill.inReach++;
             if (mood[i] === FREE) {
-              if (pulling && d < reach && ahead > -swallow) {
+              if (pulling && hunter.grab > 0 && d < reach && ahead > -swallow) {
+                hunter.grab--;
                 mood[i] = DRAWN;
                 age[i] = 0;
               } else if (hunter.herding && d < FEEDING.herd) {
@@ -272,7 +274,7 @@ export function createKrill(world, parent) {
                   krill.herded++;
                 }
               } else if (mood[i] === DRAWN) {
-                if (!pulling && d > swallow * 2.5) mood[i] = FREE;
+                if (!pulling && !hunter.sure && d > swallow * 2.5) mood[i] = FREE;
                 else {
                   const k = 1 - exp(-dt * (3 + age[i] * 10));
                   x += v.x * dt * 0.96 + (m.x - x) * k;

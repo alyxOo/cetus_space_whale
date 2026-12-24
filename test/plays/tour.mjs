@@ -17,7 +17,7 @@ export default async ({ game, run, shot, log, options }) => {
     async ({ voyage, species, seed }) => {
       const { logbook } = await Promise.resolve(window.game);
       void logbook;
-      localStorage.setItem('cetus2-logbook', JSON.stringify({ animals: { [species]: 9 } }));
+      window.game.logbook.animals[species] = 9;
       await window.game.start({ voyage, seed: Number(seed), species, auto: true });
       window.game.hold(true);
     },

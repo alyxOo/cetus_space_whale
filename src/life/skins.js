@@ -43,7 +43,7 @@ float crust(float part,float u,float v,float s,float f,vec3 p){float n=.5+.7*fb(
   if(part<.5){float t=throat(s,f,p),g=folds(.585,12.5,f,p,.34),d=abs(fract(g)-.5),run=smoothstep(-.42,-.12,gn(vec3(floor(g)*3.7,s*6.,2.)));h-=t*run*(.060*exp(-d*d/.0075)+.016*exp(-d*d/.05));
     // tubercles: every knob holds a hair
     float k=knobs(s,f,.0,.030,.158,6.,.085);k=max(k,knobs(s,f,.165,.034,.160,7.,.080));k=max(k,knobs(s,f,.360,.030,.185,9.,.080));k=max(k,knobs(s,f,.585,.018,.170,9.,.085));k=max(k,knobs(s,f,.70,.012,.060,3.,.075));h+=.050*k;
-    float hole=length(vec2((abs(p.x)-.085-.35*(p.z-3.02))*1.6,max(abs(p.z-3.02)-.13,0.)));h-=.05*exp(-hole*hole/.0011)*step(f,.3);h+=.018*exp(-hole*hole/.014)*step(f,.3);h+=lids(p);}
+    float hole=length(vec2((abs(p.x)-.085+.35*(p.z-3.02))*1.6,max(abs(p.z-3.02)-.13,0.)));h-=.05*exp(-hole*hole/.0011)*step(f,.3);h+=.018*exp(-hole*hole/.014)*step(f,.3);h+=lids(p);}
   else if(part<1.5)h+=.010*gn(p*vec3(3.,3.,6.))*(1.-v);
   h-=.0032*scratch(p,1.1,.020,.55)+.0024*scratch(p+9.,2.3,.024,.4);
   float cr=crust(part,u,v,s,f,p);if(cr>.01){vec3 c=cells(p*15.);h+=cr*(.030*(1.-smoothstep(.12,.50,c.x))-.026*(1.-smoothstep(.0,.20,c.x)));}`,
@@ -68,15 +68,15 @@ float crust(float part,float u,float v,float s,float f,vec3 p){float n=.5+.7*fb(
     belly: [0.3, 0.35, 0.38],
     share: `float throat(float s,float f,vec3 p){return smoothstep(.545,.575,f+.008*gn(p*2.))*smoothstep(.006,.025,s)*(1.-smoothstep(.56,.62,s+.02*gn(p*1.7)));}`,
     relief: `h+=grain(p)*.55-creases(p)*.7;
-  if(part<.5){float t=throat(s,f,p),g=folds(.545,31.,f,p,.30),d=abs(fract(g)-.5),run=smoothstep(-.55,-.2,gn(vec3(floor(g)*3.7,s*6.,2.)));h-=t*run*(.0165*exp(-d*d/.011)+.005*exp(-d*d/.05)); // up to 90 grooves
-    vec2 q=vec2((abs(p.x)-uHole.x-.35*(p.z-uHole.y))*1.6,max(abs(p.z-uHole.y)-.085,0.));float hole=length(q);h-=.030*exp(-hole*hole/.0004)*step(f,.3);h+=.014*exp(-hole*hole/.005)*step(f,.3);h+=lids(p);}
+  if(part<.5){float t=throat(s,f,p),g=folds(.545,31.,f,p,.30),d=abs(fract(g)-.5),run=smoothstep(-.55,-.2,gn(vec3(floor(g)*3.7,s*6.,2.)));h-=t*run*.017*exp(-d*d/.035); // up to 90 grooves
+    vec2 q=vec2((abs(p.x)-uHole.x+.35*(p.z-uHole.y))*1.6,max(abs(p.z-uHole.y)-.085,0.));float hole=length(q);h-=.030*exp(-hole*hole/.0004)*step(f,.3);h+=.014*exp(-hole*hole/.005)*step(f,.3);h+=lids(p);}
   h-=.0012*scratch(p,1.6,.018,.35);`,
     // uVar: size of the mottles, how pale they are, scars, tint
     colour: `vec3 base=mix(vec3(.040,.074,.118),vec3(.058,.104,.150),smoothstep(-.4,.4,n1+.2*n2)),pale=mix(vec3(.105,.160,.205),vec3(.170,.225,.260),uVar.y);
   // no two blue whales share these mottles
-  vec3 q=p*mix(1.6,2.5,uVar.x)+.55*vec3(gn(p*1.7),gn(p*1.7+7.),gn(p*1.7+15.));float m=fb(q*vec3(1.,1.,.75),5),spots=smoothstep(.02,.20,m+.20*gn(p*7.))*(1.-smoothstep(.45,.62,m))+.65*smoothstep(.17,.30,gn(p*4.6+31.)+.3*gn(p*11.));
+  vec3 q=p*mix(2.6,3.8,uVar.x)+.55*vec3(gn(p*1.7),gn(p*1.7+7.),gn(p*1.7+15.));float m=fb(q*vec3(1.,1.,.75),5),spots=smoothstep(-.02,.30,m+.24*gn(p*9.)+.12*gn(p*21.))*(1.-.6*smoothstep(.30,.60,m))+.5*smoothstep(.12,.34,gn(p*7.6+31.)+.35*gn(p*17.));
   float body=part<.5?smoothstep(.10,.30,s)*(1.-.35*smoothstep(.78,.95,s)):.5;c=mix(base,pale,clamp(spots,0.,1.)*body*.62);
-  if(part<.5){float t=throat(s,f,p);c=mix(c,c*1.22+vec3(.014,.016,.012),smoothstep(.55,.85,f));float d=abs(fract(folds(.545,31.,f,p,.30))-.5);c=mix(c,c*vec3(.42,.42,.46),t*exp(-d*d/.014)*.85);c=mix(c,vec3(.17,.15,.085),smoothstep(.1,.5,fb(p*1.1+51.,3))*smoothstep(.62,.95,f)*.22);} // a film of algae on the belly
+  if(part<.5){float t=throat(s,f,p);c=mix(c,c*1.22+vec3(.014,.016,.012),smoothstep(.55,.85,f));float d=abs(fract(folds(.545,31.,f,p,.30))-.5);c=mix(c,c*vec3(.42,.42,.46),t*exp(-d*d/.035)*.75);c=mix(c,vec3(.17,.15,.085),smoothstep(.1,.5,fb(p*1.1+51.,3))*smoothstep(.62,.95,f)*.22);} // a film of algae on the belly
   else if(part<2.5&&under>.5)c=mix(c,vec3(.24,.28,.30),part<1.5?.75:.35);
   float sc=scratch(p,1.6,.014,.35)*uVar.z;c=mix(c,vec3(.24,.29,.33),sc*.5);c=mix(c,vec3(.115,.150,.178),young*.45);c*=.93+.16*gn(p*vec3(30.,30.,11.));
   if(part>3.5)c=base*.8;rough=.40+.06*n2;`,
@@ -125,7 +125,7 @@ float crust(float part,float u,float v,float s,float f,vec3 p){float n=.5+.7*fb(
   vec2 q=vec2(s*10.,f*2.5),A=vec2(5.95,2.02),B=vec2(7.35+.5*b,1.30-.16*a),d=B-A;float t=clamp(dot(q-A,d)/dot(d,d),0.,1.),r=mix(.34,.075,t)*(1.+.3*a)+.10*sin(t*3.14);float lobe=1.-smoothstep(-.012,.012,length(q-A-d*t)-r);return max(patchy,max(belly,lobe));}
 float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;vec2 q=vec2((s-.590-.01*a)*10.,(f-.105)*2.6);q.y+=q.x*.20;float d=length(q*vec2(.86-.25*a,1.9-.6*b))-.60+.05*gn(p*4.);
   // some carry a black hook in the grey
-  vec2 k=q-vec2(-.28+.2*b,.02);float hook=(1.-smoothstep(.05,.11,abs(length(k)-.20)))*step(k.y*side*0.+k.x,.12)*step(.05,b);return (1.-smoothstep(-.05,.07,d))*(1.-.85*hook);}`,
+  vec2 k=q-vec2(-.28+.2*b,.02);float hook=(1.-smoothstep(.05,.11,abs(length(k)-.20)))*step(k.y*side*0.+k.x,.12)*step(.05,b);return (1.-smoothstep(-.14,.12,d+.05*gn(p*vec3(9.,9.,3.))))*(1.-.85*hook);}`,
     relief: `h+=grain(p)*.30-creases(p)*.25;
   if(part<.5){float r=length(vec2(p.x*.62,p.z-uHole.y-.55*p.x*p.x*4.));h-=.030*exp(-r*r/.0009)*step(f,.3);h+=.010*exp(-r*r/.012)*step(f,.3);h+=lids(p)*.8;h-=.0016*rake(p,1.3,.10,.4);}`,
     colour: `vec3 black=vec3(.0065,.0070,.0100)*(1.+.5*n1),pure=mix(vec3(.70,.69,.68),vec3(.80,.79,.78),smoothstep(-.3,.3,n2));pure=mix(pure,vec3(.78,.42,.20),young*.85);black=mix(black,vec3(.020,.019,.024),young); // calves are tinged with orange
@@ -145,12 +145,12 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
     if(young>.5)for(int i=0;i<5;i++)h-=.010*exp(-pow((s-.30-.075*float(i)-.02*sin(f*4.))/.004,2.))*(1.-smoothstep(.6,.8,f));}`,
     // uVar: how dark, how strong the cape, tooth marks, how pink the belly
     colour: `vec3 cape=mix(vec3(.022,.027,.037),vec3(.044,.051,.064),uVar.x),flank=mix(vec3(.078,.092,.112),vec3(.120,.135,.158),uVar.x),pale=mix(vec3(.52,.50,.51),vec3(.62,.48,.46),uVar.w*.8);
-  cape=mix(cape,vec3(.030,.034,.044),young);flank=mix(flank,vec3(.062,.069,.083),young);float t=.35;
+  cape*=.72;cape=mix(cape,vec3(.030,.034,.044),young);flank=mix(flank,vec3(.062,.069,.083),young);float t=.35;
   if(part<.5){float edge=.17+.115*exp(-pow((s-.47)/.16,2.))+.05*exp(-pow((s-.10)/.07,2.));float back=1.-smoothstep(edge-.05,edge+.07,f+.05*n1+.02*n2),low=smoothstep(.62,.80,f+.05*n1+.12*smoothstep(.6,.85,s)*-1.+.06*exp(-pow((s-.25)/.08,2.)));
     c=mix(flank,cape,back*mix(.55,1.,uVar.y));c=mix(c,pale,low*.92);
     c=mix(c,mix(cape*1.2,pale*.86,smoothstep(.50,.60,f)),1.-smoothstep(.056,.070,s)); // the upper beak is dark, the lower one pale
     // a stripe from the beak to the eye, a paler blaze above it
-    vec2 q=vec2(s,f);vec2 A=vec2(.062,.42),B=vec2(.126,.485),d=B-A;float k=clamp(dot(q-A,d)/dot(d,d),0.,1.);c=mix(c,cape*.8,(1.-smoothstep(.006,.022,length((q-A-d*k)*vec2(1.,.45))))*.8);c=mix(c,flank*1.35,exp(-pow((f-.30-s*.6)/.05,2.))*smoothstep(.10,.16,s)*(1.-smoothstep(.22,.30,s))*.5);
+    vec2 q=vec2(s,f);vec2 A=vec2(.062,.42),B=vec2(.126,.485),d=B-A;float k=clamp(dot(q-A,d)/dot(d,d),0.,1.);c=mix(c,cape*.8,(1.-smoothstep(.006,.022,length((q-A-d*k)*vec2(1.,.45))))*.55);c=mix(c,flank*1.35,exp(-pow((f-.30-s*.6)/.05,2.))*smoothstep(.10,.16,s)*(1.-smoothstep(.22,.30,s))*.5);
     if(young>.5)for(int i=0;i<5;i++)c=mix(c,vec3(.17,.18,.20),exp(-pow((s-.30-.075*float(i)-.02*sin(f*4.))/.0065,2.))*(1.-smoothstep(.6,.8,f))*.85);} // folds from lying curled up before birth
   else c=mix(cape,flank,under*.7);
   float sc=rake(p,1.4,.11,.45*uVar.z+.08)+.5*rake(p+13.,2.2,.12,.35*uVar.z);c=mix(c,vec3(.22,.235,.26),clamp(sc,0.,1.)*.6*(1.-young));c*=.95+.10*gn(p*vec3(22.,22.,8.));rough=.30+.04*n2;if(part>3.5)c=cape*.8;`,
@@ -169,7 +169,7 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
   // leopard spots: large blotches that break up into flecks toward the belly
   vec3 q=p+.10*vec3(gn(p*3.),gn(p*3.+7.),gn(p*3.+15.));float a=gn(q*4.2)+.55*gn(q*8.7+3.),b=gn(q*11.+21.)+.45*gn(q*21.);float spots=max(smoothstep(-.03,.05,a*.80+dens-.50),smoothstep(-.03,.06,b*.70+dens*.80-.42));
   c=mix(ivory,ink,clamp(spots,0.,1.));if(part>1.5&&part<2.5)c=mix(c,ink,smoothstep(.80,.93,max(v,u))*.8);
-  c=mix(c,vec3(.145,.158,.175)*(1.+.25*n1),young);float sc=scratch(p,1.7,.014,.3);c=mix(c,vec3(.42),sc*.35*(1.-young));rough=.36+.05*n2;if(part>3.5)c=mix(ink,vec3(.09,.10,.11),young);`,
+  c=mix(c,vec3(.145,.158,.175)*(1.+.25*n1),young);float sc=scratch(p,1.7,.014,.3);c=mix(c,vec3(.42),sc*.35*(1.-young));rough=.36+.05*n2;if(part>3.5&&part<4.5)c=mix(mix(ivory,ink,.45),vec3(.09,.10,.11),young);`,
   },
 
   /* ------------------------------------------------------------ */
@@ -184,13 +184,13 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
   if(part<.5){float girth=sin(3.1416*clamp(s*.9+.08,0.,1.));y=f*(1.4+1.5*girth);float head=1.-smoothstep(.13,.20,s+.02*n1);
     // behind the head: pale upright lines, and between them rows of spots
     float col=(x+uVar.x*.5+.035*gn(vec3(y*2.,x*.4,3.)))/.40,i=floor(col),k=col-i;float bar=(1.-smoothstep(.030,.075,abs(k-.5)))*smoothstep(-.35,.0,gn(vec3(i*7.3,y*2.6,5.)));
-    float gridY=(y+.11*h11(i*3.7+uVar.y*9.))/.215,j=floor(gridY);vec2 o=vec2(h21(vec2(i,j)+uVar.xy*31.),h21(vec2(j,i)+uVar.zw*17.))-.5;vec2 d=vec2((k<.5?k:k-1.)+o.x*.16,(gridY-j-.5+o.y*.30)*.215/.40);float r=.105+.055*h21(vec2(j,i*3.)+uVar.yz*7.);float dots=1.-smoothstep(r*.72,r,length(d));
+    float row=k<.5?i:i+1.,gridY=(y+.11*h11(row*3.7+uVar.y*9.))/.215,j=floor(gridY);vec2 o=vec2(h21(vec2(row,j)+uVar.xy*31.),h21(vec2(j,row)+uVar.zw*17.))-.5;vec2 d=vec2((k<.5?k:k-1.)+o.x*.16,(gridY-j-.5+o.y*.30)*.215/.40);float r=.105+.055*h21(vec2(j,row*3.)+uVar.yz*7.);float dots=1.-smoothstep(r*.72,r,length(d));
     w=max(bar*.85,dots)*(1.-head);
     // the head is strewn with small spots
     vec3 z=cells(p*vec3(6.2,6.2,6.2));w=max(w,(1.-smoothstep(.17,.25,z.x))*step(.12,z.z)*head);
-    float low=smoothstep(.60,.70,f+.05*n1+.03*n2);w*=1.-low;c=mix(back,pale,w);c=mix(c,belly,low);}
+    float low=smoothstep(.60,.70,f+.05*n1+.03*n2-.11*(1.-smoothstep(.02,.09,s)));w*=1.-low;c=mix(back,pale,w);c=mix(c,belly,low);}
   else{vec3 z=cells(p*vec3(4.2,4.2,4.2));w=(1.-smoothstep(.16,.24,z.x))*step(.2,z.z);if(part>.5&&part<1.5&&under>.5)c=belly*mix(1.,.75,smoothstep(.7,1.,v));else c=mix(back,pale,w*.9);if(part>3.5)c=back*.8;}
-  c*=.93+.13*gn(p*vec3(26.,26.,26.));rough=.50+.05*n2;`,
+  if(part<.5)c*=1.-.82*slits(s,f,.17,.56);c*=.93+.13*gn(p*vec3(26.,26.,26.));rough=.50+.05*n2;`,
   },
 
   /* ------------------------------------------------------------ */
@@ -198,7 +198,7 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
     wash: [0.32, 0.29, 0.25],
     belly: [0.8, 0.78, 0.75],
     share: '',
-    relief: `h+=grain(p)*.45+.0008*gn(p*vec3(95.,95.,60.));if(part<.5){h-=.040*slits(s,f,.30,.60);h+=.012*slits(s+.005,f,.30,.60);h-=.010*exp(-pow((f-.36)/.006,2.))*smoothstep(.26,.32,s);}`,
+    relief: `h+=grain(p)*.45+.0008*gn(p*vec3(95.,95.,60.));if(part<.5){h-=.040*slits(s,f,.30,.60);h+=.012*slits(s+.005,f,.30,.60);h-=.0035*exp(-pow((f-.36)/.006,2.))*smoothstep(.26,.32,s);}`,
     colour: `vec3 bronze=mix(vec3(.105,.088,.062),vec3(.165,.142,.105),smoothstep(-.4,.4,n1+.25*n2)),grey=vec3(.105,.108,.108),belly=vec3(.64,.61,.56);bronze=mix(bronze,grey,uVar.x*.75);float low=0.;
   if(part<.5)low=smoothstep(.47,.66,f+.05*n1+.02*n2);else if(part<1.5){low=under;}else if(part<2.5)low=0.;
   c=mix(bronze,belly,low);if(part<1.5&&part>.5)c=mix(c,vec3(.035,.032,.030),under*smoothstep(.80,.93,u)*.85);if(part>10.5)c=mix(bronze,vec3(.05,.045,.04),smoothstep(.75,.95,u)*.5);if(part>1.5&&part<2.5&&under>.5)c=mix(c,vec3(.05,.045,.04),smoothstep(.7,.95,u)*.6);
@@ -208,13 +208,14 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
   /* ------------------------------------------------------------ */
   manta: {
     wash: [0.16, 0.16, 0.18],
-    belly: [0.2, 0.2, 0.22],
+    belly: [0.8, 0.8, 0.79],
+    over: [0.11, 0.11, 0.13], // its back and its belly are two pictures
     share: `float slot(vec3 p){float m=0.;for(int i=0;i<5;i++){float k=float(i);vec2 a=vec2(.80-.055*k,.98-.27*k),b=vec2(.36-.02*k,.80-.27*k),q=vec2(abs(p.x),p.z),d=b-a;float t=clamp(dot(q-a,d)/dot(d,d),0.,1.);q-=a+d*t+vec2(0.,.05*sin(t*3.14));m=max(m,exp(-dot(q,q)/.0014)*(.35+.65*sin(t*3.14)));}return m;}`,
     relief: `h+=grain(p)*.8+.0016*gn(p*vec3(46.));if(part<.5&&side<0.){h-=.055*slot(p);}if(part<.5)h+=.012*sin(abs(p.x)*9.+p.z*2.)*smoothstep(.5,1.6,abs(p.x))*(1.-smoothstep(2.4,4.,abs(p.x)))*(.5+.5*n1);`,
     // side: 1 the back, -1 the belly. uVar: size of the shoulder patches, how many spots on the belly, dark morph, tint
     colour: `vec3 ink=mix(vec3(.0095,.0105,.0150),vec3(.020,.021,.028),smoothstep(-.3,.4,n1+.3*n2)),pure=mix(vec3(.60,.60,.59),vec3(.72,.71,.69),smoothstep(-.3,.3,n2));float x=abs(p.x),z=p.z,w=0.,dark=step(.86,uVar.z);
   if(part<.5&&side>0.){ // two mirrored patches leave a black T between them
-    float k=mix(.82,1.18,uVar.x),wob=.10*gn(p*2.1)+.04*gn(p*6.);float front=1.-smoothstep(.80,.88,z+.10*x+wob*.5),inner=smoothstep(.50,.62,x+.10*(z-.5)+wob),hyp=1.-smoothstep(-.10,.42,(x-.55)*.46/k+(.80-z)*.80/k-.92+wob*1.6);w=front*inner*hyp;w*=.62+.38*smoothstep(.0,.8,z);
+    float k=mix(.66,1.26,uVar.x),wob=.16*gn(p*1.7)+.08*gn(p*4.)+.04*gn(p*9.);float front=1.-smoothstep(.80,.88,z+.24*(uVar.w-.5)+mix(.02,.22,uVar.y)*x+wob*.6),inner=smoothstep(.50,.62,x+.10*(z-.5)+wob),hyp=1.-smoothstep(-.10,.42,(x-.55)*.46/k+(.80-z)*.80/k-.92+wob*1.6);w=front*inner*hyp;w*=mix(.55,1.,uVar.z)*(.55+.45*smoothstep(-.2+uVar.w*.5,.8,z));
     w=max(w,.55*smoothstep(4.4,5.,x+.2*n1)*smoothstep(-.9,-.6,z));w*=1.-dark*.9;c=mix(ink,pure*.80,w);}
   else if(part<.5){float rim=smoothstep(-.02,.22,vI.w-.80+.10*n1+.05*smoothstep(1.,3.,x));w=1.-rim*.88;w*=1.-.80*smoothstep(3.9,4.8,x+.3*n1)*(.5+.5*uVar.w);
     w*=1.-.85*smoothstep(1.55,1.85,z+.08*n1); // the mouth is black
@@ -249,7 +250,7 @@ sheet.frustumCulled = false;
 sheet.geometry.setAttribute('position', attribute([0, 0, 0], 3));
 table.add(sheet);
 /** draws a mesh flat onto its own skin picture */
-function unroll(geometry, material, target, wash, belly = wash) {
+function unroll(geometry, material, target, wash, belly = wash, over = null) {
   sheet.geometry = geometry;
   sheet.material = material;
   // what lies between the charts shines through at their edges from afar, so it gets the colour of its neighbours
@@ -258,10 +259,11 @@ function unroll(geometry, material, target, wash, belly = wash) {
   for (const [y, h, [r, g, b, a]] of [
     [0, height * 0.7405, belly],
     [height * 0.7405, height * 0.2595, wash],
+    ...(over ? [[height * 0.3675, height * 0.373, over]] : []),
   ]) {
     target.scissor.set(0, y, width, h);
     renderer.setRenderTarget(target);
-    renderer.setClearColor(new THREE.Color(r, g, b), a);
+    renderer.setClearColor(new THREE.Color(r, g, b).multiplyScalar(1 / (a || 1)), a); // three.js multiplies by alpha
     renderer.clear();
   }
   target.scissorTest = false;
@@ -297,8 +299,8 @@ const brush = (species, made, seed, young, height, code) => {
 const slopes = new THREE.ShaderMaterial({
   uniforms: { uHeight: { value: null }, uPixel: { value: new THREE.Vector2() } },
   vertexShader: FLAT,
-  fragmentShader: `varying vec2 vU;uniform sampler2D uHeight;uniform vec2 uPixel;float h(float x,float y){return texture2D(uHeight,vU+uPixel*vec2(x,y)).r;}
-  void main(){vec4 c=texture2D(uHeight,vU);vec2 d=vec2(h(1.,0.)-h(-1.,0.),h(0.,1.)-h(0.,-1.))/16.*.5/max(c.gb/256.,vec2(.0004));float a=0.;for(int i=0;i<8;i++){float t=float(i)*.785;a+=h(cos(t)*7.,sin(t)*7.)+h(cos(t)*15.,sin(t)*15.);}
+  fragmentShader: `varying vec2 vU;uniform sampler2D uHeight;uniform vec2 uPixel;vec4 c;float h(float x,float y){vec4 t=texture2D(uHeight,vU+uPixel*vec2(x,y));return mix(c.r,t.r/max(t.a,.01),step(.6,t.a));} // beyond the edge of a chart nothing is painted
+  void main(){c=texture2D(uHeight,vU);vec2 d=step(.5,c.a)*vec2(h(1.,0.)-h(-1.,0.),h(0.,1.)-h(0.,-1.))/16.*.5/max(c.gb/256.,vec2(.0004));float a=0.;for(int i=0;i<8;i++){float t=float(i)*.785;a+=h(cos(t)*7.,sin(t)*7.)+h(cos(t)*15.,sin(t)*15.);}
   gl_FragColor=vec4(.5-clamp(d*.42,-.5,.5),0.,clamp(1.+(c.r-a/16.)*2.6,0.,1.));}`,
   depthTest: false,
   depthWrite: false,
@@ -307,14 +309,16 @@ const slopes = new THREE.ShaderMaterial({
 
 /** how wide the skin pictures are: relief is shared by a species, colour belongs to one animal */
 export const skinSizes = {
-  high: { relief: byTier(2048, 2048, 4096), colour: byTier(1024, 2048, 2048) },
+  high: { relief: byTier(1024, 2048, 2048), colour: byTier(1024, 1024, 2048) },
   low: { relief: byTier(512, 512, 1024), colour: byTier(256, 512, 512) },
 };
+/** for the animal in the middle of the screen */
 export const LARGEST = byTier(2048, 4096, 4096);
 
 const reliefs = new Map();
 /** the relief of a species: xy slope, a how open the place is to the light */
-export function reliefOf(key, species, made, young, width) {
+export function reliefOf(species, made, young, width) {
+  const key = [species, young, width].join();
   const known = reliefs.get(key);
   if (known) return known;
   const raw = picture(width, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, anisotropy: 1 });
@@ -340,7 +344,7 @@ export function reliefOf(key, species, made, young, width) {
 
 /** the colours of one animal: rgb the square root of the colour, a how rough it is */
 export function paintSkin(species, made, seed, young, width) {
-  const { wash, belly, colour } = SKINS[species];
+  const { wash, belly, over, colour } = SKINS[species];
   const target = picture(width);
   const material = brush(
     species,
@@ -350,7 +354,7 @@ export function paintSkin(species, made, seed, young, width) {
     width / 2,
     `void main(){${OPEN}vec3 c=vec3(.2);float n1=fb(p*1.25*12.6/uBody.z+4.,5),n2=fb(p*4.3*12.6/uBody.z+11.,4),rough=.40;${colour}gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),clamp(rough,.2,.95));}`,
   );
-  unroll(made.geometry, material, target, [...wash, 0.45], [...belly, 0.45]);
+  unroll(made.geometry, material, target, [...wash, 0.45], [...belly, 0.45], over && [...over, 0.45]);
   renderer.setRenderTarget(null);
   material.dispose();
   return target;

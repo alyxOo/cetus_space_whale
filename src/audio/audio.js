@@ -130,6 +130,7 @@ export const audio = {
   /* ---------- animals, see voices.js for the options ---------- */
   /** returns how many seconds it sounds, 0 without sound */
   voice: (species, kind, options) => voices?.voice(species, kind, options) ?? 0,
+  prepare: voice('prepare'),
   singStart: voice('singStart'),
   singMove: voice('singMove'),
   singStop: voice('singStop'),

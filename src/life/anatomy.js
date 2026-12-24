@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import {
   abs,
+  acos,
   bump,
   clamp,
   cos,
@@ -127,7 +128,7 @@ const FORMS = {
       upper: curve([0, 0.03, 0.08, 0.14, 0.19, 0.235, 0.27, 1], [0.96, 0.85, 0.78, 0.8, 0.88, 1, 1, 1]),
       hinge: [-0.5, 0.236],
       open: 1.12,
-      pouch: [0.02, 0.6, 1.5],
+      pouch: [-0.02, 0.62, 1.25],
       vault: 0.5,
       bowl: 0.66,
       baleen: { count: 118, length: 0.62, inward: 0.26 },
@@ -193,7 +194,7 @@ const FORMS = {
       upper: curve([0, 0.03, 0.08, 0.14, 0.19, 0.235, 0.27, 1], [0.97, 0.93, 0.9, 0.9, 0.94, 1, 1, 1]),
       hinge: [-0.24, 0.23],
       open: 1.02,
-      pouch: [0.02, 0.62, 0.78],
+      pouch: [-0.02, 0.64, 0.74],
       vault: 0.45,
       bowl: 0.66,
       baleen: { count: 130, length: 0.3, inward: 0.14 },
@@ -279,7 +280,7 @@ const FORMS = {
         top;
       p[1] -= 0.035 * bump(s, 0.308, 0.03) * bump(p[0], 0, 0.5) * top; // a dip where the skull ends
     },
-    eye: { s: 0.291, f: 0.605, size: 0.055, sink: 0.42 },
+    eye: { s: 0.291, f: 0.59, size: 0.055, sink: 0.62 },
     holes: { s: 0.03, x: 0.2, count: 1, lift: 0.02 },
     hub: [0.72, -0.62, 0.72],
     sideFin: sideFin({
@@ -328,7 +329,7 @@ const FORMS = {
       bowl: 0.42,
       teeth: { lower: 12, upper: 12, height: 0.11, width: 0.036 },
     },
-    eye: { s: 0.128, f: 0.545, size: 0.06, sink: 0.42 },
+    eye: { s: 0.137, f: 0.466, size: 0.06, sink: 0.6 },
     holes: { s: 0.152, x: 0, count: 1 },
     hub: [0.8, -0.58, 1.42],
     sideFin: sideFin({
@@ -392,7 +393,7 @@ const FORMS = {
       bowl: 0.36,
       teeth: { lower: 21, upper: 21, height: 0.05, width: 0.016 },
     },
-    eye: { s: 0.128, f: 0.49, size: 0.07, sink: 0.4 },
+    eye: { s: 0.13, f: 0.47, size: 0.066, sink: 0.6 },
     holes: { s: 0.142, x: 0, count: 1 },
     hub: [0.72, -0.62, 1.95],
     sideFin: sideFin({
@@ -451,7 +452,7 @@ const FORMS = {
     shape(p, s, f) {
       p[1] += 0.055 * step(0.5, 0.54, s) * (1 - step(0.64, 0.7, s)) * bump(p[0], 0, 0.08) * (f < 0.4 ? 1 : 0); // a low ridge where others have a fin
     },
-    eye: { s: 0.066, f: 0.545, size: 0.062, sink: 0.4 },
+    eye: { s: 0.068, f: 0.535, size: 0.06, sink: 0.6 },
     holes: { s: 0.088, x: 0, count: 1 },
     hub: [0.68, -0.56, 2.0],
     sideFin: sideFin({
@@ -496,13 +497,13 @@ const FORMS = {
     mouth: {
       from: 0,
       corner: 0.045,
-      lip: curve([0, 0.03, 0.045, 0.07, 0.12, 1], [0.5, 0.505, 0.515, 0.51, 0.5, 0.5]),
+      lip: curve([0, 0.004, 0.012, 0.028, 0.045, 0.07, 0.12, 1], [0.76, 0.74, 0.7, 0.61, 0.545, 0.52, 0.5, 0.5]),
       hinge: [-0.06, 0.075],
-      open: 0.78,
+      open: 0.56,
       vault: 0.62,
       bowl: 0.62,
       depth: 0.16, // the mouth is a cave that reaches far behind its corners
-      lift: 0.2, // the snout rises a little as well
+      lift: 0.34, // the snout rises a little as well
       pads: true,
     },
     shape(p, s, f) {
@@ -613,9 +614,9 @@ const FORMS = {
       reach: 1.42,
       lead: curve([0, 0.1, 0.22, 0.34, 0.46, 0.58, 0.72, 0.86, 1], [4.06, 4.16, 4.24, 4.17, 4.2, 4.18, 4.08, 3.97, 3.78]),
       trail: curve([0, 0.2, 0.35, 0.5, 0.7, 0.9, 1], [3.1, 3.14, 3.36, 3.48, 3.48, 3.42, 3.36]),
-      thick: curve([0, 0.3, 0.7, 0.9, 1], [0.34, 0.24, 0.17, 0.19, 0.15]),
+      thick: curve([0, 0.3, 0.7, 0.9, 1], [0.34, 0.25, 0.19, 0.21, 0.2]),
     },
-    eye: { at: [1.4, 0, 3.62], size: 0.1, sink: 0.3 },
+    eye: { at: [1.415, 0.005, 3.62], size: 0.078, sink: 0.5 },
     gills: { from: 0.2, to: 0.29, count: 5 },
     hub: [0.42, -0.34, 1.75],
     sideFin: sideFin({
@@ -695,9 +696,9 @@ const FORMS = {
       over: curve([0, 0.08, 0.16, 0.25, 0.4, 0.6, 0.8, 1], [0.52, 0.48, 0.38, 0.27, 0.17, 0.095, 0.045, 0.008]),
       under: curve([0, 0.08, 0.16, 0.25, 0.4, 0.6, 0.8, 1], [0.42, 0.4, 0.32, 0.21, 0.12, 0.06, 0.03, 0.006]),
     },
-    mouth: { reach: 0.165, depth: 1.05, hinge: [-0.05, 0.62], open: 0.5, from: 0, corner: 0.3 },
+    mouth: { reach: 0.165, depth: 1.05, hinge: [-0.05, 0.62], open: 0.27, from: 0, corner: 0.3 },
     lobe: { at: [0.9, -0.04, 1.86], length: 1.2, wide: 0.5 },
-    eye: { at: [1.19, 0.02, 1.62], size: 0.09, sink: 0.25 },
+    eye: { at: [1.15, 0.0, 1.8], size: 0.1, sink: 0.35 },
     hub: [1, 0, 0],
     tailLength: 4.2,
     backFin: upright({
@@ -741,6 +742,8 @@ const CHART = {
 /** above this height of the skin picture lie the undersides of fins and tail */
 export const UNDERSIDES = 0.871;
 const OFF_CHART = [-9, -9, -9, -9];
+/** beyond this share of its width the floor of the mouth is lip */
+export const RIM = 0.86;
 
 function createBuilder() {
   const positions = [];
@@ -750,6 +753,7 @@ function createBuilder() {
   const index = [];
   const builder = {
     positions,
+    middle: [], // points on the middle line of the body: left and right half must meet without a crease
     count: () => positions.length / 3,
     /** mark: part, side, u, v. move: how much it follows the lower jaw, and how much the pouch */
     vertex(p, mark, u, v, move = [0, 0]) {
@@ -787,6 +791,10 @@ function createBuilder() {
         const n = v3(normal.getX(a) + normal.getX(b), normal.getY(a) + normal.getY(b), normal.getZ(a) + normal.getZ(b)).normalize();
         normal.setXYZ(a, n.x, n.y, n.z);
         normal.setXYZ(b, n.x, n.y, n.z);
+      }
+      for (const i of builder.middle) {
+        const n = v3(0, normal.getY(i), normal.getZ(i)).normalize();
+        normal.setXYZ(i, n.x, n.y, n.z);
       }
       g.setAttribute('aT', attribute(tangents(positions, uvs, index, normal), 4));
       g.scale(scale, scale, scale);
@@ -837,7 +845,7 @@ function tangents(P, Q, X, normal) {
 
 const DETAIL = {
   high: { rings: 190, lower: 25, upper: 28, fin: 46, chord: 10, eye: 20, mouth: [30, 22], share: 1 },
-  low: { rings: 40, lower: 5, upper: 6, fin: 11, chord: 3, eye: 7, mouth: [8, 6], share: 0.22 },
+  low: { rings: 56, lower: 6, upper: 8, fin: 14, chord: 4, eye: 8, mouth: [9, 8], share: 0.3 },
 };
 /** lets a test ask for another fineness */
 export const fineness = (detail) => DETAIL[detail];
@@ -914,11 +922,17 @@ function buildBody(form, fine, build) {
   const { mouth } = form;
   const skin = createSkin(form);
   const seams = [];
-  const lip = mouth.lip;
+  const lip = (s) => (s < mouth.from ? 1 : mouth.lip(s));
   // how much a point of the lower side follows the jaw
-  const follow = (s) => (s < mouth.from - 0.03 ? 0 : 1 - step(mouth.corner * 0.86, mouth.corner * 1.22, s));
+  const follow = (s) => (s < mouth.from ? 0 : 1 - step(mouth.corner * 0.86, mouth.corner * 1.22, s));
   const pouch = mouth.pouch;
-  const swell = (s, f) => (pouch ? step(pouch[0], 0.16, s) * (1 - step(0.3, pouch[1], s)) * step(0.5, 0.78, f) : 0);
+  const swell = (s, f) =>
+    pouch
+      ? step(pouch[0], 0.2, s) *
+        (1 - step(0.27, pouch[1], s)) *
+        (1 + 0.22 * bump(s, mouth.corner, 0.06)) *
+        pow(sin(PI * clamp(f - 0.5, 0, 0.5)), 1.5)
+      : 0;
   const { rod } = mouth;
   const rodAt = (s, k) => {
     // sperm whales: the lower jaw as a rod under the head
@@ -931,7 +945,7 @@ function buildBody(form, fine, build) {
     const from = lip(s);
     const p = skin(s, from + (1 - from) * k, 1);
     if (!rod) return p;
-    const blend = step(mouth.from - 0.004, mouth.from + 0.004, s) * (1 - step(mouth.corner - 0.02, mouth.corner + 0.035, s));
+    const blend = s < mouth.from ? 0 : 1 - step(mouth.corner - 0.02, mouth.corner + 0.035, s);
     if (blend === 0) return p;
     const r = rodAt(clamp(s, mouth.from, mouth.corner), k);
     return [lerp(p[0], r[0], blend), lerp(p[1], r[1], blend), p[2]];
@@ -945,11 +959,14 @@ function buildBody(form, fine, build) {
   for (let j = 0; j <= fine.lower; j++) ring.push([1, j / fine.lower, 1]);
   const columns = ring.length - 1;
   const spacing = form.rings ?? 1.32;
+  const stations = Array.from({ length: fine.rings + 1 }, (_, i) => pow(i / fine.rings, spacing));
+  const chin = mouth.from > 0 ? stations.findIndex((s) => s > mouth.from) : -1;
+  if (chin > 0) stations[chin] = mouth.from + 1e-4;
   build.patch(
     fine.rings,
     columns,
     (i, j) => {
-      const s = pow(i / fine.rings, spacing);
+      const s = stations[i];
       const [side, k, lower] = ring[j];
       const from = lip(s);
       const f = lower ? from + (1 - from) * k : from * k;
@@ -960,13 +977,20 @@ function buildBody(form, fine, build) {
       build.vertex(p, [PART.body, side, s, f], x, y, [lower ? follow(s) : 0, lower ? swell(s, f) : 0]);
     },
     false,
-    // between the lips there is no skin, or the mouth could not open
-    (i, j) =>
-      ring[j][2] !== ring[j + 1][2] &&
-      pow((i + 0.5) / fine.rings, spacing) > mouth.from &&
-      pow((i + 0.5) / fine.rings, spacing) < mouth.corner,
+    // between the lips there is no skin, or the mouth could not open, and none hangs from the head to the tip of the jaw
+    (i, j) => {
+      const [here, next] = [ring[j][2], ring[j + 1][2]];
+      const s = (stations[i] + stations[i + 1]) / 2;
+      if (i === chin - 1 && (here || next)) return true;
+      return here !== next && s > mouth.from && s < mouth.corner;
+    },
   );
-  for (let i = 0; i <= fine.rings; i++) seams.push([i * (columns + 1), i * (columns + 1) + columns]);
+  for (let i = 0; i <= fine.rings; i++) {
+    const first = i * (columns + 1);
+    seams.push([first, first + columns]);
+    if (stations[i] > mouth.corner)
+      for (let j = 0; j < columns; j++) if (ring[j][2] !== ring[j + 1][2]) seams.push([first + j, first + j + 1]);
+  }
 
   /* inside of the mouth: a vault above and a floor below, which meet in the throat */
   const [rows, across] = fine.mouth;
@@ -982,8 +1006,18 @@ function buildBody(form, fine, build) {
     const edge = lowerSkin(s, 0);
     const deep = rod ? rod.deep(clamp((s - mouth.from) / (mouth.corner - mouth.from))) * 0.6 : (edge[1] - lowerSkin(s, 1)[1]) * mouth.bowl;
     const tongue = mouth.pads ? 0 : 0.42 * bump(t, 0, 0.42) * step(mouth.from + 0.02, mouth.corner * 0.6, s);
-    return [edge[0] * t * (s > mouth.corner ? 0.9 : 1), edge[1] - deep * pinch(s) * (1 - pow(abs(t), 2.4)) * (1 - tongue), edge[2]];
+    const wide = edge[0] * (s > mouth.corner ? 0.9 : 1);
+    const bowl = (k) => edge[1] - deep * pinch(s) * (1 - pow(abs(k), 2.4)) * (1 - tongue);
+    if (!mouth.upper) return [wide * t, bowl(t), edge[2]];
+    // the lower jaw is broader than the upper one: a thick lip closes the gap between them
+    const upper = skin(s, lip(s), 0);
+    const over = clamp((abs(t) - RIM) / (1 - RIM));
+    if (over > 0)
+      return [sign(t) * lerp(upper[0] * 0.985, wide, over), lerp(upper[1] + 0.012 * form.work * sin(PI * over), edge[1], over), edge[2]];
+    return [(upper[0] * 0.985 * t) / RIM, bowl(t / RIM), edge[2]];
   };
+  // some of the columns go to the lip
+  const rimmed = (t) => sign(t) * (abs(t) < 0.72 ? (abs(t) / 0.72) * RIM : lerp(RIM, 1, (abs(t) - 0.72) / 0.28));
   const depthAt = (s) => (s - mouth.from) / (back - mouth.from);
   build.patch(rows, across, (i, j) => {
     const s = inside(i);
@@ -995,7 +1029,7 @@ function buildBody(form, fine, build) {
     across,
     (i, j) => {
       const s = inside(i);
-      const t = (j / across) * 2 - 1;
+      const t = mouth.upper ? rimmed((j / across) * 2 - 1) : (j / across) * 2 - 1;
       build.vertex(floorAt(s, t), [PART.floor, t, depthAt(s), s], ...OFF_CHART.slice(2), [follow(s), 0]);
     },
     true,
@@ -1191,7 +1225,8 @@ function addHammer(build, hammer, fine) {
           ];
           // painted like the head beside it: s follows the length, f says over or under
           const [x, y] = onChart(CHART.body, 0.012 + 0.085 * v, 0.5 + side * (face > 0 ? 0.02 + 0.1 * u : 0.47 - 0.1 * u));
-          build.vertex(p, [PART.body, side, 0.03 + 0.09 * v, face > 0 ? 0.12 : 0.88], x, y);
+          const point = build.vertex(p, [PART.body, side, 0.03 + 0.09 * v, face > 0 ? 0.12 : 0.88], x, y);
+          if (i === 0) build.middle.push(point);
         },
         side * face > 0,
       );
@@ -1217,6 +1252,7 @@ function addEye(build, eye, spot, side, fine) {
     side > 0,
   );
   const lidRows = max(3, (round * 0.35) | 0);
+  const meet = 0.88 * sin(acos(min(0.95, sink * 0.9))); // the lids meet where the ball sinks into the skin
   for (const up of [1, -1])
     build.patch(
       round,
@@ -1224,7 +1260,7 @@ function addEye(build, eye, spot, side, fine) {
       (i, j) => {
         const a = (i / round - 0.5) * PI * 1.24;
         const t = j / lidRows;
-        const corner = pow(abs(sin(min(PI / 2, abs(a)))), 2.6);
+        const corner = pow(min(1, sin(min(PI / 2, abs(a))) / meet), 2.6);
         const open = lerp(up > 0 ? 0.5 : -0.56, -0.05, corner);
         const l = lerp(up * 1.66, open, t);
         const r = size * (1.117 + 0.156 * sin(pow(t, 1.4) * PI));
@@ -1255,7 +1291,7 @@ function buildManta(form, fine, build) {
     const nose = slot(u);
     // blunt in front where the mouth is, sharp along the wings, and the back is highest behind the head
     const wing = pow(max(0, airfoil(pow(v, 0.9)) * 2), 0.9);
-    const head = pow(sin(PI * min(1, 0.16 + 0.84 * pow(v, 0.8))), 0.75);
+    const head = pow(sin(PI * min(1, 0.045 + 0.955 * pow(v, 0.72))), 0.75);
     const profile = lerp(wing, head, 1 - step(0.12, 0.3, u));
     const lip = nose * (1 - step(0, 0.1, v)) * 0.045 * face;
     return [disc.reach * t, face * thick * profile + lip, lerp(front, rear, v)];
@@ -1286,7 +1322,7 @@ function buildManta(form, fine, build) {
         const k = i / rows;
         const t = (j / across) * 2 - 1;
         const edge = surface(t * mouthReach, 0, face);
-        const room = face * 0.24 * sin(PI * min(1, k * 1.25)) * (1 - pow(abs(t), 3)) * (1 - step(0.8, 1, k));
+        const room = face * (face > 0 ? 0.1 : 0.2) * sin(PI * min(1, k * 1.25)) * (1 - pow(abs(t), 3)) * (1 - step(0.8, 1, k));
         build.vertex(
           [edge[0] * (1 - 0.25 * k), edge[1] * (1 - k) + room, edge[2] - mouth.depth * k],
           [face > 0 ? PART.palate : PART.floor, t, k, k],

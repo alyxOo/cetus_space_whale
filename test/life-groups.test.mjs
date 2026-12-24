@@ -1,0 +1,182 @@
+// The social life without a picture: distances, answers, coming and going, and what it costs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Vector3 } from 'three';
+import { SPECIES_IDS } from '../src/data/species.js';
+import { createCalf } from '../src/life/calf.js';
+import { begin, createGroup, createScene, hear, isBound, meet, merge, settle, split, updateGroup } from '../src/life/groups.js';
+import { feeling, MANNERS, PAIR_COUNT, SOCIAL } from '../src/life/social.js';
+import { closeness, createGhost, spinBody } from '../src/life/steering.js';
+
+const DT = 1 / 60;
+const planet = { id: 'p', kind: 'planet', position: new Vector3(), radius: 1200 };
+const world = { altitude: (p, b) => p.distanceTo(b.position) - b.radius };
+
+function stage(species, me = 'humpback', { count, young = 0, seed = 5 } = {}) {
+  const log = [];
+  const note = (what) => (a, b) => log.push({ what, at: scene.time, group: b ?? a });
+  const events = { answer: note('answer'), join: note('join'), leave: note('leave'), chat() {}, breathe() {}, sign() {} };
+  const scene = createScene(world, events);
+  scene.planet = planet;
+  const player = createGhost(me);
+  player.position.set(0, 1500, 0);
+  const home = { position: planet.position, radius: planet.radius, body: planet };
+  const group = createGroup({ species, count: count ?? SOCIAL[species].cast[1], young, home, seed });
+  group.centre.set(150, 1450, 120);
+  group.goal.set(300, 1450, 300);
+  settle(group);
+  return { scene, player, group, log, events };
+}
+/** you swim along on gentle curves, or as steer(t) says */
+function swim(s, seconds, { speed = 42, steer = (t) => [0.35 * Math.sin(t * 0.23), 0.15 * Math.sin(t * 0.31)], each } = {}) {
+  const { scene, player, group } = s;
+  for (let i = 0; i < seconds * 60; i++) {
+    const [yaw, lift] = steer(scene.time);
+    player.speed += (speed - player.speed) * 0.03;
+    spinBody(player, yaw * DT, lift * DT, 0);
+    player.position.addScaledVector(player.forward, player.speed * DT);
+    if (player.position.length() < 1290) player.position.setLength(1290);
+    scene.eye.copy(player.position);
+    s.calf?.update(DT);
+    scene.follow(DT, player, s.calf?.animal ?? null);
+    updateGroup(group, DT, scene);
+    each?.(scene.time);
+  }
+}
+const call = (s, wait = 0.3) =>
+  hear(s.group, { from: s.player.position, species: s.player.species, kind: 'call', at: s.scene.time + wait });
+
+test('every pair of species has a feeling in both directions', () => {
+  assert.equal(PAIR_COUNT, 36);
+  for (const a of SPECIES_IDS) for (const b of SPECIES_IDS) assert.ok(MANNERS[feeling(a, b)], `${a} and ${b}`);
+  assert.equal(feeling('dolphin', 'orca'), 'flee');
+  assert.equal(feeling('humpback', 'orca'), 'drive');
+  assert.equal(feeling('spermwhale', 'orca'), 'guard');
+});
+
+for (const species of SPECIES_IDS)
+  test(`${species}: no overlap and no jitter in any mood`, () => {
+    for (const mood of Object.keys(SOCIAL[species].shape)) {
+      const s = stage(species, 'humpback', { young: SOCIAL[species].calf ? 1 : 0 });
+      const { group, player } = s;
+      begin(group, mood, 1e9);
+      const before = group.members.map((m) => ({ p: m.body.position.clone(), v: new Vector3() }));
+      const v = new Vector3();
+      let deepest = Infinity;
+      let shake = 0;
+      swim(s, 40, {
+        speed: 0,
+        steer: () => [0, 0],
+        each(t) {
+          player.position.copy(group.centre).y += 170;
+          group.members.forEach((m, i) => {
+            v.copy(m.body.position).sub(before[i].p).divideScalar(DT);
+            if (t > 12) shake = Math.max(shake, v.distanceTo(before[i].v) / DT / group.L);
+            before[i].v.copy(v);
+            before[i].p.copy(m.body.position);
+          });
+          if (t > 12)
+            for (const a of group.members)
+              for (const b of group.members) if (a.index < b.index) deepest = Math.min(deepest, closeness(a.body, b.body).gap / group.L);
+        },
+      });
+      assert.ok(deepest > -0.05, `${mood}: skins overlap by ${deepest.toFixed(3)} lengths`);
+      assert.ok(shake < 20, `${mood}: jerks of ${shake.toFixed(1)} lengths per second squared`);
+      for (const m of group.members) assert.ok(world.altitude(m.body.position, planet) > 2, `${mood}: under the ground`);
+    }
+  });
+
+test('friends answer, come, swim along and say goodbye', () => {
+  const s = stage('dolphin');
+  s.calf = createCalf(s.player, createGhost('humpback', { age: 'calf' }), { seed: 3 });
+  swim(s, 3);
+  call(s);
+  swim(s, 12);
+  assert.equal(s.log[0].what, 'answer');
+  assert.ok(s.log[0].at > 3.3, 'it answered before it could hear anything');
+  assert.equal(s.group.mood, 'curious');
+  call(s);
+  swim(s, 20);
+  assert.equal(s.group.mood, 'follow');
+  const gap = Math.min(...s.group.members.map((m) => closeness(s.player, m.body).gap));
+  assert.ok(gap < s.group.L * 3, `the closest is ${gap} units away`);
+  // hard manoeuvres and a long journey: they stay with you
+  swim(s, 8, { speed: 104, steer: () => [1.28, 0] });
+  swim(s, 6, { speed: 900 });
+  assert.equal(s.group.mood, 'follow');
+  assert.ok(
+    s.group.members.every((m) => m.body.position.distanceTo(s.player.position) < 160),
+    'somebody was left behind',
+  );
+  swim(s, 230);
+  assert.ok(
+    s.log.some((l) => l.what === 'leave'),
+    'they never left',
+  );
+  assert.ok(!isBound(s.group));
+});
+
+test('dolphins flee from an orca, humpbacks go for it, sperm whales close ranks', () => {
+  const dolphins = stage('dolphin', 'orca');
+  call(dolphins);
+  swim(dolphins, 5, { speed: 0 });
+  const d0 = dolphins.group.centre.distanceTo(dolphins.player.position);
+  assert.equal(dolphins.group.mood, 'flee');
+  swim(dolphins, 5, { speed: 0 });
+  assert.ok(dolphins.group.centre.distanceTo(dolphins.player.position) > d0 + 60);
+  assert.equal(dolphins.log.length, 0, 'whoever flees keeps silent');
+
+  const humpbacks = stage('humpback', 'orca');
+  call(humpbacks);
+  swim(humpbacks, 2, { speed: 0 });
+  assert.equal(humpbacks.group.mood, 'drive');
+
+  const spermwhales = stage('spermwhale', 'orca', { young: 1 });
+  call(spermwhales);
+  swim(spermwhales, 14, { speed: 0 });
+  assert.equal(spermwhales.group.shape, 'rosette');
+  const { group } = spermwhales;
+  const middle = new Vector3();
+  for (const m of group.members) middle.addScaledVector(m.body.position, 1 / group.members.length);
+  for (const m of group.members)
+    assert.ok(m.body.forward.dot(middle.clone().sub(m.body.position).normalize()) > 0.8, 'a head points outward');
+  const calf = group.members.find((m) => m.calf).calf;
+  assert.ok(calf.animal.position.distanceTo(middle) < group.L * 0.5, 'the calf is not in the middle');
+});
+
+test('groups merge, and split when they are too large', () => {
+  const { group: a, scene } = stage('orca', 'humpback', { count: 6 });
+  const { group: b } = stage('orca', 'humpback', { count: 6, seed: 9 });
+  a.mood = b.mood = 'travel';
+  b.centre.copy(a.centre).x += 30;
+  assert.equal(meet(a, b, scene), 'merge');
+  merge(a, b);
+  assert.equal(a.members.length, 12);
+  assert.ok(a.members.length > a.social.largest);
+  const c = split(a);
+  assert.equal(a.members.length + c.members.length, 12);
+  assert.ok(c.members.every((m) => m.group === c));
+});
+
+test('sixty animals cost little', () => {
+  const all = ['humpback', 'orca', 'dolphin', 'spermwhale', 'narwhal', 'manta', 'hammerhead', 'dolphin'].map((species, i) =>
+    stage(species, 'humpback', { seed: i * 7 + 1, young: SOCIAL[species].calf ? 1 : 0 }),
+  );
+  const { scene, player } = all[0];
+  const groups = all.map((s) => s.group);
+  const animals = groups.reduce((n, g) => n + g.members.length, 0);
+  const frame = () => {
+    scene.eye.copy(player.position);
+    scene.follow(DT, player, null);
+    for (const g of groups) {
+      g.restless = 50;
+      updateGroup(g, DT, scene);
+    }
+  };
+  for (let i = 0; i < 600; i++) frame();
+  const start = performance.now();
+  for (let i = 0; i < 1200; i++) frame();
+  const each = (performance.now() - start) / 1200;
+  console.log(`${animals} animals in ${groups.length} groups: ${each.toFixed(2)} ms per frame`);
+  assert.ok(each < 6);
+});

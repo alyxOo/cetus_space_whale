@@ -1,4 +1,4 @@
-import { done, look, scene, snap, THREE } from './kit.js';
+import { done, look, snap, THREE } from './kit.js';
 import { add, createMaterial } from '../src/render/material.js';
 import { paintCube } from '../src/render/bake.js';
 

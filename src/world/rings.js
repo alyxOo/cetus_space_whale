@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, curve, lerp, linear, PI, pow, sin, TAU, v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
-import { add, attribute, createMaterial, instanced, VEIL } from '../render/material.js';
+import { add, createMaterial, instanced, VEIL } from '../render/material.js';
 import { noiseAt } from '../render/noise.js';
 import { byTier, device } from '../render/stage.js';
 import { createStone, STONE, TURN } from './stone.js';

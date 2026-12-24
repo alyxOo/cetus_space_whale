@@ -6,7 +6,7 @@
 // swim      speed, turn and stroke compared with the humpback
 // feeding   lunge: gulps a swarm, then strains the water through the baleen. filter: swims through with the mouth open.
 //           snap: catches single animals. suction: sucks them in
-// voice     larynx: baleen whales sing with the larynx, mouth and blowholes closed, so they cannot sing and feed at once.
+// voice     larynx: baleen whales sing with the larynx, mouth and blowholes closed, so here they sing and gulp in turns.
 //           nose: toothed whales make sound below the blowhole, so they can click while they feed. none: fish have no voice
 // blowholes baleen whales have two, toothed whales one, fish none
 export const SPECIES = {
@@ -91,7 +91,7 @@ export const SPECIES = {
     blowholes: 0,
   },
   manta: {
-    name: 'Giant manta ray',
+    name: 'Reef manta ray',
     kind: 'fish',
     length: 3.6,
     view: 0.62,

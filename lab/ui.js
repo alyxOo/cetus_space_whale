@@ -1,0 +1,201 @@
+// The interface without the game: paints an old screenshot behind it and plays scenes by name, so that every screen can be looked at quickly.
+// test/ui/look.mjs drives it. window.ui: { scene(name), hud, menus, input, state, events }
+import { v3 } from '../src/core/math.js';
+import { prefs } from '../src/core/store.js';
+import { STARS } from '../src/data/constellation.js';
+import { texts } from '../src/data/texts.js';
+import { createHud } from '../src/play/hud.js';
+import { createInput } from '../src/play/input.js';
+import { createMenus } from '../src/play/menus.js';
+import { isFriend, state } from '../src/play/state.js';
+
+const NAMES = {
+  diphda: 'Diphda',
+  tauCeti: 'Tau Ceti',
+  batenKaitos: 'Baten Kaitos',
+  mira: 'Mira',
+  kaffaljidhma: 'Kaffaljidhma',
+  menkar: 'Menkar',
+  etaCeti: 'Eta Ceti',
+  thetaCeti: 'Theta Ceti',
+  iotaCeti: 'Iota Ceti',
+  deltaCeti: 'Delta Ceti',
+  xiCeti: 'Xi Ceti',
+  muCeti: 'Mu Ceti',
+  lambdaCeti: 'Lambda Ceti',
+  nuCeti: 'Nu Ceti',
+};
+const cetus = {
+  id: 'cetus',
+  name: 'Cetus',
+  main: Object.keys(STARS).filter((id) => STARS[id].main),
+  homes: { orca: 'batenKaitos', dolphin: 'diphda', narwhal: 'kaffaljidhma', manta: 'tauCeti', spermwhale: 'galaxy' },
+  bodies: Object.entries(NAMES).map(([id, name], i) => ({
+    id,
+    name,
+    position: STARS[id].at,
+    radius: 800 + ((i * 397) % 2200),
+    sleeps: true,
+    gloss: 'A warm sea world with mountains like whale backs',
+    facts: [
+      'Diphda is the brightest star of the Whale, an orange giant about 96 light-years away.',
+      'Its name comes from Arabic and means the frog.',
+      'Dolphins live in its warm seas once it is awake.',
+    ],
+  })),
+};
+const phenomena = [
+  {
+    id: 'galaxy',
+    name: 'M77',
+    position: v3(-24900, -7500, -8480),
+    radius: 900,
+    todo: 'Swim along its arms',
+    facts: ['A spiral galaxy in Cetus.'],
+  },
+  {
+    id: 'pulsar',
+    name: 'Lighthouse',
+    position: v3(12000, 6000, 3000),
+    radius: 400,
+    todo: 'Let the beams pass over you',
+    facts: ['What is left of a heavy star.'],
+  },
+  {
+    id: 'comet',
+    name: 'Comet',
+    position: v3(-3000, 2000, 24000),
+    radius: 300,
+    todo: 'Ride along in its tail',
+    facts: ['A lump of ice and dust.'],
+  },
+];
+
+const events = [];
+const note =
+  (name) =>
+  (...values) => {
+    events.push([name, ...values]);
+    if (name === 'change') prefs[values[0]] = values[1];
+    if (name === 'swimAs') state.species = values[0];
+    if (name === 'setAuto') state.auto = values[0];
+    if (name === 'resume') ((state.mode = 'play'), menus.hide());
+    if (name === 'leave') ((state.mode = 'title'), menus.show('title'));
+    if (name === 'start') ((state.mode = 'play'), (state.auto = values[0].auto), menus.hide(), hud.show(true));
+  };
+const input = createInput();
+const hud = createHud();
+const names = ['start', 'resume', 'restart', 'leave', 'change', 'swimAs', 'fullscreen', 'setAuto', 'setCourse'];
+const menus = createMenus({ ...Object.fromEntries(names.map((name) => [name, note(name)])), voyages: { cetus } });
+menus.setVoyage(cetus, phenomena);
+
+/** what the rules would hand over in every frame */
+const view = {
+  speed: 420,
+  song: 46,
+  songNeeded: 100,
+  mouth: 'closed',
+  singing: false,
+  companions: [],
+  target: { name: 'Baten Kaitos', distance: 9400, x: 0.28, y: 0.3, behind: false },
+  talk: null,
+  hearing: null,
+  position: v3(9000, 1000, 12000),
+  forward: v3(-0.7, 0.1, -0.7).normalize(),
+};
+const target = view.target;
+const company = [
+  { name: 'Your calf', species: 'humpback' },
+  ...Array(3).fill({ name: 'Orca', species: 'orca' }),
+  { name: 'Giant manta ray', species: 'manta' },
+];
+const play = (changes) => {
+  Object.assign(view, changes);
+  state.mode = 'play';
+  menus.hide();
+  hud.show(true);
+};
+const SCENES = {
+  loading() {
+    menus.show('loading');
+    menus.progress(0.63, 'Painting Menkar');
+  },
+  title: () => menus.show('title'),
+  voyages: () => (menus.show('title'), menus.show('voyages')),
+  animals: () => (menus.show('title'), menus.show('animals')),
+  settings: () => (menus.show('title'), menus.show('settings')),
+  credits: () => (menus.show('title'), menus.show('credits')),
+  lost: () => menus.show('lost'),
+  pause: () => (play(), (state.mode = 'paused'), menus.show('pause')),
+  question() {
+    SCENES.pause();
+    document.querySelector('[data-do="restart"]').click();
+  },
+  logbook() {
+    play({});
+    hud.update(0.016, view);
+    SCENES.pause();
+    menus.show('logbook');
+  },
+  known: () => (SCENES.logbook(), document.querySelectorAll('#entries button')[0].click()),
+  unknown: () => (SCENES.logbook(), document.querySelectorAll('#entries button')[4].click()),
+  beasts() {
+    SCENES.logbook();
+    document.querySelectorAll('#logbookTabs button')[1].click();
+    document.querySelectorAll('#entries button')[6].click();
+  },
+  finale() {
+    Object.assign(state, { mode: 'finale', seconds: 2860, krill: 4210 });
+    hud.show(false);
+    menus.show('finale');
+  },
+  steer: () => (play({ song: 0 }), hud.teach('steer')),
+  feeding: () => play({ mouth: 'straining', song: 63, companions: company }),
+  full: () => play({ mouth: 'full', song: 34, companions: company.slice(0, 1) }),
+  arrival: () => (play({ target: null }), hud.arrive('Kaffaljidhma', 'A world of cracked ice, and something glows in the cracks')),
+  talk: () => (
+    play({ song: 100, talk: { name: 'Orca', distance: 90, trust: 0.67, x: 0.1, y: 0 }, target: { ...target, x: 3, y: 0.6 } }),
+    hud.teach('talk')
+  ),
+  waking: () => play({ singing: true, song: 58, songNeeded: 41, hearing: { name: 'Diphda', wake: 0.59 }, companions: company }),
+  news: () => (play({ song: 72, target: { ...target, x: 0.4, y: -0.8, behind: true } }), hud.say(texts.news.join('Orcas'), 30)),
+  film: () => (play({ companions: company, target: null }), (state.auto = true), hud.say(texts.news.autoOn, 30)),
+};
+
+const canvas = document.getElementById('view');
+async function paintBackground(address) {
+  const picture = new Image();
+  picture.src = address;
+  await picture.decode();
+  const k = Math.max(innerWidth / picture.width, innerHeight / picture.height);
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+  const [w, h] = [picture.width * k, picture.height * k];
+  canvas.getContext('2d').drawImage(picture, (innerWidth - w) / 2, (innerHeight - h) / 2, w, h);
+}
+let running = true;
+let last = performance.now();
+(function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  window.ui.taps.push(...input.takeTaps());
+  if (running && state.mode === 'play') hud.update(dt, view);
+})(
+  last,
+  (window.ui = {
+    taps: [],
+    hud,
+    menus,
+    input,
+    state,
+    view,
+    events,
+    prefs,
+    isFriend,
+    paintBackground,
+    scene: (name) => SCENES[name](),
+    scenes: Object.keys(SCENES),
+    stop: () => (running = false),
+  }),
+);

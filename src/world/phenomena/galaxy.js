@@ -2,7 +2,7 @@
 // so the far side of the glowing disc shows above and below the shadow. Near the hole a current takes you round and flings you out.
 import * as THREE from 'three';
 import { abs, cos, exp, log, max, min, pow, sin, smoothstep, TAU, v3 } from '../../core/math.js';
-import { add, attribute, createMaterial, GLOW, instanced, VEIL } from '../../render/material.js';
+import { add, createMaterial, GLOW, instanced, VEIL } from '../../render/material.js';
 import { byTier } from '../../render/stage.js';
 import { createBeam, createGlow, createGroup, createStars, disposeGroup } from './kit.js';
 

@@ -71,7 +71,10 @@ test('the autopilot of every species wakes the six stars', () => {
     flight.put(start.position.clone().add(new Vector3(3000, 800, 2000)), start.position);
     Object.assign(state, { species, song: 0, awake: new Set(), visited: new Set() });
     const krill = fakeKrill(world, flight.animal.position);
-    const life = { nearest: () => null };
+    // now and then another animal passes by
+    const other = fakeAnimal('orca');
+    const life = { nearest: () => (Math.floor(clock / 40) % 2 ? other : null) };
+    let clock = 0;
     const pilot = createPilot({ world, krill, gates: { road: () => [] }, phenomena: { list: [] }, life, flight });
     pilot.start();
     let seconds = 0;
@@ -98,6 +101,8 @@ test('the autopilot of every species wakes the six stars', () => {
         }
       }
       seconds += DT;
+      clock = seconds;
+      if (seconds % 40 < DT) other.position.copy(flight.animal.position).x += 60;
       const { x } = flight.animal.position;
       assert.ok(Number.isFinite(x), species + ' got lost');
     }

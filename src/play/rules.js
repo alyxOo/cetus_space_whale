@@ -1,6 +1,6 @@
 // What it all leads to: a song that wakes worlds, places to find, animals to win as friends, and the finale.
 import { SONG } from '../config.js';
-import { later } from '../core/clock.js';
+import { later, now } from '../core/clock.js';
 import { clamp, damp, max, min, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { SPECIES } from '../data/species.js';
@@ -26,7 +26,8 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
   let tellIn = 0;
   let toldHungry = 0;
   let saveIn = 20;
-  let here = null; // the place whose name was shown last
+  let here = null; // the place you are at
+  const greeted = new Map(); // when the name of each place was last shown
   let finaleIn = -1;
   let talkSince = 0;
 
@@ -71,7 +72,7 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
     hud.arrive(body.name, news.awake(body.name));
     const comers = Object.entries(world.voyage.homes ?? {}).find(([, home]) => home === body.id)?.[0];
     if (comers) later(5, () => hud.say(news.settle(capital(texts.species[comers].plural), body.name)));
-    life.homecoming?.(body);
+    life.homecoming(body);
     saveVoyage();
     if (progress() === story.length && !state.finished) finaleIn = 9;
   }
@@ -89,6 +90,10 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
     }
     if (place === here) return;
     here = place;
+    if (place === course) course = null;
+    const again = now() - (greeted.get(place.id) ?? -Infinity) < 150;
+    greeted.set(place.id, now());
+    if (again) return;
     const isWorld = 'wake' in place;
     const fresh = isWorld ? !state.visited.has(place.id) : notePhenomenon(place.id);
     const fact = chance.pick(place.facts ?? []) ?? '';
@@ -98,7 +103,7 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
         state.visited.add(place.id);
         if (!place.sleeps) {
           noteWorld(place, state.voyage);
-          audio.discover?.();
+          audio.discover();
           later(6.5, () => hud.say(fact, 7));
           if (progress() === story.length && !state.finished) finaleIn = 14;
           saveVoyage();
@@ -106,7 +111,7 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
       }
       if (place.sleeps && place.awake && fact) later(6.5, () => hud.say(fact, 7));
     } else {
-      if (fresh) audio.discover?.();
+      if (fresh) audio.discover();
       later(5.5, () => hud.say(fact, 7));
     }
   }
@@ -213,12 +218,11 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
     later(1.2, () => {
       hud.flash('friend');
       hud.say(news.friend(nameOf(species)), 7);
-      audio.friend?.();
+      audio.friend();
     });
   });
   life.on('join', ({ group }) => hud.say(news.join(plural(group.species)), 4));
   life.on('leave', ({ group }) => hud.say(news.leave(plural(group.species)), 4));
-  const now = () => shared.uT.value;
 
   // ---------- what the display shows ----------
 
@@ -232,7 +236,9 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
     return behind ? { x, y, behind } : { x: projected.x, y: projected.y, behind };
   }
   let targetBody = null;
+  let course = null; // a place that was picked in the logbook
   function pickTarget() {
+    if (course) return course;
     let least = Infinity;
     let best = null;
     for (const body of story) {
@@ -258,16 +264,20 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
     let marker = null;
     if (target) {
       const at = onScreen(a.copy(target.position).addScaledVector(camera.up, target.radius * 1.08));
-      marker = { name: target.name, distance: max(0, world.altitude(flight.animal.position, target)), ...at };
+      const far =
+        'wake' in target
+          ? world.altitude(flight.animal.position, target)
+          : target.position.distanceTo(flight.animal.position) - target.radius;
+      marker = { name: target.name, distance: max(0, far), ...at };
     }
     hud.update(dt, {
       speed: flight.speed,
       song: state.song,
-      songNeeded: hearing ? (1 - hearing.wake) * 100 * effortOf(hearing) : target?.sleeps ? 100 * effortOf(target) : 0,
+      songNeeded: hearing ? (1 - hearing.wake) * 100 * effortOf(hearing) : target?.sleeps && !target.awake ? 100 * effortOf(target) : 0,
       mouth: feeding.mouth,
       singing: voice,
       companions: companions(),
-      target: marker,
+      target: state.auto ? null : marker, // the film runs without signs
       talk: state.auto ? null : talkPartner(),
       hearing: hearing ? { name: hearing.name, wake: hearing.wake } : null,
       progress: { done: progress(), total: story.length },
@@ -280,7 +290,11 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
   function companions() {
     if (companyIn-- <= 0) {
       companyIn = 20;
-      company = (life.with?.(flight.animal) ?? []).map((o) => ({ name: nameOf(o.species), species: o.species }));
+      company = life
+        .with()
+        .filter((o) => o !== life.calf)
+        .map((o) => ({ name: nameOf(o.species), species: o.species }));
+      if (life.calf) company.unshift({ name: texts.hud.calf, species: life.calf.species });
     }
     return company;
   }
@@ -315,6 +329,8 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
       state.krill = feeding.eaten;
       if (before < 100 && state.song >= 100) hud.flash('krill');
       hud.learned('feed');
+      const { uPulse } = flight.animal.uniforms;
+      if (uPulse && uPulse.value > 0.45) uPulse.value = 0; // light runs along the body
     },
     silence() {
       if (voice) audio.singStop();
@@ -338,6 +354,9 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
       }
     },
     display,
+    setCourse(place) {
+      course = place;
+    },
     /** worlds that were awake when you left */
     restore() {
       for (const id of state.awake) {

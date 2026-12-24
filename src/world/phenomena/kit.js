@@ -75,6 +75,7 @@ export function createStream(
 
 /**
  * Grains around the eye, for when you are inside something. They fill a box that moves with the eye, wrapped, so they stand still in space.
+ * The group they belong to lists them in userData.onlyNear: nobody has to draw them from far away.
  * inside: GLSL `float inside(vec3 p)`, 0..1, how dense the thing is at p. drift: velocity of the grains in units a second
  */
 export function createGrains(
@@ -95,7 +96,9 @@ export function createGrains(
         vC=vec4(grain(fract(aSeed.w*57.)),k*(1.-smoothstep(.34*uBox,.5*uBox,d))*smoothstep(3.,20.,d));vC.a*=sprite(p,${size.toFixed(2)}*(.4+1.6*pow(aSeed.w,4.))*step(.003,k),vQ);}`,
     fs: `varying vec2 vQ;varying vec4 vC;${SPARK}void main(){gl_FragColor=vec4(vC.rgb*spark(vQ),vC.a);}`,
   });
-  return add(measured(new THREE.Mesh(geometry, material)), order, parent);
+  const grains = add(measured(new THREE.Mesh(geometry, material)), order, parent);
+  if (parent) (parent.userData.onlyNear ??= []).push(grains);
+  return grains;
 }
 
 /** A beam that starts at uFrom and points along uAxis, always seen from its broad side. shade: GLSL `vec4 shade(float x, float t)`, x from -1 to 1 across, t along */

@@ -21,9 +21,12 @@ function make(tag, attributes = {}, ...children) {
   const e = /^(svg|circle|line|path|use|g)$/.test(tag)
     ? document.createElementNS('http://www.w3.org/2000/svg', tag)
     : document.createElement(tag);
-  for (const [name, value] of Object.entries(attributes))
+  for (const [name, value] of Object.entries(attributes)) {
+    if (value === null || value === undefined) continue;
     if (name === 'onclick') e.onclick = value;
-    else if (value !== null && value !== undefined && value !== false) e.setAttribute(name, value === true ? '' : value);
+    else if (name.startsWith('aria-') || name === 'data-chosen') e.setAttribute(name, value);
+    else if (value !== false) e.setAttribute(name, value === true ? '' : value);
+  }
   e.append(...children.filter((child) => child !== null && child !== undefined && child !== false));
   return e;
 }
@@ -293,7 +296,11 @@ export function createMenus(handlers) {
       if (seed > 0) redraw((choice.seed = min(seed, LARGEST_SKY)));
     };
     input.onblur = () => (input.value = choice.seed);
-    input.onkeydown = (e) => e.key === 'Enter' && pickVoyage('endless');
+    input.onkeydown = (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault(); // or the same key would press the start button of the title
+      pickVoyage('endless');
+    };
     const another = () => {
       input.value = choice.seed = 1000 + Math.floor(Math.random() * 98999);
       redraw();
@@ -514,18 +521,22 @@ export function createMenus(handlers) {
     const home = here.voyage?.homes?.[species];
     const place = [].concat(home ?? [])[0];
     const body = here.voyage?.bodies.find((b) => b.id === place) ?? here.phenomena.find((p) => p.id === place);
-    if (!body) return texts.logbook.roams;
+    const roams = SPECIES[species].voice === 'none' ? texts.logbook.roamsSilent : texts.logbook.roams;
+    if (!body) return roams;
     if (body.id in logbook.worlds || body.id in logbook.phenomena || state.awake.has(body.id) || state.visited.has(body.id))
       return texts.logbook.lives(body.name);
     const found = bearing(body.position);
-    return found ? texts.logbook.livesUnknown(found.where) : texts.logbook.roams;
+    return found ? texts.logbook.livesUnknown(found.where) : roams;
   }
 
   /** the voyage from above: worlds, phenomena, you, and the entry that is open */
   function drawChart(entry) {
-    const size = { width: 640, height: 300 };
-    const worlds = makeEntries.worlds();
-    const things = makeEntries.phenomena();
+    // drawn in real pixels, so that the marks stay as large on a phone as on a desk
+    const width = max(300, at('entry').clientWidth || at('book').clientWidth);
+    const size = { width, height: clamp(min(width * 0.48, innerHeight * 0.42), 170, 330) };
+    const isPlaced = (e) => e.position;
+    const worlds = makeEntries.worlds().filter(isPlaced);
+    const things = makeEntries.phenomena().filter(isPlaced);
     const place = fit([...worlds, ...things].map((e) => e.position).concat(here.position ?? []), size, 24);
     const svg = make('svg', {
       class: 'chart',
@@ -670,6 +681,7 @@ export function createMenus(handlers) {
   const firstFact = ceil(Math.random() * texts.loading.facts.length);
 
   function refresh() {
+    document.body.classList.toggle('calm', prefs.calm);
     drawSoundButton();
     if (open === 'title') drawTitle();
     if (open === 'settings' || open === 'pause') drawSettings();
@@ -748,6 +760,7 @@ export function createMenus(handlers) {
     padBefore = state;
   }
   addEventListener('gamepadconnected', () => requestAnimationFrame(readPad), { once: true });
+  refresh();
 
   return {
     get open() {

@@ -73,7 +73,7 @@ const LOUDNESS = {
 const STEADY = new Set(['deep', 'bell', 'kick', 'hat', 'snare']); // players that do not dip with the kick
 
 export function createMusic(engine, pieceId, { seed = 1 } = {}) {
-  const { context, gain, filter, panner, delay, play, hiss, thud, out } = engine;
+  const { context, gain, filter, panner, delay, hiss, thud, out } = engine;
   const piece = PIECES[pieceId] ?? PIECES.cetus;
   const random = createRandom(seed * 7919 + 3);
   const sixteenth = 60 / piece.bpm / 4;
@@ -153,7 +153,7 @@ export function createMusic(engine, pieceId, { seed = 1 } = {}) {
       color.frequency.setValueAtTime(420 + open * 420, at);
       color.frequency.linearRampToValueAtTime(760 + open * 1500, at + seconds * 0.55);
       color.frequency.linearRampToValueAtTime(480 + open * 700, at + seconds);
-      for (const note of notes) for (const cents of [-8, 7]) wave('sawtooth', note, at, until, color, cents);
+      for (const note of notes) for (const cents of engine.light ? [0] : [-8, 7]) wave('sawtooth', note, at, until, color, cents);
     },
     /** a choir of nobody: the same saws through the shape of an open mouth */
     choir(at, seconds, notes) {
@@ -249,6 +249,7 @@ export function createMusic(engine, pieceId, { seed = 1 } = {}) {
         to: faders.kick,
       });
       kicks.push(at);
+      if (kicks.length > 40) kicks.shift(); // nobody is watching
       pump.gain.cancelScheduledValues(at);
       pump.gain.setValueAtTime(0.5, at);
       pump.gain.linearRampToValueAtTime(1, at + min(0.3, sixteenth * 3));

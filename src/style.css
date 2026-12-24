@@ -185,6 +185,7 @@ kbd {
   pointer-events: auto;
 }
 #hud.away,
+#hud[inert],
 #hud .away {
   opacity: 0;
 }
@@ -300,6 +301,12 @@ kbd {
   inset: 0;
   background: var(--plate);
   transform: skewX(var(--lean));
+}
+/* a name is on its way: lessons and markers step aside */
+#hud.naming #lesson,
+#hud.naming #talk,
+#hud.naming #badge {
+  opacity: 0;
 }
 #lesson.away {
   translate: 0 -8px;
@@ -541,7 +548,10 @@ kbd {
 }
 #songNote {
   flex: 1;
+  overflow: hidden;
   color: var(--mist);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 #songValue {
   font-style: normal;
@@ -754,7 +764,7 @@ kbd {
   opacity: 1;
 }
 #hud.film:not(.stirred) #badge {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 #hud.film #news {
   bottom: calc(var(--bottom) + 26px);
@@ -772,6 +782,13 @@ kbd {
   #song {
     width: min(480px, calc(100vw - 340px));
   }
+  #company {
+    bottom: calc(var(--bottom) + 88px);
+  }
+  /* no room for both, and the words about the mouth say more */
+  .phrase > p:has(#songNote:not(:empty)) b {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   #song {
@@ -786,9 +803,26 @@ kbd {
     width: 64px;
     height: 47px;
   }
+  #song .phrase > p {
+    font-size: 15px;
+  }
   #company {
     bottom: calc(var(--bottom) + 82px);
-    max-width: 46vw;
+    max-width: calc(100vw - 236px);
+  }
+  #company li {
+    gap: 7px;
+    font-size: 15px;
+  }
+  #company svg {
+    flex: none;
+    width: 30px;
+    height: 15px;
+  }
+  #company li span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   #arrival {
     top: 21%;
@@ -827,6 +861,11 @@ kbd {
   #tally {
     font-size: 15px;
     max-width: 7.5em;
+  }
+  #songValue,
+  #company p,
+  #company li span {
+    display: none;
   }
 }
 @media (max-height: 500px) {
@@ -940,6 +979,12 @@ kbd {
   align-items: start;
   width: 100%;
 }
+.pick {
+  width: min(318px, 100%);
+}
+#pickVoyage {
+  justify-self: end;
+}
 .go-group {
   display: grid;
   gap: 12px;
@@ -956,9 +1001,10 @@ kbd {
   display: grid;
   grid-template-columns: 92px 1fr;
   column-gap: 16px;
+  align-content: center;
   align-items: center;
   min-height: 64px;
-  padding: 8px 24px 9px;
+  padding: 8px 22px 9px;
   text-align: left;
 }
 .pick::before {
@@ -987,6 +1033,18 @@ kbd {
   height: 44px;
   fill: var(--teal);
 }
+.pick .emblem line {
+  stroke: var(--teal);
+  stroke-width: 3.5;
+  opacity: 0.55;
+}
+.pick .emblem .star {
+  stroke: var(--teal);
+  stroke-width: 5;
+}
+.pick .emblem .dust {
+  display: none;
+}
 .pick span {
   align-self: end;
   font-size: 15px;
@@ -995,7 +1053,7 @@ kbd {
 }
 .pick b {
   align-self: start;
-  font-size: 19px;
+  font-size: 18px;
   line-height: 1.25;
 }
 .links {
@@ -1021,8 +1079,8 @@ kbd {
 
 /* ---- sheets that cover the view ---- */
 .sheet {
-  overflow: auto;
-  background: linear-gradient(rgb(11 4 36 / 0.93), rgb(24 8 66 / 0.93));
+  overflow: hidden auto;
+  background: linear-gradient(rgb(12 4 38 / 0.97), rgb(24 8 66 / 0.92));
 }
 .inner {
   width: min(1120px, 100%);
@@ -1040,9 +1098,10 @@ kbd {
   flex-wrap: wrap;
   gap: 6px 26px;
   align-items: baseline;
-  margin-bottom: 22px;
-  padding: calc(var(--top) + 8px) 0 12px;
-  background: linear-gradient(rgb(12 4 38) 86%, rgb(12 4 38 / 0));
+  /* as wide as the screen, so that it leaves no edges when things slide under it */
+  margin: 0 calc(50% - 50vw) 18px;
+  padding: calc(var(--top) + 8px) calc(50vw - 50%) 14px;
+  background: linear-gradient(rgb(12 4 38) 80%, rgb(12 4 38 / 0));
 }
 .sheet h2 {
   font-size: clamp(30px, 4.6vw, 46px);
@@ -1166,26 +1225,25 @@ kbd {
 .beast {
   position: relative;
   display: grid;
-  grid-template-rows: 96px auto auto 1fr;
+  grid-template-rows: 84px auto auto 1fr;
   gap: 2px;
-  padding: 10px 6px 14px;
+  padding: 8px 4px 12px;
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
 .beast svg {
   width: 100%;
-  height: 88px;
+  height: 76px;
   overflow: visible;
-  fill: rgb(63 233 255 / 0.12);
-  stroke: rgb(207 192 245 / 0.75);
-  stroke-width: 1.2;
+  fill: var(--mist);
+  opacity: 0.32;
 }
 .beast.met svg {
-  fill: rgb(63 233 255 / 0.4);
+  fill: var(--teal);
+  opacity: 0.6;
 }
 .beast.friend svg {
-  fill: var(--teal);
-  stroke: none;
+  opacity: 1;
 }
 .beast.you svg {
   fill: url(#sunset);
@@ -1285,6 +1343,7 @@ button.beast:hover svg {
 #entry {
   position: sticky;
   top: calc(var(--top) + 78px);
+  outline: none;
 }
 #entry h3 {
   font:
@@ -1295,6 +1354,9 @@ button.beast:hover svg {
   text-shadow:
     0 0 3px #ff4fa6,
     0 0 16px var(--magenta);
+}
+#entry .trust {
+  margin: 0 0 14px 2px;
 }
 #entry .line {
   margin: 4px 0 12px;
@@ -1317,14 +1379,13 @@ button.beast:hover svg {
   fill: var(--teal);
 }
 #entry .shape.unknown {
-  fill: rgb(63 233 255 / 0.12);
-  stroke: rgb(207 192 245 / 0.75);
-  stroke-width: 1.2;
+  fill: var(--mist);
+  opacity: 0.32;
 }
 #entry .chart {
   display: block;
   width: 100%;
-  height: clamp(190px, 34vh, 330px);
+  height: auto;
   margin-bottom: 14px;
   background: radial-gradient(120% 120% at 50% 118%, #4a1460, #1a0a4a 45%, #0d0530 80%);
 }
@@ -1332,7 +1393,6 @@ button.beast:hover svg {
 .sky line {
   stroke: rgb(207 192 245 / 0.45);
   stroke-width: 1.4;
-  vector-effect: non-scaling-stroke;
 }
 .chart circle {
   fill: var(--mist);
@@ -1342,7 +1402,6 @@ button.beast:hover svg {
   fill: none;
   stroke: var(--mist);
   stroke-width: 1.6;
-  stroke-dasharray: 2.5 3;
 }
 .chart .bright,
 .sky .star {
@@ -1544,6 +1603,7 @@ button.beast:hover svg {
   .deck {
     grid-template-columns: 1fr 1fr;
     gap: 14px 18px;
+    align-items: stretch;
     max-width: 480px;
   }
   .go-group {
@@ -1585,6 +1645,9 @@ button.beast:hover svg {
   #animalList {
     grid-template-columns: 1fr 1fr;
   }
+}
+/* one thing after the other, except on a phone that lies on its side */
+@media (max-width: 640px), (max-width: 900px) and (min-height: 561px) {
   .columns {
     grid-template-columns: 1fr;
     gap: 30px;
@@ -1619,8 +1682,26 @@ button.beast:hover svg {
     font-size: 17px;
     margin-bottom: 14px;
   }
+  .links {
+    gap: 0;
+  }
   .links button {
-    padding: 0 11px;
+    padding: 0 10px;
+  }
+  #logbookTabs {
+    justify-content: space-between;
+    width: auto;
+    margin: 0 -8px;
+    flex: 1 0 100%;
+  }
+  #logbookTabs button {
+    padding: 4px 10px 8px;
+    line-height: 1.25;
+  }
+  #logbookTabs button span {
+    display: block;
+    margin: 0;
+    font-size: 15px;
   }
   .voyage {
     display: flex;

@@ -1,8 +1,10 @@
 // How the animals live with each other: group sizes, distances, touch, their day, their young, and who gets along with whom.
 // The numbers follow the real animals (research/animals.md). Times are shortened: a nap of ten minutes lasts half a minute here.
-import { TAU } from '../core/math.js';
+import { PI } from '../core/math.js';
 
-const HALF_PI = TAU / 4;
+// angles round a body: 0 beside it, on whichever side
+export const BELOW = -PI / 2;
+export const ABOVE = PI / 2;
 
 /**
  * cast      how many swim together in the game, smallest and largest group
@@ -18,6 +20,16 @@ const HALF_PI = TAU / 4;
  * near      how close they come to look at you, in body lengths
  * answer    seconds until they answer after they heard you
  * tint      colour of the rings when they sound
+ *
+ * calf: where a young one swims. All lengths are shares of the length of its mother.
+ * places    angle: round her body, from beside (0) to below (-90 degrees) or above. along: how far ahead of her middle. gap: free water between
+ *           the two. share: of its time there. tilt: how far it points its nose up at her
+ * side      1: always on her right, otherwise it changes
+ * stay      seconds at one place
+ * drink     every, lasts: seconds. along: where her milk is
+ * breath    seconds between two breaths
+ * bold      how far it dares to go when it plays, in lengths of the mother. play: 0 shy .. 1 always up to something
+ * quiet     its place while she rests
  */
 export const SOCIAL = {
   humpback: {
@@ -27,7 +39,7 @@ export const SOCIAL = {
     gap: { travel: 1.5, rest: 0.6, social: 0.2, feed: 1, play: 1.2 },
     touch: 0.35,
     shape: { travel: 'loose', rest: 'logs', social: 'close', feed: 'net', play: 'loose', sing: 'singer' },
-    day: { travel: 0.35, feed: 0.3, rest: 0.18, social: 0.1, play: 0.07 },
+    day: { travel: 0.34, feed: 0.3, rest: 0.24, social: 0.07, play: 0.05 },
     spell: { travel: [30, 60], feed: [46, 80], rest: [24, 45], social: [20, 36], play: [12, 22], sing: [40, 80] },
     cruise: 1.25,
     dash: 4.6,
@@ -36,26 +48,28 @@ export const SOCIAL = {
     answer: [0.7, 1.5],
     tint: '#4fd8ff',
     calf: {
-      angle: -0.5, // beside her and below, in rad from the horizontal
-      along: -0.02, // the middle of the calf, ahead of the middle of the mother, as a share of her length
-      gap: 0.03, // free water between the two, as a share of her length
-      swap: [22, 46], // seconds until it changes sides
-      drink: { every: [55, 100], lasts: [6, 10], along: -0.23 },
-      breath: [13, 24], // seconds between two breaths
-      bold: 2.4, // how far it dares to go when it plays, in lengths of the mother
-      play: 0.5, // 0 shy, 1 always up to something
-      quiet: 'chin', // where it stays while she rests
+      places: {
+        flank: { angle: -0.5, along: -0.02, gap: 0.02, share: 0.7 },
+        belly: { angle: BELOW, along: -0.08, gap: 0.03, share: 0.3 },
+      },
+      stay: [20, 44],
+      // it hangs level and almost still below her
+      drink: { every: [45, 90], lasts: [7, 12], along: -0.2, tilt: 0 },
+      breath: [13, 24],
+      bold: 2.4,
+      play: 0.5,
+      quiet: { angle: BELOW, along: 0.12, gap: 0.02 },
     },
     escorts: [{ kind: 'remora', where: 'back', count: [1, 3] }],
   },
   bluewhale: {
     cast: [1, 2],
-    largest: 3,
+    largest: 6,
     together: [80, 150],
-    gap: { travel: 3, rest: 2, social: 1.2, feed: 3.5, play: 3 },
-    touch: 0.04,
+    gap: { travel: 1.3, rest: 1.2, social: 1, feed: 1.9, play: 1.6 },
+    touch: 0,
     shape: { travel: 'pair', rest: 'logs', social: 'pair', feed: 'lunges', play: 'pair' },
-    day: { travel: 0.36, feed: 0.45, rest: 0.12, social: 0.05, play: 0.02 },
+    day: { travel: 0.49, feed: 0.27, rest: 0.2, social: 0.03, play: 0.01 },
     spell: { travel: [40, 80], feed: [50, 90], rest: [25, 45], social: [20, 30], play: [10, 16] },
     cruise: 0.95,
     dash: 4.2,
@@ -64,15 +78,18 @@ export const SOCIAL = {
     answer: [1.6, 3],
     tint: '#6f8cff',
     calf: {
-      angle: -0.22,
-      along: -0.05,
-      gap: 0.04,
-      swap: [35, 70],
-      drink: { every: [60, 110], lasts: [7, 11], along: -0.24 },
+      // on her right, a quarter of her length away, now and then under her belly
+      places: {
+        flank: { angle: -0.12, along: -0.05, gap: 0.2, share: 0.85 },
+        belly: { angle: BELOW, along: -0.05, gap: 0.05, share: 0.15 },
+      },
+      side: 1,
+      stay: [35, 70],
+      drink: { every: [70, 130], lasts: [7, 11], along: -0.22, tilt: 0.12 },
       breath: [16, 28],
-      bold: 1.4,
+      bold: 1.1,
       play: 0.22,
-      quiet: 'flank',
+      quiet: { angle: -0.3, along: -0.05, gap: 0.08 },
     },
     escorts: [{ kind: 'remora', where: 'back', count: [1, 3] }],
   },
@@ -83,7 +100,7 @@ export const SOCIAL = {
     gap: { travel: 1, rest: 0.45, social: 0.05, feed: 3.2, play: 0.8 },
     touch: 0.8,
     shape: { travel: 'abreast', rest: 'upright', social: 'close', feed: 'dive', play: 'close' },
-    day: { travel: 0.15, feed: 0.5, rest: 0.12, social: 0.2, play: 0.03 },
+    day: { travel: 0.14, feed: 0.48, rest: 0.16, social: 0.19, play: 0.03 },
     spell: { travel: [25, 45], feed: [50, 85], rest: [30, 50], social: [28, 50], play: [12, 20] },
     cruise: 1,
     dash: 3.8,
@@ -92,15 +109,19 @@ export const SOCIAL = {
     answer: [1.9, 2.8], // the answer falls into the gap after your coda
     tint: '#ffb060',
     calf: {
-      angle: -0.3,
-      along: -0.03,
-      gap: 0.025,
-      swap: [24, 50],
-      drink: { every: [60, 110], lasts: [7, 12], along: -0.22 },
+      // under her belly and her tail, skin to skin, and with every female of the group
+      places: {
+        tail: { angle: BELOW, along: -0.24, gap: 0.012, share: 0.55, tilt: 0.22 },
+        belly: { angle: BELOW, along: -0.02, gap: 0.01, share: 0.25 },
+        flank: { angle: -0.5, along: -0.06, gap: 0.02, share: 0.2 },
+      },
+      stay: [16, 36],
+      drink: { every: [35, 70], lasts: [8, 14], along: -0.2, tilt: 0.42 },
       breath: [12, 22],
-      bold: 2,
+      bold: 1.7,
       play: 0.35,
-      quiet: 'flank',
+      quiet: { angle: BELOW, along: -0.05, gap: 0.008 },
+      minded: true, // other females look after it too
     },
     escorts: [{ kind: 'remora', where: 'flank', count: [0, 2] }],
   },
@@ -110,8 +131,8 @@ export const SOCIAL = {
     together: [100, 180],
     gap: { travel: 0.45, rest: 0.1, social: 0.08, feed: 1.2, play: 0.6 },
     touch: 0.85,
-    shape: { travel: 'abreast', rest: 'abreast', social: 'close', feed: 'carousel', play: 'loose' },
-    day: { travel: 0.28, feed: 0.42, rest: 0.13, social: 0.11, play: 0.06 },
+    shape: { travel: 'abreast', rest: 'abreast', social: 'close', feed: ['carousel', 'ranks'], play: 'loose' },
+    day: { travel: 0.16, feed: 0.5, rest: 0.17, social: 0.12, play: 0.05 },
     spell: { travel: [25, 50], feed: [36, 60], rest: [22, 40], social: [20, 36], play: [12, 22] },
     cruise: 2,
     dash: 7.5,
@@ -120,15 +141,17 @@ export const SOCIAL = {
     answer: [0.4, 1.1],
     tint: '#9fe8ff',
     calf: {
-      angle: 0.16, // right beside the back fin, where her wave carries it
-      along: -0.12,
-      gap: 0.025,
-      swap: [16, 34],
-      drink: { every: [40, 75], lasts: [4, 7], along: -0.24 },
+      places: {
+        // right beside the back fin, where her wave carries it
+        flank: { angle: 0.16, along: -0.1, gap: 0.025, share: 0.72 },
+        tail: { angle: BELOW, along: -0.26, gap: 0.02, share: 0.28, tilt: 0.18 },
+      },
+      stay: [14, 30],
+      drink: { every: [40, 75], lasts: [4, 6], along: -0.22, tilt: 0.3 },
       breath: [9, 16],
       bold: 3.2,
       play: 0.65,
-      quiet: 'flank',
+      quiet: { angle: 0.05, along: -0.05, gap: 0.007 }, // at rest it leans against her
     },
     escorts: [],
   },
@@ -136,7 +159,7 @@ export const SOCIAL = {
     cast: [6, 9],
     largest: 14,
     together: [80, 160],
-    gap: { travel: 0.35, rest: 0.12, social: 0.08, feed: 0.9, play: 0.7 },
+    gap: { travel: 0.42, rest: 0.15, social: 0.08, feed: 0.9, play: 0.7 },
     touch: 0.85,
     shape: { travel: 'band', rest: 'abreast', social: 'close', feed: 'carousel', play: 'band' },
     day: { travel: 0.36, feed: 0.24, rest: 0.16, social: 0.13, play: 0.11 },
@@ -148,24 +171,27 @@ export const SOCIAL = {
     answer: [0.3, 0.8],
     tint: '#7dffc8',
     calf: {
-      angle: 0.02, // echelon: level with the middle of her flank
-      along: -0.03,
-      gap: 0.02,
-      swap: [12, 26],
-      drink: { every: [35, 60], lasts: [3, 5], along: -0.24 },
+      places: {
+        // echelon: its back fin level with hers, a hand's breadth from her widest part
+        flank: { angle: 0.04, along: -0.02, gap: 0.04, share: 0.7 },
+        // below her tail, the forehead lightly on her belly
+        tail: { angle: BELOW, along: -0.27, gap: 0.014, share: 0.3, tilt: 0.2 },
+      },
+      stay: [10, 24],
+      drink: { every: [30, 55], lasts: [3, 5], along: -0.23, tilt: 0.25 },
       breath: [6, 11],
-      bold: 5,
-      play: 0.8,
-      quiet: 'flank',
+      bold: 3.4,
+      play: 0.6,
+      quiet: { angle: 0.02, along: -0.03, gap: 0.02 },
     },
     escorts: [],
   },
   narwhal: {
-    cast: [5, 7],
+    cast: [4, 6],
     largest: 12,
     together: [70, 130],
-    gap: { travel: 0.5, rest: 0.4, social: 0.15, feed: 0.8, play: 0.6 },
-    touch: 0.35,
+    gap: { travel: 0.8, rest: 0.6, social: 0.2, feed: 0.9, play: 0.7 },
+    touch: 0.2,
     shape: { travel: 'tight', rest: 'logs', social: 'close', feed: 'backs', play: 'tight' },
     day: { travel: 0.35, feed: 0.37, rest: 0.18, social: 0.08, play: 0.02 },
     spell: { travel: [24, 45], feed: [36, 60], rest: [22, 38], social: [18, 30], play: [10, 16] },
@@ -176,15 +202,17 @@ export const SOCIAL = {
     answer: [0.6, 1.4],
     tint: '#d8c4ff',
     calf: {
-      angle: 0.42, // high at her side, close to her back
-      along: -0.09,
-      gap: 0.035,
-      swap: [26, 50],
-      drink: { every: [50, 90], lasts: [4, 7], along: -0.24 },
+      places: {
+        tail: { angle: -0.1, along: -0.4, gap: 0.07, share: 0.58 },
+        flank: { angle: 0.05, along: -0.08, gap: 0.09, share: 0.3 },
+        back: { angle: ABOVE, along: -0.16, gap: 0.05, share: 0.12 },
+      },
+      stay: [22, 48],
+      drink: { every: [60, 110], lasts: [4, 7], along: -0.22, tilt: 0.3 },
       breath: [10, 18],
-      bold: 1.8,
-      play: 0.3,
-      quiet: 'flank',
+      bold: 1.5,
+      play: 0.28,
+      quiet: { angle: -0.1, along: -0.2, gap: 0.05 },
     },
     escorts: [],
   },
@@ -215,7 +243,7 @@ export const SOCIAL = {
     cast: [10, 14],
     largest: 24,
     together: [60, 110],
-    gap: { travel: 0.9, rest: 1, social: 0.8, feed: 2.4, play: 1 },
+    gap: { travel: 1.2, rest: 1.2, social: 1, feed: 2.6, play: 1.2 },
     touch: 0,
     shape: { travel: 'school', rest: 'school', social: 'school', feed: 'sweep', play: 'school' },
     day: { travel: 0.27, feed: 0.33, rest: 0.3, social: 0.1, play: 0 },
@@ -235,7 +263,7 @@ export const SOCIAL = {
     together: [70, 140],
     gap: { travel: 0.9, rest: 0.9, social: 0.7, feed: 0.8, play: 0.9 },
     touch: 0,
-    shape: { travel: 'train', rest: 'loose', social: 'train', feed: 'cyclone', play: 'somersault' },
+    shape: { travel: 'train', rest: 'loose', social: 'stack', feed: ['cyclone', 'train', 'cyclone'], play: 'somersault' },
     day: { travel: 0.32, feed: 0.38, rest: 0.14, social: 0.08, play: 0.08 },
     spell: { travel: [28, 50], feed: [40, 70], rest: [24, 40], social: [20, 34], play: [18, 32] },
     cruise: 3,
@@ -298,7 +326,7 @@ const PAIRS = [
   ['orca', 'manta', 'hunt', 'flee'],
   ['dolphin', 'narwhal', 'strange', 'strange'], // warm water and Arctic ice
   ['dolphin', 'whaleshark', 'calm', 'calm'], // they meet at bait balls
-  ['dolphin', 'hammerhead', 'wary', 'calm'], // dolphins keep clear of large sharks
+  ['dolphin', 'hammerhead', 'calm', 'calm'],
   ['dolphin', 'manta', 'calm', 'calm'],
   ['narwhal', 'whaleshark', 'strange', 'strange'],
   ['narwhal', 'hammerhead', 'strange', 'strange'],
@@ -336,6 +364,3 @@ export const MANNERS = {
 
 /** animals without a voice answer with their bodies */
 export const GESTURE = { whaleshark: 'roll', hammerhead: 'tilt', manta: 'loop' };
-
-/** beside: 0 right, straight below: -90 degrees, left: -180 degrees. Used for places around a body */
-export const BELOW = -HALF_PI;

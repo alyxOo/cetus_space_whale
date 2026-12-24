@@ -20,26 +20,35 @@ export default async ({ page, game, run, shot, log }) => {
   await page.waitForFunction(() => window.game.state.mode === 'play', null, { timeout: 60000 });
   await run(3);
   check('plays', (await read()).mode === 'play');
+  /** straight and level again, so that up and down can be measured */
+  const level = () =>
+    game(() => {
+      const { parts, player } = window.game;
+      const { flight } = parts;
+      flight.yaw = flight.lift = 0;
+      const p = player.position;
+      flight.put(p.clone(), p.clone().add({ x: 100, y: 0, z: 0 }));
+    });
   const press = async (code, seconds) => {
+    await level();
     await page.keyboard.down(code);
+    await page.waitForTimeout(320); // a press only counts as held after a quarter of a second
     await run(seconds);
     const now = await read();
     await page.keyboard.up(code);
     await run(0.1);
     return now;
   };
-  let before = await read();
-  let now = await press('KeyW', 1.2);
-  check('W dives', now.up < before.up - 0.2, `${before.up.toFixed(2)} to ${now.up.toFixed(2)}`);
-  before = now;
-  now = await press('KeyS', 1.8);
-  check('S climbs', now.up > before.up + 0.2, `${before.up.toFixed(2)} to ${now.up.toFixed(2)}`);
+  let now = await press('KeyW', 0.8);
+  check('W dives', now.up < -0.3, now.up.toFixed(2));
+  now = await press('KeyS', 0.8);
+  check('S climbs', now.up > 0.3, now.up.toFixed(2));
   now = await press('ShiftLeft', 0.5);
   check('Shift is fast', now.fast > 90, now.fast.toFixed(0));
   now = await press('Space', 1);
   check('Space sings', now.voice === true);
   check('and stops', (await read()).voice === false);
-  before = await read();
+  let before = await read();
   await page.keyboard.press('KeyE');
   await run(0.2);
   now = await read();
@@ -49,6 +58,7 @@ export default async ({ page, game, run, shot, log }) => {
   check('Q rolls left', (await read()).turned - now.turned < -3);
   // everything at once
   for (const k of ['KeyD', 'ShiftLeft', 'Space', 'KeyE']) await page.keyboard.down(k);
+  await page.waitForTimeout(320);
   await run(2);
   now = await read();
   check('all at once', now.voice && now.fast > 90 && now.turned > 0, JSON.stringify(now));

@@ -210,12 +210,12 @@ export function createSounds(engine, currentMusic) {
       const at = context.currentTime;
       const size = MOUTH[species];
       const seconds = 0.7 + size * 0.8;
-      thud({ at: at + 0.05, from: 120 / size ** 0.4, to: 30 / size ** 0.3, seconds: seconds * 1.1, level: 0.75, target: wet });
+      thud({ at: at + 0.05, from: 120 / size ** 0.4, to: 30 / size ** 0.3, seconds: seconds * 1.1, level: 0.52, target: wet });
       hiss({
         at,
         shape: [
-          [0.12, 0.34],
-          [seconds * 0.5, 0.42],
+          [0.12, 0.24],
+          [seconds * 0.5, 0.3],
           [seconds, 0],
         ],
         type: 'lowpass',
@@ -266,7 +266,7 @@ export function createSounds(engine, currentMusic) {
         },
         0.12,
       );
-      play(bristles, { at, to: gain(0.75, ...wet), speed: 1 / size ** 0.35 });
+      play(bristles, { at, to: gain(0.48, ...wet), speed: 1 / size ** 0.35 });
       bubbles(at + 1.5, 7, 1.3, 0.035);
     },
     /** jaws that clap */
@@ -324,7 +324,7 @@ export function createSounds(engine, currentMusic) {
       const music = currentMusic();
       const note = music ? music.sweet((krillRun < 11 ? krillRun : 5 + (krillRun % 7)) - 2) : 72;
       krillRun++;
-      ping(at, note, 0.16, 0.085, { targets: [...wet, out.echo] });
+      ping(at, note, 0.16, 0.1, { targets: [...wet, out.echo] });
       ping(at, note + 12, 0.06, 0.03, { type: 'triangle' });
     },
 
@@ -405,7 +405,7 @@ export function createSounds(engine, currentMusic) {
         to: wet,
         sweep: [[0.5, up ? 7000 : 340]],
       });
-      thud({ at, from: 95, to: 31, seconds: 1, level: 0.7 * power, target: wet });
+      thud({ at, from: 95, to: 31, seconds: 1, level: 0.52 * power, target: wet });
       if (up) bubbles(at + 0.2, 8, 0.9, 0.04);
     },
     roll() {
@@ -471,8 +471,8 @@ export function createSounds(engine, currentMusic) {
       const at = context.currentTime;
       const music = currentMusic();
       const root = music ? music.degree(0) - 24 : 45;
-      brass(at, [root, root + 7, root + 12, ...(music ? [2, 4, 7].map((k) => music.degree(k) - 12) : [])], 2.2, 0.075);
-      thud({ at, from: 118, to: 28, seconds: 2.4, level: 0.85, target: wet });
+      brass(at, [root, root + 7, root + 12, ...(music ? [2, 4, 7].map((k) => music.degree(k) - 12) : [])], 2.2, 0.06);
+      thud({ at, from: 118, to: 28, seconds: 2.4, level: 0.62, target: wet });
       hiss({
         at,
         shape: [

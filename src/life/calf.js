@@ -1,13 +1,15 @@
 // A young animal and its mother. Its place is a point on a cylinder around her body: how far round, how far along, how much free water.
 // So it can change sides, slip under her tail to drink or hide below her without ever swimming through her.
 import { Quaternion, Vector3 } from 'three';
-import { clamp, cos, damp, hypot, lerp, max, min, PI, round, sin, smoothstep, TAU } from '../core/math.js';
+import { atan2, clamp, cos, damp, hypot, lerp, max, min, PI, sin, smoothstep, TAU } from '../core/math.js';
 import { createRandom } from '../core/random.js';
-import { SOCIAL } from './social.js';
+import { ABOVE, BELOW, SOCIAL } from './social.js';
 import { closeness, createMotion, NOSE, reach, share, spring, steer, taper } from './steering.js';
 
 const STATIONS = [-0.45, -0.32, -0.2, -0.08, 0.03, 0.14, 0.25, 0.34, 0.41];
 const SMALLEST_GAP = 0.006; // of the mother's length
+// how far the tail fin of the mother reaches to each side, as a share of her length
+const FLUKES = { humpback: 0.17, bluewhale: 0.12, spermwhale: 0.14, orca: 0.15, dolphin: 0.11, narwhal: 0.115 };
 const GAMES = ['loops', 'ahead', 'leaps', 'orbit'];
 const COPY_AFTER = [0.45, 0.85]; // seconds until it copies a roll
 
@@ -23,6 +25,7 @@ const undo = new Quaternion();
  */
 export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {}) {
   const habits = SOCIAL[mother.species].calf;
+  const flukes = FLUKES[mother.species];
   const random = createRandom(seed);
   const between = ([a, b]) => random.span(a, b);
   const L = mother.length;
@@ -34,10 +37,11 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
   const interest = new Vector3();
   const place = { angle: 0, along: 0, gap: 0 };
   const aim = { angle: 0, along: 0, gap: 0 };
-  let side = random() < 0.5 ? 1 : -1;
+  let side = habits.side ?? (random() < 0.5 ? 1 : -1); // 1 is her right
+  let at = 'flank'; // which of its places it has chosen
   let clock = 0;
   let until = 0;
-  let swapAt = between(habits.swap);
+  let moveAt = between(habits.stay);
   let drinkAt = between(habits.drink.every) * 0.6;
   let playAt = random.span(10, 24);
   let breathAt = between(habits.breath);
@@ -56,13 +60,30 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
   let sounding = 0;
   let { bold } = habits;
 
-  const calf = { animal: body, mode: 'beside', gap: 0, update, carry, hear, reset, dress, dispose: () => body.dispose() };
+  const calf = {
+    animal: body,
+    mode: 'beside',
+    gap: 0,
+    get place() {
+      return at;
+    },
+    update,
+    carry,
+    hear,
+    reset,
+    dress,
+    adopt,
+    dispose: () => body.dispose(),
+  };
 
-  /** the angle of its usual place. Right side: a, left side: the mirror image, reached below or above her */
-  function sideAngle(over) {
-    const a = habits.angle;
-    if (side > 0) return a;
-    return over ? PI - a : -PI - a;
+  /** sends it to a place round her body, the short way */
+  function goTo({ angle, along, gap }, sway = 0.02) {
+    let to = side > 0 ? angle : PI - angle;
+    while (to - place.angle > PI) to -= TAU;
+    while (to - place.angle < -PI) to += TAU;
+    aim.angle = to;
+    aim.along = along + random.span(-sway, sway);
+    aim.gap = gap;
   }
   /** free water, skin to skin, wants this distance between the two middles */
   function distance() {
@@ -74,56 +95,45 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
     const ratio = body.length / L;
     let widest = 0;
     for (const z of STATIONS) {
-      const at = place.along + z * ratio;
-      if (at > -0.55 && at < 0.42) widest = max(widest, hers * taper(at) + its * taper(z));
+      const along = place.along + z * ratio;
+      if (along < -0.57 || along > 0.42) continue;
+      // the tail fin is wide and flat, and it beats up and down
+      const fin = along < -0.4 ? hypot(flukes * x, 0.05 * y) * L * smoothstep(-0.4, -0.46, along) : 0;
+      // when it points its nose up at her, the nose comes closest
+      widest = max(widest, max(hers * taper(along), fin) + its * taper(z) - z * body.length * sin(tilt) * y);
     }
     return widest + max(place.gap, SMALLEST_GAP) * L;
   }
 
+  /** to one of its usual places, those its kind likes best most often */
   function settle() {
     calf.mode = 'beside';
-    aim.along = habits.along + random.span(-0.03, 0.03);
-    aim.gap = habits.gap;
-    aim.angle = sideAngle(habits.angle > 0.05);
-    // take the short way round to the same place
-    while (aim.angle - place.angle > PI) aim.angle -= TAU;
-    while (aim.angle - place.angle < -PI) aim.angle += TAU;
+    let k = random();
+    for (const name in habits.places) {
+      at = name;
+      k -= habits.places[name].share;
+      if (k <= 0) break;
+    }
+    goTo(habits.places[at]);
+    moveAt = clock + between(habits.stay);
+  }
+  function moveOn() {
+    if (!habits.side && random() < 0.6) side = -side;
+    settle();
   }
 
   function hurryBack() {
     calf.mode = 'hurry';
-    aim.along = habits.along;
-    aim.gap = habits.gap;
-  }
-
-  function changeSides() {
-    // whoever swims low goes below her, whoever swims high goes over her back
-    const over = habits.angle > 0.1 || (habits.angle > -0.1 && random() < 0.5);
-    const at = place.angle;
-    side = -side;
-    const a = side > 0 ? habits.angle : PI - habits.angle;
-    let to = a;
-    if (over) {
-      while (to - PI / 2 < -PI) to += TAU;
-      // pass the angle of her back, at +90 degrees
-      const top = PI / 2 + round((at - PI / 2) / TAU) * TAU;
-      while ((to - top) * (at - top) > 0) to += at > top ? -TAU : TAU;
-    } else {
-      const bottom = -PI / 2 + round((at + PI / 2) / TAU) * TAU;
-      while ((to - bottom) * (at - bottom) > 0) to += at > bottom ? -TAU : TAU;
-    }
-    aim.angle = to;
-    aim.along = habits.along + random.span(-0.03, 0.03);
-    swapAt = clock + between(habits.swap);
+    goTo(habits.places[at]);
   }
 
   function goDrink() {
     calf.mode = 'drink';
-    const at = round((place.angle + PI / 2) / TAU) * TAU - PI / 2;
-    aim.angle = at + 0.25 * side;
     // its mouth, not its middle, has to be at the right place
-    aim.along = habits.drink.along - (NOSE * 0.8 * body.length) / L;
-    aim.gap = SMALLEST_GAP;
+    goTo(
+      { angle: BELOW + 0.2, along: habits.drink.along - (NOSE * 0.8 * body.length) / L, gap: habits.drink.tilt ? 0.02 : SMALLEST_GAP },
+      0,
+    );
     until = clock + between(habits.drink.lasts);
   }
 
@@ -156,6 +166,19 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
     else roam.set(0, 0, 0);
     roam.multiplyScalar(bold * L * smoothstep(0, 0.12, u) * (1 - smoothstep(0.88, 1, u)) * nerve);
     return u;
+  }
+
+  /** another female takes over: from now on it swims with her */
+  function adopt(other) {
+    mother = other;
+    frame.copy(mother.heading);
+    local.copy(body.position).sub(mother.position).applyQuaternion(undo.copy(frame).invert());
+    // its place begins where it is now
+    place.angle = atan2(local.y, -local.x);
+    place.along = clamp(local.z / L, -0.5, 0.4);
+    seenGoal = mother.turnedGoal;
+    calf.mode = 'hurry';
+    hurryBack();
   }
 
   /** the mother or somebody else sounded. home: it was the mother who called */
@@ -200,9 +223,10 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
 
   /**
    * danger: something to hide from is near. prey: a world position worth chasing or null.
+   * haven: a safe place among the others, for the wheel of the sperm whales
    * cruise: units a second that count as calm swimming for the mother. range: 1 it may play as far away as it dares, less in a crowd
    */
-  function update(dt, { danger = false, prey = null, cruise = 95, resting = false, range = 1 } = {}) {
+  function update(dt, { danger = false, haven = null, prey = null, cruise = 95, resting = false, range = 1 } = {}) {
     bold = habits.bold * range;
     clock += dt;
     const speed = mother.speed;
@@ -227,6 +251,7 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
     const playing = calf.mode === 'play' || nerve > 0.01;
     const stiffness = calf.mode === 'play' ? 2.6 : calf.mode === 'hurry' ? 3.6 : 6.5;
     if (playing) goal.add(roam);
+    if (danger && haven) goal.copy(haven).sub(mother.position).applyQuaternion(undo.copy(frame).invert());
     moved.copy(local);
     spring(local, drift, goal, stiffness, dt);
     moved.sub(local).multiplyScalar(-1 / max(dt, 1e-4));
@@ -236,7 +261,8 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
     const flow = clamp(speed, 5, 30);
     direction.copy(moved).applyQuaternion(frame).addScaledVector(mother.forward, flow);
     frameUp.set(0, 1, 0).applyQuaternion(frame);
-    tilt = damp(tilt, calf.mode === 'drink' && Math.abs(way) < 0.4 ? 0.3 : 0, 2, dt);
+    const nod = calf.mode === 'drink' ? habits.drink.tilt : calf.mode === 'beside' ? (habits.places[at].tilt ?? 0) : 0;
+    tilt = damp(tilt, Math.abs(way) < 0.4 ? nod : 0, 2, dt);
     if (direction.lengthSq() < 1) direction.copy(mother.forward);
     direction.normalize().addScaledVector(frameUp, tilt).normalize();
     steer(body, motion, direction, frameUp, dt, playing ? 3.4 : 6, playing ? 3 : 7, 1.6);
@@ -276,9 +302,7 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
     if (danger) {
       if (mode !== 'hide') {
         calf.mode = 'hide';
-        aim.angle = round((place.angle + PI / 2) / TAU) * TAU - PI / 2;
-        aim.along = 0.02;
-        aim.gap = SMALLEST_GAP;
+        goTo({ angle: BELOW, along: 0.02, gap: SMALLEST_GAP }, 0);
       }
       nerve = max(0, nerve - 2.5 * dt);
       if (nerve > 0) gamePath();
@@ -297,7 +321,7 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
       if (nerve > 0) {
         nerve = max(0, nerve - (0.9 + nerve * 1.8) * dt);
         gamePath();
-      } else if (calf.gap < 0.1 * L) {
+      } else if (calf.gap < (habits.places[at].gap + 0.07) * L) {
         settle();
         playAt = clock + lerp(60, 14, habits.play) * random.span(0.7, 1.3);
       }
@@ -314,18 +338,15 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
       // she swims on her back: it rests on her chest
       if (mode !== 'cradle') {
         calf.mode = 'cradle';
-        aim.angle = round((place.angle - PI / 2) / TAU) * TAU + PI / 2;
-        aim.along = 0.06;
-        aim.gap = 0.012;
+        goTo({ angle: ABOVE, along: 0.06, gap: 0.012 }, 0);
       }
       return;
     }
     if (mode === 'cradle' || (mode === 'quiet' && !resting)) return settle();
-    if (resting && habits.quiet === 'chin' && mode !== 'quiet') {
+    if (mode === 'quiet') return;
+    if (resting && mode !== 'quiet') {
       calf.mode = 'quiet';
-      aim.angle = round((place.angle + PI / 2) / TAU) * TAU - PI / 2;
-      aim.along = 0.2;
-      aim.gap = 0.03;
+      goTo(habits.quiet, 0);
       return;
     }
     if (mode !== 'beside') settle();
@@ -343,7 +364,7 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
       }
       return goPlay(random());
     }
-    if (clock > swapAt) changeSides();
+    if (clock > moveAt) moveOn();
   }
 
   function copyRolls() {

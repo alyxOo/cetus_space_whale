@@ -1,7 +1,6 @@
 // one palette per recipe, to try them out
 export const SAMPLES = {
   ocean: { seed: 1, ink: ['#1f7a80', '#050c40', '#b4305a', '#a97052', '#6d5363', '#e4e3ee'], air: { colour: '#7fd8ff' } },
-  city: { seed: 2, ink: ['#26272f', '#4b4853', '#ffa952', '#ff598c', '#5acaff', '#ffcd93'], air: { colour: '#ffb070', height: 0.012 } },
   storms: { seed: 3, ink: ['#062c68', '#1f6ca8', '#4ebacb', '#d3ecf4', '#ee7bac', '#eef0fb'], air: { colour: '#58c8ff', height: 0.012 } },
   bands: {
     seed: 4,
@@ -24,16 +23,32 @@ export const SAMPLES = {
   },
   eyeball: { seed: 11, ink: ['#2a90a0', '#04123c', '#9fb4d0', '#e8f0fa', '#50a0b8', '#40e0ff'], air: { colour: '#80c0ff' } },
   forest: { seed: 12, ink: ['#207088', '#06183a', '#a02a5c', '#e0608a', '#8a7080', '#50ffd0'], air: { colour: '#ff9ac8' } },
-  haze: {
-    seed: 13,
-    ink: ['#2a1a14', '#0a0808', '#8a5a2a', '#c89048', '#e0c088', '#ffd080'],
-    air: { colour: '#ffa850', height: 0.03, thick: 2.4 },
-  },
   reef: { seed: 14, ink: ['#28c0b8', '#082a6c', '#8af0e0', '#3a9a6a', '#ff7a9a', '#ffb070'], air: { colour: '#80e0ff' } },
   opal: {
     seed: 15,
     ink: ['#0a0a14', '#1c1830', '#402a60', '#ff60a0', '#40d0ff', '#ffc060'],
     air: { colour: '#a0a0ff', height: 0.01, thick: 0.4 },
   },
-  salt: { seed: 16, ink: ['#ff8ab0', '#80e0d8', '#ffd890', '#b0a0f0', '#f0e8f0', '#c08a80'], air: { colour: '#ffc8d8', height: 0.014 } },
+  city: {
+    seed: 2,
+    ink: ['#14151d', '#3c3d4e', '#ffa952', '#ff598c', '#5acaff', '#ffcd93'],
+    air: { colour: '#ff9a70', height: 0.012, thick: 0.45 },
+  },
+  haze: {
+    seed: 13,
+    ink: ['#2a1a14', '#0a0808', '#8a5a2a', '#c89048', '#e0c088', '#ffd080'],
+    air: { colour: '#ffa850', height: 0.03, thick: 2.4 },
+    clouds: { colour: '#e0a468' },
+  },
+  salt: {
+    seed: 16,
+    ink: ['#ff3f80', '#1fc4b8', '#ffb52e', '#7a5cf0', '#e8d8e0', '#a0605c'],
+    air: { colour: '#ffc8d8', height: 0.014, thick: 0.6 },
+  },
+  heart: {
+    seed: 64,
+    ink: ['#6c4430', '#b89478', '#f0e4d4', '#3c241c', '#d8bca0', '#000000'],
+    air: { colour: '#90b8ff', height: 0.03, thick: 0.14 },
+    light: [2.05, 1.95, 1.8],
+  },
 };

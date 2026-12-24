@@ -105,6 +105,12 @@ export function createCamera({ world, flight }) {
     p.add(c.set(sin(t * 61), sin(t * 53 + 1), sin(t * 47 + 2)).multiplyScalar(shake * 0.5 * size()));
   }
 
+  /** the camera swims along and drifts toward its place, however fast the animal is */
+  function travel(place, dt, rate) {
+    if (film.at.distanceTo(flight.animal.position) > 260 * size()) film.at.copy(place);
+    film.at.addScaledVector(flight.velocity, dt).lerp(place, 1 - exp(-dt * rate));
+  }
+
   /** waking: the world that wakes up. other: an animal beside */
   function shoot(dt, how) {
     const { waking, other } = how;
@@ -129,11 +135,11 @@ export function createCamera({ world, flight }) {
         .addScaledVector(a, 30 * s)
         .addScaledVector(c, sin(now() * 0.11) * 22 * s)
         .addScaledVector(UP, 9 * s);
-      film.at.lerp(b, film.seconds < 0.05 ? 1 : 1 - exp(-dt * 1.5));
+      travel(b, dt, 1.5);
       outside(film.at);
       camera.position.copy(film.at);
       camera.up.copy(flight.up);
-      camera.lookAt(b.copy(p).lerp(waking.position, min(0.34, (60 * s) / waking.radius)));
+      camera.lookAt(b.copy(p).addScaledVector(a.subVectors(waking.position, p).normalize(), 7 * s));
       camera.fov = clamp(lens() + 6, 56, 84);
     } else if (other && other.position.distanceTo(p) < 90 * s) {
       // two animals side by side
@@ -146,7 +152,7 @@ export function createCamera({ world, flight }) {
         .addScaledVector(c, -(16 * s + apart * 0.8))
         .addScaledVector(forward, 10 * s)
         .addScaledVector(above, 5 * s);
-      film.at.lerp(b, film.seconds < 0.05 ? 1 : 1 - exp(-dt * 1.3));
+      travel(b, dt, 1.3);
       outside(film.at);
       camera.position.copy(film.at);
       camera.up.copy(above);

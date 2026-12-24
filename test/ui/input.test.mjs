@@ -1,0 +1,250 @@
+// Presses real keys, mouse buttons, fingers and a pretended gamepad, and checks that nothing blocks anything else.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { after, before, test } from 'node:test';
+import { createPage, open, takeSlot } from './page.mjs';
+
+const skip = !fs.existsSync('/usr/bin/google-chrome') && 'needs Chrome';
+let desk;
+let phone;
+const problems = [];
+
+/** what the game would read right now, and the taps since the last time */
+const read = (page) =>
+  page.evaluate(() => {
+    const { steer, sing, fast, roll, device } = ui.input;
+    return { x: +steer.x.toFixed(2), y: +steer.y.toFixed(2), sing, fast, roll, device, taps: ui.taps.splice(0) };
+  });
+const wait = (page, ms) => page.waitForTimeout(ms);
+const swim = (page) =>
+  page.evaluate(() => {
+    ui.state.auto = false;
+    ui.prefs.invert = false;
+    ui.scene('full');
+    ui.taps.length = 0;
+  });
+
+before(async () => {
+  if (skip) return;
+  await takeSlot();
+  const html = await createPage();
+  desk = await open(html, { size: [1200, 700], problems });
+  phone = await open(html, { size: [390, 844], touch: true, problems });
+});
+after(async () => {
+  await desk?.browser.close();
+  await phone?.browser.close();
+  assert.deepEqual(problems, []);
+});
+
+test('W dives and S climbs, and the setting flips it', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  await page.keyboard.down('KeyW');
+  assert.deepEqual([(await read(page)).x, (await read(page)).y], [0, -1]);
+  await page.keyboard.up('KeyW');
+  await page.keyboard.down('ArrowDown');
+  await page.keyboard.down('KeyD');
+  const both = await read(page);
+  assert.ok(both.x > 0.6 && both.y > 0.6, JSON.stringify(both));
+  await page.keyboard.up('KeyD');
+  await page.evaluate(() => (ui.prefs.invert = true));
+  assert.equal((await read(page)).y, -1);
+  await page.keyboard.up('ArrowDown');
+  assert.equal((await read(page)).y, 0);
+});
+
+test('a short press calls, a long one sings', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  await page.keyboard.press('Space', { delay: 70 });
+  await wait(page, 60);
+  let now = await read(page);
+  assert.ok(now.taps.includes('call') && !now.sing);
+  await page.keyboard.down('Space');
+  await wait(page, 380);
+  now = await read(page);
+  assert.ok(now.sing && !now.taps.includes('call'));
+  await page.keyboard.up('Space');
+  await wait(page, 60);
+  now = await read(page);
+  assert.ok(!now.sing && !now.taps.includes('call'));
+});
+
+test('keys: steer, sing, roll and swim fast at the same time', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  for (const key of ['KeyW', 'KeyD', 'Space', 'ShiftLeft', 'KeyE']) await page.keyboard.down(key);
+  await wait(page, 330);
+  const now = await read(page);
+  assert.ok(now.x > 0.6 && now.y < -0.6 && now.sing && now.fast && now.roll === 1, JSON.stringify(now));
+  assert.deepEqual(now.taps, ['rollRight']);
+  for (const key of ['KeyW', 'KeyD', 'Space', 'ShiftLeft', 'KeyE']) await page.keyboard.up(key);
+  const rest = await read(page);
+  assert.deepEqual([rest.x, rest.y, rest.sing, rest.fast, rest.roll], [0, 0, false, false, 0]);
+});
+
+test('mouse: both buttons together, while it steers', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  await page.mouse.move(600, 350);
+  await page.mouse.move(850, 350, { steps: 6 });
+  await page.mouse.down({ button: 'left' });
+  await page.mouse.down({ button: 'right' });
+  await wait(page, 330);
+  let now = await read(page);
+  assert.ok(now.x > 0.5 && now.sing && now.fast && now.device === 'mouse', JSON.stringify(now));
+  await page.mouse.up({ button: 'left' });
+  now = await read(page);
+  assert.ok(!now.sing && now.fast, JSON.stringify(now));
+  await page.mouse.move(600, 100, { steps: 4 });
+  now = await read(page);
+  assert.ok(now.fast && now.y > 0.5, JSON.stringify(now));
+  await page.mouse.up({ button: 'right' });
+  assert.equal((await read(page)).fast, false);
+});
+
+test('keys keep steering while the mouse sings', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  await page.mouse.move(1000, 350);
+  await page.keyboard.down('KeyA');
+  await page.mouse.down();
+  await wait(page, 330);
+  const now = await read(page);
+  assert.ok(now.x === -1 && now.sing, JSON.stringify(now));
+  await page.mouse.up();
+  await page.keyboard.up('KeyA');
+});
+
+test('single keys, and no reaction to browser shortcuts', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  for (const key of ['KeyT', 'KeyM', 'KeyF', 'KeyQ', 'KeyP']) await page.keyboard.press(key);
+  await wait(page, 60);
+  assert.deepEqual((await read(page)).taps, ['auto', 'mute', 'fullscreen', 'rollLeft', 'pause']);
+  await page.keyboard.press('Control+KeyM');
+  await page.keyboard.press('Alt+KeyT');
+  await wait(page, 60);
+  assert.deepEqual((await read(page)).taps, []);
+});
+
+test('losing the window lets go of everything', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  for (const key of ['KeyW', 'Space', 'ShiftLeft']) await page.keyboard.down(key);
+  await wait(page, 300);
+  await page.evaluate(() => dispatchEvent(new Event('blur')));
+  const now = await read(page);
+  assert.deepEqual([now.y, now.sing, now.fast], [0, false, false]);
+  for (const key of ['KeyW', 'Space', 'ShiftLeft']) await page.keyboard.up(key);
+});
+
+test('a button on the display does not catch the space bar afterwards', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  await page.click('[data-tap="auto"]');
+  await wait(page, 50);
+  assert.deepEqual((await read(page)).taps, ['auto']);
+  await page.keyboard.press('Space', { delay: 60 });
+  await wait(page, 60);
+  assert.deepEqual((await read(page)).taps, ['call']);
+});
+
+test('steering takes over from the autopilot', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  await page.evaluate(() => (ui.state.auto = true));
+  await page.keyboard.press('Space', { delay: 60 });
+  await wait(page, 50);
+  assert.deepEqual((await read(page)).taps, ['call']);
+  await page.keyboard.press('KeyA');
+  await wait(page, 50);
+  assert.deepEqual((await read(page)).taps, ['steer']);
+});
+
+test('menus work with keys alone, and Escape does not pause again', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  await page.evaluate(() => ui.scene('pause'));
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => ui.menus.open), 'logbook');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => ui.menus.open), 'pause');
+  await page.keyboard.press('Escape');
+  await wait(page, 50);
+  assert.equal(await page.evaluate(() => ui.menus.open), null);
+  assert.equal(await page.evaluate(() => ui.state.mode), 'play');
+  assert.deepEqual((await read(page)).taps, []);
+  await page.evaluate(() => ui.scene('pause'));
+  for (let i = 0; i < 40; i++) await page.keyboard.press('Tab');
+  assert.ok(await page.evaluate(() => !!document.activeElement.closest('#pause')));
+});
+
+test('a number leads to an endless sky', { skip }, async () => {
+  const { page } = desk;
+  await page.evaluate(() => ((ui.state.mode = 'title'), (ui.events.length = 0), ui.scene('voyages')));
+  await page.fill('#skyNumber', '48213');
+  await page.press('#skyNumber', 'Enter');
+  assert.equal(await page.evaluate(() => ui.menus.open), 'title');
+  assert.equal(await page.textContent('#pickVoyage b'), 'Sky 48213');
+  await page.click('#watch');
+  const [[name, wish]] = await page.evaluate(() => ui.events);
+  assert.deepEqual([name, wish], ['start', { voyage: 'endless', seed: 48213, species: 'humpback', auto: true, fresh: false }]);
+});
+
+test('gamepad: everything at once, with the standard layout', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  const pad = (axes, down) =>
+    page.evaluate(
+      ([axes, down]) => {
+        const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 }));
+        navigator.getGamepads = () => [{ connected: true, axes: [...axes, 0, 0], buttons }];
+      },
+      [axes, down],
+    );
+  await pad([0.9, -0.9], [0, 5, 7]);
+  await wait(page, 380);
+  let now = await read(page);
+  assert.ok(now.x > 0.5 && now.y < -0.5 && now.sing && now.fast && now.roll === 1 && now.device === 'gamepad', JSON.stringify(now));
+  await pad([0, 0], [3, 9]);
+  await wait(page, 80);
+  now = await read(page);
+  assert.ok(now.taps.includes('auto') && now.taps.includes('pause') && !now.sing && !now.fast, JSON.stringify(now));
+  await page.evaluate(() => (navigator.getGamepads = () => []));
+});
+
+test('touch: stick, sing, fast and roll with four fingers', { skip }, async () => {
+  const { page } = phone;
+  await swim(page);
+  const touch = await page.context().newCDPSession(page);
+  const middle = (selector) =>
+    page.evaluate((s) => {
+      const box = document.querySelector(s).getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    }, selector);
+  const fingers = [{ x: 100, y: 400, id: 1 }];
+  const send = (type) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: fingers });
+  await send('touchStart');
+  fingers[0] = { x: 150, y: 350, id: 1 };
+  await send('touchMove');
+  for (const [i, action] of ['sing', 'fast', 'rollLeft'].entries()) {
+    fingers.push({ ...(await middle(`[data-hold="${action}"]`)), id: i + 2 });
+    await send('touchStart');
+  }
+  await wait(page, 330);
+  const now = await read(page);
+  assert.ok(now.x > 0.5 && now.y > 0.5 && now.sing && now.fast && now.roll === -1 && now.device === 'touch', JSON.stringify(now));
+  fingers.length = 0;
+  await send('touchEnd');
+  await wait(page, 60);
+  const rest = await read(page);
+  assert.deepEqual([rest.x, rest.y, rest.sing, rest.fast, rest.roll], [0, 0, false, false, 0]);
+  await page.tap('[data-hold="sing"]');
+  await page.tap('[data-tap="pause"]');
+  await wait(page, 60);
+  assert.deepEqual((await read(page)).taps, ['call', 'pause']);
+});

@@ -30,6 +30,8 @@ export function createFeeding({ krill, effects, audio, onFill }) {
     point: v3(),
     length: 12.6,
     open: 0,
+    grab: Infinity,
+    sure: false,
     herding: false,
     onEat(hue) {
       mouthful++;
@@ -54,6 +56,9 @@ export function createFeeding({ krill, effects, audio, onFill }) {
       feeding.style = animal.spec.feeding;
       feeding.appetite = { lunge: 1, filter: 1.1, snap: 1.6, suction: 1.8 }[feeding.style];
       hunter.length = animal.length;
+      // hunters pick their prey one by one, the others take what flows in
+      hunter.sure = feeding.style === 'snap' || feeding.style === 'suction';
+      hunter.grab = hunter.sure ? 0 : Infinity;
       stage = 'closed';
       mouthful = toStrain = 0;
       feeding.mouth = 'closed';
@@ -100,7 +105,7 @@ export function createFeeding({ krill, effects, audio, onFill }) {
           toStrain = mouthful;
           if (mouthful > 0) {
             audio.gulp(animal.species);
-            audio.strain();
+            audio.strain(animal.species);
           }
         }
       }
@@ -130,28 +135,30 @@ export function createFeeding({ krill, effects, audio, onFill }) {
       animal.gape = open ? 1 : 0;
       feeding.mouth = open ? (mouthful > 0 ? 'full' : 'open') : 'closed';
       if (!open) mouthful = 0;
-      audio.filterRush?.(open ? clamp(krill.inReach / 12) : 0);
+      audio.filterRush(open ? clamp(krill.inReach / 12) : 0);
     },
 
     snap(dt, animal, flight, singing) {
-      feeding.bite(dt, animal, { pause: 0.24, hold: 0.13, wide: 1, sound: () => audio.snap() });
+      feeding.bite(dt, animal, { pause: 0.24, hold: 0.16, wide: 1, count: 4, sound: () => audio.snap(animal.species) });
       feeding.approach(dt, animal, singing);
     },
     suction(dt, animal, flight, singing) {
-      feeding.bite(dt, animal, { pause: 0.5, hold: 0.3, wide: 0.5, sound: () => audio.suction?.() ?? audio.snap() });
+      feeding.bite(dt, animal, { pause: 0.5, hold: 0.3, wide: 0.5, count: 7, sound: () => audio.suck() });
       feeding.approach(dt, animal, singing);
     },
     /** open and shut, again and again, as long as something is there */
-    bite(dt, animal, { pause, hold, wide, sound }) {
+    bite(dt, animal, { pause, hold, wide, count, sound }) {
       beat -= dt;
       if (beat <= 0 && krill.inReach > 0) {
         beat = pause * chance.span(0.85, 1.3) + hold;
         mouthful = 0;
+        hunter.grab = count;
         sound();
       }
       const open = beat > pause;
+      if (!open) hunter.grab = 0;
       animal.gape = open ? wide : 0;
-      feeding.mouth = open ? 'open' : 'closed';
+      feeding.mouth = open ? 'open' : mouthful && beat > 0 ? 'full' : 'closed';
     },
     /** toothed whales click faster and faster toward their prey */
     approach(dt, animal, singing) {

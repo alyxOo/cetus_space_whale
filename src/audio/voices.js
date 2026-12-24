@@ -9,8 +9,8 @@ const CARRY = {
   bluewhale: 3,
   spermwhale: 1.4,
   orca: 1.1,
-  dolphin: 0.8,
-  narwhal: 0.9,
+  dolphin: 1.2,
+  narwhal: 1,
   whaleshark: 0.6,
   hammerhead: 0.5,
   manta: 0.5,
@@ -21,7 +21,8 @@ export function createVoices(engine) {
   const { context, gain, filter, panner, play, bufferOf, admit, out } = engine;
   const turns = new Map(); // how often each animal has spoken, so that it does not repeat itself
   const shelf = new Map(); // sounds painted lately
-  let songs = []; // phrases that are still going on
+  const songs = []; // phrases that are still going on
+  const ahead = []; // sounds to paint in quiet moments
   let sea = 0; // which song the humpbacks sing here
 
   const painted = (species, kind, options) => {
@@ -42,25 +43,23 @@ export function createVoices(engine) {
     return turn;
   };
 
-  /** sends a sound through the water. Returns nothing if there are louder ones already */
+  /** sends a sound through the water. Nothing happens if there are louder ones already */
   const send = (sound, { at = context.currentTime, species, distance = 0, pan = 0, strength = 1 }) => {
     const far = distance / CARRY[species];
-    const loud = strength / (1 + far / 90);
-    if (loud < 0.012) return;
-    const place = panner(clamp(pan * (0.35 + far / 200), -0.9, 0.9), gain(1, out.voices));
-    const water = filter('lowpass', 500 + 17000 * exp(-far / 520), 0.5, place);
-    const dry = gain(loud, water);
+    const loud = strength / (1 + far / 90) ** 0.8;
+    const until = at + sound.seconds;
+    let stop = null;
+    if (loud < 0.012 || !admit({ loud, until, stop: () => stop() })) return;
+    const place = panner(clamp(pan * (0.35 + far / 200), -0.9, 0.9), out.voices);
+    const dry = gain(loud, filter('lowpass', 500 + 17000 * exp(-far / 520), 0.5, place));
     // what comes from far away has bounced around for long
     const wet = gain((0.3 * strength) / (1 + far / 420), filter('lowpass', 700 + 9000 * exp(-far / 700), 0.5, out.reverb));
     const source = play(sound.buffer, { at, to: dry });
     source.connect(wet);
-    const until = at + sound.seconds;
-    const stop = () => {
-      dry.gain.setTargetAtTime(0, context.currentTime, 0.02);
-      wet.gain.setTargetAtTime(0, context.currentTime, 0.02);
+    stop = () => {
+      for (const level of [dry, wet]) level.gain.setTargetAtTime(0, context.currentTime, 0.02);
       source.stop(context.currentTime + 0.1);
     };
-    if (!admit({ loud, until, stop })) stop();
     engine.speaking(loud * 1.3);
   };
 
@@ -118,12 +117,20 @@ export function createVoices(engine) {
       return sound.seconds;
     },
 
+    /** paints the first sounds of an animal in advance, so that the player's first call comes at once */
+    prepare(species, seed = 1) {
+      if (SPECIES[species].voice === 'none') return;
+      const part = turns.get(species + seed + 'song') ?? 0;
+      for (const turn of [part, part + 1]) ahead.push(() => painted(species, 'song', { seed, turn, calf: false }));
+      ahead.push(() => painted(species, 'call', { seed, turn: turns.get(species + seed) ?? 0, calf: false }));
+    },
+
     /** the player begins to sing. singMove bends the voice, so call it in every frame until singStop */
     singStart(species, seed = 1) {
       if (own) this.singStop();
       const gate = gain(0, out.effects);
       gate.connect(gain(0.55, out.reverb));
-      gate.gain.setTargetAtTime(0.85, context.currentTime, 0.03);
+      gate.gain.setTargetAtTime(0.5, context.currentTime, 0.03);
       own = { species, seed, gate, color: filter('lowpass', 4000, 0.6, gate), sources: [], left: 0, speed: 1, last: context.currentTime };
       own.turn = turns.get(species + seed + 'song') ?? 0;
       if (SPECIES[species].voice === 'none') own.hum = hum();
@@ -135,7 +142,7 @@ export function createVoices(engine) {
       const now = context.currentTime;
       own.speed = 2 ** ((clamp(pitch, -1, 1) * 5) / 12);
       own.color.frequency.setTargetAtTime(2600 + 9000 * strong + 2500 * max(0, pitch), now, 0.12);
-      own.gate.gain.setTargetAtTime(0.7 + 0.35 * strong, now, 0.12);
+      own.gate.gain.setTargetAtTime(0.42 + 0.2 * strong, now, 0.12);
       if (own.hum) {
         own.hum.stroke.frequency.setTargetAtTime(0.8 + 1.2 * strong, now, 0.3);
         own.hum.tones.forEach((tone, i) => tone.frequency.setTargetAtTime([74, 111.5][i] * own.speed, now, 0.15));
@@ -166,7 +173,7 @@ export function createVoices(engine) {
     tick() {
       const now = context.currentTime;
       const song = songs.find((s) => s.at < now + 0.25);
-      if (!song) return;
+      if (!song) return ahead.shift()?.();
       const sound = painted(song.species, 'song', { ...song.options, turn: nextTurn(song.species + 'song', song.options.seed) });
       const at = max(song.at, now + 0.01);
       send(sound, { ...song.way, at });

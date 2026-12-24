@@ -2,30 +2,52 @@
 
 **Play it here: https://alyxoo.github.io/cetus_space_whale/**
 
-A 3D game in an outrun look. You are a humpback whale and swim freely through space, eat krill, dive through clouds of gas and sing dark worlds awake.
+![A humpback whale before the sun](docs/title.jpg)
 
-## Play
-Open the page above, or `index.html` in a current Firefox, Chrome, Edge or Safari. Nothing has to be installed. The page loads three.js and two fonts from the internet.
+Swim through an outrun sky as a whale. Eat krill to fill your song, sing dark worlds awake, talk to the animals you meet and swim as one of them when they trust you. It runs in the browser on computers, tablets and phones, needs no account and can be installed from the browser menu to play offline.
 
-| Keys | |
-| --- | --- |
-| Mouse or W A S D | steer, W dives and S climbs |
-| Space or left mouse button | sing |
-| Shift or right mouse button | swim faster |
-| Q and E | roll to the left and to the right, hold to keep turning |
-| T | autopilot |
-| M, F, P | sound, full screen, pause |
+## What there is to do
 
-On a phone, drag to steer and use the buttons.
+- **Cetus**: 27 worlds at the real positions of the stars in the constellation of the Whale. Six of them tell the story, the others are there to be found.
+- **Solar system**: the real planets and moons, painted from maps of space probes.
+- **Endless sky**: a new sky from a number. The same number always leads to the same sky, so you can share it.
+- **Nine animals** with their own bodies, skins, voices, ways of eating and habits: humpback whale, blue whale, sperm whale, orca, bottlenose dolphin, narwhal, whale shark, scalloped hammerhead and giant manta ray. No two of them wear the same pattern.
+- **Autopilot**: the animal swims by itself and does what its kind does in the sea.
 
-## Publish a change
-The page is built by GitHub Pages from the `main` branch. Every push updates it after about a minute.
+## Controls
+
+|                           | Keyboard and mouse                     | Touch            | Gamepad          |
+| ------------------------- | -------------------------------------- | ---------------- | ---------------- |
+| Steer                     | mouse or W A S D, W dives and S climbs | drag anywhere    | left stick       |
+| Call, sing                | tap or hold Space or the left button   | tap or hold Sing | tap or hold A    |
+| Swim fast                 | Shift or right button                  | Fast             | right trigger    |
+| Roll                      | Q and E, hold to keep turning          | curved arrows    | shoulder buttons |
+| Autopilot                 | T                                      | wheel            | Y                |
+| Pause, sound, full screen | P, M, F                                | pause button     | Start            |
+
+## Work on it
+
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
+npm install
+npm start        # builds and serves the game at http://localhost:8080
+npm test         # tests of steering, autopilot and animal behaviour
+npm run check    # style and common mistakes
+npm run format   # tidies up the code
+```
+
+`src/` holds the sources. `npm run build` turns them into `index.html`, `sw.js` and uses the pictures in `maps/` and `icons/`. GitHub Pages shows the `main` branch, so a change is online about a minute after
+
+```bash
+npm run build
 git add .
 git commit -m "Describe the change"
 git push
 ```
 
-## Made with
-three.js (MIT licence), the fonts Exo 2 and Mr Dafoe (SIL Open Font License). Everything else, pictures and sound included, is computed by the page itself.
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together and how to add a world, an animal or a voyage. What is known about the behaviour of the animals, with sources, stands in [research/animals.md](research/animals.md).
+
+## Credits
+
+See [CREDITS.md](CREDITS.md). In short: three.js, the typefaces Exo 2 and Mr Dafoe, and maps of planets by the Celestia community, Solar System Scope and NASA. Everything else, animals, voices, music and the worlds of Cetus, is computed by the page itself.

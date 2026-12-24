@@ -16,7 +16,7 @@ const BUILD = {
   manta: [0.55, 0.085],
 };
 // how long the young are compared with their mothers
-const YOUNG = { humpback: 0.33, bluewhale: 0.3, spermwhale: 0.38, orca: 0.38, dolphin: 0.42, narwhal: 0.38 };
+const YOUNG = { humpback: 0.36, bluewhale: 0.5, spermwhale: 0.38, orca: 0.39, dolphin: 0.45, narwhal: 0.42 };
 // where a body begins and ends, as a share of its length ahead of the origin
 export const NOSE = 0.43;
 export const TAIL = -0.57;

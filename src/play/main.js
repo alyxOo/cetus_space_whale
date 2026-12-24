@@ -21,6 +21,7 @@ import { createPhenomena } from '../world/phenomena.js';
 import { PREY_OF } from '../world/prey.js';
 import { createRocks } from '../world/rocks.js';
 import { createWorld } from '../world/world.js';
+import { createAmbience } from './ambience.js';
 import { createPilot } from './autopilot.js';
 import { createCamera } from './camera.js';
 import { createFeeding } from './feeding.js';
@@ -29,7 +30,7 @@ import { createHud } from './hud.js';
 import { createInput } from './input.js';
 import { createMenus } from './menus.js';
 import { createRules } from './rules.js';
-import { isFriend, lastVoyage, loadVoyage, resetVoyage, saveVoyage, state } from './state.js';
+import { isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
 
 const CYAN = v3(0.05, 0.62, 1.05);
 const PINK = v3(1.2, 0.05, 0.26);
@@ -61,6 +62,14 @@ const menus = createMenus({
   },
   fullscreen,
   setAuto,
+  voyages: VOYAGES,
+  /** a place picked in the logbook: the marker shows the way, and the autopilot takes it */
+  setCourse(id) {
+    const place = g.world.bodies.find((o) => o.id === id) ?? g.phenomena.list.find((o) => o.id === id);
+    if (!place) return;
+    g.rules.setCourse(place);
+    if (state.auto) g.pilot.goTo(place);
+  },
 });
 
 // ---------- a voyage ----------
@@ -87,7 +96,7 @@ async function load(id, seed) {
   const krill = createKrill(world, world.group);
   tell(0.86);
   await breathe();
-  const life = createLife(world, effects, audio);
+  const life = createLife(world, effects, audio, { phenomena: phenomena.list });
   const constellation = id === 'cetus' ? createConstellation(world) : null;
   tell(0.92);
   await breathe();
@@ -101,13 +110,12 @@ async function load(id, seed) {
   flight.put(world.start.position, world.start.lookAt);
   g.rules = createRules({ ...g, effects, audio, hud, onFinale: finale });
   g.rules.restore();
-  menus.setVoyage?.(voyage, phenomena.list);
-  audio.piece?.(id);
+  menus.setVoyage({ ...voyage, bodies: world.bodies }, phenomena.list);
+  audio.piece(id, seed);
+  g.ambience = createAmbience({ ...g, audio, effects, hud });
   screen.onResize = (height) => {
     krill.pixels = height / Math.tan((29 * Math.PI) / 180) / 2;
-    world.resize?.(height);
-    phenomena.resize?.(height);
-    effects.resize?.(height);
+    world.sky.size.value = height / 1080;
   };
   resize();
   view.jump();
@@ -137,14 +145,15 @@ function swimAs(species) {
   if (!SPECIES[species]) species = 'humpback';
   const old = player;
   state.species = species;
-  player = createAnimal(species, { seed: 1 + species.length * 17, detail: 'high', parent: scene });
-  if (player.uniforms.uGlow) player.uniforms.uGlow.value = 1;
+  player = createAnimal(species, { seed: 1 + species.length * 17, detail: 'high', skin: true, parent: scene });
+  player.uniforms.uGlow.value = 1;
   g.flight.take(player);
   g.feeding.take(player);
   g.krill.setPrey(PREY_OF[SPECIES[species].feeding]);
   old?.dispose();
   player.place();
   g.life.setPlayer(player);
+  audio.prepare(species, player.seed);
   const s = player.length / 12.6;
   [CYAN, CYAN, PINK, PINK].forEach((colour, i) => {
     trails.set(i, colour, 0.22 * s);
@@ -196,7 +205,7 @@ const happenings = () => ({
     [0, 1, 2, 3].forEach((i) => trails.fill(i, player.position));
   },
   edge() {
-    hud.say(texts.news.edge ?? 'The dark goes on for ever out there. A current turns you round', 4);
+    hud.say(texts.news.edge, 4);
   },
 });
 function puff(count, push) {
@@ -225,7 +234,6 @@ function puff(count, push) {
 async function start({ voyage = state.voyage, seed = state.seed, species = state.species, auto = false, fresh = false }) {
   if (busy) return;
   audio.start();
-  audio.mute(prefs.sound);
   if (fresh || !g || voyage !== state.voyage || (voyage === 'endless' && seed !== state.seed)) {
     const old = state.species;
     if (fresh) {
@@ -246,6 +254,7 @@ function begin(auto) {
   menus.hide();
   hud.show(true);
   g.flight.boost = 0.3;
+  input.pointer.inside = false; // the mouse still lies on the button. It steers once it moves
   setAuto(auto, true);
   canvas.focus({ preventScroll: true });
   saveVoyage();
@@ -285,7 +294,7 @@ function finale() {
   state.mode = 'finale';
   hud.show(false);
   g.view.startFinale();
-  audio.finale?.();
+  audio.mood('finale');
   later(8.4, () => state.mode === 'finale' && menus.show('finale'));
 }
 function goOn() {
@@ -324,13 +333,13 @@ function setAuto(on, quiet = false) {
 function change(key, value) {
   prefs[key] = value;
   savePrefs();
-  if (key === 'sound') audio.mute(value);
+  if (key === 'sound') audio.mute(!value);
   if (key === 'sharpness') {
     resetPace();
     resize();
     draw();
   }
-  menus.refresh?.();
+  menus.refresh();
 }
 function fullscreen() {
   if (!document.fullscreenEnabled) return;
@@ -350,6 +359,7 @@ function taps() {
       else if (state.mode === 'paused' && menus.open === 'pause') pause(false);
     } else if (state.mode !== 'play') continue;
     else if (tap === 'auto') setAuto(!state.auto);
+    else if (tap === 'steer') setAuto(false);
     else if (tap === 'call') g.rules.call();
     else if (tap === 'rollLeft' || tap === 'rollRight') roll(1, tap === 'rollRight' ? 1 : -1);
   }
@@ -364,9 +374,6 @@ function swimStep(dt) {
   let stick;
   let sing;
   if (state.auto) {
-    // steering takes over at once
-    if (Math.hypot(input.steer.x, input.steer.y) > 0.3 && input.idle < 0.3 && input.device !== 'mouse')
-      return (setAuto(false), swimStep(dt));
     stick = g.pilot.step(dt);
     sing = stick.sing;
     for (const tap of g.pilot.taps.splice(0)) {
@@ -454,7 +461,7 @@ function tick(dt) {
     waking: g.rules?.hearing ?? (pilot.goal?.kind === 'world' && pilot.goal.thing.awake ? pilot.goal.thing : null),
     other: pilot.goal?.kind === 'animal' ? pilot.goal.thing : null,
   });
-  input.center?.(view.ahead.x, view.ahead.y);
+  input.center(view.ahead.x, view.ahead.y);
   if (state.mode === 'play') g.rules.display(dt);
 
   while (audio.kicks.length && audio.kicks[0] <= audio.now) {
@@ -463,6 +470,7 @@ function tick(dt) {
   }
   shared.uBeat.value *= exp(-dt * 6);
   audio.speed(state.mode === 'title' ? 0 : flight.speed);
+  g.ambience.update(dt, state.mode);
 }
 
 const draw = () =>
@@ -499,7 +507,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (state.mode === 'play') pause(true);
     else audio.sleep();
-  } else if (state.mode === 'title' || state.mode === 'finale') audio.start(true);
+  } else if (state.mode === 'title' || state.mode === 'finale') audio.start();
 });
 addEventListener('pagehide', () => state.mode === 'play' && saveVoyage());
 canvas.addEventListener('webglcontextlost', (event) => {
@@ -540,12 +548,14 @@ if (__TEST__)
         return player;
       },
       state,
+      logbook,
       input,
       hud,
       menus,
       effects,
       audio,
       camera,
+      renderer,
       shared,
       tick,
       draw,

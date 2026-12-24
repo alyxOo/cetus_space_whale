@@ -1,7 +1,7 @@
 // What belongs to our own solar system: the wind of the Sun and its edge, the asteroid belt, Io's ring of plasma, Saturn's hexagon.
 import * as THREE from 'three';
 import { atan2, cos, floor, hypot, log, max, min, PI, sin, smoothstep, TAU, v3 } from '../../core/math.js';
-import { add, createMaterial, GLOW, instanced, VEIL } from '../../render/material.js';
+import { add, attribute, createMaterial, GLOW, instanced, VEIL } from '../../render/material.js';
 import { byTier, shared } from '../../render/stage.js';
 import { createGrains, createGroup, createStars, createStream, disposeGroup } from './kit.js';
 import { createStone, STONE, TURN } from './stones.js';
@@ -27,13 +27,51 @@ export function solarWind(entry, { random, world }) {
     uniforms,
     speed: FLOW / (END - START),
     small: 4.4,
-    big: 420,
-    share: 0.05,
+    big: 640,
+    share: 0.03,
     path: `${spiral}vec3 path(float t,float a,float s){float r=mix(${START.toFixed(1)},${END.toFixed(1)},t),k=floor(fract(a*7.31)*${STREAMS.toFixed(1)}),b=bearing(r,k),g=girth(r)*s;
       return uSun+vec3(cos(b)*r-sin(b)*cos(a)*g,lift(r,k)+sin(a)*g,sin(b)*r+cos(b)*cos(a)*g);}`,
     colour:
       'vec4 tone(float t,float s){return vec4(mix(vec3(1.,.62,.24),mix(vec3(1.,.16,.42),vec3(.28,.30,1.),smoothstep(.3,.9,t)),smoothstep(0.,.35,t)),(1.-.6*s)*smoothstep(0.,.04,t)*(1.-smoothstep(.8,1.,t)));}',
   });
+  // from far away: broad ribbons, wound up like the water of a lawn sprinkler
+  {
+    const steps = 120;
+    const corners = [];
+    const index = [];
+    for (let i = 0; i <= steps; i++) {
+      corners.push(-1, i / steps, 0, 1, i / steps, 0);
+      if (i < steps) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
+    const strip = new THREE.InstancedBufferGeometry();
+    strip.setAttribute('position', attribute(corners, 3));
+    strip.setAttribute(
+      'aStream',
+      instanced(
+        Array.from({ length: STREAMS }, (_, i) => i),
+        1,
+      ),
+    );
+    strip.setIndex(index);
+    strip.instanceCount = STREAMS;
+    add(
+      new THREE.Mesh(
+        strip,
+        createMaterial({
+          ...GLOW,
+          side: THREE.DoubleSide,
+          uniforms,
+          vs: `attribute float aStream;varying vec4 vK;varying float vS;${spiral}vec3 mid(float r,float k){float b=bearing(r,k);return uSun+vec3(cos(b)*r,lift(r,k),sin(b)*r);}
+            void main(){float r=mix(${START.toFixed(1)},${END.toFixed(1)},position.y);vec3 p=mid(r,aStream),e=p-cameraPosition,g=mid(r*1.004,aStream)-p,s=cross(g,e);float l=length(e);p+=normalize(s+1e-4)*position.x*girth(r)*1.3;
+              vK=vec4(position.x,r*.00022,position.y,smoothstep(2.,5.5,l/girth(r))*smoothstep(.12,.55,length(s)/(length(g)*l)));vS=aStream;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+          fs: `varying vec4 vK;varying float vS;void main(){float t=vK.z,x=vK.x,f=vK.y-uT*${(FLOW * 0.00022).toFixed(4)},n=VOL(vec3(x*.4+vS*.3,f*.7,.3)).r*.6+VOL(vec3(x*1.2,f*2.,vS*.2)).g*.4,w=max(0.,1.-x*x);
+            vec3 c=mix(vec3(1.,.55,.20),mix(vec3(1.,.14,.40),vec3(.26,.28,1.),smoothstep(.3,.9,t)),smoothstep(0.,.35,t));gl_FragColor=vec4(c*w*w*(smoothstep(.36,.72,n)*.42+.03),vK.w*smoothstep(0.,.05,t)*(1.-smoothstep(.6,1.,t)));}`,
+        }),
+      ),
+      5,
+      group,
+    );
+  }
   const drift = v3();
   createGrains(byTier(180, 340, 560), random, {
     parent: group,
@@ -97,8 +135,8 @@ export function heliopause(entry, { world }) {
         uniforms: { uEye: eyeAt },
         vs: 'varying vec3 vW,vN;void main(){vN=normalize(position);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
         // it shows only near you, like a soap film that catches the light where you touch it
-        fs: `uniform vec3 uEye;varying vec3 vW,vN;void main(){vec3 e=vW-cameraPosition;float l=length(e),k=exp(-l/5200.),g=1.-abs(dot(normalize(vN),e/l));vec3 q=vW*.00042;float a=VOL(q+uT*.004).r,b=VOL(q*3.3+a*.6-uT*.006).g,film=fract(a*3.+b*1.4+g*.8),line=pow(clamp(1.-abs(b-.5)*8.,0.,1.),3.);
-          vec3 c=.5+.5*cos(6.2832*(film+vec3(.0,.33,.62)));c=mix(vec3(.10,.55,1.),vec3(1.,.12,.55),c.r)*(.35+.9*c.g);gl_FragColor=vec4(c*(.10+.5*line+.55*pow(g,2.)*b),k*smoothstep(20.,400.,l));}`,
+        fs: `uniform vec3 uEye;varying vec3 vW,vN;void main(){vec3 e=vW-cameraPosition;float l=length(e),k=exp(-l/4200.),g=1.-abs(dot(normalize(vN),e/l));vec3 q=vW*.000105;float a=VOL(q+uT*.0016).r,b=VOL(q*2.9+a*.8-uT*.0022).r,film=a*2.2+b*1.1+g*.9,line=pow(clamp(1.-abs(b-.5)*9.,0.,1.),3.);
+          vec3 c=.5+.5*cos(6.2832*(film+vec3(.0,.33,.62)));c=mix(vec3(.10,.55,1.),vec3(1.,.12,.55),c.r)*(.35+.9*c.g);gl_FragColor=vec4(c*(.035+.16*line+.30*g*g*b),k*smoothstep(20.,400.,l));}`,
       }),
     ),
     5,
@@ -118,7 +156,7 @@ export function heliopause(entry, { world }) {
           .copy(q)
           .multiplyScalar(RADIUS / d)
           .add(sun.position);
-      group.visible = d > RADIUS - 24000;
+      group.visible = d > RADIUS - 16000;
       eyeAt.value.copy(eye);
     },
     /** the wind from between the stars holds against you, softly */
@@ -147,10 +185,10 @@ export function belt({ from, to }, { random, world }) {
   const group = createGroup();
   const uniforms = { uSun: { value: sun.position }, uSwimmer: { value: v3(0, 1e9, 0) } };
   const inside = `uniform vec3 uSun;float inside(vec3 p){vec3 q=p-uSun;float r=length(q.xz)-${MIDDLE.toFixed(1)};return (1.-smoothstep(.55,1.,abs(r)/${WIDE.toFixed(1)}))*(1.-smoothstep(.35,1.,abs(q.y)/${HIGH.toFixed(1)}));}`;
-  const BOX = 2600;
-  const each = byTier(70, 130, 200);
+  const BOX = 2100;
+  const each = byTier(90, 170, 260);
   for (let kind = 0; kind < 3; kind++) {
-    const stone = createStone(byTier(5, 8, 11), kind * 3 + 2);
+    const stone = createStone(byTier(3, 4, 5), kind * 3 + 2);
     const geometry = new THREE.InstancedBufferGeometry();
     geometry.setIndex(stone.index);
     geometry.setAttribute('position', stone.attributes.position);
@@ -158,13 +196,13 @@ export function belt({ from, to }, { random, world }) {
     const seeds = [];
     const turns = [];
     for (let i = 0; i < each; i++) {
-      seeds.push(random(), random(), random(), 1.6 + 46 * random() ** 7);
+      seeds.push(random(), random(), random(), 3 + 62 * random() ** 5);
       turns.push(random.span(-1, 1), random.span(-1, 1), random.span(-1, 1), random.span(0.03, 0.3));
     }
     geometry.setAttribute('aSeed', instanced(seeds, 4));
     geometry.setAttribute('aTurn', instanced(turns, 4));
     geometry.instanceCount = each;
-    add(
+    const rocks = add(
       new THREE.Mesh(
         geometry,
         createMaterial({
@@ -181,6 +219,7 @@ export function belt({ from, to }, { random, world }) {
       0,
       group,
     );
+    (group.userData.onlyNear ??= []).push(rocks);
   }
   createGrains(byTier(140, 260, 420), random, {
     parent: group,
@@ -197,10 +236,10 @@ export function belt({ from, to }, { random, world }) {
     const t = random() * TAU;
     const r = MIDDLE + (random() + random() + random() - 1.5) * 0.62 * WIDE;
     places.push(cos(t) * r + sun.position.x, (random() + random() - 1) * HIGH * 0.8 + sun.position.y, sin(t) * r + sun.position.z);
-    const light = random.span(0.15, 0.6);
+    const light = random.span(0.3, 1.1);
     looks.push(light, light * 0.74, light * 0.62, random.span(7, 26));
   }
-  createStars(places, looks, { parent: group, near: 2400 });
+  createStars(places, looks, { parent: group, near: 14000 });
   const position = v3(MIDDLE, 0, 0);
   const q = v3();
   return {
@@ -248,8 +287,8 @@ export function ioTorus({ near, moon }, { random, world }) {
         ...GLOW,
         side: THREE.FrontSide,
         vs: 'varying vec3 vP,vW,vN;void main(){vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}',
-        fs: `varying vec3 vP,vW,vN;void main(){vec3 e=vW-cameraPosition;float l=length(e),k=abs(dot(normalize(vN),e/l)),a=atan(vP.z,vP.x)+uT*.06,n=VOL(vec3(cos(a)*1.7,sin(a)*1.7,vP.y*.0012)).r*.6+VOL(vec3(cos(a)*6.,sin(a)*6.,vP.y*.005)).g*.4;
-          gl_FragColor=vec4(mix(vec3(1.,.62,.12),vec3(1.,.10,.42),smoothstep(.35,.65,n))*k*k*(.10+.55*smoothstep(.36,.68,n)),smoothstep(60.,700.,l)*.55);}`,
+        fs: `varying vec3 vP,vW,vN;void main(){vec3 e=vW-cameraPosition;float l=length(e),k=abs(dot(normalize(vN),e/l)),n=VOL(vP*.00026+vec3(0.,uT*.003,0.)).r*.7+VOL(vP*.0009-uT*.004).r*.3;
+          gl_FragColor=vec4(mix(vec3(1.,.34,.14),vec3(1.,.13,.38),smoothstep(.2,.8,n))*k*k*(.14+.42*smoothstep(.15,.85,n)),smoothstep(60.,700.,l)*.55);}`,
       }),
     ),
     5,

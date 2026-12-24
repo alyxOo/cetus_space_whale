@@ -1,7 +1,7 @@
 // A comet on a long round trip between the worlds. The blue tail of gas points straight away from the sun, the pale one of dust
 // lags behind and curls. Inside the tails you are carried along with the comet.
 import * as THREE from 'three';
-import { max, v3 } from '../../core/math.js';
+import { max, min, v3 } from '../../core/math.js';
 import { add, createMaterial } from '../../render/material.js';
 import { byTier, shared } from '../../render/stage.js';
 import { createBeam, createGlow, createGroup, disposeGroup } from './kit.js';
@@ -137,15 +137,15 @@ export function comet({ path, start = 0 }, { random }) {
       const pale = dust.at(p, middle);
       const depth = max(blue, pale.depth);
       if (depth > 0) {
-        out.addScaledVector(velocity, depth).addScaledVector(away, 95 * blue);
-        if (pale.depth > blue) out.addScaledVector(dust.along(pale.t, flow), 60 * pale.depth);
+        out.addScaledVector(velocity, min(1, depth * 2)).addScaledVector(away, 28 * blue);
+        if (pale.depth > blue) out.addScaledVector(dust.along(pale.t, flow), 24 * pale.depth);
       }
       // nobody swims through the nucleus
       const d = ahead.subVectors(p, position).length();
       if (d < CORE * 2.2) out.addScaledVector(ahead.divideScalar(max(d, 1)), 160 * (1 - d / (CORE * 2.2)));
       return out;
     },
-    room: (p) => 380 + max(0, Math.min(p.distanceTo(position) - 700, gas.at(p, middle).distance, dust.at(p, middle).distance)),
+    room: (p) => 380 + max(0, min(p.distanceTo(position) - 700, gas.at(p, middle).distance, dust.at(p, middle).distance)),
     dispose: () => disposeGroup(group),
   };
 }

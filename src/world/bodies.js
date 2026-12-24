@@ -1,6 +1,6 @@
 // Planets and moons: ground with real relief, air, clouds, rings, sleep and waking. Stars stand in sun.js, the recipes for the ground in surfaces.js.
 import * as THREE from 'three';
-import { abs, acos, clamp, log, max, min, PI, sqrt, sin, cos, TAU, v3, linear } from '../core/math.js';
+import { abs, acos, clamp, lerp, log, max, min, PI, smoothstep, sqrt, sin, cos, TAU, v3, linear } from '../core/math.js';
 import { paintCube, startCube } from '../render/bake.js';
 import { AIR } from '../render/glsl.js';
 import { add, attribute, createMaterial, VEIL } from '../render/material.js';
@@ -10,7 +10,7 @@ import { CHART, paintCode, SURFACES } from './surfaces.js';
 
 const BASE_SIZE = byTier(256, 256, 512);
 const SHARP_SIZE = byTier(768, 1024, 2048);
-const SHARP_TILES = byTier(6, 8, 16); // pieces along one edge of a face
+const SHARP_TILES = byTier(4, 4, 8); // pieces along one edge of a face
 const PIECES_PER_FRAME = byTier(1, 1, 3);
 const SHARPEN_WITHIN = 7; // radii above the ground
 const MAP_WIDTH = byTier(2048, 4096, 4096);
@@ -59,12 +59,13 @@ vec4 ground(vec3 p,float gap){
 }
 // unpacks the height, see HIGH() in surfaces.js
 float high(float red){red=red*2.-1.;return red*abs(red);}
+// how far the ground stands out. Low hills are lifted more than their share, so that you see them when you swim low
 float lifted(float red){
+  red=red*2.-1.;
 #ifdef SEA
-  return max(high(red),0.)*uLift;
-#else
-  return high(red)*uLift;
+  red=max(red,0.);
 #endif
+  return sign(red)*pow(abs(red)+1e-6,1.25)*uLift;
 }`;
 
 // clouds from the shared weather map, from the painted mask, or from a photograph
@@ -76,7 +77,7 @@ float cloudy(vec3 p){
 #elif CLOUDS==2
   return ground(p,0.).a;
 #elif CLOUDS==3
-  return smoothstep(.03,.75,textureLod(uExtra,onMap(p),0.).b);
+  return smoothstep(.06,.88,textureLod(uExtra,onMap(p),0.).b);
 #else
   return 0.;
 #endif
@@ -115,7 +116,7 @@ vec3 slope(vec3 q){float a=crag(q);return vec3(crag(q+vec3(.012,0.,0.)),crag(q+v
 // long shadows of mountains when the sun stands low
 float shadowed(vec3 P,vec3 sun,float h){
   float up=dot(P,sun),dark=0.;vec3 side=sun-P*up;
-  for(int i=1;i<=6;i++){
+  for(int i=1;i<=SHADOW_STEPS;i++){
     float d=float(i*i)*.0042,ray=h+up*d+.5*d*d,hill=lifted(ground(normalize(P+side*d),d*.22).r);
     dark=max(dark,clamp((hill-ray)/(d*.10+.0006)+.25,0.,1.));
   }
@@ -133,13 +134,15 @@ void main(){
   float e=high(m.r),grit=.5+(VOL(D*11.).g-.5)*.62*mid,rough=.7,gloss=.2,shade=1.,wet=0.;
 #ifdef SOLID_GROUND
   grit+=(VOL(D*47.).g-.5)*.60*nearer+(VOL(D*190.).g-.5)*.60*close;
-  if(near>.0)fine=slope(D*13.)*1.5*near+slope(D*41.)*1.5*nearer+slope(D*150.)*1.1*close;
+  if(near>0.)fine+=slope(D*13.)*1.5*near;
+  if(nearer>0.)fine+=slope(D*41.)*1.5*nearer;
+  if(close>0.)fine+=slope(D*150.)*1.1*close;
 #endif
   {${recipe.colour}}
   vec3 t=normalize(cross(vec3(0.,1.,0.),P)+1e-5),b=cross(P,t);
 #ifdef SOLID_GROUND
   float hollow=clamp(1.+(m.r-ground(P,.10).r)*1.5,.55,1.25);
-  if(gl>-.05&&far<uR*3.&&uWake>.001)shade*=mix(1.,shadowed(P,Lo,lifted(m.r)),1.-smoothstep(uR*1.5,uR*3.,far));
+  if(SHADOW_STEPS>0&&gl>-.05&&far<uR*3.&&uWake>.001)shade*=mix(1.,shadowed(P,Lo,lifted(m.r)),1.-smoothstep(uR*1.5,uR*3.,far));
 #else
   float hollow=1.;
 #endif
@@ -151,7 +154,7 @@ void main(){
 #endif
   vec3 N=normalize(mat3(modelMatrix)*(P-(t*s.x+b*s.y)-(fine-P*dot(fine,P))));
   float nl=clamp(dot(N,L),0.,1.)*smoothstep(-.06,.14,gl);
-  vec3 soft=ambient(N,L)*vec3(1.55,.92,1.10)*(1.55+.5*ndv)*hollow*(1.-.35*night);
+  vec3 soft=ambient(N,L)*mix(vec3(1.1),vec3(1.55,.92,1.10),clamp(uTint.r,0.,1.))*(1.55+.5*ndv)*hollow*(1.-.35*night);
   vec3 c=alb*(SUNLIGHT*nl*shade*mix(1.,hollow,.5)+soft)+SUNLIGHT*shine(N,V,L,rough)*gloss*shade*smoothstep(-.02,.1,gl)+glow;
   // asleep: the same ground, frozen and without a light on
   float grey=dot(alb,vec3(.25,.45,.30));
@@ -315,6 +318,19 @@ export async function createBody(spec, { sunAt, parent, awake }) {
   const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(((spec.tilt ?? 14) * PI) / 180, 0, ((spec.lean ?? 8) * PI) / 180));
   const turnsPerSecond = (spec.spin ?? 1) * min(0.0032, 2.6 / R);
   let angle = spec.turn ?? 0;
+  if (spec.show) {
+    // turn it so that a famous place lies in the sun
+    const day = v3().copy(sunAt).sub(position).normalize();
+    let best = -2;
+    for (let i = 0; i < 180; i++) {
+      const place = globe(...spec.show);
+      const lit = place
+        .applyAxisAngle(Y, (i / 180) * TAU)
+        .applyQuaternion(tilt)
+        .dot(day);
+      if (lit > best) [best, angle] = [lit, (i / 180) * TAU];
+    }
+  }
   const holder = new THREE.Group();
   holder.position.copy(position);
   holder.quaternion.copy(tilt).multiply(spinning.setFromAxisAngle(Y, angle));
@@ -339,6 +355,7 @@ export async function createBody(spec, { sunAt, parent, awake }) {
         uExtra: { value: maps.extra },
         uNight: { value: maps.night },
         uBlank: { value: v3(...(spec.blank ?? [9, 9, 9])) },
+        uPhoto: { value: new THREE.Vector2(...(spec.photo ?? [1.5, 1.1])) },
         uPeak: peaks,
         uRise: rises,
       }
@@ -392,7 +409,7 @@ export async function createBody(spec, { sunAt, parent, awake }) {
     },
     ...(spec.ring ? ringUniforms(spec.ring, R, position, tilt) : {}),
   };
-  const defines = { CLOUDS: cloudKind };
+  const defines = { CLOUDS: cloudKind, AIR_STEPS: byTier(5, 7, 8), SHADOW_STEPS: byTier(0, 5, 6) };
   if (!recipe.gas) defines.SOLID_GROUND = 1;
   if (recipe.sea) defines.SEA = 1;
   if (air) defines.AIR = 1;
@@ -425,7 +442,17 @@ export async function createBody(spec, { sunAt, parent, awake }) {
   let sky = null;
   if (air) {
     sky = add(
-      new THREE.Mesh(shell, createMaterial({ ...VEIL, uniforms, side: THREE.BackSide, vs: airVertex, fs: airFragment })),
+      new THREE.Mesh(
+        shell,
+        createMaterial({
+          ...VEIL,
+          uniforms,
+          defines: { AIR_STEPS: byTier(5, 7, 8) },
+          side: THREE.BackSide,
+          vs: airVertex,
+          fs: airFragment,
+        }),
+      ),
       2,
       holder,
     );
@@ -452,10 +479,12 @@ export async function createBody(spec, { sunAt, parent, awake }) {
     highest: max(0, lift * R),
     ring: rings && { inner: rings.inner, outer: rings.outer, axis: rings.axis },
     spec,
+    uniforms,
     ground(p) {
       if (!redAt) return 0;
       const red = redAt(local.copy(p).sub(position).applyQuaternion(inverse.copy(holder.quaternion).invert()));
-      const h = (red * 2 - 1) * abs(red * 2 - 1) * lift * R; // packed like HIGH() in surfaces.js
+      const y = red * 2 - 1;
+      const h = Math.sign(y) * abs(y) ** 1.25 * lift * R; // the same as lifted() above
       return recipe.sea ? max(0, h) : h;
     },
     update,
@@ -554,6 +583,8 @@ export async function createBody(spec, { sunAt, parent, awake }) {
       clouds.renderOrder = distance < R * (1 + uniforms.uCloud.value) ? 1 : 3;
     }
     uniforms.uGap.value = 1 / mesh.rings;
+    // from afar the mountains are drawn lower, so that a planet looks large and round and not like a potato
+    uniforms.uLift.value = lift * lerp(1, 0.4, smoothstep(0.5, 2.6, distance / R - 1));
     // turn the pole to the camera and crowd the rings up to the horizon
     local.normalize();
     side.crossVectors(abs(local.y) > 0.98 ? over.set(1, 0, 0) : Y, local).normalize();
@@ -579,10 +610,9 @@ export async function createBody(spec, { sunAt, parent, awake }) {
   return body;
 }
 
-/** the air of a world as seen by things that swim in it: 0 outside, 1 at the ground */
+/** how much air is around something at p: 0 in space, 1 at the ground */
 export const airAt = (body, p) => {
-  const height = body.spec?.air?.height ?? 0.016;
-  if (body.spec?.air === null) return 0;
+  if (body.kind === 'star' || body.spec.air === null) return 0;
+  const height = body.spec.air?.height ?? 0.016;
   return clamp(1 - (p.distanceTo(body.position) / body.radius - 1) / (height * 3));
 };
-export { shared };

@@ -31,7 +31,17 @@ export async function saveSound(name, buffer) {
 export async function render(seconds, prepare, steps = []) {
   const context = new OfflineAudioContext(2, seconds * 44100, 44100);
   const parts = await prepare(context);
-  for (const [at, action] of steps) context.suspend(at).then(() => (action(parts), context.resume()));
+  // the sound card can only stop between blocks of 128 samples, so actions within one block happen together
+  const blocks = new Map();
+  for (const [at, action] of steps) {
+    const block = Math.round((at * 44100) / 128);
+    if (block * 128 < context.length) blocks.set(block, [...(blocks.get(block) ?? []), action]);
+  }
+  for (const [block, actions] of blocks)
+    context.suspend((block * 128) / 44100).then(() => {
+      actions.forEach((action) => action(parts));
+      context.resume();
+    });
   const began = performance.now();
   const buffer = await context.startRendering();
   return { buffer, cost: (performance.now() - began) / 1000 / seconds };

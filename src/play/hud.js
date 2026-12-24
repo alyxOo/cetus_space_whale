@@ -132,7 +132,7 @@ export function createWave(canvas, bars = 50) {
         }
         pen.globalAlpha = 1;
       }
-      if (needed != null && needed > 0 && needed <= 1) {
+      if (needed !== null && needed < 0.995) {
         const x = clamp(needed * width, 2, width - 2);
         pen.fillStyle = share >= needed - 0.002 ? '#ffd85f' : '#f6f0ff';
         pen.strokeStyle = 'rgba(11,4,36,.9)';
@@ -306,9 +306,10 @@ export function createHud() {
       const key = animal.name + animal.species;
       groups.set(key, { ...animal, count: (groups.get(key)?.count ?? 0) + 1 });
     }
-    const lines = [...groups.values()].map((group) => ({
-      species: group.species,
-      text: group.count === 1 ? group.name : `${group.count} ${texts.species[group.species]?.plural ?? group.name}`,
+    const lines = [...groups.values()].map(({ species, name, count }) => ({
+      species,
+      count: count > 1 ? count : '',
+      name: count > 1 ? (texts.species[species]?.plural ?? name) : name,
     }));
     const mark = JSON.stringify(lines);
     if (mark === companyShown) return;
@@ -316,9 +317,9 @@ export function createHud() {
     company.hidden = !lines.length;
     company.querySelector('ul').innerHTML = lines
       .slice(0, 4)
-      .map(({ species }) => `<li><svg aria-hidden="true"><use href="#shape-${species}"/></svg><span></span></li>`)
+      .map(({ species, count }) => `<li><svg aria-hidden="true"><use href="#shape-${species}"/></svg>${count} <span></span></li>`)
       .join('');
-    company.querySelectorAll('li span').forEach((e, i) => (e.textContent = lines[i].text));
+    company.querySelectorAll('span').forEach((e, i) => (e.textContent = lines[i].name));
   }
 
   /* ---- names of places ---- */
@@ -399,7 +400,7 @@ export function createHud() {
       current.left = 0.5; // a short pause before the next one
       return;
     }
-    if ((current.left -= dt) > 0 || state.auto || !queue.length) return;
+    if ((current.left -= dt) > 0 || state.auto || arrivalLeft > 0 || !queue.length) return;
     current.id = queue.shift();
     current.left = LESSON_SHOWS;
     current.done = false;
@@ -460,6 +461,7 @@ export function createHud() {
       updateNews(dt);
       updateLessons(dt);
       if (arrivalLeft > 0 && (arrivalLeft -= dt) <= 0) arrival.classList.add('away');
+      setClass(hud, 'naming', arrivalLeft > 0);
     },
   };
 }
