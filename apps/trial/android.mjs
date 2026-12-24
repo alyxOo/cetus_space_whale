@@ -38,14 +38,16 @@ async function tryApp() {
   console.log('it writes files and stays offline');
   await page.evaluate((prefs) => localStorage.setItem('cetus2-prefs', JSON.stringify(prefs)), WEAK);
   await page.waitForTimeout(10000); // it reaches the disk a little later
-  // on this screen there is nowhere to go back to, so the app steps aside
-  await shell('input keyevent KEYCODE_BACK');
+  // on this screen there is nowhere to go back to, so the app steps aside. New systems first say something about full screens, and then the button closes that
   const isInFront = async () => (await shell('dumpsys activity activities | grep -i resumedactivity')).includes(APP);
-  for (let i = 0; await isInFront(); i++) {
-    if (i > 20) throw new Error('the back button does not leave the app');
-    await page.waitForTimeout(1000);
+  for (let presses = 1; ; presses++) {
+    const focus = await shell('dumpsys window | grep mCurrentFocus');
+    await shell('input keyevent KEYCODE_BACK');
+    await page.waitForTimeout(4000);
+    if (!(await isInFront())) return console.log(`the back button leaves it, pressed ${presses} times`);
+    console.log(`  still there after the back button. Before it: ${focus}`);
+    if (presses > 4) throw new Error('the back button does not leave the app');
   }
-  console.log('the back button leaves it');
 }
 async function play() {
   await device.installApk(readFileSync(path.join(APKS, apk)));
