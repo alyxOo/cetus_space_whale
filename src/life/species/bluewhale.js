@@ -1,4 +1,4 @@
-// The blue whale: long and slender, with a flat U-shaped head and mottles like clouds.
+// The blue whale: long and slender, with a flat U-shaped head, up to 90 grooves in its throat, and mottles that no two of them share.
 import { bump, curve, smoothstep as step } from '../../core/math.js';
 import { createFin } from '../anatomy/fins.js';
 import { lipOfRorquals } from './rorquals.js';
@@ -112,8 +112,7 @@ export const bluewhale = {
         c=mix(c,c*1.22+vec3(.014,.016,.012),smoothstep(.55,.85,f));
         float d=abs(fract(folds(.545,31.,f,p,.30))-.5);
         c=mix(c,c*vec3(.42,.42,.46),t*exp(-d*d/.035)*.75);
-        c=mix(c,vec3(.17,.15,.085),smoothstep(.1,.5,fb(p*1.1+51.,3))*smoothstep(.62,.95,f)*.22);
-      } // a film of algae on the belly
+        c=mix(c,vec3(.17,.15,.085),smoothstep(.1,.5,fb(p*1.1+51.,3))*smoothstep(.62,.95,f)*.22);} // a film of algae on the belly
       else if(part<2.5)c=mix(c,vec3(.24,.28,.30),under*(part<1.5?.75:.35));
       float sc=scratch(p,1.6,.014,.35)*uVar.z;
       c=mix(c,vec3(.24,.29,.33),sc*.5);

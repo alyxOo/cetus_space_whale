@@ -6,7 +6,6 @@ import { toLeft } from './surface.js';
 /** @typedef {import('./mesh.js').Builder} Builder */
 /** @typedef {import('./surface.js').Hull} Hull */
 /** @typedef {import('./fins.js').Fin} Fin */
-/** @typedef {import('./detail.js').FinCut} FinCut */
 /** @typedef {ReturnType<typeof trackOf>} Track */
 /**
  * A point of a fin. u: from the root (0) to the tip (1), x: the same in its part of the picture, before or behind the foot. wears: see mesh.js.
@@ -15,9 +14,10 @@ import { toLeft } from './surface.js';
  */
 
 const SUNK = 0.0006; // how deep the rim of a fin lies below the skin, as a share of the length
+const THICKEST = 1.27; // the column where a fin is thickest, a third of the way from its front to its rear edge. See trackOf() for the angle
 
 /**
- * All fins that a drawing has. Returns the joint of the left side fin, which is the middle of its root on the skin
+ * All fins that a drawing has. Returns the joint of the left side fin
  * @param {Builder} build
  * @param {import('./drawing.js').TubeDrawing} form
  * @param {Hull} hull
@@ -25,8 +25,8 @@ const SUNK = 0.0006; // how deep the rim of a fin lies below the skin, as a shar
  */
 export function growFins(build, form, hull, fine) {
   const { fin: cut, smallFin } = fine;
-  const more = (share) => ({ ...cut, rows: (cut.rows * share) | 0 });
-  const hub = growPair(build, hull, form.sideFin, more(form.knobbly ?? 1), {
+  const withRows = (share) => ({ ...cut, rows: (cut.rows * share) | 0 });
+  growPair(build, hull, form.sideFin, withRows(form.knobbly ?? 1), {
     part: PART.sideFin,
     over: lengthwise(CHART.finOver),
     under: lengthwise(CHART.finUnder),
@@ -35,13 +35,13 @@ export function growFins(build, form, hull, fine) {
   if (form.tail) growPair(build, hull, form.tail, cut, { part: PART.tail, ...halves });
   if (form.tailUp) growUpright(build, hull, form.tailUp, cut, { part: PART.tail, half: 1, chart: halves.over });
   if (form.tailDown) growUpright(build, hull, form.tailDown, cut, { part: PART.tail, half: -1, chart: halves.under });
-  if (form.backFin) growUpright(build, hull, form.backFin, more(0.8), { part: PART.backFin, half: 1, chart: crosswise(CHART.backFin) });
+  if (form.backFin) growUpright(build, hull, form.backFin, withRows(0.8), { part: PART.backFin, half: 1, chart: crosswise(CHART.backFin) });
   form.small?.forEach((fin, i) =>
     growUpright(build, hull, fin, smallFin, { part: PART.smallFin, half: i ? -1 : 1, chart: crosswise(CHART.smallFins[i]) }),
   );
   const belly = crosswise(CHART.smallFins[2]);
   if (form.pelvic) growPair(build, hull, form.pelvic, smallFin, { part: PART.smallFin, over: belly, under: belly });
-  return hub;
+  return jointOf(hull, form.sideFin);
 }
 
 /** how a fin lies in its part of the picture. x: from the root to the tip, y: from the front to the rear edge. The broad ones on the back lie across */
@@ -53,7 +53,6 @@ function growPair(build, hull, fin, cut, { part, over, under }) {
   const tracks = tracksOf(hull, fin, cut);
   for (const side of [1, -1])
     addBlade(build, hull, fin, tracks, { cut, mark: [part, side], mirror: side, charts: { over, under }, flip: side > 0 });
-  return rootOf(hull, fin);
 }
 
 /** one that stands upright. half: 1, or -1 for a second one of the same part */
@@ -68,8 +67,8 @@ function growUpright(build, hull, fin, cut, { part, half, chart }) {
 }
 
 /** the middle of its root on the skin */
-function rootOf(hull, fin) {
-  const [over, under] = [1, -1].map((face) => trackOf(hull, fin, face, 1.27).start);
+function jointOf(hull, fin) {
+  const [over, under] = [1, -1].map((face) => trackOf(hull, fin, face, THICKEST).start);
   return over.map((x, i) => (x + under[i]) / 2);
 }
 
@@ -129,7 +128,8 @@ function hiddenPart(hull, fin, v, face) {
 }
 
 /**
- * Both sides of one fin. They meet without a crease in front, and behind as well where the skin flows
+ * Both sides of one fin. They meet without a crease in front, and behind as well where the skin flows.
+ * mark: its part and its side or half, see PART. mirror: -1 for the right one of a pair. charts: where its two sides lie in the picture. flip: see mesh.js
  * @param {Builder} build
  * @param {Hull} hull
  * @param {Fin} fin

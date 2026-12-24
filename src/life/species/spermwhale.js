@@ -46,6 +46,7 @@ export const spermwhale = {
     },
     shape(p, s, f) {
       const top = f < 0.4 ? 1 : 0;
+      // a low hump, and knuckles behind it
       p[1] +=
         (0.17 * bump(s, 0.652, 0.03) +
           0.045 *

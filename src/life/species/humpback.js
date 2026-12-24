@@ -1,4 +1,4 @@
-// The humpback: side fins as long as a third of its body, with knobs on their front edge, and a fluke as ragged as no other.
+// The humpback whale: side fins a third as long as its body, with knobs on the front edge, ragged flukes, and barnacles on its chin.
 import { bump, curve, sin, smoothstep as step } from '../../core/math.js';
 import { createFin } from '../anatomy/fins.js';
 import { lipOfRorquals } from './rorquals.js';

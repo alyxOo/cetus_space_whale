@@ -41,10 +41,12 @@ const VERTEX = `
   }`;
 
 /*
- * The fragment shader consists of the pieces below. All of them share the variables of main():
- *   G  the normal of the shape, turned to the eye      N   the same with the relief of the skin      V, L   directions to the eye and to the sun
- *   c  the colour       ro  how rough it is            ao  how open the place is to the light         o      the light that reaches the eye
- *   part, vI  see PART in anatomy/parts.js             s   from nose to tail
+ * The fragment shader consists of the pieces below, which share the variables of main():
+ *   part, vI   see PART in anatomy/parts.js            s    from nose to tail
+ *   G          the normal of the shape                 N    the same with the relief of the skin. T and B lie in the skin
+ *   V, L       directions to the eye and to the sun    nv   how much the place faces the eye
+ *   c, ro      its colour, and how rough it is         ao   how open it is to the light
+ *   cy, pk     the two colours of light of its own     o    the light that reaches the eye
  */
 const WORDS = `
   uniform vec3 uIrisA,uIrisB,uGum,uThroat,uHorn,uLips,uLight,uHole;

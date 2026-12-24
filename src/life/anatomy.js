@@ -34,6 +34,7 @@ export function buildAnimal(species, length, detail, variant) {
   const grow = (p) => v3(p[0] * scale, p[1] * scale, p[2] * scale);
   return {
     geometry: build.finish(scale),
+    /** the drawing it was built from, and the length of one of its units */
     form,
     scale,
     /** half the width and half the height of the body */
@@ -76,17 +77,25 @@ function buildBody(build, form, fine) {
   if (form.tusk) buildTusk(build, form.tusk, fine.tusk);
   if (form.hammer) buildHammer(build, form.hammer, fine.hammer);
   const eyes = buildEyes(build, eye, eye.at ?? skin(eye.s, eye.f), fine.eye);
-  const front = mouth.from + (mouth.corner - mouth.from) * 0.3;
   return {
     hub,
     hinge: [0, mouth.hinge.y, nose - tube * mouth.hinge.s],
     eyes,
     holes: holesOf(form, skin),
     ...girthOf(form),
-    mouth: [0, skin(front, jaws.lip(front))[1], nose - tube * mouth.from + 0.05],
+    mouth: mouthOf(form, skin, jaws),
     melon: melonOf(form),
     tips: tipsOf(form),
   };
+}
+
+/**
+ * Just before the lips, as high as they are a little farther back
+ * @param {TubeDrawing} form
+ */
+function mouthOf({ mouth, nose, tube }, skin, jaws) {
+  const s = mouth.from + (mouth.corner - mouth.from) * 0.3;
+  return [0, skin(s, jaws.lip(s))[1], nose - tube * mouth.from + 0.05];
 }
 
 /** @param {TubeDrawing} form */
@@ -97,7 +106,10 @@ function holesOf({ holes, nose, tube }, skin) {
   return (count === 2 ? [1, -1] : [1]).map((side) => [x * side, y, nose - tube * s]);
 }
 
-/** @param {TubeDrawing} form */
+/**
+ * Half the width and half the height where they are largest
+ * @param {TubeDrawing} form
+ */
 function girthOf(form) {
   let girth = 0;
   let depth = 0;

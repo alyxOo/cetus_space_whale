@@ -1,7 +1,8 @@
 // How the animals move: rolls, curls, strokes of the tail and of the side fins. Everything hangs on soft springs, so tips always arrive a little late.
 // This module drives the pose, motion/bend.js bends the body into it, motion/eyes.js moves the eyes.
-import { clamp, cos, damp, ease, lerp, max, min, pow, sin, sqrt } from '../core/math.js';
 import { now } from '../core/clock.js';
+import { clamp, cos, damp, ease, lerp, max, min, pow, sin, sqrt } from '../core/math.js';
+import { KIND } from './motion/bend.js';
 
 export { bendPoint } from './motion/bend.js';
 
@@ -32,16 +33,16 @@ const SPRINGS = { raise: { tight: 62, damped: 12.4 }, sweep: { tight: 40, damped
 
 /** What a body is asked to do, seen from the body itself: what is a turn for the eye is an arch for one that lies on its side */
 const STILL = {
-  yaw: 0,
-  fast: 0,
-  side: 0, // rad/s to its own side
-  arch: 0, // rad/s up along its own back
-  steer: 0, // the next three from -1 to 1
-  noseUp: 0,
-  toss: 0, // rolling over
-  onBack: 0, // these from 0 to 1
-  push: 0,
-  brake: 0,
+  yaw: 0, // nose to the left, rad/s
+  side: 0, // the same toward its own left side, rad/s
+  arch: 0, // up along its own back, rad/s
+  steer: 0, // to the right, -1 to 1
+  noseUp: 0, // -1 to 1
+  toss: 0, // rolls over, -1 to 1
+  onBack: 0, // 0 to 1
+  fast: 0, // 0 to 1
+  push: 0, // 0 to 1
+  brake: 0, // 0 to 1
 };
 
 /**
@@ -104,10 +105,9 @@ function readWish(wish, animal, left, { yaw, lift, fast, effort }) {
  * @param {Gait} gait
  */
 function createSpine(pose, gait, size) {
-  const fish = pose.uKind.value > 0.5;
-  const manta = pose.uKind.value > 1.5;
+  const kind = pose.uKind.value;
   const bend = 5 * size * gait.bend;
-  const climb = fish && !manta ? 0.45 : 1; // the spine of a shark bends more to the side than up
+  const climb = kind === KIND.fish ? 0.45 : 1; // the spine of a shark bends more to the side than up
   /** @param {Wish} wish */
   return ({ side, arch, steer, toss }, rolling, dt) => {
     const t = pose.uTurn.value;
@@ -115,7 +115,12 @@ function createSpine(pose, gait, size) {
     t[1] = damp(t[1], arch * bend * climb, 4, dt);
     t[2] = damp(t[2], rolling * 0.42 + steer * 0.2, 6, dt);
     // a manta raises one wing, the back fin of the others is pushed aside
-    t[3] = damp(t[3], manta ? clamp(-steer * 0.8 - toss * 1.4, -1.6, 1.6) : clamp(rolling * 0.5 + side * 0.7, -1.4, 1.4), 5, dt);
+    t[3] = damp(
+      t[3],
+      kind === KIND.ray ? clamp(-steer * 0.8 - toss * 1.4, -1.6, 1.6) : clamp(rolling * 0.5 + side * 0.7, -1.4, 1.4),
+      5,
+      dt,
+    );
   };
 }
 
@@ -165,12 +170,13 @@ function spring(joint, goal, { tight, damped }, dt) {
  * @param {Gait} gait
  */
 function createSideFins(pose, gait, size, seed) {
-  const hold = pose.uKind.value > 0.5 ? STIFF : SOFT;
+  const hold = pose.uKind.value === KIND.whale ? SOFT : STIFF;
   const fins = [0, 1].map(() => ({ raise: { at: -0.2, speed: 0 }, sweep: { at: 0.2, speed: 0 }, twist: { at: 0, speed: 0 } }));
   let rowing = (seed % 97) * 0.7;
   /** @param {Wish} wish */
   return ({ fast, steer, noseUp, toss, onBack, push, brake }, dt) => {
     const voice = pose.uVoice.value;
+    // without hurry they row in bouts as well
     const calm = ease(0.5 + 0.8 * sin(now() * 0.43 + seed * 9));
     const swing = lerp((0.1 + 0.4 * calm * (1 - fast)) * (1 - brake), 0.85, push) * (1 - 0.4 * voice) * gait.row;
     rowing += dt * (1.65 + 2.7 * push - 0.5 * voice) * (0.75 + 0.25 / max(0.3, size));

@@ -116,8 +116,8 @@ export const BEND = `
   }
 `;
 
-/** how a body beats its tail: up and down, from side to side, or its wings */
-const KIND = { whale: 0, fish: 1, ray: 2 };
+/** how a body beats: its tail up and down, its tail from side to side, or its wings */
+export const KIND = { whale: 0, fish: 1, ray: 2 };
 
 /** @typedef {ReturnType<typeof createPose>} Pose */
 /**
@@ -182,66 +182,64 @@ function rotYZ(p, a) {
 
 /** a side fin turns in its joint */
 function turnFin(pose, p, u) {
-  const { value: fins } = pose.uFin;
-  const { value: hub } = pose.uHub;
   const side = p.x < 0 ? -1 : 1;
-  const own = side > 0 ? 0 : 4;
+  const first = side > 0 ? 0 : 4;
+  const fins = pose.uFin.value;
+  const [x, y, z] = pose.uHub.value;
   const joins = smoothstep(0, JOINT, u);
   const reach = joins * (0.55 + 0.45 * u);
-  p.x -= side * hub[0];
-  p.y -= hub[1];
-  p.z -= hub[2];
-  rotYZ(p, fins[own + 2] * joins * (0.3 + 0.7 * u));
-  rotXZ(p, -side * fins[own + 1] * reach);
-  rotXY(p, side * (fins[own] * reach + fins[own + 3] * u * u));
-  p.x += side * hub[0];
-  p.y += hub[1];
-  p.z += hub[2];
+  p.x -= side * x;
+  p.y -= y;
+  p.z -= z;
+  rotYZ(p, fins[first + 2] * joins * (0.3 + 0.7 * u));
+  rotXZ(p, -side * fins[first + 1] * reach);
+  rotXY(p, side * (fins[first] * reach + fins[first + 3] * u * u));
+  p.x += side * x;
+  p.y += y;
+  p.z += z;
 }
 
 /** the tips of the tail arrive late */
 function flexTail(pose, p, u) {
-  const { value: wave } = pose.uWave;
-  const flex = wave[1] * 0.24 * u * u * cos(wave[0] - wave[2] - 0.6);
+  const [phase, sweep, hold] = pose.uWave.value;
+  const flex = sweep * 0.24 * u * u * cos(phase - hold - 0.6);
   if (pose.uKind.value === KIND.whale) p.y -= flex;
   else p.x -= flex;
 }
 
 function turnHead(pose, p) {
-  const { value: form } = pose.uForm;
-  const { value: head } = pose.uHead;
-  const soft = smoothstep(form[0] - form[1] * 0.3, form[0], p.z);
-  const pivot = form[0] - form[1] * 0.24;
+  const [nose, length] = pose.uForm.value;
+  const [aside, up] = pose.uHead.value;
+  const soft = smoothstep(nose - length * 0.3, nose, p.z);
+  const pivot = nose - length * 0.24;
   p.z -= pivot;
-  rotXZ(p, -head[0] * soft);
-  rotYZ(p, -head[1] * soft);
+  rotXZ(p, -aside * soft);
+  rotYZ(p, -up * soft);
   p.z += pivot;
 }
 
 /** the wave of the stroke, the curl of a turn and the twist run through the whole body */
 function bendSpine(pose, p) {
-  const { value: form } = pose.uForm;
-  const { value: wave } = pose.uWave;
-  const { value: turn } = pose.uTurn;
-  const length = form[1];
-  const neck = wave[3];
-  const s = (form[0] - p.z) / length;
-  const k = s - form[2];
-  rotXY(p, -turn[2] * k);
+  const [nose, length, centre] = pose.uForm.value;
+  const [phase, sweep, hold, neck] = pose.uWave.value;
+  const [curlX, curlY, twist] = pose.uTurn.value;
+  const s = (nose - p.z) / length;
+  const k = s - centre;
+  rotXY(p, -twist * k);
   // how far the axis of the body lies aside and up here, and how steep it runs
-  let x = turn[0] * k * k;
-  let y = turn[1] * k * k;
-  let dx = 2 * turn[0] * k;
-  let dy = 2 * turn[1] * k;
-  const w = wave[0] - s * wave[2];
+  let x = curlX * k * k;
+  let y = curlY * k * k;
+  let dx = 2 * curlX * k;
+  let dy = 2 * curlY * k;
+  const w = phase - s * hold;
   const e = neck + (1 - neck) * s * s;
-  const beat = wave[1] * e * sin(w);
-  const slope = wave[1] * (2 * (1 - neck) * s * sin(w) - wave[2] * e * cos(w));
+  const wave = sweep * e * sin(w);
+  const slope = sweep * (2 * (1 - neck) * s * sin(w) - hold * e * cos(w));
   if (pose.uKind.value === KIND.whale) {
-    y += beat;
+    y += wave;
     dy += slope;
   } else {
-    x += beat;
+    x += wave;
     dx += slope;
   }
   const a = atan2(dy, length);
@@ -251,21 +249,21 @@ function bendSpine(pose, p) {
 
 /** a manta: the wave runs out through the wings, the tips follow late */
 function flap(pose, p, part, u) {
-  const span = pose.uHub.value[0];
-  const { value: form } = pose.uForm;
-  const { value: wave } = pose.uWave;
-  const { value: turn } = pose.uTurn;
+  const [span] = pose.uHub.value;
+  const [nose, length, centre] = pose.uForm.value;
+  const [phase, sweep, hold] = pose.uWave.value;
+  const [curlX, curlY, , tilt] = pose.uTurn.value;
   const way = p.x < 0 ? -1 : 1;
   const r = clamp(abs(p.x) / span);
   if (part === 'tail') {
-    p.x += span * 0.12 * u * u * (sin(wave[0] * 0.5 - u * 3) + turn[0] * 1.5);
-    p.y += span * 0.1 * u * sin(wave[0] - 2.2 - u * 2);
+    p.x += span * 0.12 * u * u * (sin(phase * 0.5 - u * 3) + curlX * 1.5);
+    p.y += span * 0.1 * u * sin(phase - 2.2 - u * 2);
   }
   const e = pow(r, 1.55);
-  const lag = wave[0] - r * wave[2] - (((form[0] - p.z) * 0.22) / span) * 5;
-  p.y += wave[1] * (1 + 0.25 * way * turn[0]) * e * (sin(lag) + 0.16) + turn[3] * r * way * span * 0.18;
-  const k = (form[0] - p.z) / form[1] - form[2];
-  p.x += turn[0] * k * k * (1 - r);
-  p.y += turn[1] * k * k * (1 - r);
+  const lag = phase - r * hold - (((nose - p.z) * 0.22) / span) * 5;
+  p.y += sweep * (1 + 0.25 * way * curlX) * e * (sin(lag) + 0.16) + tilt * r * way * span * 0.18;
+  const k = (nose - p.z) / length - centre;
+  p.x += curlX * k * k * (1 - r);
+  p.y += curlY * k * k * (1 - r);
   return p;
 }

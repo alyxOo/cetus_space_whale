@@ -24,7 +24,7 @@ export function createBuilder() {
      * @param {number[]} mark  its part and where on it the point lies, see PART
      * @param {number[]} picture  where it lies on the painted skin
      * @param {{ jaw?: number, pouch?: number, wears?: { s: number, f: number, blend: number } }} [more]
-     *   jaw, pouch: how much it follows the lower jaw, and how much the pouch. wears: the place on the body whose skin it wears as well, and how much of it
+     *   jaw, pouch: how much it follows the lower jaw and a swelling throat. wears: the place on the body whose skin it wears as well, and how much of it
      */
     vertex(place, mark, picture = OFF_CHART, { jaw = 0, pouch = 0, wears = null } = {}) {
       positions.push(place[0], place[1], place[2]);
@@ -36,7 +36,10 @@ export function createBuilder() {
       return count() - 1;
     },
     triangle: (a, b, c) => index.push(a, b, c),
-    /** A grid of rows times columns. point(i, j) adds each of its points, hole(i, j) leaves a square out. Returns the number of the first point */
+    /**
+     * A sheet of rows times columns. point(i, j) adds each of its points, hole(i, j) leaves a square out, flip turns the outside of the sheet inward.
+     * Returns the number of its first point
+     */
     patch(rows, columns, point, flip = false, hole = null) {
       const first = count();
       for (let i = 0; i <= rows; i++)

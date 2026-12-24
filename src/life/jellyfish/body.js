@@ -22,15 +22,14 @@ export function createBody() {
   const marks = [];
   const index = [];
   const vertex = (place, mark) => {
-    positions.push(...place);
-    marks.push(...mark);
+    positions.push(place[0], place[1], place[2]);
+    marks.push(mark[0], mark[1], mark[2], mark[3]);
     return positions.length / 3 - 1;
   };
-  /** three corners each */
-  const triangles = (...corners) => index.push(...corners);
   return {
     vertex,
-    triangles,
+    /** three corners each */
+    triangles: (...corners) => index.push(...corners),
     /** a bell of revolution: at(u, v) -> [radius, height], u from the top to the rim */
     bell(at, rings, sides, part = PART.bell) {
       const first = positions.length / 3;
@@ -41,7 +40,7 @@ export function createBody() {
           vertex([0 + cos(v) * r, y, 0 + sin(v) * r], [part, i / rings, v, 0]); // 0 + -0 is 0, where r is 0
           if (i < rings && j < sides) {
             const k = first + i * (sides + 1) + j;
-            triangles(k, k + 1, k + sides + 1, k + 1, k + sides + 2, k + sides + 1);
+            index.push(k, k + 1, k + sides + 1, k + 1, k + sides + 2, k + sides + 1);
           }
         }
     },
@@ -52,7 +51,7 @@ export function createBody() {
         for (const s of [-1, 1]) vertex([root, height, long], [part, i / steps, v, s]);
         if (i === steps) continue;
         const k = first + i * 2;
-        triangles(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+        index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
       }
     },
     finish() {

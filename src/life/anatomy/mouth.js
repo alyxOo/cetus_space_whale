@@ -44,7 +44,11 @@ export function buildMouth(build, form, skin, jaws, fine) {
 }
 
 /**
- * The vault and the floor as functions
+ * The vault and the floor as functions. back: the s where they meet
+ * @param {import('./drawing.js').TubeDrawing} form
+ * @param {import('./surface.js').Skin} skin
+ * @param {import('./surface.js').Jaws} jaws
+ * @param {number} back
  * @returns {{ vault: Wall, floor: Wall }}
  */
 function createWalls(form, skin, jaws, back) {

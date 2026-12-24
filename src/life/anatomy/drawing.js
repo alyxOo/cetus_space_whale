@@ -90,7 +90,7 @@ import { bump, exp, smoothstep as step } from '../../core/math.js';
 export const END = 0.985;
 
 /**
- * a drawing as it is built
+ * The drawing as it is built
  * @template {Drawing} T
  * @param {T} drawing
  * @returns {T}
@@ -100,7 +100,7 @@ export function finishDrawing(drawing, young) {
   return closed(young ? asCalf(drawing) : drawing);
 }
 
-/** A calf is no small adult: the head takes more of the length, eyes and fins are larger, the snout is shorter */
+/** A calf is no small adult: its head takes more of the length, the body is plump in front and slender behind, and the eyes are larger */
 function asCalf(form) {
   const { top, low, wide, middle, eye } = form;
   const back = (s) => s - 0.022 * (s / 0.24) * exp(1 - s / 0.24); // stretches the head by a tenth

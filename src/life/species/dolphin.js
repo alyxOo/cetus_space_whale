@@ -1,4 +1,4 @@
-// The bottlenose dolphin: a beak that smiles, and a dark cape over grey flanks.
+// The bottlenose dolphin: a beak with the famous smile, and a dark cape over grey flanks.
 import { curve } from '../../core/math.js';
 import { createFin } from '../anatomy/fins.js';
 
@@ -112,8 +112,7 @@ export const dolphin = {
         c=mix(c,cape*.8,(1.-smoothstep(.006,.022,length((q-A-d*k)*vec2(1.,.45))))*.55);
         c=mix(c,flank*1.35,exp(-pow((f-.30-s*.6)/.05,2.))*smoothstep(.10,.16,s)*(1.-smoothstep(.22,.30,s))*.5);
         if(young>.5)for(int i=0;i<5;i++)c=mix(c,vec3(.17,.18,.20),
-          exp(-pow((s-.30-.075*float(i)-.02*sin(f*4.))/.0065,2.))*(1.-smoothstep(.6,.8,f))*.85);
-      } // folds from lying curled up before birth
+          exp(-pow((s-.30-.075*float(i)-.02*sin(f*4.))/.0065,2.))*(1.-smoothstep(.6,.8,f))*.85);} // folds from lying curled up before birth
       else c=mix(cape,flank,under*.7);
       float sc=rake(p,1.4,.11,.45*uVar.z+.08)+.5*rake(p+13.,2.2,.12,.35*uVar.z);
       c=mix(c,vec3(.22,.235,.26),clamp(sc,0.,1.)*(part<.5?.6:.25)*(1.-young));
