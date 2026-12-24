@@ -18,8 +18,11 @@ import { lookAhead, PART, retrace, share } from '../steering.js';
 const LOOK = 2.4; // seconds they look ahead, and strangers farther than those who know each other
 const LOOK_FAR = 3.6;
 const CALM = 0.22; // seconds until two that are not in each other's way look at each other again
-/** free water that two bodies want between them, in body lengths. Neighbours want a share of the gap they like, but no less and no more than this */
-const SOFT = { gap: 0.45, least: 0.06, most: 0.6, you: 0.15, yourCalf: 0.08, calf: 0.12, calves: 0.1, touching: 0.01 };
+/**
+ * Free water that two bodies want between them, in body lengths. Neighbours want a share of the gap they like, but no less and no more than this.
+ * You get as much as one of them, or a share of your own length if that is more
+ */
+const SOFT = { gap: 0.45, least: 0.06, most: 0.6, you: 0.15, yourLength: 0.08, yourCalf: 0.08, calf: 0.12, calves: 0.1, touching: 0.01 };
 /** the same for fins and tails. Whoever touches looks after its fins itself, see touching.js */
 const FIRM = { usual: 0.015, calves: 0.05, touching: -1 };
 /** and when two groups meet, in lengths of the smaller animals */
@@ -161,7 +164,7 @@ function clearOfNeighbours(group, i, time) {
 function clearOfYou(member, { you, young }) {
   const { contact, L } = member.group;
   const touch = contact && contact.b === member && !contact.a;
-  const soft = touch ? SOFT.touching * L : max(SOFT.you * L, 0.08 * you.L);
+  const soft = touch ? SOFT.touching * L : max(SOFT.you * L, SOFT.yourLength * you.L);
   const firm = touch ? FIRM.touching : FIRM.usual;
   const calm = giveWay(foresee(you, member.outline, soft, firm * L), null, member, 0);
   return young ? min(calm, giveWay(foresee(young, member.outline, SOFT.yourCalf * L, FIRM.usual * L), null, member, 0)) : calm;
