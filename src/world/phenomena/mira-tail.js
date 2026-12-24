@@ -1,10 +1,11 @@
 // The river of gas that Mira leaves behind. Here it leads to the next world, and it carries you there.
 import { max, min, v3 } from '../../core/math.js';
-import { createGroup, disposeGroup } from './kit.js';
-import { createTail } from './tail.js';
+import { createGroup, disposeGroup } from './parts/space.js';
+import { createTail } from './parts/tail.js';
 
 const FLOW = 420; // units a second
 
+/** from: id of the star, to: id of the world that its tail leads to */
 export function miraTail({ from, to, scale }, { random, world }) {
   const [star, goal] = [from, to].map((id) => world.bodies.find((body) => body.id === id));
   const way = v3().subVectors(goal.position, star.position).normalize();
@@ -44,7 +45,7 @@ export function miraTail({ from, to, scale }, { random, world }) {
     position,
     update(dt, eye) {
       // a sleeping star has no tail yet
-      tail.uniforms.uStrength.value = 0.12 + 0.88 * (star.wake ?? 1);
+      tail.uniforms.uStrength.value = 0.12 + 0.88 * star.wake;
       const { t } = tail.at(eye);
       meet(t);
       tail.along(min(1, max(0, t)), tail.drift).multiplyScalar(FLOW * 0.4);

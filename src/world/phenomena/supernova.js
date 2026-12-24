@@ -3,31 +3,29 @@ import * as THREE from 'three';
 import { max, min, v3 } from '../../core/math.js';
 import { GLOW, instanced } from '../../render/material.js';
 import { byTier } from '../../render/stage.js';
-import { addPart, createBeam, createGlow, createGrains, createGroup, disposeGroup } from './kit.js';
+import { repeat } from '../repeat.js';
+import { createBeam } from './parts/beam.js';
+import { createGlow } from './parts/glow.js';
+import { createGrains } from './parts/grains.js';
+import { addPart, createGroup, disposeGroup } from './parts/space.js';
 
 const SIZE = 1750;
+const COARSE_FROM = SIZE * 9; // units from the middle. Farther away the shells need fewer corners
 
-export function supernova({ position, scale }, { random }) {
-  const group = createGroup(position, scale);
-  // the axis of the flower is the y axis of the group
-  const facing = v3(-0.55, 0.25, 0.35).add(random.ball(v3()).multiplyScalar(0.4)).normalize();
-  group.quaternion.setFromUnitVectors(v3(0, 1, 0), facing);
+/** torn shells of gas, one inside the other. Returns the part, and its shape for near and far */
+function addShells(petals, parent) {
   const layers = byTier(3, 4, 5);
-  const petals = random.pick([5, 6, 7]);
-  const createShells = (around, up) => {
-    const shells = new THREE.InstancedBufferGeometry().copy(new THREE.SphereGeometry(1, around, up));
-    // size, turn, number in the row
-    shells.setAttribute(
-      'aLayer',
-      instanced(Array.from({ length: layers }, (_, i) => [1 - (i / layers) * 0.62, i * 0.45, i / max(layers - 1, 1)]).flat(), 3),
-    );
-    shells.instanceCount = layers;
-    return shells;
+  // size, turn, number in the row
+  const looks = Array.from({ length: layers }, (_, i) => [1 - (i / layers) * 0.62, i * 0.45, i / max(layers - 1, 1)]).flat();
+  const shapeOf = (around, up) => {
+    const shape = repeat(new THREE.SphereGeometry(1, around, up), layers);
+    shape.setAttribute('aLayer', instanced(looks, 3));
+    return shape;
   };
-  const fine = createShells(byTier(84, 140, 200), byTier(56, 92, 130));
-  const coarse = createShells(64, 42);
+  const near = shapeOf(byTier(84, 140, 200), byTier(56, 92, 130));
+  const far = shapeOf(64, 42);
   const blossom = addPart(
-    fine,
+    near,
     {
       ...GLOW,
       side: THREE.DoubleSide,
@@ -47,16 +45,13 @@ export function supernova({ position, scale }, { random }) {
         gl_FragColor=vec4(k*${min(1, 4 / layers).toFixed(2)}*(f*(.55+1.1*rim)*(1.-.35*inside)+veil*(.10+.14*inside)*(.4+rim)),smoothstep(15.,220.,l)*mix(.95,.55,inside)*smoothstep(.0,.3,abs(dot(normalize(vN),vE/l))));}`,
     },
     5,
-    group,
+    parent,
   );
-  createGrains(byTier(240, 480, 800), random, {
-    parent: group,
-    box: 640,
-    size: 1,
-    inside: `float inside(vec3 p){float r=length(p)/${SIZE.toFixed(1)};return (1.-smoothstep(.55,1.05,r))*smoothstep(.30,.62,VOL(p*.0016).r);}`,
-    colour: 'vec3 grain(float h){return h<.45?vec3(1.,.12,.32):h<.7?vec3(1.,.5,.15):vec3(.1,.7,1.);}',
-  });
-  // the star that was left: small, hot, with two thin jets
+  return { blossom, near, far };
+}
+
+/** the star that was left: small, hot, with two thin jets */
+function addStar(parent) {
   addPart(
     new THREE.SphereGeometry(26, 48, 32),
     {
@@ -64,11 +59,11 @@ export function supernova({ position, scale }, { random }) {
       fs: 'varying vec3 vN,vW;void main(){vec3 n=normalize(vN);SOLID(mix(vec3(.5,.8,1.),vec3(1.),VOL(n*1.3+uT*.05).g)*4.5);}',
     },
     0,
-    group,
+    parent,
   );
   createGlow({
     radius: 900,
-    parent: group,
+    parent,
     fall: 'vec3(.40,.72,1.)*(exp(-r*16.)*1.6+exp(-r*4.5)*.20*(.6+.8*VOL(vec3(q*.7,uT*.03)).g))',
   });
   for (const way of [1, -1])
@@ -76,19 +71,35 @@ export function supernova({ position, scale }, { random }) {
       axis: v3(0, way, 0),
       length: 900,
       wide: [6, 60],
-      parent: group,
+      parent,
       shade:
         'vec4 shade(float x,float t){float n=VOL(vec3(x*.4,t*2.-uT*.2,.1)).g;return vec4(vec3(.5,.8,1.)*exp(-x*x*5.)*(.4+n),.6*pow(max(1.-t,1e-4),1.6));}',
     });
+}
+
+export function supernova({ position, scale }, { random }) {
+  const group = createGroup(position, scale);
+  // the axis of the flower is the y axis of the group
+  const facing = v3(-0.55, 0.25, 0.35).add(random.ball(v3()).multiplyScalar(0.4)).normalize();
+  group.quaternion.setFromUnitVectors(v3(0, 1, 0), facing);
+  const { blossom, near, far } = addShells(random.pick([5, 6, 7]), group);
+  createGrains(byTier(240, 480, 800), random, {
+    parent: group,
+    box: 640,
+    size: 1,
+    inside: `float inside(vec3 p){float r=length(p)/${SIZE.toFixed(1)};return (1.-smoothstep(.55,1.05,r))*smoothstep(.30,.62,VOL(p*.0016).r);}`,
+    colour: 'vec3 grain(float h){return h<.45?vec3(1.,.12,.32):h<.7?vec3(1.,.5,.15):vec3(.1,.7,1.);}',
+  });
+  addStar(group);
   return {
     group,
     update(dt, eye) {
-      blossom.geometry = eye.length() > SIZE * 9 ? coarse : fine;
+      blossom.geometry = eye.length() > COARSE_FROM ? far : near;
     },
     room: (p) => 540 + max(0, p.length() - SIZE),
     dispose() {
-      fine.dispose();
-      coarse.dispose();
+      near.dispose();
+      far.dispose();
       disposeGroup(group);
     },
   };
