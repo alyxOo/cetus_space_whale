@@ -78,7 +78,7 @@ function overlaps({ crowd }, habit, use = () => true) {
     for (let j = i + 1; j < n; j++) {
       const [dx, dy, dz] = [x[j] - x[i], y[j] - y[i], z[j] - z[i]];
       if (dx * dx + dy * dy + dz * dz > (habit.size * 1.5) ** 2 || !use(i) || !use(j)) continue;
-      if (between(crowd, habit, i, j, dx, dy, dz) < -0.02 * habit.size) count++;
+      if (between(crowd, habit, i, j) < -0.02 * habit.size) count++;
     }
   return count;
 }
