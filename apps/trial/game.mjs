@@ -5,9 +5,24 @@ import path from 'node:path';
 // milliseconds. Without a graphics card the processor paints the pictures, which takes a while
 export const PATIENCE = 600000;
 const SWIMS = 30000;
+const TELLS = 15000; // from one word about the progress to the next
 
 export const pictures = path.resolve(process.argv[2] ?? 'pictures');
 mkdirSync(pictures, { recursive: true });
+
+/** what the page keeps when the graphics are turned down as far as they go */
+const WEAK = {
+  quality: 'own',
+  graphics: { resolution: 0.5, detail: 'low', clouds: 'low', edges: 'off', glow: 'off', shafts: false, film: false },
+};
+/** begins again with the simplest picture, for devices that only pretend to have a graphics card */
+export async function turnDown(page) {
+  await page.evaluate((prefs) => {
+    localStorage.setItem('cetus2-prefs', JSON.stringify(prefs));
+    location.reload();
+  }, WEAK);
+  await page.waitForLoadState();
+}
 
 /** page: the game, however it was opened. take(file): how a picture of it is taken there. Throws if anything is wrong */
 export async function tryGame(page, take = (file) => page.screenshot({ path: file, type: 'jpeg', quality: 70, timeout: PATIENCE })) {
@@ -15,27 +30,35 @@ export async function tryGame(page, take = (file) => page.screenshot({ path: fil
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
   const began = Date.now();
+  const seconds = () => `${((Date.now() - began) / 1000).toFixed(0)} s`;
+  const isShown = (id) => page.evaluate((name) => !document.getElementById(name).hidden, id);
+  const textOf = (id) => page.evaluate((name) => document.getElementById(name).textContent, id);
   const click = (id) => page.evaluate((name) => document.getElementById(name).click(), id);
-  await page.waitForFunction(
-    () => document.getElementById('view').classList.contains('on') || !document.getElementById('lost').hidden,
-    null,
-    { timeout: PATIENCE, polling: 500 },
-  );
-  if (await page.evaluate(() => !document.getElementById('lost').hidden)) {
-    await take(path.join(pictures, 'lost.jpg'));
-    throw new Error(`there is no picture: ${await page.evaluate(() => document.getElementById('lostText').textContent)}`);
+  /** asks again and again until it is so, and tells meanwhile what the page is doing */
+  async function until(test, what) {
+    for (let told = Date.now(); !(await page.evaluate(test)); await page.waitForTimeout(500)) {
+      if (Date.now() - began > PATIENCE) throw new Error(`${what} did not come within ${seconds()}\n${problems.join('\n')}`);
+      if (Date.now() - told < TELLS) continue;
+      told = Date.now();
+      console.log(`  ${seconds()}: waiting for ${what}. ${await textOf('loadingText')}`);
+    }
   }
-  console.log(`title after ${((Date.now() - began) / 1000).toFixed(1)} s at ${page.url()}`);
+  await until(() => document.getElementById('view').classList.contains('on') || !document.getElementById('lost').hidden, 'the title');
+  if (await isShown('lost')) {
+    await take(path.join(pictures, 'lost.jpg'));
+    throw new Error(`there is no picture: ${await textOf('lostText')}`);
+  }
+  console.log(`title after ${seconds()} at ${page.url()}`);
   await take(path.join(pictures, 'title.jpg'));
   await click('watch');
-  await page.waitForFunction(() => !document.getElementById('hud').classList.contains('away'), null, { timeout: PATIENCE, polling: 500 });
+  await until(() => !document.getElementById('hud').classList.contains('away'), 'the water');
   await page.waitForTimeout(SWIMS);
   await take(path.join(pictures, 'swimming.jpg'));
   await page.evaluate(() => window.goBack());
-  await page.waitForFunction(() => !document.getElementById('pause').hidden, null, { timeout: PATIENCE, polling: 500 });
+  await until(() => !document.getElementById('pause').hidden, 'the pause');
   await take(path.join(pictures, 'pause.jpg'));
   const kept = await page.evaluate(() => Object.keys(localStorage));
   if (!kept.some((key) => key.includes('voyage'))) problems.push(`the voyage was not saved, only ${kept.join(', ') || 'nothing'}`);
   if (problems.length) throw new Error(problems.join('\n'));
-  console.log('it starts, swims, pauses and saves');
+  console.log(`it starts, swims, pauses and saves, all in ${seconds()}`);
 }
