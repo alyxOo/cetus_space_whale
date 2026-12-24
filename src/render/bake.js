@@ -1,0 +1,98 @@
+// Runs shaders over whole textures: once for the picture passes, or tile by tile for surfaces that are painted while you swim.
+import * as THREE from 'three';
+import { attribute, createMaterial } from './material.js';
+import { renderer } from './stage.js';
+
+const stage = new THREE.Scene();
+const eye = new THREE.Camera();
+const triangle = new THREE.Mesh(new THREE.BufferGeometry());
+triangle.geometry.setAttribute('position', attribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+triangle.frustumCulled = false;
+stage.add(triangle);
+
+/** vertex shader for drawPass: gives vU from 0 to 1 */
+export const FLAT = 'varying vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
+
+/** fills a target (null is the screen) with a material */
+export function drawPass(material, target, face = 0) {
+  triangle.material = material;
+  renderer.setRenderTarget(target, face);
+  renderer.render(stage, eye);
+}
+
+const createCube = (size) =>
+  new THREE.WebGLCubeRenderTarget(size, {
+    format: THREE.RGBAFormat,
+    generateMipmaps: false,
+    minFilter: THREE.LinearMipmapLinearFilter,
+    magFilter: THREE.LinearFilter,
+    depthBuffer: false,
+  });
+
+// direction of a texel on each face of a cube map, as OpenGL defines it: the columns say what u, v and 1 add to it
+const FACES = [
+  [0, 0, -1, 0, -1, 0, 1, 0, 0],
+  [0, 0, 1, 0, -1, 0, -1, 0, 0],
+  [1, 0, 0, 0, 0, 1, 0, 1, 0],
+  [1, 0, 0, 0, 0, -1, 0, -1, 0],
+  [1, 0, 0, 0, -1, 0, 0, 0, 1],
+  [-1, 0, 0, 0, -1, 0, 0, 0, -1],
+].map((columns) => new THREE.Matrix3().fromArray(columns));
+
+/**
+ * Paints a cube map. code must define vec4 paint(vec3 direction).
+ * Returns { target, texture, step(tiles), done, dispose() }. Call step() until done, one or more tiles at a time. faces: paint only some sides, for tests
+ */
+export function startCube(size, code, { uniforms = {}, tiles = 1, faces = [0, 1, 2, 3, 4, 5] } = {}) {
+  const target = createCube(size);
+  const face = { value: null };
+  const material = createMaterial({
+    paint: true,
+    uniforms: { ...uniforms, uFace: face },
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.NoBlending,
+    vs: FLAT,
+    fs: `varying vec2 vU;uniform mat3 uFace;${code}\nvoid main(){gl_FragColor=paint(normalize(uFace*vec3(vU*2.-1.,1.)));}`,
+  });
+  const total = faces.length * tiles * tiles;
+  let next = 0;
+  const job = {
+    target,
+    material,
+    texture: target.texture,
+    size,
+    done: false,
+    step(count = 1) {
+      while (count-- > 0 && next < total) {
+        const side = faces[(next / (tiles * tiles)) | 0];
+        const tile = next % (tiles * tiles);
+        const width = size / tiles;
+        face.value = FACES[side];
+        target.scissorTest = true;
+        target.scissor.set((tile % tiles) * width, ((tile / tiles) | 0) * width, width, width);
+        target.viewport.set(0, 0, size, size);
+        if (next === total - 1) target.texture.generateMipmaps = true;
+        drawPass(material, target, side);
+        next++;
+      }
+      if (next === total && !job.done) {
+        job.done = true;
+        material.dispose();
+        renderer.setRenderTarget(null);
+      }
+      return job.done;
+    },
+    dispose() {
+      target.dispose();
+    },
+  };
+  return job;
+}
+
+/** paints a whole cube map at once */
+export function paintCube(size, code, options) {
+  const job = startCube(size, code, options);
+  job.step(Infinity);
+  return job;
+}

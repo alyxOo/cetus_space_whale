@@ -1,0 +1,35 @@
+// The renderer, the scene, the camera, and the values that every shader shares.
+import { ColorManagement, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+
+ColorManagement.enabled = false; // all shaders here work in linear light and convert at the very end themselves
+
+export const canvas = document.getElementById('view');
+export const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1);
+renderer.autoClear = false;
+
+export const scene = new Scene();
+export const camera = new PerspectiveCamera(60, 1, 0.6, 400000);
+
+const phone = matchMedia('(pointer:coarse)').matches;
+const memory = navigator.deviceMemory ?? 8;
+/** what the machine can probably take. Modules pick texture sizes and counts by it */
+export const device = {
+  phone,
+  tier: phone || memory < 4 ? 'low' : memory >= 8 && (navigator.hardwareConcurrency ?? 4) >= 8 ? 'high' : 'mid',
+  anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+};
+export const byTier = (low, mid, high) => ({ low, mid, high })[device.tier];
+
+/** uniforms that every material gets. See render/glsl.js for what they mean */
+export const shared = {
+  uT: { value: 0 }, // game time in seconds
+  uSunP: { value: new Vector3(-100000, 40000, -60000) }, // where the sun is
+  uSunlight: { value: new Vector3(3.4, 1.52, 1.58) }, // its light
+  uLife: { value: 0 }, // 0..1, how much of the world is awake
+  uBeat: { value: 0 }, // jumps to 1 on every kick drum
+  uHaze: { value: 0.0000105 }, // how fast far things sink into the sky
+  uTint: { value: new Vector3(1, 1, 1) }, // colour of the empty sky, 1 1 1 is the outrun violet
+  uVol: { value: null }, // the block of tileable noise
+  uSky: { value: null }, // the painted sky, a cube map holding the square root of the colour
+};

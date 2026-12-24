@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cetus space whale</title>
+    <meta
+      name="description"
+      content="A space whale game in an outrun look. Swim through space as a humpback, an orca, a narwhal or a manta ray, sing dark worlds awake and visit the real planets of our Sun."
+    />
+    <meta
+      name="claude:search"
+      content="A 3D space swimming game in an outrun, synthwave look. You are a realistic humpback whale and swim freely in every direction through glowing gas clouds, eat krill, talk to other whales, dolphins, sharks and rays, and sing dark worlds awake. Visit the real planets of the solar system or an endless sky. An autopilot lets the animal swim by itself. Also called a space whale game, relaxing exploration game or screensaver-like flight."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0424" />
+    <!--INSTALL-->
+    <!--STYLE-->
+  </head>
+  <body data-device="mouse">
+    <canvas id="view" tabindex="-1" data-label="hud.view"></canvas>
+
+    <!-- what you see while you swim, filled by play/hud.js. The aim, the stick and the buttons belong to play/input.js -->
+    <div id="hud" class="away">
+      <div class="shade shade-top"></div>
+      <div class="shade shade-bottom"></div>
+      <div id="flash"></div>
+
+      <div id="target" class="marker" hidden>
+        <svg class="arrow" viewBox="0 0 28 28" aria-hidden="true"><path d="M26 14 4 25 9 14 4 3Z" /></svg>
+        <p><b></b><span></span></p>
+      </div>
+      <div id="talk" class="marker" hidden>
+        <p>
+          <svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 9h.01M6 5.5a5 5 0 0 1 0 7M10.5 2.5a9 9 0 0 1 0 13" /></svg><b></b>
+        </p>
+        <span class="trust"><i></i><i></i><i></i></span>
+      </div>
+
+      <div id="tally">
+        <p><b></b> <span></span></p>
+        <div id="mainStars" aria-hidden="true"></div>
+      </div>
+      <div id="corner">
+        <button class="plate auto" data-tap="auto" data-label="hud.autopilot"><span data-text="hud.auto"></span></button>
+        <button class="plate icon" data-tap="mute" data-label="hud.sound" id="soundButton">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" />
+            <path class="waves" d="M15.5 9a4.3 4.3 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11" />
+            <path class="cross" d="m16 9.5 5 5m0-5-5 5" />
+          </svg>
+        </button>
+        <button class="plate icon" data-tap="pause" data-label="hud.pause">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke-width="3.2" /></svg>
+        </button>
+      </div>
+
+      <p id="lesson" class="away"></p>
+      <p id="badge" hidden><b data-text="hud.badge"></b><span data-text="hud.badgeHint"></span></p>
+      <div id="arrival" class="away"><b></b><span></span></div>
+      <p id="news" class="away"></p>
+
+      <div id="company" hidden>
+        <p data-text="hud.company"></p>
+        <ul></ul>
+      </div>
+
+      <div id="song">
+        <!-- the head shows what the mouth is doing, the song beside it fills with what is strained out of the water -->
+        <svg id="mouth" viewBox="0 0 76 56" aria-hidden="true" data-head="baleen" data-state="closed">
+          <g class="baleen">
+            <g class="jaw"><path class="pouch" d="M14 29C30 25 50 23 69 26 64 36 40 42 12 38Z" /></g>
+            <path class="plates" d="M26 27v7M32 26v8M38 25.5v8.5M44 25v8.5M50 25v7.5M56 25v6" />
+            <path class="skull" d="M3 21C16 11 46 9 72 23 70 26 66 26 62 25.5 46 23.5 28 25 15 29 9 31 4 28 3 21Z" />
+            <circle class="eye" cx="13" cy="24" r="1.6" />
+          </g>
+          <g class="toothed">
+            <g class="jaw"><path d="M20 31C34 32 52 31.5 68 28.5 66 32 48 36.5 18 37Z" /></g>
+            <path class="skull" d="M3 24C10 10 34 6 44 17 48 21 60 23 71 25 72 27.5 70 29 67 28.7 50 30 34 30.5 20 31 10 34 4 31 3 24Z" />
+            <circle class="eye" cx="22" cy="24" r="1.6" />
+          </g>
+          <g class="fish">
+            <g class="jaw"><path d="M36 29C46 28 58 27 69 25 66 33 46 39 26 39Z" /></g>
+            <path class="skull" d="M3 22C22 10 52 11 72 22 71 25 69 25.5 67 25.3 56 27 46 28 36 29 24 33 8 34 3 22Z" />
+            <path class="gills" d="M14 21v8M19 20v9.5M24 19.5v9.5" />
+            <circle class="eye" cx="52" cy="20" r="1.6" />
+          </g>
+        </svg>
+        <div class="phrase">
+          <p><b data-text="hud.song"></b> <span id="songNote"></span><i id="songValue"></i></p>
+          <canvas id="wave" aria-hidden="true"></canvas>
+          <div
+            id="songMeter"
+            class="spoken"
+            role="meter"
+            data-label="hud.song"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          ></div>
+        </div>
+      </div>
+
+      <div id="aim" aria-hidden="true" hidden></div>
+      <div id="stick" aria-hidden="true" hidden><i></i></div>
+      <div id="pads">
+        <button data-hold="rollLeft" data-label="hud.rollLeft">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17A8 8 0 1 0 5.5 12.5M2 9.5l3.5 3.5L9 9.5" /></svg>
+        </button>
+        <button data-hold="rollRight" data-label="hud.rollRight">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a8 8 0 1 1 13.5-4.5M22 9.5 18.5 13 15 9.5" /></svg>
+        </button>
+        <button class="fast" data-hold="fast" data-text="hud.fast"></button>
+        <button class="sing" data-hold="sing" data-text="hud.sing"></button>
+      </div>
+    </div>
+
+    <!-- the menus, filled by play/menus.js. One screen is open at a time -->
+    <div id="menus">
+      <section id="loading" class="screen">
+        <svg class="logo" viewBox="0 0 640 236" aria-hidden="true"><use href="#logo" /></svg>
+        <div class="middle">
+          <canvas id="loadingWave" aria-hidden="true"></canvas>
+          <p id="loadingText" role="status"></p>
+        </div>
+        <p id="loadingFact"></p>
+      </section>
+
+      <section id="title" class="screen" hidden>
+        <h1>
+          <span class="spoken" data-text="title.name"></span>
+          <svg class="logo" viewBox="0 0 640 236" aria-hidden="true"><use href="#logo" /></svg>
+        </h1>
+        <div class="foot">
+          <p id="titleLine"></p>
+          <div class="deck">
+            <button class="pick" id="pickVoyage">
+              <svg class="emblem" aria-hidden="true"></svg>
+              <span data-text="title.voyage"></span><b></b>
+            </button>
+            <div class="go-group">
+              <button class="go" id="start" data-first><span></span></button>
+              <button class="plate" id="watch"><span data-text="title.auto"></span></button>
+            </div>
+            <button class="pick" id="pickAnimal">
+              <svg class="emblem" aria-hidden="true"><use /></svg>
+              <span data-text="title.animal"></span><b></b>
+            </button>
+          </div>
+          <nav class="links">
+            <button data-show="logbook" data-text="title.logbook"></button>
+            <button data-show="settings" data-text="title.settings"></button>
+            <button id="titleSound" aria-pressed="true"></button>
+            <button data-show="credits" data-text="title.credits"></button>
+          </nav>
+        </div>
+      </section>
+
+      <section id="voyages" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="voyagesHeading" hidden>
+        <div class="inner">
+          <header>
+            <button class="back" data-back data-text="common.back"></button>
+            <h2 id="voyagesHeading" data-text="voyages.heading"></h2>
+          </header>
+          <div id="voyageList"></div>
+        </div>
+      </section>
+
+      <section id="animals" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="animalsHeading" hidden>
+        <div class="inner">
+          <header>
+            <button class="back" data-back data-text="common.back"></button>
+            <h2 id="animalsHeading" data-text="animals.heading"></h2>
+            <p data-text="animals.line"></p>
+          </header>
+          <div id="animalList"></div>
+        </div>
+      </section>
+
+      <section id="logbook" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="logbookHeading" hidden>
+        <div class="inner">
+          <header>
+            <button class="back" data-back data-text="common.back"></button>
+            <h2 id="logbookHeading" data-text="logbook.heading"></h2>
+            <div id="logbookTabs" role="tablist"></div>
+          </header>
+          <div id="book" role="tabpanel">
+            <ul id="entries"></ul>
+            <article id="entry" tabindex="-1"></article>
+          </div>
+        </div>
+      </section>
+
+      <section id="settings" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="settingsHeading" hidden>
+        <div class="inner narrow">
+          <header>
+            <button class="back" data-back data-text="common.back"></button>
+            <h2 id="settingsHeading" data-text="settings.heading"></h2>
+          </header>
+          <div class="settings"></div>
+          <h3 data-text="pause.controls"></h3>
+          <table class="controls"></table>
+        </div>
+      </section>
+
+      <section id="credits" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="creditsHeading" hidden>
+        <div class="inner narrow">
+          <header>
+            <button class="back" data-back data-text="common.back"></button>
+            <h2 id="creditsHeading" data-text="credits.heading"></h2>
+          </header>
+          <p data-text="credits.line"></p>
+          <dl id="creditList"></dl>
+          <p data-text="credits.changes"></p>
+        </div>
+      </section>
+
+      <section id="pause" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="pauseHeading" hidden>
+        <div class="inner">
+          <header>
+            <h2 id="pauseHeading" data-text="pause.heading"></h2>
+            <p id="pauseWhere"></p>
+          </header>
+          <div class="columns">
+            <nav class="ways">
+              <button class="go" data-do="resume" data-first><span data-text="pause.resume"></span></button>
+              <button data-show="animals" data-text="pause.animal"></button>
+              <button data-show="logbook" data-text="pause.logbook"></button>
+              <button data-do="restart" data-text="pause.restart"></button>
+              <button data-do="leave" data-text="pause.leave"></button>
+              <claude-share hidden><button data-text="common.share"></button></claude-share>
+            </nav>
+            <div>
+              <div class="settings"></div>
+              <h3 data-text="pause.controls"></h3>
+              <table class="controls"></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="finale" class="screen" role="dialog" aria-labelledby="finaleHeading" hidden>
+        <div class="foot">
+          <h2 id="finaleHeading"></h2>
+          <p id="finaleLine"></p>
+          <dl id="finaleStats"></dl>
+          <div class="row">
+            <button class="go" data-do="resume" data-first><span data-text="finale.keep"></span></button>
+            <button class="plate" data-do="leave"><span data-text="finale.leave"></span></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="lost" class="screen sheet" role="alertdialog" aria-labelledby="lostHeading" aria-describedby="lostText" hidden>
+        <div class="inner narrow">
+          <!-- these words stand here too, because the game may not get far enough to write them -->
+          <h2 id="lostHeading" data-text="lost.heading">The picture is gone</h2>
+          <p id="lostText">This game needs WebGL 2, and it could not start here. Try a current Firefox, Chrome, Edge or Safari.</p>
+          <button class="go" data-do="reload" data-first onclick="location.reload()">
+            <span data-text="lost.reload">Load the page again</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="question" class="screen sheet" role="alertdialog" aria-modal="true" aria-labelledby="questionText" hidden>
+        <div class="inner narrow">
+          <h2 id="questionText"></h2>
+          <div class="row">
+            <button class="go" data-answer="no" data-first><span data-text="common.no"></span></button>
+            <button class="plate" data-answer="yes"><span data-text="common.yes"></span></button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p id="live" class="spoken" aria-live="polite"></p>
+
+    <!-- drawings that are used in several places -->
+    <svg width="0" height="0" class="store" aria-hidden="true">
+      <defs>
+        <linearGradient id="chrome" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+          <stop offset="0" stop-color="#1c2fae" />
+          <stop offset=".26" stop-color="#63d2ff" />
+          <stop offset=".45" stop-color="#f4fdff" />
+          <stop offset=".5" stop-color="#fff" />
+          <stop offset=".515" stop-color="#27084d" />
+          <stop offset=".66" stop-color="#8d1b9c" />
+          <stop offset=".85" stop-color="#ff64ae" />
+          <stop offset="1" stop-color="#ffe3c4" />
+        </linearGradient>
+        <linearGradient id="rimlight" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+          <stop offset="0" stop-color="#fff" />
+          <stop offset=".5" stop-color="#8fe6ff" />
+          <stop offset="1" stop-color="#ffc2e4" />
+        </linearGradient>
+        <linearGradient id="sunset" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#ffd85f" />
+          <stop offset=".55" stop-color="#ff7a48" />
+          <stop offset="1" stop-color="#ff2f92" />
+        </linearGradient>
+        <!-- C E T U S, cut from blocks with slits like the sun -->
+        <path
+          id="cetus"
+          d="M18 0H100V29H35L30 34V66L35 71H100V100H18L0 82V18ZM114 0H214V28H114ZM114 36H204V64H114ZM114 72H214V100H114ZM226 0H330V28H295V100H261V28H226ZM342 0H373V65L379 71H405L411 65V0H442V82L424 100H360L342 82ZM474 0H556V28H487V36H538L556 54V82L538 100H456V72H525V64H474L456 46V18Z"
+        />
+        <!-- Space whale, set in Mr Dafoe -->
+        <path
+          id="script"
+          d="M41.3 -24.7 31.1 -24.3Q21.7 -24.3 18.5 -25Q15.2 -25.6 12.7 -26.5Q10.1 -27.4 8.6 -28.6Q4.9 -31.4 4.9 -36.1Q4.9 -37.5 6.6 -40.3Q8.3 -43.1 12.5 -47Q16.6 -50.8 22.4 -54.2Q28.1 -57.7 37.5 -60.3Q46.9 -62.9 57.9 -63.3Q61.8 -63.3 66.2 -62.4Q70.5 -61.4 73.3 -60.1Q76.2 -58.8 78.4 -56.2Q80.6 -53.5 80.6 -50Q80.6 -47.2 75.2 -44Q69.2 -40.4 59.4 -40.4Q49.5 -40.4 49.5 -41.8Q49.5 -42.9 55.2 -44.4Q61 -45.9 66.8 -47.9Q72.6 -49.9 72.6 -52.4Q72.6 -53.7 68.2 -53.7Q39.2 -53.7 18.4 -38.7Q14.5 -35.8 14.5 -33.7Q14.5 -30.4 35.3 -30.4Q54 -30.2 54 -20.4Q54 -13.4 44.5 -7.1Q35 -0.8 22.1 2.7Q9.3 6.2 -2 6.3Q-7.3 6.3 -13.2 3.5Q-19.1 0.7 -19.1 -3.3Q-19.1 -4.6 -16.9 -4.7Q-5.1 -6 -1.8 -7.5Q-1 -7.7 -0.5 -7.7Q0 -7.7 0 -7.5Q0 -7.1 -1.2 -6.2Q-2.3 -5.6 -3.6 -5.1Q-6.4 -4.1 -6.4 -3.8Q-6.4 -3.5 -4.4 -3.5Q-2.4 -3.5 5.7 -5.1Q13.8 -6.7 23.1 -9.2Q32.3 -11.7 39.4 -15.4Q46.5 -19.1 46.5 -22.5Q46.5 -24.7 41.3 -24.7ZM67.4 -3Q70.7 -3 77.5 -6.9Q84.2 -10.7 89.6 -15.2Q94.9 -19.7 94.9 -21.5Q94.9 -21.8 94.6 -21.8Q92.4 -21.8 85.4 -17.4Q78.3 -12.9 72.3 -8.3Q66.3 -3.8 66.3 -3.4Q66.3 -3 67.4 -3ZM92.8 -45.2Q93.9 -45.2 95.2 -43.6Q96.5 -41.9 96.5 -41.1Q96.5 -40.3 96.2 -40Q89.3 -34 82.8 -27.4Q76.3 -20.8 73.2 -17.2L70.2 -13.6Q69.4 -12.8 69.4 -12.5Q69.4 -12.2 69.6 -12.2Q69.8 -12.2 70.1 -12.5L71 -13.2Q87.4 -27.8 96.5 -27.8Q97.7 -27.8 98.7 -27.1Q102.1 -24.3 102.1 -20.8Q102.1 -17.2 97 -11.7Q92 -6.2 84.6 -2Q77.2 2.1 72.2 2.1Q67.3 2.1 65.7 -0.5L64.6 -2.1Q64.5 -2.2 64.3 -2.2Q62.1 -2.2 49.8 11.8Q37.4 25.8 33.9 32.1Q33.5 33.9 32.3 33.9Q31.7 33.9 31.2 33.5L26.7 30Q26.3 29.8 26.3 29.1Q26.3 27.9 41.5 9.5Q56.6 -9 73.2 -27.1Q89.8 -45.2 92.8 -45.2ZM118 -4.2 118.8 -10.6Q118.8 -10.9 118.7 -10.9Q118.5 -10.9 118.1 -10.5Q116.8 -9.1 114.8 -7Q112.8 -5 108 -1.5Q103.1 1.9 100.1 1.9Q99.6 1.8 98.9 1.6Q98.1 1.3 96.9 -0.1Q95.7 -1.5 95.7 -4.1Q95.7 -6.7 99.7 -12.1Q103.6 -17.4 109.1 -22.6Q114.6 -27.7 121.3 -31.5Q128.1 -35.3 133.1 -35.3Q135 -35.2 136.1 -32.6Q137.1 -33.6 137.9 -33.6Q138.7 -33.6 139.8 -32.4Q140.4 -32.3 141 -31.8Q141.6 -31.2 141.6 -30.2Q141.6 -29.2 140.2 -28Q138.1 -25.4 135.3 -22.1Q132.5 -18.8 131.3 -17.4Q130.1 -15.9 128.8 -14.1Q126.6 -11 126.4 -9.1Q136.6 -14 158.5 -30.2Q159.4 -29.5 159.4 -28.5Q159.4 -27.5 158.6 -26.8Q157.8 -26.1 156.7 -25.1Q155.5 -24.1 152.1 -21.2Q148.7 -18.3 145.6 -15.7Q142.4 -13 138.4 -9.8Q134.3 -6.5 131.1 -4.2Q123.4 1.3 121.5 1.3Q119.6 1.3 118.8 0.1Q118 -1.1 118 -4.2ZM107.8 -8.4Q109 -8.4 115.2 -13.3Q121.3 -18.2 126.8 -23.1L132.4 -28Q132.8 -28.4 132.8 -28.6Q132.8 -28.7 132.5 -28.7Q128.7 -28.7 122.6 -24.4Q116.5 -20 112.1 -15.2Q107.6 -10.3 107.6 -8.6Q107.6 -8.4 107.8 -8.4ZM181.2 -30.9Q181.1 -27.3 176.8 -23.8Q172.4 -20.3 166.2 -20.3Q163.6 -20.3 163.6 -21.8Q163.6 -22.4 164.5 -22.7Q170.5 -26.2 172.1 -28.4Q172.3 -28.8 172.3 -29.3Q172.3 -29.8 171.8 -29.8Q163.3 -28.6 155.6 -20.5Q147.9 -12.4 147.9 -7.9Q147.9 -5.8 149.5 -5.8Q156.9 -5.8 165.1 -10.1Q173.3 -14.4 189.5 -25.9Q190.6 -26.7 192.9 -28.3Q195.1 -29.9 195.5 -30.2Q196.4 -29.5 196.4 -28.5Q196.4 -27.5 195.5 -26.7Q190.5 -21.7 182.6 -15.5Q174.6 -9.3 164.3 -3.8Q154 1.8 147.5 1.8Q139.8 1.8 139.8 -6.4Q139.8 -12.1 143.6 -17.6Q147.4 -23 152.9 -26.7Q158.4 -30.4 164.4 -32.6Q170.4 -34.9 174.1 -34.9Q177.7 -34.9 179.3 -33.9Q180.9 -32.9 181 -31.9ZM208.3 -30.2Q205.7 -30.2 199.5 -24.9Q193.3 -19.5 193.3 -18.3Q193.3 -18.1 193.6 -18.1Q195.8 -18.1 202.4 -23Q208.9 -27.9 208.9 -29.7Q208.9 -30.2 208.3 -30.2ZM187 1.8Q179.3 1.8 179.3 -7.6Q179.3 -13.5 184.5 -20.1Q189.6 -26.8 196.6 -31.1Q203.6 -35.3 209 -35.3Q211.4 -35.3 213.4 -33.4Q215.5 -31.5 215.5 -29.7Q215.5 -26.4 210.8 -22.2Q206.1 -18.1 201 -15.6Q195.8 -13 194.2 -13Q192.5 -13 191.7 -14.5Q191.3 -14.8 190.6 -14.8Q189.9 -14.8 188.3 -12.2Q186.7 -9.5 186.7 -7.8Q186.7 -6.2 187.9 -5.8Q195.5 -5.8 204.4 -10.2Q213.3 -14.7 229 -25.9Q230.1 -26.7 232.4 -28.3Q234.6 -29.9 235 -30.2Q235.9 -29.5 235.9 -28.5Q235.9 -27.5 235 -26.7Q230 -21.7 222.1 -15.5Q214.1 -9.3 203.8 -3.8Q193.5 1.8 187 1.8ZM248.5 -25.9Q257.3 -30.5 259.1 -32.2Q260.8 -33.9 262.4 -33.9Q267.4 -33.9 267.4 -32.7Q267.4 -31.5 261.1 -25.8L259.6 -24.5Q258.2 -23.1 255.1 -19.4Q251.9 -15.6 251.9 -14.5Q251.9 -14.3 252.1 -14.3Q253.7 -14.3 260.9 -19.9Q268 -25.5 270.1 -27.8Q272.1 -30 272.8 -30Q273.9 -30 274.4 -29.1Q276.6 -28.7 276.6 -27.4Q276.6 -26.8 276.1 -26.1Q275.6 -25.5 271.2 -20.3Q266.8 -15.1 265.6 -13.2Q264.4 -11.3 263.2 -8.5Q261.9 -5.6 261.9 -4.7Q261.9 -3.8 262.4 -3.8Q263.2 -3.8 265.7 -5.7Q270.9 -9.8 278.7 -19.7Q286.5 -29.6 287.5 -33.2Q288.6 -36.8 289.5 -36.8Q290.3 -36.8 291.2 -34.6Q292.1 -32.4 292.1 -29.4Q292.1 -26.5 286.7 -18.9Q281.2 -11.3 273.4 -4.7Q265.6 1.9 260.4 1.9Q254.5 1.9 254.5 -4Q254.5 -7.4 256.3 -10.8Q256.4 -11.1 256.4 -11.4Q256.4 -11.6 256.2 -11.6Q255.9 -11.6 255.2 -11.2L245.6 -3.8Q244.7 -2.8 243.1 -2.8Q241.4 -2.8 240.1 -4.3Q238.7 -5.8 238.7 -7.1Q238.7 -12.4 249.9 -23.4Q247 -23.4 247 -24.3Q247 -24.9 248.5 -25.9ZM310.9 -8.9Q325.8 -16.9 343.7 -30.2Q344.6 -29.5 344.6 -28.5Q344.6 -27.5 343.6 -26.6Q342.6 -25.7 340.8 -24Q338.9 -22.3 333.7 -17.9Q328.5 -13.5 324 -9.9Q312.2 -0.4 306.6 1.3Q304.8 1.8 302.7 1.8Q299.3 1.8 299.3 -3.5Q299.3 -5.3 301.5 -9.5Q303.7 -13.6 303.7 -15.5Q303.7 -15.7 303.4 -15.7Q303.1 -15.7 301.9 -14.8Q288 -4 285 0.2Q284.4 1.1 283.4 1.1Q281.2 1.1 280.6 -1Q280.6 -4 289.1 -16.2Q297.5 -28.4 308.9 -41.9Q320.3 -55.3 327.5 -60.8Q329.6 -62.8 337.3 -62.8Q338.5 -62.5 338.5 -61.8Q338.5 -61.1 337.8 -60.4Q309 -32.6 301.2 -21.9Q300.8 -21.5 300.1 -20.5Q299.5 -19.4 299.5 -19.1L299.6 -19Q300 -19 305.9 -23.5Q311.8 -27.9 314.7 -29.8Q315.6 -30.7 318.5 -30.7Q321 -30.4 321 -29.1Q321 -28.7 320.8 -28.4Q313.4 -17.9 311.9 -15Q308.9 -10.3 308.9 -8.8Q308.9 -8.3 309.3 -8.3Q309.7 -8.3 310.9 -8.9ZM343.3 -4.2 344.1 -10.6Q344.1 -10.9 344 -10.9Q343.8 -10.9 343.4 -10.5Q342.1 -9.1 340.1 -7Q338.1 -5 333.2 -1.5Q328.4 1.9 325.4 1.9Q324.9 1.8 324.1 1.6Q323.4 1.3 322.2 -0.1Q321 -1.5 321 -4.1Q321 -6.7 324.9 -12.1Q328.9 -17.4 334.4 -22.6Q339.9 -27.7 346.6 -31.5Q353.4 -35.3 358.4 -35.3Q360.3 -35.2 361.4 -32.6Q362.4 -33.6 363.2 -33.6Q364 -33.6 365.1 -32.4Q365.7 -32.3 366.3 -31.8Q366.9 -31.2 366.9 -30.2Q366.9 -29.2 365.5 -28Q363.4 -25.4 360.6 -22.1Q357.8 -18.8 356.6 -17.4Q355.4 -15.9 354.1 -14.1Q351.9 -11 351.7 -9.1Q361.9 -14 383.8 -30.2Q384.7 -29.5 384.7 -28.5Q384.7 -27.5 383.9 -26.8Q383.1 -26.1 382 -25.1Q380.8 -24.1 377.4 -21.2Q374 -18.3 370.9 -15.7Q367.7 -13 363.6 -9.8Q359.6 -6.5 356.4 -4.2Q348.7 1.3 346.8 1.3Q344.9 1.3 344.1 0.1Q343.3 -1.1 343.3 -4.2ZM333.1 -8.4Q334.3 -8.4 340.5 -13.3Q346.6 -18.2 352.1 -23.1L357.7 -28Q358.1 -28.4 358.1 -28.6Q358.1 -28.7 357.8 -28.7Q354 -28.7 347.9 -24.4Q341.8 -20 337.4 -15.2Q332.9 -10.3 332.9 -8.6Q332.9 -8.4 333.1 -8.4ZM377.9 -6.6Q381.2 -6.6 390.9 -12.5Q400.7 -18.4 408.7 -24.3L416.8 -30.2Q417.7 -29.5 417.7 -28.5Q417.7 -27.5 416.7 -26.6Q415.7 -25.7 413.9 -24Q412 -22.3 406.8 -17.9Q401.6 -13.5 397.1 -9.9Q385.3 -0.4 379.7 1.3Q377.9 1.8 376 1.8Q374.1 1.8 373 1.5Q371.9 1.2 370.6 0.2Q368 -2 368 -9.6Q368 -11.7 369.8 -16Q371.6 -20.3 375.8 -26.4Q379.9 -32.5 385.4 -38.6Q391 -44.7 399.6 -50.8Q408.1 -56.9 417.8 -60.7Q419.3 -61.2 420.5 -61.2Q421.7 -61.2 422.7 -60.2Q423.7 -59.1 424.1 -58L424.6 -57Q424.6 -54.7 417.5 -46.9Q410.2 -38.8 400.6 -31.5Q391.1 -24.1 382.9 -18.9Q376.2 -14.5 376.2 -9.7Q376.2 -6.6 377.9 -6.6ZM386.9 -27.3Q389.4 -27.3 402 -39.6Q414.7 -51.9 414.7 -53.3L414.6 -53.5L412.9 -52.7Q407.7 -49.3 399 -41.1Q390.4 -32.9 387.1 -28.3Q386.7 -27.8 386.7 -27.6Q386.7 -27.3 386.9 -27.3ZM428.4 -30.2Q425.8 -30.2 419.6 -24.9Q413.4 -19.5 413.4 -18.3Q413.4 -18.1 413.7 -18.1Q415.9 -18.1 422.5 -23Q429 -27.9 429 -29.7Q429 -30.2 428.4 -30.2ZM407.1 1.8Q399.4 1.8 399.4 -7.6Q399.4 -13.5 404.6 -20.1Q409.7 -26.8 416.7 -31.1Q423.7 -35.3 429.1 -35.3Q431.5 -35.3 433.6 -33.4Q435.6 -31.5 435.6 -29.7Q435.6 -26.4 430.9 -22.2Q426.2 -18.1 421.1 -15.6Q415.9 -13 414.2 -13Q412.6 -13 411.8 -14.5Q411.4 -14.8 410.7 -14.8Q410 -14.8 408.4 -12.2Q406.8 -9.5 406.8 -7.8Q406.8 -6.2 408 -5.8Q415.6 -5.8 424.5 -10.2Q433.4 -14.7 449.1 -25.9Q450.2 -26.7 452.5 -28.3Q454.7 -29.9 455.1 -30.2Q456 -29.5 456 -28.5Q456 -27.5 455.1 -26.7Q450.1 -21.7 442.2 -15.5Q434.2 -9.3 423.9 -3.8Q413.6 1.8 407.1 1.8Z"
+        />
+        <filter id="blur" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="9" /></filter>
+        <g id="logo">
+          <g transform="translate(48 8) skewX(-13) scale(1.02 1.5)" stroke-linejoin="round">
+            <use href="#cetus" fill="none" stroke="#ff2f92" stroke-width="12" filter="url(#blur)" opacity=".85" />
+            <use href="#cetus" fill="none" stroke="#14052f" stroke-width="13" />
+            <use href="#cetus" fill="none" stroke="#ff2f92" stroke-width="8.5" />
+            <use href="#cetus" fill="none" stroke="#14052f" stroke-width="5.5" />
+            <use href="#cetus" fill="url(#chrome)" stroke="url(#rimlight)" stroke-width="1.8" />
+          </g>
+          <g transform="translate(212 206) rotate(-7) scale(.92)" stroke-linejoin="round">
+            <use href="#script" fill="none" stroke="#ff2f92" stroke-width="16" filter="url(#blur)" opacity=".9" />
+            <use href="#script" fill="none" stroke="#1a0640" stroke-width="9" />
+            <use href="#script" fill="#ff4fa6" stroke="#ff4fa6" stroke-width="1.6" />
+            <use href="#script" fill="#ffe9f6" transform="translate(-1.1 -1.3)" opacity=".92" />
+          </g>
+        </g>
+      </defs>
+      <!-- the nine animals, nose to the right -->
+      <symbol id="shape-humpback" viewBox="0 14 240 88">
+        <path
+          fill-rule="evenodd"
+          d="M233 50C229.3 48.2 225.9 45.8 222 44.5C216.5 42.6 210.7 41.7 205 40.5C200 39.4 194.9 39 190 37.5C187.4 36.7 185.5 34.4 183 33.5C177.1 31.4 171.1 29.6 165 28.5C156.7 27 148.4 25.9 140 25.5C132 25.1 124 25.3 116 26C109.9 26.5 104.1 28.5 98 29C95.7 29.2 93.3 28.3 91 28C88.7 26.2 86.7 23.8 84 22.5C81.9 21.4 79.3 21.5 77 21C76.3 23.3 76.3 26 75 28C73.2 30.6 70.8 32.9 68 34.5C63 37.3 57.4 39.1 52 41C47.1 42.7 42.1 44.4 37 45.5C33.1 46.4 29 46.5 25 47C23.3 44.7 21.7 42.3 20 40C17.7 37 15.8 33.6 13 31C10 28.2 6.3 26.3 3 24C4 27 4.7 30.1 6 33C7.4 36.1 10 38.7 11 42C11.7 44.4 11 47 11 49.5C10.7 52 10.9 54.6 10 57C8.8 60.2 6.5 62.9 5 66C3.5 68.9 2.3 72 1 75C4.7 73 8.7 71.5 12 69C15.4 66.5 17.9 62.9 21 60C23.2 57.9 25.7 56 28 54C32.7 54.7 37.4 55.1 42 56C48.7 57.3 55.4 58.9 62 60.5C69.4 62.3 76.6 64.3 84 66C92 67.8 99.9 69.7 108 71C116.6 72.4 125.3 73.5 134 74C142 74.5 150 74.6 158 74C166.1 73.4 174.1 72.1 182 70.5C189.1 69.1 196.1 67.3 203 65C208.8 63.1 214.4 60.4 220 58C223.7 56.4 227.6 55.1 231 53C232 52.4 232.3 51 233 50Z"
+        />
+        <path
+          d="M176 62C174.3 65.7 173.5 69.9 171 73C167.7 77 163.3 80.1 159 83C153.9 86.4 148.7 89.7 143 92C135.6 95 127.7 96.7 120 99C119.7 97.7 118.2 96.1 119 95C120.9 92.3 124.8 91.5 127 89C127.9 88 127 86 128 85C130.2 82.8 133.8 82.2 136 80C137.3 78.7 136.8 76.4 138 75C140.9 71.6 144.7 69 148 66C157.3 64.7 166.7 63.3 176 62Z"
+        />
+      </symbol>
+      <symbol id="shape-bluewhale" viewBox="0 26 240 60">
+        <path
+          fill-rule="evenodd"
+          d="M238 50C234 48.5 230.1 46.7 226 45.5C219.4 43.6 212.7 42.2 206 41C197.4 39.5 188.7 38.4 180 37.5C170 36.5 160 35.8 150 35.5C140 35.2 130 35.2 120 35.5C110 35.8 100 36.6 90 37.5C82 38.2 74 39.6 66 40.5C63.7 40.8 61.3 40.8 59 41C57.3 39.3 55.7 37.7 54 36C53 38 53 41 51 42C46.5 44.4 41 44.5 36 45.5C31.4 46.5 26.7 47.2 22 48C20.3 46 18.7 44 17 42C15 39.7 13.4 36.9 11 35C8.3 32.9 5 31.7 2 30C3 32.7 3.9 35.4 5 38C6.2 40.7 8.1 43.2 9 46C9.4 47.3 9 48.7 9 50C8.7 52 8.7 54.1 8 56C7 58.8 5.4 61.4 4 64C2.7 66.4 1.3 68.7 0 71C3.3 69 6.8 67.3 10 65C12.9 62.9 15.2 60.2 18 58C20.2 56.3 22.7 55 25 53.5C31.7 54.2 38.3 54.8 45 55.5C55 56.6 65 57.9 75 59C86.7 60.3 98.3 61.5 110 62.5C121.7 63.5 133.3 64.5 145 65C156.7 65.5 168.3 66 180 65.5C189.4 65.1 198.8 64.3 208 62.5C214.9 61.1 221.5 58.7 228 56C231.6 54.5 234.7 52 238 50Z"
+        />
+        <path
+          d="M178 61C175.3 64 173.1 67.5 170 70C166 73.2 161.6 75.9 157 78C151.9 80.3 146.3 81.3 141 83C143 80.3 144.8 77.5 147 75C149.2 72.5 151.7 70.3 154 68C156.7 65.3 159.3 62.7 162 60C167.3 60.3 172.7 60.7 178 61Z"
+        />
+      </symbol>
+      <symbol id="shape-spermwhale" viewBox="0 16 240 76">
+        <path
+          fill-rule="evenodd"
+          d="M226 28C229.3 29.3 231.5 32.8 233 36C234.6 39.4 235.2 43.3 235 47C234.8 50.5 234.2 54.3 232 57C230.2 59.3 226.7 59.7 224 61C216 61.3 208 61.3 200 62C193.3 62.6 186.6 63.5 180 65C175.2 66.1 170.7 68.3 166 70C160.7 71 155.4 72.4 150 73C142.7 73.8 135.3 74.3 128 74C118.6 73.6 109.3 72.4 100 71C89.9 69.4 79.9 67.3 70 65C61.9 63.1 54 60.6 46 58.5C40 56.9 34 55.5 28 54C25.7 56 23.2 57.9 21 60C17.9 62.9 15.2 66.3 12 69C8.5 71.9 4.7 74.3 1 77C2.3 73.7 3.5 70.3 5 67C6.5 63.6 8.8 60.5 10 57C10.8 54.8 10.7 52.3 11 50C10.7 47.7 10.7 45.3 10 43C9 39.6 7.3 36.4 6 33C4.6 29.4 3.3 25.7 2 22C5.3 25 8.9 27.7 12 31C14.9 34.1 17.3 37.7 20 41C21.6 43 23.3 45 25 47C29 45.8 33.1 44.9 37 43.5C40.4 42.3 43.8 40.7 47 39C49.1 37.9 51 36.3 53 35C55 34.8 57.1 35.1 59 34.5C61.2 33.8 63 32.2 65 31C67 31 69.1 31.5 71 31C73.5 30.3 75.8 28.9 78 27.5C80.5 26 82.7 24.2 85 22.5C88.7 23.3 92.3 24.6 96 25C102.3 25.6 108.7 25.6 115 25.5C123.3 25.3 131.7 24.5 140 24C150 23.5 160 22.7 170 22.5C180 22.3 190 22 200 23C208.8 23.9 217.8 24.8 226 28ZM163 74C170 72.5 177 70.9 184 69.5C190.6 68.2 197.3 67 204 66C209 65.3 214 65 219 64.5C218.3 65.5 218.1 67.1 217 67.5C211.5 69.4 205.7 69.8 200 71C193.7 72.3 187.4 73.8 181 75C175.4 76.1 169.7 77 164 78C163.7 76.7 163.3 75.3 163 74Z"
+        />
+        <path
+          d="M150 67C149.3 70.3 149.5 73.9 148 77C146.4 80.4 144 83.7 141 86C138.1 88.2 134.6 89.8 131 90C128.8 90.1 125.5 89.2 125 87C124.2 83.9 126.5 80.8 128 78C130.2 74 133.3 70.7 136 67C140.7 67 145.3 67 150 67Z"
+        />
+      </symbol>
+      <symbol id="shape-orca" viewBox="0 -2 240 104">
+        <path
+          fill-rule="evenodd"
+          d="M231 53C230.5 50.3 228.3 48 226 46.5C221.8 43.6 216.9 41.7 212 40C206.2 38 200 36.8 194 35.5C186.7 34 179.4 32.6 172 31.5C165.4 30.6 158.7 30.1 152 29.5C147.7 29.1 143.3 28.8 139 28.5C136.3 23.7 134 18.6 131 14C128.7 10.4 126.2 6.8 123 4C120.8 2 117.7 1.3 115 0C115.2 3.7 116 7.4 115.5 11C115 15.1 113.9 19.3 112 23C110.4 26.1 107.3 28.3 105 31C98.3 32.3 91.6 33.5 85 35C77.3 36.8 69.7 39 62 41C55.3 42.7 48.7 44.5 42 46C37.4 47 32.7 47.7 28 48.5C25.7 46.3 23.2 44.3 21 42C18.2 39.1 16 35.7 13 33C10.3 30.6 7 29 4 27C5 30.3 5.6 33.8 7 37C8.3 40 10.9 42.4 12 45.5C12.6 47.2 12 49.2 12 51C11.7 53.3 11.7 55.8 11 58C10 61.1 8.4 64 7 67C5.7 69.7 4.3 72.3 3 75C6.7 72.7 10.5 70.6 14 68C17.2 65.6 19.8 62.4 23 60C25.5 58.2 28.3 57 31 55.5C37.3 56.8 43.7 58 50 59.5C60 61.9 69.9 64.8 80 67C89.9 69.2 99.9 71.2 110 72.5C119.9 73.8 130 74.7 140 75C150 75.3 160 75 170 74C178.8 73.1 187.4 71.5 196 69.5C202.8 67.9 209.4 65.4 216 63C220.1 61.5 224.4 60.4 228 58C229.6 56.9 231.3 54.9 231 53ZM208.7 48.4C208.4 49.7 206.5 50.2 205.2 50.4C202.8 50.7 200.4 50.4 198.1 49.8C195.7 49.2 193.4 48.3 191.5 47C190.4 46.2 189 44.9 189.3 43.6C189.6 42.3 191.5 41.8 192.8 41.6C195.2 41.3 197.6 41.6 199.9 42.2C202.3 42.8 204.6 43.7 206.5 45C207.6 45.8 209 47.1 208.7 48.4Z"
+        />
+        <path
+          d="M180 66C179.3 70.3 179.5 74.9 178 79C176.4 83.4 174.3 87.7 171 91C167.4 94.6 162.9 97.8 158 99C154.1 99.9 149.3 99.4 146 97C143.4 95.1 142.6 91.1 143 88C143.6 83.6 146.4 79.7 149 76C151.8 71.9 155.7 68.7 159 65C166 65.3 173 65.7 180 66Z"
+        />
+      </symbol>
+      <symbol id="shape-dolphin" viewBox="0 -2 240 96">
+        <path
+          fill-rule="evenodd"
+          d="M236 52C236 50.6 234.3 49.4 233 49C229.5 47.9 225.6 48.2 222 47.5C218.9 46.9 216 45.8 213 45C211.3 42.8 210.1 40.2 208 38.5C205 36 201.6 33.9 198 32.5C192.9 30.5 187.4 29.5 182 28.5C175.7 27.3 169.4 26.6 163 26C157.4 25.5 151.7 25.3 146 25C142.3 24.8 138.7 24.7 135 24.5C132.3 20.7 130.3 16.3 127 13C123.8 9.8 120.1 6.9 116 5C112 3.1 107.3 3 103 2C104.5 5 106.6 7.8 107.5 11C108.4 14.2 109 17.7 108.5 21C108.1 23.9 106.2 26.3 105 29C98.7 30.8 92.3 32.6 86 34.5C78.3 36.8 70.7 39.3 63 41.5C56.4 43.3 49.7 45 43 46.5C38.4 47.5 33.7 48.2 29 49C26.7 46.7 24.4 44.3 22 42C19.1 39.3 16.2 36.4 13 34C9.9 31.7 6.3 30 3 28C4.3 31.3 5.4 34.8 7 38C8.4 40.8 10.9 43.1 12 46C12.6 47.7 12 49.7 12 51.5C12 53.7 12.5 55.9 12 58C11.2 61.2 9.3 64 8 67C6.7 70 5.3 73 4 76C7.7 73.7 11.6 71.7 15 69C18.3 66.5 20.8 63.1 24 60.5C26.5 58.5 29.3 57.2 32 55.5C39 56.8 46 58 53 59.5C62.7 61.5 72.2 64.3 82 66C91.9 67.8 101.9 69.3 112 70C123 70.8 134 71 145 70.5C155.4 70 165.8 68.8 176 67C183.5 65.7 190.7 63.2 198 61C202.7 59.6 207.2 57.1 212 56C215.9 55.1 220 55.3 224 55C227 54.8 230.1 55.2 233 54.5C234.3 54.2 236 53.3 236 52Z"
+        />
+        <path
+          d="M186 61C184.3 64.7 183.4 68.8 181 72C178 75.9 174.2 79.3 170 82C164.7 85.4 158.7 87.3 153 90C153.7 87 154 83.9 155 81C156 77.9 157.4 74.8 159 72C161 68.5 163.7 65.3 166 62C172.7 61.7 179.3 61.3 186 61Z"
+        />
+      </symbol>
+      <symbol id="shape-narwhal" viewBox="0 18 240 72">
+        <path
+          fill-rule="evenodd"
+          d="M176 52C177 49.2 176.4 45.7 175 43C173.2 39.7 170.3 36.9 167 35C162.4 32.4 157.2 31 152 30C144.1 28.5 136 27.7 128 27.5C119.3 27.3 110.6 28 102 29C93.3 30 84.6 31.5 76 33.5C68.5 35.2 61.3 37.8 54 40C48.7 41.6 43.4 43.6 38 45C34.4 45.9 30.7 46.3 27 47C25 44.7 23.2 42.2 21 40C18.5 37.5 16.1 34.8 13 33C10.3 31.4 7 31 4 30C3.7 32.3 2.7 34.7 3 37C3.4 39.5 4.8 41.8 6 44C7.1 46.1 8.7 48 10 50C8.7 52.3 7 54.5 6 57C5 59.6 4 62.3 4 65C4 67.7 5.3 70.3 6 73C9 71 12.2 69.2 15 67C17.9 64.7 20.2 61.9 23 59.5C25.2 57.6 27.7 55.8 30 54C36 55.5 42 56.9 48 58.5C57 60.9 65.9 64.1 75 66C84.9 68.1 94.9 69.7 105 70.5C114.3 71.2 123.7 71.2 133 70.5C140.4 69.9 147.8 68.6 155 66.5C159.9 65.1 164.8 62.9 169 60C171.9 58 174.8 55.3 176 52Z"
+        />
+        <path
+          d="M148 64C147 67 146.8 70.4 145 73C142.7 76.3 139.7 79.4 136 81C132.3 82.6 128 81.7 124 82C124.7 80 125 77.9 126 76C128 72.2 130.7 68.7 133 65C138 64.7 143 64.3 148 64ZM165 45L239 36L166 51Z"
+        />
+      </symbol>
+      <symbol id="shape-whaleshark" viewBox="0 -2 240 98">
+        <path
+          fill-rule="evenodd"
+          d="M234 51C233.7 49.3 234.3 47.1 233 46C229.9 43.2 226 41.3 222 40C215.5 37.8 208.7 36.7 202 35.5C192 33.7 182.1 32.1 172 31C162 29.9 152 29.4 142 29C134.3 28.7 126.7 29 119 29C116.7 25.7 114.9 21.9 112 19C108.8 15.8 104.7 13.7 101 11C100.3 14.3 100.2 17.8 99 21C97.5 24.8 95 28 93 31.5C88.3 32.5 83.7 33.5 79 34.5C76.3 35 73.7 35.5 71 36C69 33.7 67 31.3 65 29C63.7 32 62.3 35 61 38C56 39.3 51 40.8 46 42C42.4 42.8 38.3 45.7 35 44C30.5 41.8 28.8 36.1 26 32C22.5 26.8 19.6 21.2 16 16C12.2 10.5 8 5.3 4 0C5.7 6.7 6.9 13.4 9 20C10.9 26.1 13.9 31.9 16 38C17.2 41.6 18 45.3 19 49C17.7 52.3 16.3 55.6 15 59C13.6 62.6 12.1 66.2 11 70C10.1 73.3 9.7 76.7 9 80C13 75.7 16.9 71.3 21 67C24.9 62.9 29 59 33 55C39.3 55.2 45.7 54.9 52 55.5C62.1 56.5 72 58.6 82 60C92 61.4 102 62.9 112 64C122 65.1 132 66 142 66.5C152 67 162 67.4 172 67C182 66.6 192.1 65.5 202 64C208.8 63 215.4 61.1 222 59.5C225.7 58.6 229.9 58.7 233 56.5C234.5 55.4 233.7 52.8 234 51ZM102.3 37a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM114.3 37a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM126.3 37a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM138.3 37a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM150.3 37a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM162.3 37a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM174.3 37a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM186.3 37a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM198.3 38.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM75.1 47a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM88.6 42.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM102.1 42.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM115.6 42.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM129.2 42.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM142.7 42.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM156.2 42.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM169.7 42.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM183.3 42.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM196.8 42.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM210.3 42.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM56.3 50.3a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM70 50.3a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM83.8 48.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM97.5 48.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM111.3 48.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM125 48.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM138.7 48.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM152.5 48.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM166.2 48.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM180 48.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM193.7 48.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM207.4 48.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM89.5 54.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM103.8 54.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM118.2 54.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM132.5 54.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM146.9 54.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM161.2 54.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM175.6 54.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM189.9 54.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0ZM204.3 54.5a1.7 1.4 0 1 0 3.4 0a1.7 1.4 0 1 0-3.4 0Z"
+        />
+        <path
+          d="M184 62C181 66 178.7 70.7 175 74C169.9 78.5 164 81.9 158 85C150.3 89 142 91.7 134 95C136 91 137.7 86.9 140 83C142.1 79.5 144.6 76.3 147 73C149.6 69.3 152.3 65.7 155 62C164.7 62 174.3 62 184 62Z"
+        />
+      </symbol>
+      <symbol id="shape-hammerhead" viewBox="0 -2 240 100">
+        <path
+          fill-rule="evenodd"
+          d="M213 40C213.9 36.8 214.2 33.3 214 30C213.8 25.9 212.5 22 212 18C211.5 14.7 210.6 11.3 211 8C211.3 6.1 212.3 3.9 214 3C215.7 2 218.4 1.8 220 3C222 4.6 222.4 7.5 223 10C223.9 13.3 223.5 16.8 224.5 20C225.2 22.2 227.6 23.7 228 26C228.4 28.3 226.5 30.7 227 33C227.5 35.3 230.5 36.7 231 39C231.4 40.7 229.3 42.3 229.5 44C229.7 45.6 232 46.4 232 48C232 49.6 229.7 50.4 229.5 52C229.3 53.7 231.4 55.3 231 57C230.5 59.3 227.5 60.7 227 63C226.5 65.3 228.4 67.7 228 70C227.6 72.3 225.2 73.8 224.5 76C223.5 79.2 223.9 82.7 223 86C222.4 88.5 222 91.4 220 93C218.4 94.2 215.7 94 214 93C212.3 92.1 211.3 89.9 211 88C210.6 84.7 211.5 81.3 212 78C212.5 74 213.8 70.1 214 66C214.2 62.7 213.3 59.3 213 56C213 55.8 213.2 55.4 213 55.4C206.7 57.1 200.6 59.4 194.3 60.9C186.7 62.7 179.1 64.4 171.3 65.4C163.6 66.5 155.8 67.1 147.9 67.1C137.5 67 127 66.4 116.7 65.3C106.3 64.2 96.1 62.3 85.9 60.3C77 58.6 68.2 56.4 59.4 54.4C54.4 53.2 49.4 52.3 44.4 51C41.9 50.3 39.6 48.3 37 48.6C34 49 31.4 51.1 29 53C26 55.3 23.8 58.5 21 61C17.8 63.8 14.3 66.3 11 69C11.3 66.7 11.4 64.3 12 62C12.7 59.2 14 56.7 15 54C16 51.5 17 49 18 46.5C17.3 44 17 41.4 16 39C14.6 35.5 12.8 32.2 11 29C8.8 25.2 6.3 21.7 4 18C8.3 21 12.9 23.7 17 27C20.9 30.1 24.3 33.7 28 37C30.6 39.4 32.8 42.6 36 44C38.8 45.2 42.1 44.5 45.2 44.6C50.3 44.9 55.5 45.2 60.6 45.2C69.5 45.4 78.4 45.5 87.3 45.4C97.3 45.2 107.3 44.9 117.3 44.3C127.2 43.8 137 42.8 146.9 42.1C154.3 41.6 161.7 40.9 169.1 40.5C176.6 40.2 184.2 40 191.7 40C198.2 40 204.6 40.6 211 40.6C211.7 40.6 212.8 40.7 213 40Z"
+        />
+        <path
+          d="M172 42C168 37.3 164.5 32.2 160 28C154.4 22.8 148.6 17.8 142 14C135.8 10.4 128.7 8.7 122 6C124.7 10.7 127.4 15.3 130 20C132 23.6 134.4 27.1 136 31C137.7 35.2 138.7 39.7 140 44C150.7 43.3 161.3 42.7 172 42ZM172 54C168 58.7 164.3 63.7 160 68C155 73 149.9 78.1 144 82C137.8 86.1 130.7 88.7 124 92C126.3 87.3 128.7 82.7 131 78C132.7 74.4 134.6 70.8 136 67C137.6 62.8 138.7 58.3 140 54C150.7 54 161.3 54 172 54ZM98 49C94.7 46 91.9 42.3 88 40C84.4 37.9 80 37.3 76 36C77.3 38.7 78.9 41.2 80 44C80.9 46.3 81.3 48.7 82 51C87.3 50.3 92.7 49.7 98 49ZM98 58C94.7 61 91.7 64.5 88 67C84.6 69.2 80.7 70.3 77 72C78 69.3 79.2 66.7 80 64C80.8 61.4 81.3 58.7 82 56C87.3 56.7 92.7 57.3 98 58Z"
+        />
+      </symbol>
+      <symbol id="shape-manta" viewBox="0 -8 240 116">
+        <path
+          fill-rule="evenodd"
+          d="M197 50C197 47.8 197.7 45.7 198 43.5C200.7 42.8 203.3 41.6 206 41.5C209.7 41.4 213.4 42 217 43C219.9 43.8 222.3 45.7 225 47C224 44.7 223.8 41.8 222 40C219.6 37.5 216.3 35.7 213 34.5C209.5 33.3 205.6 33.8 202 33C197.9 32.1 193.7 31.4 190 29.5C184.3 26.6 179.5 22.3 174 19C167.5 15.1 160.9 11.3 154 8C147.5 4.9 140.8 2.4 134 0C127.4 -2.3 120.7 -4 114 -6C116.3 -2 119.2 1.7 121 6C122.6 9.8 124.5 13.9 124 18C123.4 22.4 120.9 26.6 118 30C114.7 33.8 110.4 36.6 106 39C101.6 41.4 96.9 43.3 92 44.5C84.8 46.2 77.4 46.9 70 47.5C60 48.3 50 48.4 40 48.6C29.3 48.8 18.7 48.7 8 48.8C8 49.6 8 50.4 8 51.2C18.7 51.3 29.3 51.2 40 51.4C50 51.6 60 51.7 70 52.5C77.4 53.1 84.8 53.8 92 55.5C96.9 56.7 101.6 58.6 106 61C110.4 63.4 114.7 66.2 118 70C120.9 73.4 123.4 77.6 124 82C124.5 86.1 122.6 90.2 121 94C119.2 98.3 116.3 102 114 106C120.7 104 127.4 102.3 134 100C140.8 97.6 147.5 95.1 154 92C160.9 88.7 167.5 84.9 174 81C179.5 77.7 184.3 73.4 190 70.5C193.7 68.6 197.9 67.9 202 67C205.6 66.2 209.5 66.7 213 65.5C216.3 64.3 219.6 62.5 222 60C223.8 58.2 224 55.3 225 53C222.3 54.3 219.9 56.2 217 57C213.4 58 209.7 58.6 206 58.5C203.3 58.4 200.7 57.2 198 56.5C197.7 54.3 197 52.2 197 50Z"
+        />
+      </symbol>
+    </svg>
+    <script>
+      // the emergency exit: if the game fails before its menus are there, show at least a word about it
+      addEventListener('error', (event) => {
+        if (document.body.dataset.started || event.target !== window) return;
+        document.getElementById('loading').hidden = true;
+        document.getElementById('lost').hidden = false;
+      });
+    </script>
+    <!--SCRIPT-->
+  </body>
+</html>

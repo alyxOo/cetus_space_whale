@@ -1,0 +1,209 @@
+// The picture is drawn in several passes: the solid world with distances in alpha, the gas clouds marched through it,
+// a soft glow in seven sizes, shafts of light from the sun, colours, and smooth edges at the end.
+import * as THREE from 'three';
+import { max, min, PI, round, smoothstep, tan, v3 } from '../core/math.js';
+import { GAS, MAX_CLOUDS } from '../world/gas.js';
+import { drawPass, FLAT } from './bake.js';
+import { COMMON } from './glsl.js';
+import { camera, renderer, scene, shared } from './stage.js';
+
+const pass = (fs, uniforms, o = {}) =>
+    new THREE.ShaderMaterial({
+      vertexShader: FLAT,
+      fragmentShader: 'varying vec2 vU;' + fs,
+      uniforms,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.NoBlending,
+      ...o,
+    }),
+  tx = () => ({ value: null }),
+  px = () => ({ value: new THREE.Vector2() });
+const N = MAX_CLOUDS,
+  vecs = () => ({ value: Array.from({ length: N }, () => v3()) });
+// march through the clouds, nearest first, and stop at whatever stands in the way
+const gas = pass(
+  COMMON +
+    GAS +
+    `uniform sampler2D uMain;uniform int uCount;uniform float uKind[${N}];uniform vec3 uCam,uRt,uUp,uFw;uniform vec2 uTan;uniform vec4 uN[${N}];uniform vec3 uNs[${N}],uNa[${N}],uNb[${N}];uniform float uSteps;
+        void main(){vec3 rd=normalize(uFw+uRt*(vU.x*2.-1.)*uTan.x+uUp*(vU.y*2.-1.)*uTan.y),C=vec3(0.);float T=1.,far=texture2D(uMain,vU).a*1000.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      for(int c=0;c<uCount;c++){if(T<.03)break;vec3 k=uNs[c]/uN[c].w,o=(uCam-uN[c].xyz)*k,d=rd*k;float A=dot(d,d),B=dot(o,d),D=B*B-A*(dot(o,o)-1.);if(D<=0.)continue;D=sqrt(D);float t0=max((-B-D)/A,0.),t1=min((-B+D)/A,far);if(t1<=t0)continue;
+        vec3 L=normalize(uSunP-uN[c].xyz),s1=L*uN[c].w*.12,s2=L*uN[c].w*.34;float dt=(t1-t0)/uSteps,t=t0+dt*j,fw=pow(max(dot(rd,L),0.),6.);
+        for(float i=0.;i<uSteps;i++){vec3 p=uCam+rd*t,q=o+d*t;float g=gas(p,q,uKind[c])*smoothstep(12.,uN[c].w*.16,t);
+          if(g>.004){float sh=exp(-thinGas(p+s1,q+s1*k,uKind[c])*2.3-thinGas(p+s2,q+s2*k,uKind[c])*2.1),al=1.-exp(-g*dt*4.1/uN[c].w);
+            vec3 e=uNb[c]*(.60+.9*(1.-sh))+uNa[c]*SUNLIGHT*sh*(.13+.34*fw)+uNa[c].zxy*.09*g;e+=uNa[c]*pow(g,3.)*.16;C+=T*al*e;T*=1.-al;if(T<.03)break;}
+          t+=dt;}}
+      gl_FragColor=vec4(C,T);}`,
+  {
+    uMain: tx(),
+    uCam: { value: v3() },
+    uRt: { value: v3() },
+    uUp: { value: v3() },
+    uFw: { value: v3() },
+    uTan: px(),
+    uN: { value: Array.from({ length: N }, () => new THREE.Vector4()) },
+    uNs: vecs(),
+    uNa: vecs(),
+    uNb: vecs(),
+    uSteps: { value: 18 },
+    uCount: { value: 0 },
+    uKind: { value: new Array(N).fill(0) },
+    ...shared,
+  },
+);
+const soft = pass(
+  `uniform sampler2D uMain,uGas;uniform vec2 uGp;void main(){vec4 s=vec4(0.);float w=0.,z=texture2D(uMain,vU).a;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 o=vec2(x,y),u=vU+uGp*o;float d=texture2D(uMain,u).a,k=exp(-dot(o,o)*.55)*exp(-abs(log((d+.001)/(z+.001)))*6.)+1e-5;s+=texture2D(uGas,u)*k;w+=k;}gl_FragColor=s/w;}`,
+  { uMain: tx(), uGas: tx(), uGp: px() },
+);
+const mixin = `uniform sampler2D uTex,uGas;uniform vec2 uGp;vec4 fog(vec2 u){vec2 q=u/uGp-.5,i=floor(q),f=q-i;float z=texture2D(uTex,u).a,w=0.;vec4 s=vec4(0.);for(int x=0;x<2;x++)for(int y=0;y<2;y++){vec2 o=vec2(x,y),v=(i+o+.5)*uGp;float d=texture2D(uTex,v).a,k=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y)*exp(-abs(log((d+.001)/(z+.001)))*9.)+1e-5;s+=texture2D(uGas,v)*k;w+=k;}return s/w;}`;
+const first = pass(
+  `uniform sampler2D uTex,uGas;uniform vec2 uPx;vec3 s(float x,float y){return min(texture2D(uTex,vU+uPx*vec2(x,y)).rgb,vec3(14.));}void main(){vec4 f=texture2D(uGas,vU);vec3 c=(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.25*f.a+f.rgb;float m=max(c.r,max(c.g,c.b));if(!(m<1e4))c=vec3(0.);gl_FragColor=vec4(c*smoothstep(.10,1.5,m),1.);}`,
+  { uTex: tx(), uGas: tx(), uPx: px() },
+);
+const down = pass(
+  `uniform sampler2D uTex;uniform vec2 uPx;vec3 s(float x,float y){return texture2D(uTex,vU+uPx*vec2(x,y)).rgb;}void main(){gl_FragColor=vec4(s(0.,0.)*.25+(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.125+(s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.))*.0625,1.);}`,
+  { uTex: tx(), uPx: px() },
+);
+const rise = pass(
+  `uniform sampler2D uTex;uniform vec2 uPx;vec3 s(float x,float y){return texture2D(uTex,vU+uPx*vec2(x,y)).rgb;}void main(){gl_FragColor=vec4((s(0.,0.)*4.+(s(-1.,0.)+s(1.,0.)+s(0.,1.)+s(0.,-1.))*2.+s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))/16.,.80);}`,
+  { uTex: tx(), uPx: px() },
+  { transparent: true, blending: THREE.AdditiveBlending },
+);
+const last = pass(
+  mixin +
+    `uniform sampler2D uGlow,uRay;uniform vec3 uSunV;uniform vec2 uPx;uniform float uT,uFast,uCrisp;
+    float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    void main(){vec2 u=vU,d=u-.5;float r=dot(d,d),k=r*(.0016+.010*uFast),n=h(gl_FragCoord.xy+fract(uT)*61.);vec3 c;c.r=texture2D(uTex,u+d*k).r;c.g=texture2D(uTex,u).g;c.b=texture2D(uTex,u-d*k).b;
+      if(uCrisp>0.){vec3 e=(texture2D(uTex,u+uPx*vec2(1.,0.)).rgb+texture2D(uTex,u-uPx*vec2(1.,0.)).rgb+texture2D(uTex,u+uPx*vec2(0.,1.)).rgb+texture2D(uTex,u-uPx*vec2(0.,1.)).rgb)*.25;c+=clamp(c-e,-.12,.12)*uCrisp;c=max(c,0.);}
+      vec4 f=fog(u);c=c*f.a+f.rgb;c+=texture2D(uGlow,u).rgb*.085;
+      if(uSunV.z>0.){vec2 e=(uSunV.xy-u)*.060,p=u+e*(n-.5);vec3 y=vec3(0.);float g=1.;for(int i=0;i<13;i++){p+=e;y+=texture2D(uRay,p).rgb*g;g*=.88;}c+=y*vec3(1.,.55,.60)*uSunV.z*.0085;}
+      c*=1.02-r*.58;float l=dot(c,vec3(.25,.60,.15));c=max(mix(vec3(l),c,1.10),0.)*1.06;
+      c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114)));}`,
+  {
+    uTex: tx(),
+    uGas: tx(),
+    uGp: px(),
+    uGlow: tx(),
+    uRay: tx(),
+    uSunV: { value: v3() },
+    uPx: px(),
+    uT: shared.uT,
+    uFast: { value: 0 },
+    uCrisp: { value: 0 },
+  },
+);
+// last step: smooth the stairs that are left on high-contrast edges (after Timothy Lottes' FXAA), then a breath of grain
+const smooth = pass(
+  `uniform sampler2D uTex;uniform vec2 uPx;uniform float uT;float l(vec2 o){return texture2D(uTex,vU+uPx*o).a;}
+    float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    void main(){float m=l(vec2(0.)),n=l(vec2(0.,1.)),s=l(vec2(0.,-1.)),e=l(vec2(1.,0.)),w=l(vec2(-1.,0.)),hi=max(m,max(max(n,s),max(e,w))),lo=min(m,min(min(n,s),min(e,w))),r=hi-lo;vec2 u=vU;
+      if(r>max(.028,hi*.10)){float ne=l(vec2(1.,1.)),nw=l(vec2(-1.,1.)),se=l(vec2(1.,-1.)),sw=l(vec2(-1.,-1.));
+        float H=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*e),V=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*s);bool hz=H>=V;
+        float a=hz?s:w,b=hz?n:e,ga=abs(a-m),gb=abs(b-m);vec2 sd=hz?vec2(0.,uPx.y):vec2(uPx.x,0.),al=hz?vec2(uPx.x,0.):vec2(0.,uPx.y);float av=.5*(b+m),g=max(ga,gb)*.25;if(ga>=gb){sd=-sd;av=.5*(a+m);}
+        vec2 p=vU+sd*.5,p1=p-al,p2=p+al;float e1=texture2D(uTex,p1).a-av,e2=texture2D(uTex,p2).a-av;bool d1=abs(e1)>=g,d2=abs(e2)>=g;
+        for(int i=0;i<9;i++){float k=i<3?1.:i<6?1.6:3.2;if(!d1){p1-=al*k;e1=texture2D(uTex,p1).a-av;d1=abs(e1)>=g;}if(!d2){p2+=al*k;e2=texture2D(uTex,p2).a-av;d2=abs(e2)>=g;}if(d1&&d2)break;}
+        float q1=hz?vU.x-p1.x:vU.y-p1.y,q2=hz?p2.x-vU.x:p2.y-vU.y;bool c1=q1<q2;float o=.5-min(q1,q2)/(q1+q2);if(((c1?e1:e2)<0.)==(m-av<0.))o=0.;
+        float f=clamp(abs((2.*(n+s+e+w)+ne+nw+se+sw)/12.-m)/r,0.,1.);f=f*f*(3.-2.*f);u+=sd*max(o,f*f*.55);}
+      gl_FragColor=vec4(texture2D(uTex,u).rgb+(h(gl_FragCoord.xy+fract(uT)*61.)-.5)*.011,1.);}`,
+  { uTex: tx(), uPx: px(), uT: shared.uT },
+);
+
+const options = {
+  type: THREE.HalfFloatType,
+  format: THREE.RGBAFormat,
+  minFilter: THREE.LinearFilter,
+  magFilter: THREE.LinearFilter,
+  depthBuffer: false,
+  stencilBuffer: false,
+};
+const scratch = v3();
+let main = null,
+  gasRaw = null,
+  gasSmooth = null,
+  finished = null,
+  glow = [];
+
+/** width, height: size of the 3D picture. outWidth, outHeight: size of the canvas. gasScale: resolution of the gas compared with the picture */
+export function resizePictures({ width, height, samples, gasScale, outWidth, outHeight, steps }) {
+  for (const t of [main, gasRaw, gasSmooth, finished, ...glow]) t?.dispose();
+  main = new THREE.WebGLRenderTarget(width, height, { ...options, depthBuffer: true, samples, resolveDepthBuffer: false });
+  gasRaw = new THREE.WebGLRenderTarget(max(2, round(width * gasScale)), max(2, round(height * gasScale)), options);
+  gasSmooth = gasRaw.clone();
+  finished = new THREE.WebGLRenderTarget(outWidth, outHeight, { ...options, type: THREE.UnsignedByteType });
+  glow = [];
+  for (let i = 0, w = width, h = height; i < 7 && min(w, h) > 10; i++) {
+    w = max(2, w >> 1);
+    h = max(2, h >> 1);
+    glow.push(new THREE.WebGLRenderTarget(w, h, options));
+  }
+  gas.uniforms.uSteps.value = steps;
+}
+
+/** clouds: the gas clouds of the world. rush: 0..1, how fast it feels. crisp: sharpen a picture that is drawn smaller than the screen */
+export function drawPicture({ clouds, rush, crisp }) {
+  renderer.setRenderTarget(main);
+  renderer.clear();
+  renderer.render(scene, camera);
+  const g = gas.uniforms,
+    e = camera.matrixWorld.elements,
+    t = tan((camera.fov * PI) / 360);
+  g.uMain.value = main.texture;
+  g.uCam.value.copy(camera.position);
+  g.uRt.value.set(e[0], e[1], e[2]);
+  g.uUp.value.set(e[4], e[5], e[6]);
+  g.uFw.value.set(-e[8], -e[9], -e[10]);
+  g.uTan.value.set(t * camera.aspect, t);
+  // nearest cloud first
+  const near = clouds
+    .map((cloud) => ({ cloud, far: cloud.position.distanceTo(camera.position) - cloud.radius }))
+    .sort((a, b) => a.far - b.far)
+    .slice(0, MAX_CLOUDS);
+  g.uCount.value = near.length;
+  near.forEach(({ cloud: c }, i) => {
+    g.uN.value[i].set(c.position.x, c.position.y, c.position.z, c.radius);
+    g.uNs.value[i].copy(c.stretch);
+    g.uNa.value[i].copy(c.light);
+    g.uNb.value[i].copy(c.shade);
+    g.uKind.value[i] = c.kind;
+  });
+  drawPass(gas, gasRaw);
+  let u = soft.uniforms;
+  u.uMain.value = main.texture;
+  u.uGas.value = gasRaw.texture;
+  u.uGp.value.set(1 / gasRaw.width, 1 / gasRaw.height);
+  drawPass(soft, gasSmooth);
+  let source = main;
+  glow.forEach((target, i) => {
+    const m = i ? down : first;
+    u = m.uniforms;
+    u.uTex.value = source.texture;
+    u.uPx.value.set((i ? 1 : 0.5) / source.width, (i ? 1 : 0.5) / source.height);
+    if (!i) u.uGas.value = gasSmooth.texture;
+    drawPass(m, target);
+    source = target;
+  });
+  for (let i = glow.length - 2; i >= 0; i--) {
+    u = rise.uniforms;
+    u.uTex.value = glow[i + 1].texture;
+    u.uPx.value.set(1 / glow[i + 1].width, 1 / glow[i + 1].height);
+    drawPass(rise, glow[i]);
+  }
+  u = last.uniforms;
+  u.uTex.value = main.texture;
+  u.uGas.value = gasSmooth.texture;
+  u.uGp.value.set(1 / gasRaw.width, 1 / gasRaw.height);
+  u.uGlow.value = glow[0].texture;
+  u.uRay.value = glow[min(2, glow.length - 1)].texture;
+  u.uPx.value.set(1 / main.width, 1 / main.height);
+  u.uCrisp.value = crisp;
+  u.uFast.value = rush;
+  const sun = shared.uSunP.value,
+    ahead = scratch.copy(sun).sub(camera.position).normalize().dot(g.uFw.value);
+  scratch.copy(sun).project(camera);
+  u.uSunV.value.set(scratch.x * 0.5 + 0.5, scratch.y * 0.5 + 0.5, smoothstep(0.35, 0.85, ahead));
+  drawPass(last, finished);
+  u = smooth.uniforms;
+  u.uTex.value = finished.texture;
+  u.uPx.value.set(1 / finished.width, 1 / finished.height);
+  drawPass(smooth, null);
+}

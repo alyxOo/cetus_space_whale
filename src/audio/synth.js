@@ -1,0 +1,225 @@
+// Paints sound sample by sample, for what oscillators and filters alone cannot do: folds that creak, clicks that bounce inside a head.
+// Needs no browser, so test/audio-voices.mjs can check every call. Curves such as pitch and level take 0..1, from the start to the end of the sound.
+import { abs, ceil, cos, exp, floor, max, min, PI, sin, TAU, tan } from '../core/math.js';
+
+const STEP = 32; // curves are read every so many samples and joined by straight lines
+const PERIOD = 2048;
+
+export const createStrip = (seconds, rate) => ({ rate, samples: new Float32Array(ceil(seconds * rate)) });
+
+const periods = new Map();
+/** one period of a wave, given the strength of each overtone */
+function periodOf(overtones) {
+  const key = overtones.map((x) => x.toFixed(3)).join();
+  let wave = periods.get(key);
+  if (!wave) {
+    wave = new Float32Array(PERIOD + 1);
+    overtones.forEach((strength, k) => {
+      for (let i = 0; i <= PERIOD; i++) wave[i] += strength * sin(((k + 1) * TAU * i) / PERIOD + k * 0.7);
+    });
+    if (periods.size > 60) periods.clear();
+    periods.set(key, wave);
+  }
+  return wave;
+}
+
+/** overtones that fall off like 1 / k^slope. A small slope buzzes, a large one hums */
+export const falling = (count, slope) => Array.from({ length: count }, (_, k) => (k + 1) ** -slope);
+
+/** a line that wanders between -1 and 1 and turns so many times a second. Nothing alive holds a perfectly steady note */
+export function wander(random, seconds, turns) {
+  const points = Array.from({ length: ceil(seconds * turns) + 2 }, () => random.span(-1, 1));
+  return (u) => {
+    const x = max(0, min(1, u)) * (points.length - 2);
+    const i = floor(x);
+    const k = (x - i) * (x - i) * (3 - 2 * (x - i));
+    return points[i] * (1 - k) + points[min(i + 1, points.length - 1)] * k;
+  };
+}
+
+const span = (strip, at, seconds) => {
+  const from = floor(at * strip.rate);
+  return { from, count: min(floor(seconds * strip.rate), strip.samples.length - from) };
+};
+
+/** a voiced tone. pitch in Hz */
+export function tone(strip, { at = 0, seconds, pitch, level, overtones = [1] }) {
+  const { samples, rate } = strip;
+  const { from, count } = span(strip, at, seconds);
+  let highest = 0;
+  for (let i = 0; i <= 24; i++) highest = max(highest, pitch(i / 24));
+  const wave = periodOf(overtones.slice(0, max(1, floor((rate * 0.46) / highest))));
+  const perSample = PERIOD / rate;
+  let phase = 0;
+  for (let i = 0; i < count; i += STEP) {
+    const next = min(1, (i + STEP) / count);
+    let speed = pitch(i / count) * perSample;
+    let loud = level(i / count);
+    const speedUp = (pitch(next) * perSample - speed) / STEP;
+    const louder = (level(next) - loud) / STEP;
+    const end = min(STEP, count - i);
+    for (let j = 0; j < end; j++) {
+      const k = phase | 0;
+      samples[from + i + j] += (wave[k] + (wave[k + 1] - wave[k]) * (phase - k)) * loud;
+      phase += speed;
+      if (phase >= PERIOD) phase -= PERIOD;
+      speed += speedUp;
+      loud += louder;
+    }
+  }
+}
+
+/** how one pulse rings: a sum of damped tones. body: [{ pitch, decay (seconds), level }] */
+function ringing(body, rate) {
+  const longest = body.reduce((a, b) => max(a, b.decay), 0);
+  const shape = new Float32Array(ceil(min(longest * 6, 0.25) * rate) + 2);
+  for (const { pitch, decay, level } of body) {
+    if (pitch > rate * 0.46) continue;
+    const swell = max(1, (rate / pitch) * 0.25); // no knock at the very start
+    for (let i = 0; i < shape.length; i++) {
+      const start = i < swell ? 0.5 - 0.5 * cos((PI * i) / swell) : 1;
+      shape[i] += level * start * sin((TAU * pitch * i) / rate) * exp(-i / (decay * rate));
+    }
+  }
+  return shape;
+}
+function stamp(samples, shape, position, loud) {
+  const first = floor(position);
+  const part = position - first;
+  const end = min(shape.length, samples.length - first);
+  let before = 0;
+  for (let i = max(0, -first); i < end; i++) {
+    const value = shape[i];
+    samples[first + i] += loud * (value * (1 - part) + before * part);
+    before = value;
+  }
+}
+
+/**
+ * A train of pulses, each ringing through the body: folds of skin at low rates, clicks at any rate.
+ * pulseRate per second and level are curves. body is a list of resonances, or a function of 0..1 that returns one.
+ */
+export function pulses(strip, { at = 0, seconds, pulseRate, level, body, jitter = 0.02, shimmer = 0.12, random }) {
+  const { samples, rate } = strip;
+  const moving = typeof body === 'function';
+  const shapes = [];
+  let t = 0;
+  while (t < seconds) {
+    const u = t / seconds;
+    const k = moving ? min(9, floor(u * 10)) : 0;
+    shapes[k] ??= ringing(moving ? body((k + 0.5) / 10) : body, rate);
+    stamp(samples, shapes[k], (at + t) * rate, level(u) * (1 + random.span(-shimmer, shimmer)));
+    t += (1 + random.span(-jitter, jitter)) / max(0.5, pulseRate(u));
+  }
+}
+
+/** single clicks at given times: [{ at, level }] */
+export function clicks(strip, body, list) {
+  const shape = ringing(body, strip.rate);
+  for (const { at, level } of list) stamp(strip.samples, shape, at * strip.rate, level);
+}
+
+/** air or water rushing. low and high are the edges of the band in Hz, numbers or curves */
+export function rush(strip, { at = 0, seconds, level, low, high, random }) {
+  const { samples, rate } = strip;
+  const { from, count } = span(strip, at, seconds);
+  const read = (edge, u) => 1 - exp((-TAU * (typeof edge === 'function' ? edge(u) : edge)) / rate);
+  let a = 0;
+  let b = 0;
+  let under = 0;
+  let lowK = 0;
+  let highK = 0;
+  for (let i = 0; i < count; i++) {
+    if (i % STEP === 0) {
+      lowK = read(low, i / count);
+      highK = read(high, i / count);
+    }
+    a += (random() * 2 - 1 - a) * highK;
+    b += (a - b) * highK;
+    under += (b - under) * lowK;
+    samples[from + i] += (b - under) * level(i / count);
+  }
+}
+
+/** sends the sound through the hollow spaces of a body. rooms: [{ pitch (number or curve), q, level }], dry: how much passes unchanged */
+export function resonate(strip, rooms, dry = 0) {
+  const { samples, rate } = strip;
+  const count = samples.length;
+  const sum = new Float32Array(count);
+  for (const { pitch, q, level } of rooms) {
+    const read = typeof pitch === 'function' ? pitch : () => pitch;
+    let low = 0;
+    let band = 0;
+    let g = 0;
+    let scale = 0;
+    for (let i = 0; i < count; i++) {
+      if (i % 64 === 0) {
+        g = tan((PI * min(read(i / count), rate * 0.42)) / rate);
+        scale = 1 / (1 + g / q + g * g);
+      }
+      const high = (samples[i] - (1 / q + g) * band - low) * scale;
+      const middle = band + g * high;
+      band = middle + g * high;
+      const under = low + g * middle;
+      low = under + g * middle;
+      sum[i] += (middle / q) * level;
+    }
+  }
+  for (let i = 0; i < count; i++) samples[i] = samples[i] * dry + sum[i];
+}
+
+/** presses the sound into a softer limit, which adds growl */
+export function growl(strip, amount) {
+  const { samples } = strip;
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.tanh(samples[i] * amount);
+}
+
+/** takes away what lies below low and above high */
+export function trim(strip, low, high) {
+  const { samples, rate } = strip;
+  const lowK = 1 - exp((-TAU * low) / rate);
+  const highK = 1 - exp((-TAU * high) / rate);
+  let a = 0;
+  let b = 0;
+  let under = 0;
+  for (let i = 0; i < samples.length; i++) {
+    a += (samples[i] - a) * highK;
+    b += (a - b) * highK;
+    under += (b - under) * lowK;
+    samples[i] = b - under;
+  }
+}
+
+/** soft ends, and always the same strength: the loud parts reach level on average, single peaks never pass 0.98 */
+export function finish(strip, level = 0.2, fade = 0.006) {
+  const { samples, rate } = strip;
+  const count = samples.length;
+  // whatever lies below 18 Hz only moves the loudspeaker
+  const k18 = (TAU * 18) / rate;
+  for (let i = 0, under = 0; i < count; i++) samples[i] -= under += (samples[i] - under) * k18;
+  const soft = min(count >> 1, ceil(fade * rate));
+  for (let i = 0; i < soft; i++) {
+    const k = 0.5 - 0.5 * cos((PI * i) / soft);
+    samples[i] *= k;
+    samples[count - 1 - i] *= k;
+  }
+  // strength of the loudest half of all short blocks
+  const size = ceil(rate * 0.02);
+  const blocks = [];
+  let peak = 1e-6;
+  for (let i = 0; i < count; i += size) {
+    let energy = 0;
+    const end = min(count, i + size);
+    for (let j = i; j < end; j++) {
+      energy += samples[j] * samples[j];
+      peak = max(peak, abs(samples[j]));
+    }
+    blocks.push(energy / size);
+  }
+  blocks.sort((a, b) => b - a);
+  const half = blocks.slice(0, max(1, blocks.length >> 1));
+  const strength = Math.sqrt(half.reduce((a, b) => a + b, 0) / half.length) + 1e-6;
+  const scale = min(level / strength, 0.98 / peak);
+  for (let i = 0; i < count; i++) samples[i] *= scale;
+  return strip;
+}

@@ -1,0 +1,154 @@
+// All sound of the game behind one object. Every call is safe at any time: before the first click, while paused, and where there is no sound at all.
+import { prefs } from '../core/store.js';
+import { device } from '../render/stage.js';
+import { createEngine } from './engine.js';
+import { createMusic } from './music.js';
+import { createSounds } from './sounds.js';
+import { createVoices } from './voices.js';
+
+const LOOK_AHEAD = 0.22; // seconds of music planned in advance
+const BEAT = 40; // milliseconds between two looks at the clock
+
+let context = null;
+let engine = null;
+let music = null;
+let voices = null;
+let sounds = null;
+let wanted = false; // sound should be running
+let lastTick = 0;
+// what the game asked for, kept so that it can be asked for before the first click
+const wish = { piece: 'cetus', seed: 1, layers: 0, mood: 'drift', muted: !prefs.sound };
+
+const tick = () => {
+  if (context?.state !== 'running') return;
+  const now = context.currentTime;
+  music.schedule(now + LOOK_AHEAD);
+  voices.tick();
+  sounds.tick();
+  engine.tick(Math.min(0.2, now - lastTick));
+  lastTick = now;
+};
+const build = () => {
+  const Context = window.AudioContext ?? window.webkitAudioContext;
+  if (!Context) return false;
+  context = new Context({ latencyHint: 'interactive' });
+  engine = createEngine(context, { light: device.tier === 'low' });
+  engine.setVolume(wish.muted ? 0 : 1, 0.02);
+  music = createMusic(engine, wish.piece, { seed: wish.seed });
+  music.layers(wish.layers, true);
+  music.mood(wish.mood);
+  engine.setEcho(music.sixteenth * 3);
+  voices = createVoices(engine);
+  voices.setSea(seaOf(wish));
+  sounds = createSounds(engine, () => music);
+  setInterval(tick, BEAT);
+  return true;
+};
+const seaOf = ({ piece, seed }) => ({ cetus: 0, solar: 2 })[piece] ?? 3 + (seed % 97);
+const resume = () => {
+  if (wanted && context && context.state !== 'running') context.resume().catch(() => {});
+};
+// phones stop the sound for calls and other apps, the next touch brings it back
+for (const event of ['pointerdown', 'keydown', 'touchend']) globalThis.addEventListener?.(event, resume, { passive: true });
+
+/** passes a call on once there is sound */
+const forward =
+  (part, name) =>
+  (...values) =>
+    part()?.[name](...values);
+const voice = (name) => forward(() => voices, name);
+const sound = (name) => forward(() => sounds, name);
+const silence = [];
+
+export const audio = {
+  /** Call this from a click, a touch or a key: browsers allow sound only then. Also wakes it after sleep() */
+  start() {
+    wanted = true;
+    try {
+      if (context || build()) resume();
+    } catch (problem) {
+      console.warn('no sound', problem);
+      context = null;
+    }
+  },
+  /** holds everything, for the pause menu and hidden tabs */
+  sleep() {
+    wanted = false;
+    context?.suspend().catch(() => {});
+  },
+  /** true: silent */
+  mute(silent) {
+    wish.muted = silent;
+    engine?.setVolume(silent ? 0 : 1);
+  },
+  get running() {
+    return context?.state === 'running';
+  },
+  /** seconds on the clock of the sound card */
+  get now() {
+    return context?.currentTime ?? 0;
+  },
+  /** times of the coming kick drums, on the same clock. Take them out as they pass */
+  get kicks() {
+    return music?.kicks ?? silence;
+  },
+
+  /* ---------- music ---------- */
+  /** cetus, solar or endless. seed: which endless sky */
+  piece(id, seed = 1) {
+    if (wish.piece === id && wish.seed === seed) return;
+    Object.assign(wish, { piece: id, seed });
+    if (!music) return;
+    music.stop();
+    music = createMusic(engine, id, { seed });
+    music.layers(wish.layers, true);
+    music.mood(wish.mood);
+    engine.setEcho(music.sixteenth * 3);
+    voices.setSea(seaOf(wish));
+  },
+  /** how many worlds are awake: each of the first six brings another player. now: without a fade */
+  layers(count, now) {
+    wish.layers = count;
+    music?.layers(count, now);
+  },
+  /** drift, travel, near (close to a world) or finale */
+  mood(name) {
+    wish.mood = name;
+    music?.mood(name);
+  },
+  /** the tune of a world by itself, for example when you return to it */
+  motif: (index) => music?.motif(index),
+
+  /* ---------- where you are ---------- */
+  inCloud: (inside) => engine?.muffle(inside),
+  speed(v) {
+    sounds?.speed(v);
+    music?.drive(Math.log(Math.max(v, 60) / 60) / 4);
+  },
+  near: sound('near'),
+
+  /* ---------- animals, see voices.js for the options ---------- */
+  /** returns how many seconds it sounds, 0 without sound */
+  voice: (species, kind, options) => voices?.voice(species, kind, options) ?? 0,
+  singStart: voice('singStart'),
+  singMove: voice('singMove'),
+  singStop: voice('singStop'),
+
+  /* ---------- everything else, see sounds.js ---------- */
+  gulp: sound('gulp'),
+  strain: sound('strain'),
+  snap: sound('snap'),
+  suck: sound('suck'),
+  filterRush: sound('filterRush'),
+  blip: sound('blip'),
+  blow: sound('blow'),
+  splash: sound('splash'),
+  roll: sound('roll'),
+  bump: sound('bump'),
+  gate: sound('gate'),
+  awake: sound('awake'),
+  friend: sound('friend'),
+  discover: sound('discover'),
+  comet: sound('comet'),
+  pulsar: sound('pulsar'),
+};

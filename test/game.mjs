@@ -1,0 +1,95 @@
+// Runs the whole game in Chrome with its clock in our hands: node test/game.mjs test/plays/name.mjs [width height] [key=value ...]
+// The play gets { page, run(seconds, step), shot(name), game(fn, ...args), log } and can press real keys through page.
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { claimSlot } from './slots.mjs';
+const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
+
+const root = path.resolve(import.meta.dirname, '..');
+const [file, ...rest] = process.argv.slice(2);
+const [width = 960, height = 540] = rest.filter((a) => /^\d+$/.test(a)).map(Number);
+const options = Object.fromEntries(rest.filter((a) => a.includes('=')).map((a) => a.split('=')));
+const name = path.basename(file, '.mjs');
+const release = await claimSlot();
+const browser = await chromium.launch({
+  executablePath: '/usr/bin/google-chrome',
+  args: ['--use-angle=vulkan', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+});
+const context = await browser.newContext({
+  viewport: { width, height },
+  hasTouch: !!options.touch,
+  isMobile: !!options.touch,
+  deviceScaleFactor: Number(options.density ?? 1),
+});
+const page = await context.newPage();
+const problems = [];
+page.on('console', (m) => {
+  if (m.type() === 'log') console.log('  page:', m.text());
+  else if (!/GPU stall|ReadPixels/.test(m.text())) problems.push(m.type() + ': ' + m.text().slice(0, 1500));
+});
+page.on('pageerror', (e) => problems.push('PAGE ERROR ' + e.stack.slice(0, 1500)));
+await page.route('**/*', (route) => {
+  const url = new URL(route.request().url());
+  if (url.host !== 'game.test') return route.abort();
+  const wanted = path.join(root, url.pathname === '/' ? 'shots/test.html' : url.pathname);
+  return fs.existsSync(wanted)
+    ? route.fulfill({ body: fs.readFileSync(wanted), contentType: wanted.endsWith('.html') ? 'text/html; charset=utf-8' : undefined })
+    : route.fulfill({ status: 404, body: '' });
+});
+if (options.saved)
+  await page.addInitScript(
+    (saved) => Object.entries(JSON.parse(saved)).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v))),
+    options.saved,
+  );
+const began = Date.now();
+await page.goto('http://game.test/' + (options.hash ?? ''));
+const ready = await page
+  .waitForFunction(() => window.game?.state.mode === 'title' && document.querySelector('canvas').classList.contains('on'), null, {
+    timeout: 240000,
+  })
+  .then(() => true)
+  .catch(() => false);
+console.log(ready ? `ready after ${((Date.now() - began) / 1000).toFixed(1)} s` : 'NEVER READY');
+const game = (fn, ...args) => page.evaluate(fn, ...args);
+const tools = {
+  page,
+  options,
+  game,
+  log: console.log,
+  /** advances the game without drawing */
+  run: (seconds, step = 1 / 30) =>
+    game(
+      ({ seconds, step }) => {
+        window.game.hold(true);
+        for (let t = 0; t < seconds; t += step) window.game.tick(step);
+      },
+      { seconds, step },
+    ),
+  /** draws one picture and saves it, with the page around it unless bare */
+  async shot(shotName, { bare = false } = {}) {
+    const target = path.join(root, 'shots', `${name}-${shotName}.jpg`);
+    if (bare) {
+      const data = await game(() => {
+        window.game.draw();
+        return document.querySelector('canvas').toDataURL('image/jpeg', 0.9);
+      });
+      fs.writeFileSync(target, Buffer.from(data.split(',')[1], 'base64'));
+    } else {
+      await game(() => {
+        window.game.draw();
+      });
+      await page.screenshot({ path: target, type: 'jpeg', quality: 88 });
+    }
+  },
+};
+try {
+  if (ready) await (await import(path.resolve(root, file))).default(tools);
+  else await page.screenshot({ path: path.join(root, 'shots', `${name}-stuck.jpg`), type: 'jpeg' });
+} catch (error) {
+  problems.push('PLAY FAILED ' + error.stack.slice(0, 1200));
+}
+console.log([...new Set(problems)].join('\n') || 'console clean');
+await browser.close();
+release();
+process.exit(problems.length ? 1 : 0);

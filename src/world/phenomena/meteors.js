@@ -1,0 +1,92 @@
+// Now and then a shower of shooting stars crosses your way. All of them come from one point in the sky.
+import * as THREE from 'three';
+import { log, v3 } from '../../core/math.js';
+import { chance } from '../../core/random.js';
+import { add, createMaterial, GLOW, instanced, quad } from '../../render/material.js';
+import { byTier, shared } from '../../render/stage.js';
+import { createGroup, disposeGroup } from './kit.js';
+
+const PAUSE = [70, 170]; // seconds between two showers
+const LASTS = 28;
+const FAR = v3(0, 1e8, 0); // where the landmark waits while nothing falls
+
+export function meteors() {
+  const count = byTier(26, 40, 60);
+  const start = instanced(new Float32Array(count * 4).fill(-99), 4).setUsage(THREE.DynamicDrawUsage);
+  const go = instanced(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  const geometry = quad();
+  geometry.setAttribute('aStart', start);
+  geometry.setAttribute('aGo', go);
+  geometry.instanceCount = count;
+  const group = createGroup();
+  add(
+    new THREE.Mesh(
+      geometry,
+      createMaterial({
+        ...GLOW,
+        side: THREE.DoubleSide,
+        vs: `attribute vec4 aStart,aGo;varying vec2 vQ;varying vec4 vC;void main(){float t=uT-aStart.w,k=clamp(t/max(aGo.w,.01),0.,1.),on=step(0.,t)*step(k,.999);vec3 v=normalize(aGo.xyz+1e-4),p=aStart.xyz+aGo.xyz*t,e=p-cameraPosition;float d=length(e),long=length(aGo.xyz)*.34*smoothstep(0.,.25,k);
+          vec3 s=normalize(cross(v,e)+1e-4);vQ=position.xy;float w=max(1.6,d*.0016)*(.4+.6*(1.-k));p+=s*position.x*w-v*(position.y*.5+.5)*long*on;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+          float h=fract(aStart.x*.37);vC=vec4(h<.4?vec3(.45,.85,1.):h<.75?vec3(1.,.62,.30):vec3(.45,1.,.62),on*smoothstep(0.,.10,k)*(1.-smoothstep(.55,1.,k)));}`,
+        fs: 'varying vec2 vQ;varying vec4 vC;void main(){float t=vQ.y*.5+.5,x=abs(vQ.x);gl_FragColor=vec4(vC.rgb*exp(-x*x*5.)*pow(max(1.-t,1e-4),2.2)*1.5+vec3(1.)*exp(-t*22.)*exp(-x*x*9.)*2.2,vC.a);}',
+      }),
+    ),
+    6,
+    group,
+  );
+  const position = FAR.clone();
+  const from = v3(0, 1, 0);
+  const side = v3();
+  const above = v3();
+  const spot = v3();
+  let clock = chance.span(30, 90);
+  let left = 0;
+  let next = 0;
+  let slot = 0;
+  return {
+    group,
+    position,
+    sight: Infinity,
+    /** events: 'meteors' when a shower begins */
+    update(dt, eye, player, tell) {
+      if (left <= 0) {
+        position.copy(FAR);
+        clock -= dt;
+        if (clock > 0) return;
+        clock = chance.span(...PAUSE);
+        left = LASTS;
+        // from above and ahead, so that it can be seen
+        chance.ball(from).normalize();
+        from.y = Math.abs(from.y) + 0.5;
+        if (player?.forward) from.addScaledVector(player.forward, 0.6);
+        from.normalize();
+        side.crossVectors(from, v3(0.3, 0.1, 1)).normalize();
+        above.crossVectors(side, from);
+        tell?.('meteors');
+      }
+      left -= dt;
+      position.copy(eye);
+      next -= dt;
+      while (next < 0 && left > 2) {
+        next += -log(1 - chance() * 0.98) * 0.42;
+        const speed = chance.span(900, 1900);
+        const seconds = chance.span(1.1, 2.4);
+        spot
+          .copy(eye)
+          .addScaledVector(side, chance.span(-1500, 1500))
+          .addScaledVector(above, chance.span(-1500, 1500))
+          .addScaledVector(from, speed * seconds * 0.55);
+        if (player?.forward) spot.addScaledVector(player.forward, 700);
+        slot = (slot + 1) % count;
+        start.setXYZW(slot, spot.x, spot.y, spot.z, shared.uT.value);
+        go.setXYZW(slot, -from.x * speed, -from.y * speed, -from.z * speed, seconds);
+        start.needsUpdate = go.needsUpdate = true;
+      }
+    },
+    /** for tests and for the finale */
+    begin() {
+      clock = 0;
+    },
+    dispose: () => disposeGroup(group),
+  };
+}
