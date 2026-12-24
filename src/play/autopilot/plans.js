@@ -1,22 +1,19 @@
 // Where the autopilot goes next. It chooses like somebody with a map: the story first, and whatever is worth it and lies beside the way.
-import { EDGE, FLIGHT, FULL_SIZE } from '../config.js';
-import { clamp, exp, log, max, v3 } from '../core/math.js';
-import { chance } from '../core/random.js';
-import { feeling, MANNERS } from '../life/social.js';
-import { isFriend, logbook, state } from './state.js';
+import { EDGE, FLIGHT } from '../../config.js';
+import { exp, log, max, v3 } from '../../core/math.js';
+import { chance } from '../../core/random.js';
+import { feeling, MANNERS } from '../../life/social.js';
+import { isFriend, logbook, state } from '../state.js';
+import { isDone, isWorld, storyOf } from '../story.js';
 
 // what a visit is worth. again: it has been there already. home: animals live there that do not trust it yet
 const WORTH = { world: 0.5, sight: 0.62, again: 0.07, home: 0.2 };
 const PATIENCE = 26; // a detour of this many seconds cuts the worth of a visit to a third
 const ENOUGH = { first: 0.24, more: 0.2 }; // what an aside has to be worth, and how much more after every other one
+const TURN = { any: 6, onward: 60 }; // seconds that turning right round counts, and how many more if it wants to go on ahead
 const MEMORY = 8; // so many places are not visited again right away
 const HEARS = 1500; // units. An animal this close is worth getting to know
 const FEARS = 650; // and a hunter this close is a reason to leave
-
-/** how much of a full song it takes to wake a world, 0..1 */
-export const effortOf = (body) => clamp(body.radius / FULL_SIZE, 0.35, 1);
-/** percent of a full song that a world still needs */
-export const songFor = (body) => (body.sleeps && !body.awake ? (1 - body.wake) * 100 * effortOf(body) : 0);
 
 export function createPlans({ world, phenomena, life, flight }) {
   const to = v3();
@@ -24,11 +21,10 @@ export function createPlans({ world, phenomena, life, flight }) {
   let lately = [];
   let asides = 0; // how many places in a row did not belong to the story
 
-  const isWorld = (place) => 'wake' in place;
-  const isDone = (place) => (isWorld(place) ? (place.sleeps ? place.awake : state.visited.has(place.id)) : place.id in logbook.phenomena);
-  const story = world.voyage.main.map((id) => world.bodies.find((body) => body.id === id)).filter(Boolean);
+  const story = storyOf(world);
   // a shower of shooting stars happens around you, wherever you are
-  const places = [...world.bodies, ...(phenomena?.list ?? []).filter((place) => place.kind !== 'meteors')];
+  const places = [...world.bodies, ...phenomena.list.filter((place) => place.kind !== 'meteors')];
+  const isKnown = (place) => (isWorld(place) ? isDone(place) : place.id in logbook.phenomena);
 
   /** seconds for a way of so many units: slow at both ends, fast in the open space between */
   function seconds(units) {
@@ -43,10 +39,8 @@ export function createPlans({ world, phenomena, life, flight }) {
     return (1 - to.dot(flight.animal.forward)) / 2;
   }
   function worthOf(place) {
-    if (isDone(place)) return WORTH.again;
-    const isHome = Object.entries(world.voyage.homes ?? {}).some(
-      ([species, homes]) => !isFriend(species) && [homes].flat().includes(place.id),
-    );
+    if (isKnown(place)) return WORTH.again;
+    const isHome = Object.entries(world.voyage.homes).some(([species, homes]) => !isFriend(species) && [homes].flat().includes(place.id));
     return (isWorld(place) ? WORTH.world : WORTH.sight) + (isHome ? WORTH.home : 0);
   }
 
@@ -54,7 +48,7 @@ export function createPlans({ world, phenomena, life, flight }) {
     /** The next place. onward: 0..1, how much it wants to go on in the direction it is swimming */
     next(onward = 0) {
       const p = flight.animal.position;
-      const cost = (place) => seconds(between(p, place)) + (6 + 60 * onward) * turnTo(place);
+      const cost = (place) => seconds(between(p, place)) + (TURN.any + TURN.onward * onward) * turnTo(place);
       const open = story.filter((body) => !isDone(body)).sort((x, y) => cost(x) - cost(y));
       const [main] = open;
       let best = main ?? null;
@@ -76,11 +70,11 @@ export function createPlans({ world, phenomena, life, flight }) {
     note(place) {
       lately = [place.id, ...lately.filter((id) => id !== place.id)].slice(0, MEMORY);
     },
-    /** what is left of the story, the closest first */
+    /** the first world of the story that is still to do, or null */
     get ahead() {
       return story.find((body) => !isDone(body)) ?? null;
     },
-    /** an animal close by whose kind does not trust you yet, or null */
+    /** an animal close by whose kind does not trust you yet, as { group, body }, or null */
     stranger() {
       let best = null;
       let least = HEARS;
