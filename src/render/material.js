@@ -29,7 +29,10 @@ export const GLOW = { ...KEEP_DISTANCE, blendDst: THREE.OneFactor };
 /** something half transparent that covers what is behind it */
 export const VEIL = { ...KEEP_DISTANCE, blendDst: THREE.OneMinusSrcAlphaFactor };
 
-/** Adds an object. Nothing is culled by three.js, because most shapes move in their shaders. Draw order: sky -100, sun -80, solid 0, veils 4, glow 5 to 8 */
+/**
+ * Adds an object. Nothing is culled by three.js, because most shapes move in their shaders. Draw order: sky -100, sun -80, solid 0, veils 4, glow 5 to 8
+ * @param {THREE.Object3D} [parent]
+ */
 export const add = (object, order = 0, parent = scene) => {
   object.frustumCulled = false;
   object.renderOrder = order;

@@ -13,7 +13,7 @@ const STANDINS = {
     export const byTier = (low, mid, high) => mid;
     export const shared = Object.fromEntries(['uLife', 'uBeat', 'uHaze', 'uOnce'].map((k) => [k, { value: 0 }]));
     Object.assign(shared, { uT: time, uSunP: { value: new Vector3() }, uSunlight: { value: new Vector3() }, uTint: { value: new Vector3() }, uVol: { value: null }, uSky: { value: null } });`,
-  '/src/life/skins.js': `export const LARGEST = 1, skinSizes = { high: { relief: 1, colour: 1 }, low: { relief: 1, colour: 1 } };
+  '/src/life/skins.js': `export const skinWidths = () => ({ relief: 1, colour: 1 });
     export const paintSkin = () => ({ texture: null, dispose() {} }), reliefOf = () => null;
     export async function prepareSkins() {}`,
 };
@@ -144,9 +144,9 @@ export function shapeOf(animal, stamp) {
     const { points, at, part } = piece;
     let [cx, cy, cz] = [0, 0, 0];
     for (let i = 0; i < points.length; i++) {
-      const [x, y, z, u, side] = points[i];
+      const [x, y, z, u] = points[i];
       bent.set(x, y, z);
-      bendPoint(animal.uniforms, bent, part === 'back' ? 'tail' : part, side, part === 'back' ? 0 : u, bent);
+      bendPoint(animal.uniforms, bent, bent, part === 'back' ? 'body' : part, u);
       const wx = e[0] * bent.x + e[4] * bent.y + e[8] * bent.z + e[12];
       const wy = e[1] * bent.x + e[5] * bent.y + e[9] * bent.z + e[13];
       const wz = e[2] * bent.x + e[6] * bent.y + e[10] * bent.z + e[14];

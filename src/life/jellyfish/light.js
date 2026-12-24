@@ -1,0 +1,41 @@
+// The light of drifters. It is added to what is behind it, it answers a sound, and it goes out in the distance.
+import * as THREE from 'three';
+import { FLIGHT } from '../../config.js';
+import { createMaterial, GLOW } from '../../render/material.js';
+
+/** the last sound that they heard: where it left and when, and how strong it was. All of them share these uniforms */
+export const createCall = () => ({ uCall: { value: new THREE.Vector4(0, 0, 0, -999) }, uCalled: { value: 0 } });
+
+const ANSWER = `
+  uniform vec4 uCall;
+  uniform float uCalled;
+  // light that answers a sound: it starts when the wave arrives and fades within seconds
+  float answer(vec3 p){
+    float t=uT-uCall.w-distance(p,uCall.xyz)/${FLIGHT.soundSpeed.toFixed(1)};
+    return uCalled*step(0.,t)*exp(-t*.75);
+  }
+`;
+const fragment = (glow) => `
+  varying vec4 vK;
+  varying vec3 vW,vN;
+  varying vec2 vH;
+  varying float vFar;
+  float sq(float x){return x*x;}
+  // u is clamped: interpolation can push it a hair beyond 1, and pow() of a negative number is not a number
+  void main(){
+    float part=vK.x,u=clamp(vK.y,0.,1.),v=vK.z,s=vK.w,hue=vH.x,wake=vH.y,a=0.;
+    vec3 c=vec3(1.),V=normalize(cameraPosition-vW),L=normalize(uSunP-vW),n=normalize(vN);
+    float rim=pow(1.-min(1.,abs(dot(n,V))),2.4);
+    ${glow}
+    if(part>.5&&part<2.5)a*=1.-.75*abs(s)*step(abs(s),1.5);
+    float through=.75+.6*pow(max(dot(-V,L),0.),3.);
+    gl_FragColor=vec4(clamp(c*a*through*(1.+1.1*wake),0.,20.),vFar);
+  }`;
+
+/**
+ * The material of something that glows.
+ * vs: a vertex shader that can call answer(place). It has to set vK, the mark of the point, vW and vN, its place and normal in the world,
+ * vH, its hue and how excited it is, and vFar, how much of its light still arrives. glow: see Kind in kinds.js
+ */
+export const createLight = ({ vs, glow, uniforms }) =>
+  createMaterial({ ...GLOW, side: THREE.DoubleSide, uniforms, vs: ANSWER + vs, fs: fragment(glow) });
