@@ -28,6 +28,7 @@ export const menus = {
     credits: 'Credits',
     soundOn: 'Sound on',
     soundOff: 'Sound off',
+    quit: 'Quit',
   },
 
   /** the three voyages as the menu describes them. unit: what counts as a world there */

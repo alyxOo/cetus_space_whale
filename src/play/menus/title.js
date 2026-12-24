@@ -2,6 +2,7 @@
 import { prefs } from '../../core/store.js';
 import { SPECIES } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
+import { canQuit, quit } from '../host.js';
 import { at } from '../page/elements.js';
 import { drawSky } from './skies.js';
 
@@ -13,6 +14,8 @@ export function createTitle({ choice, progress, screens, start, change, news }) 
   at('pickVoyage').onclick = () => screens.show('voyages');
   at('pickAnimal').onclick = () => screens.show('animals');
   at('titleSound').onclick = () => change('sound', !prefs.sound);
+  at('quit').hidden = !canQuit();
+  at('quit').onclick = quit;
 
   function drawSound() {
     at('titleSound').textContent = prefs.sound ? texts.title.soundOn : texts.title.soundOff;

@@ -80,7 +80,8 @@ void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(uSun
 /** animals that are drawn with the same shape */
 function createList(material, room, parent) {
   const geometry = new THREE.InstancedBufferGeometry();
-  const buffer = new THREE.InstancedInterleavedBuffer(new Float32Array(room * STRIDE), STRIDE).setUsage(THREE.DynamicDrawUsage);
+  const data = new Float32Array(room * STRIDE);
+  const buffer = new THREE.InstancedInterleavedBuffer(data, STRIDE).setUsage(THREE.DynamicDrawUsage);
   ['aP', 'aM', 'aH', 'aT'].forEach((name, i) => geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, 4, i * 4)));
   geometry.instanceCount = 0;
   const mesh = add(new THREE.Mesh(geometry, material), 0, parent);
@@ -88,13 +89,13 @@ function createList(material, room, parent) {
     mesh,
     room,
     /** show() in core/crowd.js writes the animals in here */
-    data: buffer.array,
+    data,
     get isEmpty() {
       return geometry.instanceCount === 0;
     },
     wear(shape) {
       geometry.setIndex(shape.index);
-      for (const [name, data] of Object.entries(shape.attributes)) geometry.setAttribute(name, data);
+      for (const [name, points] of Object.entries(shape.attributes)) geometry.setAttribute(name, points);
       geometry.instanceCount = 0;
     },
     /** hands the first `count` over to the graphics card */

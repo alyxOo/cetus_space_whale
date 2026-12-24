@@ -144,6 +144,24 @@ test('if the browser cannot make a file at all it goes back to off', async () =>
   assert.ok(saving.text);
 });
 
+test('an app around the page writes the file itself, and if it cannot there is the text', async () => {
+  const files = [];
+  let works = true;
+  const app = { save: (name, text) => works && !!files.push({ name, text }) };
+  const { page, saving } = openPage({ app });
+  wake();
+  await saving.turn(true);
+  assert.deepEqual(page.downloads, [], 'the page itself downloads nothing');
+  assert.equal(files.length, 1);
+  assert.equal(files[0].name, 'cetus-space-whale-save.json');
+  assert.deepEqual(unpack(files[0].text).entries['voyage-cetus'].awake, ['mira']);
+  assert.equal(saving.note, words.saved);
+  works = false;
+  saving.download();
+  assert.equal(saving.note, words.cannot);
+  assert.ok(saving.text);
+});
+
 test('a place for one file helps where downloads have failed', async () => {
   const file = createFile();
   let place = null;

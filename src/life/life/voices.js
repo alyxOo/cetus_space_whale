@@ -1,0 +1,81 @@
+// How the animals reach you: a voice from where it is, a ring of light that comes toward you, a breath, the whisper of a calf, and now and then somebody
+// so far away that you only guess who it is.
+import { FLIGHT } from '../../config.js';
+import { later } from '../../core/clock.js';
+import { clamp, linear, max, v3 } from '../../core/math.js';
+import { SPECIES_IDS } from '../../data/species.js';
+import { camera } from '../../render/stage.js';
+import { SOCIAL } from '../social.js';
+
+const WHISPER = 16; // the whisper of a calf carries about 30 metres
+const WHISPERS = [35, 100]; // seconds from one whisper to the next
+const FAINT = { every: [70, 190], from: 900, to: 2600 }; // voices from far away: seconds between two of them, and how far away in units
+const SILENT = new Set(['rest', 'hunt']);
+
+const ear = v3();
+const from = v3();
+const ahead = v3();
+/** orcas of one family speak the same dialect */
+const podOf = (group) => (group.species === 'orca' ? group.seed % 7 : undefined);
+/** rings are drawn for a humpback */
+const sizeOf = (body) => body.length / 12.6;
+
+/** scene: the one that all groups share, see createScene in life/groups.js */
+export function createVoices({ scene, groups, effects, audio, chance }) {
+  const tints = Object.fromEntries(SPECIES_IDS.map((id) => [id, linear(SOCIAL[id].tint)]));
+  let whisperAt = 0;
+  let faintIn = chance.span(...FAINT.every);
+
+  /** how far away an animal sounds and on which side */
+  function placeInEar(body) {
+    const { elements: e } = camera.matrixWorld;
+    ear.copy(body.position).sub(camera.position);
+    const pan = clamp((ear.x * e[0] + ear.y * e[1] + ear.z * e[2]) / max(ear.length(), 1), -1, 1);
+    return { distance: body.position.distanceTo(scene.player.position), pan };
+  }
+
+  const voices = {
+    /** to: seed of the animal it speaks to, if it speaks to one */
+    sound(body, group, kind, { strength = 0.8, to = undefined } = {}) {
+      const { distance, pan } = placeInEar(body);
+      // what you hear now left the animal a moment ago
+      const wait = distance / FLIGHT.soundSpeed;
+      audio.voice(body.species, kind, { seed: body.seed, distance, pan, strength, calf: false, to, pod: podOf(group), wait });
+    },
+    ring(body, power) {
+      const s = sizeOf(body);
+      from.copy(body.mouth);
+      ahead.subVectors(scene.player.position, from).normalize();
+      effects.ring(from, ahead, s, 18 * s + 4, 1.5, tints[body.species], { width: 0.05, speed: 60, power });
+    },
+    breath(body, strength) {
+      body.blow = 1;
+      later(0.5, () => (body.blow = 0));
+      effects.blow(body, strength);
+      audio.blow(body.species, { ...placeInEar(body), strength });
+    },
+    /** what a calf does, yours and the wild ones, see createCalf() */
+    young: {
+      onBreath: (body) => body.position.distanceTo(camera.position) < 320 && voices.breath(body, 0.35),
+      onWhisper(body) {
+        const { distance, pan } = placeInEar(body);
+        if (distance > WHISPER + body.length * 3 || scene.time < whisperAt) return;
+        whisperAt = scene.time + chance.span(...WHISPERS);
+        audio.voice(body.species, 'whisper', { seed: body.seed, distance, pan, strength: 0.45, calf: true });
+        const s = sizeOf(body);
+        effects.ring(body.mouth, body.forward, s, 6 * s, 0.9, tints[body.species], { width: 0.06, speed: 20, power: 0.25 });
+      },
+    },
+    /** now and then a voice from far away */
+    listen(dt) {
+      if ((faintIn -= dt) > 0) return;
+      faintIn = chance.span(...FAINT.every);
+      const far = groups.filter((g) => g.far > FAINT.from && g.far < FAINT.to && g.social.talk && !SILENT.has(g.mood));
+      if (!far.length || !scene.mayTalk(null)) return;
+      const group = chance.pick(far);
+      scene.spoke(group);
+      voices.sound(group.members[0].body, group, 'call', { strength: 0.35 });
+    },
+  };
+  return voices;
+}

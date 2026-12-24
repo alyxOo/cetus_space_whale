@@ -16,7 +16,7 @@ for (const species of (options.kind ?? 'whaleshark,manta').split(',')) {
     host.gape = species === 'manta' ? 0.7 : 0.3;
     host.swim(1 / 30, { yaw: 0, lift: 0 });
     host.place();
-    escorts.update(1 / 30, shared.uT.value, host.position);
+    escorts.update(1 / 30, host.position);
   }
   const L = host.length;
   look([L * 0.62, -L * 0.28, L * 0.95], [0, -L * 0.03, L * 0.12], 42);

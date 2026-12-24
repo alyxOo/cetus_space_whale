@@ -65,7 +65,7 @@ let last = null; // the save file of the page that was opened last
 /**
  * Opens the page. Returns the save file and what the browser has seen: { saving, page }
  * frame: '' for a page of its own, 'foreign' inside another page, 'sandboxed' inside a page that forbids nearly everything,
- * 'artifact' inside Claude. host: what claude.use('downloads') gives there, or a promise of it
+ * 'artifact' inside Claude. host: what claude.use('downloads') gives there, or a promise of it. app: what an app around the page can do, see src/play/host.js
  */
 export function openPage({
   picker,
@@ -73,6 +73,7 @@ export function openPage({
   blobs = true,
   host = null,
   claude = { use: async (name) => (name === 'downloads' ? host : null) },
+  app = undefined,
 } = {}) {
   const page = { downloads: [], asked: [], shown: 0, restored: 0, changed: [] };
   const made = new Map();
@@ -82,6 +83,7 @@ export function openPage({
     frameElement: null,
     origin: frame === 'sandboxed' ? 'null' : 'https://whale.test',
     claude: frame === 'artifact' ? claude : undefined,
+    app,
     showSaveFilePicker:
       picker &&
       (async (wish) => {

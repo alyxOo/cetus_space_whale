@@ -125,8 +125,9 @@ test('nobody swims through its own group, whatever they do', () => {
   for (const species of SPECIES_IDS) {
     const { shape, calf, cast } = SOCIAL[species];
     if (cast[1] < 2) continue;
-    const scenes = Object.entries(shape).flatMap(([mood, s]) => [s].flat().map((one) => [mood, one]));
-    for (const [mood, one] of [...scenes, ['flee', null], ['guard', null]]) {
+    const moods = { flee: null, guard: null, ...shape };
+    const scenes = Object.entries(moods).flatMap(([mood, s]) => [s].flat().map((one) => [mood, one]));
+    for (const [mood, one] of scenes) {
       if (mood === 'sing') continue;
       const s = sea();
       const group = s.add(species, { young: calf ? 1 : 0 });
@@ -308,7 +309,7 @@ test('the same from 20 to 144 frames a second', () => {
 
 test('companions of sharks and rays keep out of bodies', () => {
   const dt = 1 / 30;
-  // nose, thickest place above, below and at the sides, root of the tail. In fish lengths, see KINDS in life/escorts.js
+  // nose, thickest place above, below and at the sides, root of the tail. In fish lengths, see life/escorts/kinds.js
   const half = [
     [0.052, 0.062],
     [0.12, 0.062],
@@ -334,7 +335,7 @@ test('companions of sharks and rays keep out of bodies', () => {
       host.position.addScaledVector(host.forward, host.speed * dt);
       host.place();
       eye.copy(host.position).addScaledVector(host.forward, -20);
-      escorts.update(dt, i * dt, eye, [host]);
+      escorts.update(dt, eye, [host]);
       if (i % 15 || i < 90) continue;
       const shape = shapeOf(host, stamp);
       parent.children[0].children.forEach(({ geometry: { instanceCount, attributes } }, kind) => {
@@ -387,6 +388,9 @@ test('the outlines for steering fit the bodies that are drawn', () => {
       if (clearance(trace(A), trace(B), 2 * L, 2 * L).gap > 0.05 * L) missed++;
     }
     assert.ok(touching > 10, `${species}: only ${touching} touches to compare`);
-    assert.ok(missed <= touching * 0.05, `${species}: ${missed} of ${touching} touches are missed by the outlines in life/steering.js`);
+    assert.ok(
+      missed <= touching * 0.05,
+      `${species}: ${missed} of ${touching} touches are missed by the outlines in life/steering/outline.js`,
+    );
   }
 });

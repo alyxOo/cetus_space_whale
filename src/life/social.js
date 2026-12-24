@@ -1,6 +1,8 @@
-// How the animals live with each other: group sizes, distances, touch, their day, their young, and who gets along with whom.
+// How the animals live with each other: group sizes, distances, touch, their day, their young. Who gets along with whom stands in social/pairs.js.
 // The numbers follow the real animals (research/animals.md). Times are shortened: a nap of ten minutes lasts half a minute here.
 import { PI } from '../core/math.js';
+
+export { feeling, MANNERS } from './social/pairs.js';
 
 // angles round a body: 0 beside it, on whichever side
 export const BELOW = -PI / 2;
@@ -12,13 +14,17 @@ export const ABOVE = PI / 2;
  * together  seconds a group stays with you before it goes its own way
  * gap       free water between two flanks, in body lengths
  * touch     share of the quiet and social spells in which two of them close the gap to zero
- * shape     formation in each mood, see life/groups.js
+ * showsBellyTo   it rolls over for this species while it swims with you
+ * shape     formation in each mood, see life/groups/shapes.js. For moods that are not here, such as flee, see life/groups/moods.js
  * day       share of the time spent on each mood
  * spell     seconds a mood lasts
  * cruise, dash   calm and hurried speed in body lengths a second
  * height    how far above the ground they like to be, lowest and highest, in units
  * near      how close they come to look at you, in body lengths
  * answer    seconds until they answer after they heard you
+ * hears     from how far away they hear a call, in units. Low voices carry farthest
+ * gesture   how animals without a voice answer: a 'roll' all the way round or a 'tilt' to one side. The 'loop' of a manta is still to be made,
+ *           so far it only lights up
  * tint      colour of the rings when they sound
  *
  * life      'resident': stays around one world. 'nomad': travels from world to world, rests and feeds there for a while and moves on, see life/homes.js
@@ -32,9 +38,9 @@ export const ABOVE = PI / 2;
  * own: how much each one swims for itself.
  * stray     how far it drifts out of its place, ahead and back, to the side, up and down, in body lengths. slow: seconds for one such way
  * late      seconds until it notices that the others turn
- * every     seconds between two ideas of its own. whims: what these are, see WHIMS in life/groups.js, the usual ones more than once
+ * every     seconds between two ideas of its own. whims: what these are, see life/groups/whims.js, the usual ones more than once
  * pairs     share of the time in which two neighbours rise, dive and breathe at the same moment
- * breath    seconds between two blows of one adult. Fish have none
+ * breath    seconds between two blows of one adult. Fish have none. breathesInTurn: at rest one comes up right after the other
  *
  * calf: where a young one swims. All lengths are shares of the length of its mother.
  * places    angle: round her body, from beside (0) to below (-90 degrees) or above. along: how far ahead of her middle. gap: free water between
@@ -45,6 +51,9 @@ export const ABOVE = PI / 2;
  * breath    seconds between two breaths
  * bold      how far it dares to go when it plays, in lengths of the mother. play: 0 shy .. 1 always up to something
  * quiet     its place while she rests
+ * minded    other females look after it too
+ *
+ * escorts: who rides on it or swims in its shelter, see life/escorts.js
  */
 export const SOCIAL = {
   humpback: {
@@ -58,6 +67,7 @@ export const SOCIAL = {
     together: [110, 200],
     gap: { travel: 1.5, rest: 0.6, social: 0.2, feed: 1, play: 1.2 },
     touch: 0.35,
+    showsBellyTo: 'dolphin',
     shape: { travel: 'loose', rest: 'logs', social: 'close', feed: 'net', play: 'loose', sing: 'singer' },
     day: { travel: 0.34, feed: 0.3, rest: 0.24, social: 0.07, play: 0.05 },
     spell: { travel: [30, 60], feed: [46, 80], rest: [24, 45], social: [20, 36], play: [12, 22], sing: [40, 80] },
@@ -66,6 +76,7 @@ export const SOCIAL = {
     height: [45, 190],
     near: 1.1,
     answer: [0.7, 1.5],
+    hears: 1500,
     tint: '#4fd8ff',
     breath: [28, 60],
     own: { stray: [0.5, 0.28, 0.2], slow: 24, late: 1.6, every: [26, 60], whims: ['lag', 'aside', 'roll', 'tilt'], pairs: 0.15 },
@@ -103,6 +114,7 @@ export const SOCIAL = {
     height: [80, 280],
     near: 1.3,
     answer: [1.6, 3],
+    hears: 2600,
     tint: '#6f8cff',
     breath: [30, 65],
     own: { stray: [0.4, 0.22, 0.12], slow: 32, late: 2.4, every: [40, 90], whims: ['lag', 'aside', 'tilt'], pairs: 0.1 },
@@ -140,6 +152,7 @@ export const SOCIAL = {
     height: [60, 260],
     near: 1.2,
     answer: [1.9, 2.8], // the answer falls into the gap after your coda
+    hears: 1700,
     tint: '#ffb060',
     breath: [40, 85],
     own: { stray: [0.45, 0.22, 0.18], slow: 26, late: 2, every: [26, 60], whims: ['lag', 'swap', 'aside', 'roll'], pairs: 0.2 },
@@ -156,7 +169,7 @@ export const SOCIAL = {
       bold: 1.7,
       play: 0.35,
       quiet: { angle: BELOW, along: -0.05, gap: 0.008 },
-      minded: true, // other females look after it too
+      minded: true,
     },
     escorts: [{ kind: 'remora', where: 'flank', count: [0, 2] }],
   },
@@ -178,8 +191,10 @@ export const SOCIAL = {
     height: [40, 170],
     near: 1,
     answer: [0.4, 1.1],
+    hears: 1200,
     tint: '#9fe8ff',
     breath: [26, 55],
+    breathesInTurn: true,
     own: {
       stray: [0.55, 0.16, 0.14],
       slow: 15,
@@ -214,7 +229,7 @@ export const SOCIAL = {
     together: [80, 160],
     gap: { travel: 0.42, rest: 0.15, social: 0.08, feed: 0.9, play: 0.7 },
     touch: 0.85,
-    shape: { travel: 'band', rest: 'abreast', social: 'close', feed: 'carousel', play: 'band' },
+    shape: { travel: 'band', rest: 'abreast', social: 'close', feed: 'carousel', play: 'band', flee: 'band' },
     day: { travel: 0.36, feed: 0.24, rest: 0.16, social: 0.13, play: 0.11 },
     spell: { travel: [20, 40], feed: [25, 45], rest: [20, 34], social: [16, 30], play: [14, 26] },
     cruise: 4.2,
@@ -222,6 +237,7 @@ export const SOCIAL = {
     height: [28, 130],
     near: 1.4,
     answer: [0.3, 0.8],
+    hears: 900,
     tint: '#7dffc8',
     breath: [22, 46],
     own: {
@@ -265,6 +281,7 @@ export const SOCIAL = {
     height: [16, 90],
     near: 1.8,
     answer: [0.6, 1.4],
+    hears: 1000,
     tint: '#d8c4ff',
     breath: [30, 65],
     own: { stray: [0.5, 0.22, 0.16], slow: 16, late: 1.1, every: [16, 42], whims: ['lag', 'swap', 'roll', 'sprint'], pairs: 0.1 },
@@ -300,6 +317,8 @@ export const SOCIAL = {
     height: [35, 150],
     near: 1.4,
     answer: [1.2, 2.4],
+    hears: 700,
+    gesture: 'roll',
     tint: '#8fd0ff',
     own: { stray: [0.5, 0.6, 0.35], slow: 40, late: 2, every: [30, 70], whims: ['tilt', 'aside'], pairs: 0 },
     calf: null, // the young are on their own from the day they are born
@@ -327,6 +346,8 @@ export const SOCIAL = {
     height: [18, 120],
     near: 2.2,
     answer: [0.8, 1.6],
+    hears: 700,
+    gesture: 'tilt',
     tint: '#a8c0d8',
     own: { stray: [0.7, 0.4, 0.3], slow: 17, late: 1, every: [14, 40], whims: ['tilt', 'swap', 'aside', 'sprint', 'lag'], pairs: 0 },
     calf: null, // born in shallow bays, without a parent
@@ -349,6 +370,8 @@ export const SOCIAL = {
     height: [24, 120],
     near: 1.6,
     answer: [0.7, 1.5],
+    hears: 700,
+    gesture: 'loop',
     tint: '#ff9ad0',
     own: { stray: [0.5, 0.3, 0.22], slow: 16, late: 1.1, every: [16, 40], whims: ['soar', 'tilt', 'swap', 'lag'], pairs: 0 },
     calf: null, // one pup, on its own at once
@@ -359,87 +382,9 @@ export const SOCIAL = {
   },
 };
 
-/** how far a call carries, in units. Low voices carry farthest */
-export const HEARING = {
-  humpback: 1500,
-  bluewhale: 2600,
-  spermwhale: 1700,
-  orca: 1200,
-  dolphin: 900,
-  narwhal: 1000,
-  whaleshark: 700,
-  hammerhead: 700,
-  manta: 700,
-};
-
-// How two species get along in the sea. Each line: the one that acts, the other, what the first does, what the second does.
-//   friend  swims along, plays      calm    minds its own business      strange  they never meet in nature, so both keep a polite distance
-//   wary    keeps clear             flee    swims for its life          drive    goes for the other and chases it off
-//   guard   closes ranks around the young                               hunt     follows silently
-const PAIRS = [
-  ['humpback', 'bluewhale', 'calm', 'calm'], // both feed on krill in the same places without contact
-  ['humpback', 'spermwhale', 'calm', 'calm'], // one feeds near the surface, the other hunts in the deep
-  ['humpback', 'orca', 'drive', 'wary'], // adult humpbacks mob orcas on the hunt
-  ['humpback', 'dolphin', 'friend', 'friend'], // dolphins ride in front of the head and play
-  ['humpback', 'narwhal', 'strange', 'strange'], // narwhals stay in the Arctic ice
-  ['humpback', 'whaleshark', 'calm', 'calm'],
-  ['humpback', 'hammerhead', 'calm', 'calm'],
-  ['humpback', 'manta', 'calm', 'calm'],
-  ['bluewhale', 'spermwhale', 'calm', 'calm'],
-  ['bluewhale', 'orca', 'flee', 'hunt'], // a blue whale runs at full speed
-  ['bluewhale', 'dolphin', 'calm', 'friend'], // dolphins ride the bow wave
-  ['bluewhale', 'narwhal', 'strange', 'strange'],
-  ['bluewhale', 'whaleshark', 'calm', 'calm'],
-  ['bluewhale', 'hammerhead', 'calm', 'calm'],
-  ['bluewhale', 'manta', 'calm', 'calm'],
-  ['spermwhale', 'orca', 'guard', 'hunt'], // sperm whales form a wheel around their young
-  ['spermwhale', 'dolphin', 'friend', 'friend'], // a group once took in a dolphin with a crooked spine
-  ['spermwhale', 'narwhal', 'strange', 'strange'],
-  ['spermwhale', 'whaleshark', 'calm', 'calm'],
-  ['spermwhale', 'hammerhead', 'calm', 'calm'],
-  ['spermwhale', 'manta', 'calm', 'calm'],
-  ['orca', 'dolphin', 'hunt', 'flee'],
-  ['orca', 'narwhal', 'hunt', 'flee'], // narwhals hug the shore when orcas are near
-  ['orca', 'whaleshark', 'hunt', 'flee'],
-  ['orca', 'hammerhead', 'hunt', 'flee'],
-  ['orca', 'manta', 'hunt', 'flee'],
-  ['dolphin', 'narwhal', 'strange', 'strange'], // warm water and Arctic ice
-  ['dolphin', 'whaleshark', 'calm', 'calm'], // they meet at bait balls
-  ['dolphin', 'hammerhead', 'calm', 'calm'],
-  ['dolphin', 'manta', 'calm', 'calm'],
-  ['narwhal', 'whaleshark', 'strange', 'strange'],
-  ['narwhal', 'hammerhead', 'strange', 'strange'],
-  ['narwhal', 'manta', 'strange', 'strange'],
-  ['whaleshark', 'hammerhead', 'calm', 'calm'], // both pass the same seamounts
-  ['whaleshark', 'manta', 'friend', 'friend'], // they filter the same plankton side by side
-  ['hammerhead', 'manta', 'calm', 'calm'],
-];
-const FEELINGS = new Map();
-for (const [a, b, first, second] of PAIRS) {
-  FEELINGS.set(a + '|' + b, first);
-  FEELINGS.set(b + '|' + a, second);
-}
-/** what an animal of species a does when it meets one of species b */
-export const feeling = (a, b) => (a === b ? 'kin' : (FEELINGS.get(a + '|' + b) ?? 'calm'));
-export const PAIR_COUNT = PAIRS.length;
-
 /**
- * What a feeling leads to when you call.
- * closer    they come and look        distance  how close, as a multiple of `near`
- * answers   chance of an answer       joins     how many exchanges until they swim along, 0 never
- * stays     how long compared with `together`
+ * What the table says about one species. Not all of them have everything
+ * @typedef {typeof SOCIAL.humpback & {
+ *   likes?: 'peak' | 'shore', gesture?: 'roll' | 'tilt' | 'loop', breathesInTurn?: boolean, calf: { side?: number, minded?: boolean },
+ * }} Habits
  */
-export const MANNERS = {
-  kin: { closer: true, distance: 0.7, answers: 1, joins: 2, stays: 1.4 },
-  friend: { closer: true, distance: 1, answers: 1, joins: 2, stays: 1.1 },
-  calm: { closer: true, distance: 1.8, answers: 0.95, joins: 3, stays: 0.7 },
-  strange: { closer: true, distance: 3, answers: 0.9, joins: 0, stays: 0 },
-  wary: { closer: false, distance: 5, answers: 0.8, joins: 0, stays: 0 },
-  drive: { closer: true, distance: 2.4, answers: 1, joins: 0, stays: 0 },
-  guard: { closer: false, distance: 6, answers: 0.5, joins: 0, stays: 0 },
-  hunt: { closer: true, distance: 3.4, answers: 0, joins: 0, stays: 0 }, // hunters keep silent
-  flee: { closer: false, distance: 12, answers: 0, joins: 0, stays: 0 },
-};
-
-/** animals without a voice answer with their bodies */
-export const GESTURE = { whaleshark: 'roll', hammerhead: 'tilt', manta: 'loop' };

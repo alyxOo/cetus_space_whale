@@ -1,8 +1,11 @@
-// Where everybody lives. Residents stay around the one world that suits them best. Nomads swim from world to world, rest and feed there for a while and
-// move on, so you meet them under way, and every time somewhere else. What each kind likes stands in social.js. No drawing, so all of it runs in node too.
+// Where everybody lives. Residents stay around the one world that suits them best. Nomads swim from world to world, rest and feed there for a while
+// and move on, so you meet them under way, and every time somewhere else. What each kind likes stands in social.js. No drawing, so all of it runs in
+// node too.
 import { SPECIES_IDS } from '../data/species.js';
 import { begin, isBound, settle } from './groups.js';
 import { SOCIAL } from './social.js';
+
+/** @import { Group, Place } from './groups/group.js' */
 
 const STOPS = 5; // so many worlds are on the way of a nomad
 const FAR = 260000; // units: a world this much farther away has to suit a nomad twice as well
@@ -72,7 +75,11 @@ export function homesIn(homes = {}, bodies) {
 }
 
 /* ---------------------------------------------------------------- on the way */
-/** makes a group a nomad. route: places { position, radius, body }, its home is one of them. It stays there for a while or is on its way already */
+/**
+ * Makes a group a nomad. It stays at its home for a while, or it is on its way already
+ * @param {Group} group
+ * @param {Place[]} route  its home is one of them
+ */
 export function wander(group, route, random) {
   group.route = route;
   group.leg = route.indexOf(group.home);
@@ -112,7 +119,11 @@ function goOn(group) {
   headHome(group);
 }
 const isAt = (group, { position, radius }) => group.centre.distanceTo(position) < radius * 1.5 + 700;
-/** Call it now and then with the seconds since the last time */
+/**
+ * On its way, or at home until it is time to move on. Call it now and then
+ * @param {Group} group
+ * @param {number} seconds  since the last time
+ */
 export function journey(group, seconds, random) {
   const { route } = group;
   if (!route?.length || isBound(group) || group.eager || group.mood === 'flee') return;
@@ -130,7 +141,11 @@ export function journey(group, seconds, random) {
     headHome(group);
   } else if ((group.stay -= seconds) < 0) goOn(group);
 }
-/** a nomad turns up at this world: if it is one of its route it stays, otherwise it only passes by */
+/**
+ * a nomad turns up at this world: if it is one of its route it stays, otherwise it only passes by
+ * @param {Group} group
+ * @param {Place} place
+ */
 export function dropBy(group, place, random) {
   const leg = group.route.findIndex((stop) => stop.position === place.position);
   if (leg >= 0) {

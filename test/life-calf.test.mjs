@@ -79,10 +79,10 @@ for (const species of Object.keys(SPECIES).filter((s) => SOCIAL[s].calf))
 test('it hurries back when called and hides from danger', () => {
   const mother = createGhost('orca');
   mother.speed = 30;
-  const calf = createCalf(mother, createGhost('orca', { age: 'calf' }), { seed: 3 });
+  let whispers = 0;
+  const calf = createCalf(mother, createGhost('orca', { age: 'calf' }), { seed: 3, onWhisper: () => whispers++ });
   const dt = 1 / 60;
   let played = false;
-  const whispers = 0;
   for (let i = 0; i < 60 * 200 && !played; i++) {
     mother.position.z += mother.speed * dt;
     calf.update(dt);
@@ -90,15 +90,16 @@ test('it hurries back when called and hides from danger', () => {
   }
   assert.ok(played, 'it never went to play');
   const away = calf.gap;
-  calf.hear(true);
+  assert.equal(whispers, 0);
+  calf.hear();
   for (let i = 0; i < 60 * 5; i++) {
     mother.position.z += mother.speed * dt;
     calf.update(dt);
   }
   assert.ok(calf.gap < mother.length * 0.15, `still ${calf.gap / mother.length} away, was ${away / mother.length}`);
+  assert.equal(whispers, 1, 'it did not answer her');
   for (let i = 0; i < 60 * 5; i++) calf.update(dt, { danger: true });
   assert.equal(calf.mode, 'hide');
   v.copy(calf.animal.position).sub(mother.position);
   assert.ok(v.dot(mother.up) < -mother.depth, 'it is not below her');
-  assert.equal(whispers, 0);
 });
