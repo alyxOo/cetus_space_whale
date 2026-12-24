@@ -33,6 +33,22 @@ What this means for a calf in the game:
 - Trips away are short and get longer with age. The dolphin numbers below can drive them directly.
 - When orcas attack, a humpback mother and her escort take the calf between them. More than two adults close a ring around it ([Pitman et al.][pitman]).
 
+## Growing up
+
+|             | Length when it is weaned                                                                                                           | What comes then                                                                                                                                                                | In the game: `grown`, `leaves` |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| Humpback    | 71 to 75 percent of full length at about one year ([van Aswegen 2025][vanaswegen]), 8 to 8.8 m in older data ([Huang 2009][huang]) | the pair parts in the first year, seldom in the second ([Tackaberry 2020][tackaberry])                                                                                         | 0.7, all                       |
+| Blue whale  | 12.8 to 16 m ([Huang 2009][huang]), 0.52 to 0.65 of a mother of 24.75 m (computed)                                                 | it stops drinking at 6 to 7 months ([Lomac-MacNair and Smultea 2016][blue])                                                                                                    | 0.64, all                      |
+| Sperm whale | 6.7 m ([Huang 2009][huang]), 0.61 of a mother of 11 m (computed)                                                                   | daughters stay with the unit, sons leave at 6 to 16 years ([Sperm whale chapter 2023][spermchapter])                                                                           | 0.61, sons                     |
+| Orca        | 4.3 m ([Huang 2009][huang]), 0.64 of a mother of 6.7 m (computed)                                                                  | it stays: among the fish eaters nobody has been seen to leave the line of its mother for good ([Washington report][wdfw])                                                      | 0.7, none                      |
+| Dolphin     | 1.8 m ([Huang 2009][huang]), but 80 percent of adult length after two years ([Edwards 2002][edwards])                              | it goes after 3 to 6 years ([Edwards 2002][edwards])                                                                                                                           | 0.8, all                       |
+| Narwhal     | nobody has measured it. An estimate says 2.48 m for females of 3.8 to 4.2 m ([Huang 2009][huang])                                  | weaned after 1 to 2 years ([COSEWIC 2004][cosewicnarwhalold]), a later report says it drinks for 2 to 6 ([COSEWIC 2024][cosewicnarwhal]). Whether it stays near her: not found | 0.62, all                      |
+
+- **First meals.** Young orcas take solid food after a few weeks, by the eleventh at the latest, and probably stop drinking at one to two years ([Washington report][wdfw]).
+- **The next one.** After 5.3 years on average for orcas ([Washington report][wdfw]), after about three for narwhals ([COSEWIC 2004][cosewicnarwhalold]). In the game it takes a few minutes.
+- **What changes with age.** Drinking gets rare: a humpback calf goes from a fifth of its time to once in two hours. Trips get longer, and a dolphin calf stops breathing in time with its mother. The numbers stand below at each animal.
+- **In the game** a childhood takes 75 minutes of swimming, `CHILDHOOD` in `src/config.js`. How a calf changes on the way stands in `src/life/calf/growing.js`: its shape comes from the facts above, its exact numbers are my choice.
+
 ## Humpback whale, `humpback`
 
 - **Group.** Alone or in twos and threes. Where they feed or breed more come together, and groups of 20 and more hunt as a team ([FAO guide][fao]). How long groups last: not found.
@@ -369,6 +385,8 @@ Opened and used:
 
 [videsen]: https://research-repository.st-andrews.ac.uk/bitstream/10023/13227/1/Final_submision_funct_ecol.pdf
 [tackaberry]: https://pmc.ncbi.nlm.nih.gov/articles/PMC7060748/
+[vanaswegen]: https://go.mail-archive.com/marmam@lists.uvic.ca/msg15797.html
+[huang]: https://scholars.lib.ntu.edu.tw/bitstreams/bc422890-158a-4751-b72a-2e6931af1fb2/download
 [stimpert]: https://pmc.ncbi.nlm.nih.gov/articles/PMC3526533
 [pitman]: https://insight.cumbria.ac.uk/id/eprint/2239/1/Pitman%20et%20al.%202016.pdf
 [dolphinplay]: https://link.springer.com/article/10.1007/s44338-025-00099-2
@@ -388,6 +406,7 @@ Opened and used:
 [edwards]: https://corpora.tika.apache.org/base/docs/govdocs1/242/242109.pdf
 [king]: https://pmc.ncbi.nlm.nih.gov/articles/PMC3740840
 [charry]: https://escholarship.mcgill.ca/downloads/4x51hm65s
+[cosewicnarwhalold]: https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/narwhal/chapter-6.html
 [cosewicnarwhal]: https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/narwhal-northern-hudson-bay-baffin-bay-subpop-2024.html
 [dietz]: https://pmc.ncbi.nlm.nih.gov/articles/PMC2238733
 [adw]: https://animaldiversity.org/accounts/Rhincodon_typus/
