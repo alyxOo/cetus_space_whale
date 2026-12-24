@@ -16,6 +16,8 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 - **Your calf** grows up beside you. At first it drinks and hardly leaves you, later it plays, learns to eat by itself, and in the end it goes its own way or stays with the family, whatever its kind does. Then another one is born.
 - **Autopilot**: the animal swims by itself. It plans its way, eats in time, wakes worlds, makes friends and does what its kind does in the sea. Meanwhile you can look around and tell it where to go.
 
+![A whale and her calf between a sea world and the sun](docs/swimming.jpg)
+
 ## Controls
 
 |                           | Keyboard and mouse                 | Touch                            | Gamepad               |
