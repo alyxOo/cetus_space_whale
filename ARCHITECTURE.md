@@ -16,21 +16,39 @@ The planet maps stay beside it in `maps/`.
 
 ## Units and scale
 
-1 unit is 1 fathom (1.83 m). A humpback is 12.6 units long. Planets have radii of 700 to 1500 units, giants up to 3300, the Sun 5000.
-Neighbouring planets are 10 000 to 30 000 units apart, everything lies within 55 000 units of the origin. Swimming speed is 40 to 110 units a second
-near things and grows with the free space around you, so a journey takes about half a minute and the planet grows all the way.
-Because numbers get large, animals must use `modelViewMatrix` for `gl_Position`, not `viewMatrix * modelMatrix`.
+Planets have radii of 2 000 to 5 000 units, moons from 600, giants up to 10 000, the Sun 15 000. Neighbouring planets are 25 000 to 110 000 units apart,
+everything lies within 290 000 units of the origin. The data files hold a smaller map, three numbers in `data/scale.js` blow it up: `SPREAD` for all distances,
+`GROWTH` for the size of the worlds, `LANDMARK` for what stands between them. A landmark counts in map units in a space of its own, and `world/phenomena.js` translates. Swimming speed is 40 to 110 units a second near things and grows with the free space
+around you, so a journey takes about half a minute and the planet grows all the way. `room(p)` is that free space: worlds, clouds, landmarks and food ahead make it smaller.
 Animals look forward along +z of their own space, up is +y, their LEFT side is +x (right is -x).
+
+One unit is 1.1 metres for everything that lives. The animals have their true sizes to each other: a humpback is 12.6 units long, a blue whale 22.5, a dolphin 2.8
+(`length` and `young` in `data/species.js`, `lab/animals.js` with `shots=together` puts them side by side). Distances on the screen are fathoms of 1.83 metres.
+But whoever you are fills the picture as much as a humpback does. `spec.view` is the one number for that, 1 for the humpback and 0.19 for the dolphin: the camera and its near plane,
+ribbons, rings, breath, the reach of the mouth and the swarms you eat grow with it. Shaders read it as `uSize`, and `flight.brisk` is how fast you are close to things.
+
+Far from the origin a 32-bit number has steps of 0.03 units, and whatever stands close to the eye would tremble. So shaders never use `viewMatrix * vec4(place, 1.)`.
+Take `modelViewMatrix` with local corners, which JavaScript works out with 64-bit numbers, or subtract the camera first: `mat3(viewMatrix) * (place - cameraPosition)`.
+
+## Loading
+
+The title appears as soon as the sky, the three largest worlds in view and your animal are ready. `load()` in `play/main.js` does that much.
+`finishLoading()` then goes on behind the title, one small step at a time: the other worlds, the landmarks, the shapes and skins of all animals, their shaders.
+You can swim off at any time, what is not there yet stays hidden and appears when it is ready.
+
+- `render/appear.js`: `hideAway(thing)` and `appear(thing)`, which compiles the shaders of a thing without blocking and draws it once out of sight before it is shown
+- `render/bake.js`: painting programs are kept as long as a voyage needs them, `prepareCube(code)` compiles one ahead of time
+- Shaders that paint surfaces loop to `n * uOnce`. `uOnce` is always 1. Some drivers write a loop with a known number of rounds out in full, and on an Intel laptop with Mesa one planet took four seconds because of that.
 
 ## Layers (a module may only import from its own layer or the ones above it)
 
-1. `core/` maths, random, clock, store
-2. `render/` stage (renderer, scene, camera, shared uniforms, how strong the machine is), noise, glsl, material, bake, post, quality
-3. `data/` plain data: species, voyages, constellation, phenomena, texts
-4. `world/` gas, surfaces, bodies, rings, stone, sky, sun, world, phenomena, effects, constellation, gates, rocks, krill, prey
-5. `life/` anatomy, skins, motion, animal, social, steering, groups, calf, escorts, shoals, jellyfish, plankton, life
+1. `core/` maths, random, clock, store, crowd (how small animals turn, follow each other and never touch)
+2. `render/` stage (renderer, scene, camera, shared uniforms, how strong the machine is), noise, glsl, material, bake, appear, post, quality
+3. `data/` plain data: scale, species, voyages, constellation, phenomena, texts
+4. `world/` gas, surfaces, bodies, rings, stone, sky, sun, world, phenomena, effects, constellation, gates, rocks, krill, singles, prey
+5. `life/` fins, anatomy, skins, motion, animal, social, steering, groups, homes, calf, escorts, school, shoals, jellyfish, plankton, life
 6. `audio/` engine, synth, calls, voices, sounds, pieces, music, audio
-7. `play/` state, input, flight, feeding, autopilot, camera, rules, ambience, hud, menus, main
+7. `play/` state, input, flight, ways, feeding, plans, autopilot, pointing, camera, rules, ambience, savefile, hud, menus, main
 
 ## How to add something
 
@@ -56,13 +74,17 @@ Animals look forward along +z of their own space, up is +y, their LEFT side is +
 - `place()` writes position, heading, lean and roll to the mesh and refreshes `mouth` (world position), `blowholes` (world positions) and `tips` (four world positions: left and right side fin, left and right tail tip)
 - `turnOver(halves = 1, way = 1)` rolls it: way 1 to the right, -1 to the left
 - `dispose()`
-  Skin patterns differ from animal to animal and depend only on `seed`. A calf is no small adult: about a third of the length, a larger head, its own colours
+  Skin patterns differ from animal to animal and depend only on `seed`. A calf is no small adult: about a third of the length (`spec.young`), a larger head, its own colours
   (orca calves are tinged orange, narwhal calves are plain grey without a tusk, dolphin calves show pale fold lines, humpback calves are lighter).
+
+How it is made: `anatomy.js` holds the drawings of all bodies and builds the mesh, `fins.js` turns the outline of a fin into a blade with a real profile whose root flows out of the skin,
+`skins.js` paints, `motion.js` bends body and fins in the vertex shader, and once more in JavaScript (`bendPoint`), so that mouth, eyes and fin tips are where you see them.
 
 ### data/voyages.js
 
 `VOYAGES = { cetus, solar }` and `createEndless(seed)`, all of the same shape:
-`{ id, name, line, sky, sun, start: { position, lookAt }, bodies: [...], clouds: [...], homes: { speciesId: bodyId or phenomenonId }, main: [bodyId] }`.
+`{ id, name, line, sky, sun, start: { position, lookAt }, bodies: [...], clouds: [...], homes: { speciesId: bodyId or phenomenonId, for a nomad the list of the worlds on its way }, main: [bodyId] }`.
+Whoever has no home in the data gets the world whose ground suits it best, see `life/homes.js`.
 Positions in Cetus come from `data/constellation.js` (`place(ra, dec, y)`, real sky coordinates). Phenomena stand in `data/phenomena.js`, keyed by voyage id.
 
 ### world/world.js
@@ -72,7 +94,7 @@ Positions in Cetus come from `data/constellation.js` (`place(ra, dec, y)`, real 
 - body: `{ id, name, index, position, radius, kind: 'planet' | 'giant' | 'moon' | 'star', air (linear Vector3), gloss (one line), facts: [string], main: boolean, sleeps: boolean, wake: 0..1, awake: boolean, hum: 0..1, wakeFrom: Vector3 (direction in space), highest: the highest peak in units above radius, ground(p): height of the ground under the world position p in units above radius, ring: null | { inner, outer, axis } }`.
   The rules set `wake, awake, hum, wakeFrom`, the body draws itself accordingly. `inner` and `outer` are in units.
 - cloud: `{ position, radius, stretch (Vector3 of 1/x 1/y 1/z), light, shade (linear Vector3), kind: 0 cloud | 1 hollow nebula }`. At most `MAX_CLOUDS` (8). Shader code and `gasAt(clouds, p)` stand in `world/gas.js`.
-- `room(p)`: free space at p, the distance to the nearest ground, but never more than about 400 inside a cloud or next to a landmark
+- `room(p)`: free space at p, the distance to the nearest ground, but never more than about 3 000 inside a cloud or 2 000 inside a landmark
 - `altitude(p, body)`: units between p and the ground of that body
 
 ### world/phenomena.js
@@ -81,8 +103,10 @@ Positions in Cetus come from `data/constellation.js` (`place(ra, dec, y)`, real 
 
 ### world/krill.js, gates.js, rocks.js
 
-- `createKrill(world, parent)`: swarms near worlds and in clouds, re-placed ahead of you. `update(dt, eye, hunter)`, `nearest(p, within)`, `setPrey('krill' | 'fish' | 'squid')`,
-  `inReach` and `herded` say how much is before the mouth. The hunter is written by `play/feeding.js`
+- `createKrill(world, parent)`: swarms near worlds and in clouds, re-placed ahead of you. `update(dt, eye, hunter)`, `nearest(p, within)`, `easiest(swarm, p, forward, circle, place)` the next prey for those who hunt one by one,
+  `setPrey('krill' | 'fish' | 'squid', size)` with `spec.view` as the size of the hunter. `inReach`, `herded` and `drawn` say how much is before the mouth, in the ball of a singer and on its way in.
+  The rules count portions, 64 to a swarm. From afar a portion is a light, close by `singles.js` draws it as a few animals. The hunter is written by `play/feeding.js`,
+  its `point`, `gate` and `throat` are counted from the mouth: left, up, ahead. Nothing disappears before it is deep in the throat
 - `createGates(world, parent)`: `list`, `road(from, to)`, `cross(a, b)` gives the gate between two positions
 - `createRocks(world, parent)`: `touch(p, size)`, `push(rock, direction, speed)`
 
@@ -101,11 +125,14 @@ Whale sharks, hammerheads and mantas leave their young alone, so they get the co
 
 How it is made:
 
-- `social.js` plain data: group sizes, distances, the day, the calves, the 36 pairs. The place to change behaviour.
-- `steering.js` turning, gliding, distance between two skins. `createGhost` is an animal without a mesh, for groups far away and for tests.
-- `groups.js` moods, the shapes in which they swim (`SHAPES`), the places in your company (`COMPANY`), answers, touch, eyes. No drawing, so `node --test test/` covers it.
+- `social.js` plain data: group sizes, distances, the day, how much each one swims for itself (`own`), how often they talk (`talk`), where they like to live (`habitat`), the calves, the 36 pairs. The place to change behaviour.
+- `steering.js` turning, gliding, distance between two skins with all fins. `createGhost` is an animal without a mesh, for groups far away and for tests.
+- `groups.js` moods, the shapes in which they swim (`SHAPES`), the places in your company (`COMPANY`), answers, touch, eyes, and how they keep clear of each other: a look ahead, a soft swerve, a gentle push as the last resort.
+  No drawing, so `node --test test/` covers it.
+- `homes.js` residents stay around one world, nomads swim from world to world and rest and feed there for a while.
 - `calf.js` a young one and its mother. Its place is a point on a cylinder round her body, so it never swims through her.
-- `escorts.js`, `shoals.js` (six kinds of fish), `jellyfish.js` (nine kinds of drifters and a siphonophore), `plankton.js` (sparks in the wake).
+- `school.js` how the six kinds of small fish live: every one looks at its closest neighbours, follows them, and never touches them. Pure maths. `shoals.js` draws the schools and finds places for them.
+- `escorts.js` who rides on others, `jellyfish.js` (nine kinds of drifters and a siphonophore), `plankton.js` (sparks in the wake).
 - `life.js` ties them to sound, light and meshes, and decides who comes by. Groups never vanish: out of sight they swim on as ghosts.
 
 ### audio/audio.js
@@ -130,10 +157,20 @@ How it is made:
 ### play/flight.js, feeding.js, autopilot.js, camera.js, rules.js
 
 - `createFlight({ world, phenomena, gates, rocks, on })`: `take(animal)`, `put(position, lookAt)`, `step(dt, { x, y, fast, rest })`, `toward(direction)` gives the stick for a direction.
-  It holds `speed, boost, yaw, lift, fast, room, near, altitude, level, up, cloud`. Speed grows with the free space, near the ground up means away from it
+  It holds `speed, boost, yaw, lift, fast, room, near, altitude, level, up, cloud, brisk`. Speed grows with the free space, near the ground up means away from it
 - `createFeeding({ krill, effects, audio, onFill })`: one method per way of feeding (`lunge, filter, snap, suction`). Rule: nothing here may ever stop the player from steering, singing or rolling
-- `createPilot({...})`: `step(dt)` returns a stick with `sing`, and `taps` (call, spin, rollLeft, rollRight). `TEMPER` holds the habits of each species
-- `createCamera({ world, flight })`: `update(dt, { mode, auto, singing, touch, waking, other })`, `glide(seconds)`, `jump()`, `shake(strength)`
+- `createWays({ world, flight, rocks, krill })`: how to get somewhere, for the autopilot and for a finger. `head(target, thing)` gives the stick that leads to a place and round the worlds in the way,
+  `along(body, height, turnTo)` keeps a height above the ground and rises before hills, `paced(stick, position)` never goes faster than it can still turn into something small, `into(swarm)` feeds,
+  `beside(animal)` swims along with somebody, `past(stick)` goes round rocks
+- `createPlans({ world, phenomena, life, flight })`: where the autopilot goes next. The story comes first. Anything else has to be worth its detour in seconds, and more so the longer the story has waited.
+  `next(onward)` picks a place, `stranger()` an animal close by that does not trust you yet, `hunter()` somebody to swim away from, `songFor(body)` tells how full a song has to be
+- `createPilot({...})`: `step(dt)` returns a stick with `sing`, and `taps` (call, spin, rollLeft, rollRight). `TEMPER` holds the habits of each species.
+  On the way it takes a bite that lies beside it, it comes down on the sunny side, eats until its song is long enough for the next world, talks to strangers until they trust it and lets currents carry it.
+  `scene` (go, eat, look, meet, rest) tells the film in `camera.js` which shots fit
+  When you steer while it is on, `takeHelm()` in `main.js` only lets it `rest()`. Four seconds after your last move `resume()` goes on with the old plan, or with the place you were heading for
+- `createPointing({...})`: where a finger points. `at(x, y)` finds the thing that is meant, also a little beside it: animals and food first, then gates, landmarks and worlds.
+  `goal` is what you swim to, `step(dt)` the stick that leads there: beside an animal, through a gate, into the food, down to the ground of a world. `ahead()` is what lies before your nose
+- `createCamera({ world, flight })`: `update(dt, { mode, auto, singing, touch, scene, waking, other })`, `glide(seconds)`, `jump()`, `shake(strength)`
 - `createRules({...})`: song and waking, arrivals, friendships, news, lessons, what the display shows, the finale
 
 ### play/hud.js and play/menus.js, the only modules that touch the page
@@ -148,23 +185,40 @@ Both read `state` and `logbook` from `play/state.js`.
 - `teach(id)` may be called in every frame, ids are the keys of `texts.lessons`. It shows until `learned(id)`, which is remembered for good. `forgetLessons()` starts them again
   `createMenus(handlers)` returns `{ open, choice, show(name), hide(), progress(share, text), refresh(), setVoyage(voyage, phenomena) }`, names `loading | title | voyages | animals | logbook | settings | credits | pause | finale | lost`.
   `setVoyage` also feeds the count of worlds in the corner. Bodies need `id, name, position, radius, gloss, facts, sleeps`, phenomena `id, name, position, todo, facts`. `show('lost')` finds the reason itself.
-  handlers: `start({ voyage, seed, species, auto, fresh })`, `resume()`, `restart()`, `leave()` (back to the title), `change(key, value)` for prefs, `swimAs(species)` (also on the title), `fullscreen()`, `setAuto(on)`,
+  handlers: `start({ voyage, seed, species, auto, fresh })`, `resume()`, `restart()`, `leave()` (back to the title), `change(key, value)` for prefs, `swimAs(species)` (also on the title), `fullscreen()`, `setAuto(on)`, `restored()` after a save file was loaded,
   and two that may be missing: `setCourse(id)` adds "Swim there" to worlds and phenomena in the logbook, `voyages: { cetus, solar }` lets the menu count worlds of voyages that are not loaded.
   Escape, P and the arrow keys inside menus are used up by menus.js, so input.js never sees them.
 
+### play/savefile.js
+
+Everything the game keeps stands in `core/store.js` under a few keys. `savefile.js` makes one small JSON file of it and reads it back.
+
+- Out: Chrome and Edge get one file that is written again and again. Other browsers download a new one at a good moment (a pause, the title, the finale), only after something new and at most every two minutes.
+  Inside a Claude artifact the file goes through its `downloads`. Where nothing works, the save is offered as text
+- In: `check()` takes over only what the game knows, and never a word that could get on the screen. `merge()` unites it with what is here, so nobody loses anything by loading
+- A new setting has to be added to `CHECKS.prefs`, a test reminds you
+
 ### play/input.js
 
-`createInput()` returns `{ steer: { x, y } (-1..1, x to the right, y up), fast, sing, roll (-1 left, 0, 1 right, only once it is held), device: 'mouse' | 'keys' | 'touch' | 'gamepad', idle (seconds without input), pointer, center(x, y), letGo(), takeTaps() }`
+`createInput()` returns `{ steer: { x, y } (-1..1, x to the right, y up), lead (what steers: 'mouse' | 'keys' | 'touch' | 'gamepad'), steering (hands are at it right now), takeFinger(), fast, sing, roll (-1 left, 0, 1 right, only once it is held), device, idle (seconds without input), pointer, center(x, y), letGo(), takeTaps() }`
 
 - `takeTaps()` once per frame, before the rest, also while paused: it asks the gamepad and gives `call, rollLeft, rollRight, auto, steer, pause, mute, fullscreen`. `steer` means that somebody took over from the autopilot
 - `center(x, y)`: the point of the screen (0..1) that the animal swims toward, the mouse steers relative to it
+- Keys and gamepad steer like an aeroplane: W dives, S climbs. The setting "invert" turns that round for mouse, keys and gamepad
+- A finger never steers like a stick. `takeFinger()` gives the place it points at (0..1), even for the shortest tap, and `play/pointing.js` swims there
 - Touch buttons carry `data-hold="fast | sing | rollLeft | rollRight"`, buttons of the display `data-tap="auto | mute | pause"`
 
 `node test/ui/look.mjs title,feeding,logbook phone,laptop` takes pictures of single screens without the game (scenes in `lab/ui.js`), `node --test test/ui/input.test.mjs` presses real keys, buttons and fingers.
 
 ## Tests
 
-- `npm test`: steering, travel times, the autopilot of every species, calves and groups, without a browser
+What runs without a browser needs nothing but `npm install`. The others need Playwright and Chrome, see `test/chrome.mjs`. Their pictures go to `shots/`.
+
+- `npm test`: steering, travel times, the maps of all voyages, the autopilot of every species, calves, groups and how far they keep apart, homes and nomads, schools of fish, food on its way
+  into the mouth, and the save file, without a browser. `node --test test/ui/*.test.mjs` presses real buttons, keys and fingers
+  `node test/swim.mjs orca 15` lets the autopilot swim through a sky of stand-ins for 15 minutes and tells what it did
 - `node build.mjs --test` and then `node test/game.mjs test/plays/<name>.mjs [width height] [key=value]` plays the whole game in Chrome with its clock in our hands:
-  `keys` real keys, `flow` menus, voyages and finale, `film` and `tour` the autopilot, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs
+  `keys` real keys, `touch` a finger (`390 844 touch=1`), `save` the save file, `flow` menus, voyages and finale, `finale` the last moments in pictures, `film` and `tour` the autopilot, `pilot` what it decides and why,
+  `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs. `page=shots/other.html` plays another build
+- `node test/lab.mjs lab/life-groups.js`, `lab/food.js`, `lab/life-shoals.js` and the others show one thing at a time
 - `node test/release.mjs` opens the finished page the way a visitor does

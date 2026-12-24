@@ -1,7 +1,6 @@
 // One world seen from three distances. Options: only=ocean  views=whole,near,low,night  sharp=0|1  wake=0..1  sun=x,y,z  solar=earth
-import { done, look, options, scene, shared, snap } from './kit.js';
+import { buildBody, done, look, options, scene, shared, snap } from './kit.js';
 import { v3 } from '../src/core/math.js';
-import { createBody } from '../src/world/bodies.js';
 import { createSky } from '../src/world/sky.js';
 import { SAMPLES } from './worlds-samples.js';
 
@@ -12,7 +11,7 @@ for (const id of (options.only ?? 'ocean').split(',')) {
   shared.uSunP.value.set(...sun).multiplyScalar(1e6);
   const t = performance.now();
   const spec = { id, name: id, at: v3(), radius: R, surface: id, tilt: 0, lean: 0, ...SAMPLES[id] };
-  const body = await createBody(spec, { sunAt: shared.uSunP.value, parent: scene, awake: false });
+  const body = await buildBody(spec, { sunAt: shared.uSunP.value, parent: scene, awake: false });
   body.wake = Number(options.wake ?? 1);
   body.wakeFrom.set(-0.2, 0.2, 0.9);
   if (options.sharp !== '0') await body.finish([4]);

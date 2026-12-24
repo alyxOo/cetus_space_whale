@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { linear, pow, TAU, v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
-import { paintCube } from '../render/bake.js';
+import { paintCube, prepareCube } from '../render/bake.js';
 import { add, attribute, createMaterial, GLOW } from '../render/material.js';
 import { byTier, shared } from '../render/stage.js';
 
@@ -29,6 +29,9 @@ vec4 paint(vec3 d){
   }
   return vec4(sqrt(clamp(c*.80,0.,1.)),1.);
 }`;
+
+/** builds the shader that paints the sky */
+export const prepareSky = () => prepareCube(PAINTED);
 
 /** look: { cool: [hex, hex], warm: [hex, hex], natural 0..1, stars 0..1, seed } */
 export function createSky(look, parent) {

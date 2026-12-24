@@ -1,7 +1,6 @@
 // Every recipe for the ground, side by side. Options: only=ocean,ice  wake=0..1  sun=x,y,z
-import { done, look, options, scene, shared, snap } from './kit.js';
+import { buildBody, done, look, options, scene, shared, snap } from './kit.js';
 import { v3 } from '../src/core/math.js';
-import { createBody } from '../src/world/bodies.js';
 import { SURFACE_IDS } from '../src/world/surfaces.js';
 import { SAMPLES } from './worlds-samples.js';
 
@@ -15,7 +14,7 @@ const started = performance.now();
 for (const [i, id] of ids.entries()) {
   const at = v3(((i % columns) - (columns - 1) / 2) * R * 2.5, ((rows - 1) / 2 - Math.floor(i / columns)) * R * 2.5, 0);
   const t = performance.now();
-  const body = await createBody(
+  const body = await buildBody(
     { id, name: id, at, radius: R, surface: id, ...SAMPLES[id] },
     { sunAt: shared.uSunP.value, parent: scene, awake: false },
   );

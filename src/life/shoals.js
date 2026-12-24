@@ -1,10 +1,11 @@
-// Schools of small fish. Every fish finds its own way in the vertex shader: it circles in a ball, streams along in a band, or stands
-// in the current, turns when the others turn, flashes, and makes room for anything large that swims through.
+// Schools of small fish: what they look like, where they live, and how they get into the picture. How they swim stands in school.js.
 import * as THREE from 'three';
-import { clamp, cos, damp, lerp, max, PI, pow, sin, smoothstep, TAU, v3 } from '../core/math.js';
+import { PLACE, show, STRIDE } from '../core/crowd.js';
+import { clamp, cos, lerp, max, min, PI, pow, sin, smoothstep, TAU, v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
-import { add, attribute, createMaterial, instanced } from '../render/material.js';
+import { add, attribute, createMaterial } from '../render/material.js';
 import { byTier } from '../render/stage.js';
+import { advance, createSchool, drift, HABITS, STEP } from './school.js';
 
 /* ---------------------------------------------------------------- the body of a fish */
 /**
@@ -78,7 +79,7 @@ export function fishGeometry({
   }
   // eyes: two small caps
   const ez = 0.5 - eyeAt * body;
-  for (const s of [1, -1]) {
+  for (const s of eye ? [1, -1] : []) {
     const first = vertex(s * (wide(eyeAt) * 0.9 + eye * 0.7), high(eyeAt) * 0.25, ez, eyeAt, 2);
     for (let j = 0; j <= 6; j++) {
       const a = (j / 6) * TAU;
@@ -107,17 +108,11 @@ vec3 scales(vec3 c,vec3 n,vec3 w,float mirror,float rough){vec3 V=normalize(came
 `;
 
 /* ---------------------------------------------------------------- the kinds
-   size: length of one fish. radius: of the whole school. shape: 0 band, 1 ball, 2 tower, 3 hovering cloud
-   beat: tail beats a second. colour: code that gets u (nose to tail), h (belly -1 to back 1), k (seed) and sets c, m (mirror) and g (own light) */
+   Their sizes and habits stand in school.js. colour: code that gets u (nose to tail), h (belly -1 to back 1), k (seed) and sets c, m (mirror) and
+   g (own light) */
 const KINDS = {
   sardine: {
     name: 'Sardines',
-    size: 0.95,
-    radius: 21,
-    count: 1,
-    speed: 15,
-    shape: 1,
-    beat: 2.6,
     geometry: {
       high: spindle(0.095, 0.36, 0.2),
       wide: spindle(0.05, 0.34, 0.16),
@@ -133,12 +128,6 @@ const KINDS = {
   },
   lantern: {
     name: 'Lanternfish',
-    size: 0.8,
-    radius: 38,
-    count: 0.8,
-    speed: 4,
-    shape: 3,
-    beat: 1.8,
     geometry: {
       high: spindle(0.1, 0.24, 0.18, 0.5),
       wide: spindle(0.055, 0.22, 0.14, 0.5),
@@ -156,12 +145,6 @@ const KINDS = {
   },
   anthias: {
     name: 'Anthias',
-    size: 0.85,
-    radius: 24,
-    count: 0.7,
-    speed: 5,
-    shape: 3,
-    beat: 2.1,
     geometry: {
       high: spindle(0.15, 0.32, 0.2),
       wide: spindle(0.055, 0.3, 0.14),
@@ -178,12 +161,6 @@ const KINDS = {
   },
   barracuda: {
     name: 'Barracudas',
-    size: 3.4,
-    radius: 34,
-    count: 0.28,
-    speed: 9,
-    shape: 2,
-    beat: 0.9,
     geometry: {
       high: spindle(0.062, 0.45, 0.32, 0.8),
       wide: spindle(0.045, 0.42, 0.28, 0.8),
@@ -202,12 +179,6 @@ const KINDS = {
   },
   shrimpfish: {
     name: 'Shrimpfish',
-    size: 1.15,
-    radius: 15,
-    count: 0.35,
-    speed: 3.5,
-    shape: 4, // they swim upright, nose down, all as one
-    beat: 0.5,
     geometry: {
       high: spindle(0.07, 0.42, 0.3, 1.3),
       wide: spindle(0.022, 0.4, 0.3),
@@ -222,13 +193,6 @@ const KINDS = {
   },
   squid: {
     name: 'Firefly squid',
-    size: 1.05,
-    radius: 30,
-    count: 0.55,
-    speed: 7,
-    shape: 0,
-    beat: 0.8,
-    backward: true, // mantle first, arms behind
     geometry: {
       high: spindle(0.085, 0.5, 0.42, 0.9),
       wide: spindle(0.085, 0.5, 0.42, 0.9),
@@ -245,33 +209,16 @@ const KINDS = {
 export const SHOAL_KINDS = Object.keys(KINDS);
 
 const PER_KIND = 3; // schools of one kind at the same time
-const OBSTACLES = 6; // large bodies the fish make room for
-const SEEN = 950; // beyond this a school is too small to be seen
+const AWAY = 1300; // a school farther away than this comes back somewhere closer to you
+const PIXEL = 0.0016; // from afar a fish is drawn at least this large per unit of distance, or the school would dissolve into noise
 
-const VERTEX = `attribute vec2 aE;attribute vec4 aR;attribute float aS;uniform vec4 uBall[${PER_KIND}],uFlow[${PER_KIND}],uLife4[${PER_KIND}],uBody[${OBSTACLES}],uAxis[${OBSTACLES}];uniform float uSize,uShape,uBeats,uBack;
-varying vec3 vW,vN,vE;varying float vK,vF;
-// where fish aR belongs at time t, around the middle of its school. m: how tight the ball is, 0 a stream, 1 a ball
-vec3 where(float t,vec4 b,vec4 f,float m){vec3 r=aR.xyz*2.-1.;float R=b.w,lag=aR.x*.7+aR.z*.3;vec3 F=normalize(f.xyz+vec3(0.,0.,1e-4)),S=normalize(cross(vec3(0.,1.,0.),F)+1e-4),U=cross(F,S);
-  float ph=t*f.w*.8;
-  vec3 stream=F*r.z*R*1.9+S*(r.x*R*.55+sin(ph*.55-r.z*2.4)*R*.42)+U*(r.y*R*.34+sin(ph*.41-r.z*1.9+1.)*R*.26)+vec3(sin(ph*1.3+aR.w*40.),cos(ph*1.1+aR.w*70.),sin(ph*.9+aR.w*90.))*uSize*.55;
-  float w=sqrt(aR.y),rad=R*(uShape>1.5&&uShape<2.5?.62+.30*w:.28+.66*w),turn=aR.x*6.2832+t*(f.w+5.)/max(rad,1.)*(uShape>1.5&&uShape<2.5?.55:.85),hgt=uShape>1.5&&uShape<2.5?(aR.z*2.-1.)*R*1.15:(aR.z*2.-1.)*R*.86*sqrt(max(0.,1.-pow(rad/R,2.)));
-  vec3 ball=vec3(cos(turn)*rad,hgt+sin(t*.7+aR.w*30.)*R*.05+sin(turn*2.+t*.4)*R*.05,sin(turn)*rad)+vec3(0.,0.,0.);
-  vec3 hover=vec3(r.x,r.y*.55,r.z)*R*(.55+.45*aR.w)+vec3(sin(t*.37+aR.w*50.),sin(t*.29+aR.x*50.)*.6,cos(t*.33+aR.y*50.))*uSize*2.2+F*sin(t*.23-lag*2.)*R*.14;
-  return b.xyz+(uShape<.5?mix(stream,ball,m):uShape<2.5?mix(stream,ball,m):mix(hover,ball,m));}
-// large bodies push the fish aside, and they close up again behind them
-vec3 part(vec3 p,out float fear){fear=0.;for(int i=0;i<${OBSTACLES};i++){vec4 B=uBody[i],A=uAxis[i];if(B.w<=0.)continue;vec3 o=p-B.xyz;float s=clamp(dot(o,A.xyz),-A.w,A.w*1.25);vec3 q=o-A.xyz*s;float d=length(q)+1e-3,R=B.w*2.6+uSize*3.;if(d<R){float k=1.-d/R;p+=q/d*R*k*k*(.55+.45*aR.w)*1.15;fear=max(fear,k);}}return p;}
-void main(){int n=int(aS+.5);vec4 b=uBall[n],f=uFlow[n],l=uLife4[n];float far=distance(b.xyz,cameraPosition),show=l.x*(1.-smoothstep(${SEEN - 200}.,${SEEN}.,far));
-  if(show<.01){gl_Position=vec4(2.,2.,2.,1.);return;}
-  float t=uT+l.y,fear,no;vec3 p=part(where(t,b,f,l.z),fear),q=part(where(t+.12,b+vec4(f.xyz*f.w*.12,0.),f,l.z),no);
-  vec3 d=q-p;float v=length(d);vec3 F=v>1e-4?d/v:vec3(0.,0.,1.);
-  if(uShape>2.5&&uShape<3.5)F=normalize(F*.4+normalize(f.xyz+1e-4)*(.9+.2*aR.w)); // those that hover all look into the current
-  if(uShape>3.5)F=normalize(vec3(sin(uT*.31+aR.w)*.10,-1.,cos(uT*.27+aR.w)*.10)+normalize(f.xyz+1e-4)*.12);
-  if(uBack>.5)F=-F;
-  vec3 up=abs(F.y)>.92?normalize(f.xyz+vec3(.01,0.,.02)):vec3(0.,1.,0.),X=normalize(cross(up,F)),Y=cross(F,X);
-  float size=uSize*(.75+.5*aR.w)*show,beat=uT*uBeats*6.2832*(.8+.4*aR.w+fear*1.6)+aR.x*60.;vec3 o=position;
-  float bend=sin(beat-aE.x*4.6)*.075*aE.x*aE.x*(1.+fear)*(uBack>.5?.2:1.);o.x+=bend;if(uBack>.5)o.xy*=1.+.16*sin(beat)*smoothstep(.0,.4,aE.x)*(1.-aE.x);
-  vW=p+(X*o.x+Y*o.y+F*o.z)*size;vN=X*normal.x+Y*normal.y+F*normal.z;vE=vec3(aE.x,position.y,aE.y);vK=aR.w;vF=fear;
-  gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
+const VERTEX = `${PLACE}attribute vec2 aE;uniform float uLong,uShow,uBack,uBeats;varying vec3 vW,vN,vE;varying float vK,vF;
+void main(){vec3 X,Y,F;float turn;vec3 r=place(aT.w,X,Y,F,turn);vK=fract(aP.w)/.99;vF=floor(aP.w)/15.;if(uBack>.5){F=-F;X=-X;}
+  float size=max(uLong*(.75+.5*vK),length(r)*${PIXEL})*uShow,u=aE.x,beat=aH.w+uLate*uBeats*(.3+.8*aM.w);vec3 o=position;
+  if(uBack>.5)o.xy*=1.+.16*sin(beat)*smoothstep(.0,.4,u)*(1.-u);
+  o.x+=(sin(beat-u*4.6)*.075*(uBack>.5?.2:aM.w*(1.+.6*vF))+clamp(turn*.05,-.22,.22)*(uBack>.5?-.5:1.))*u*u;
+  r+=(X*o.x+Y*o.y+F*o.z)*size;vW=cameraPosition+r;vN=X*normal.x+Y*normal.y+F*normal.z;vE=vec3(u,position.y,aE.y);
+  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*r,1.);}`;
 
 /**
  * Small life gathers around something: a planet you are close to, a cloud, a landmark. In the empty dark there is nothing.
@@ -292,79 +239,77 @@ export function gatheringPlace(world, places, eye, reach) {
   return best;
 }
 
+/** a list of fish for the graphics card, drawn with one shape */
+function createList(shape, material, most, parent) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setIndex(shape.index);
+  for (const [name, data] of Object.entries(shape.attributes)) g.setAttribute(name, data);
+  const buffer = new THREE.InstancedInterleavedBuffer(new Float32Array(most * STRIDE), STRIDE).setUsage(THREE.DynamicDrawUsage);
+  ['aP', 'aM', 'aH', 'aT'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, 4, i * 4)));
+  g.instanceCount = 0;
+  const mesh = add(new THREE.Mesh(g, material), 0, parent);
+  return {
+    mesh,
+    data: buffer.array,
+    /** hands the first `count` over to the graphics card */
+    send(count) {
+      g.instanceCount = count;
+      buffer.clearUpdateRanges();
+      buffer.addUpdateRange(0, count * STRIDE);
+      buffer.needsUpdate = count > 0;
+    },
+  };
+}
+
 export function createShoals(world, parent, { places = [] } = {}) {
   const random = createRandom(4711);
-  const most = byTier(300, 700, 1300); // fish in a school of sardines
+  const most = byTier(800, 2000, 3600); // fish in a school of sardines
   const group = new THREE.Group();
   parent.add(group);
-  const uBody = { value: Array.from({ length: OBSTACLES }, () => new THREE.Vector4(0, 0, 0, 0)) };
-  const uAxis = { value: Array.from({ length: OBSTACLES }, () => new THREE.Vector4(0, 0, 1, 1)) };
   const shoals = [];
-  const meshes = [];
-  const small = byTier({ rings: 5, sides: 4 }, { rings: 7, sides: 6 }, {});
+  const fine = byTier({ rings: 7, sides: 6 }, { rings: 9, sides: 8 }, { rings: 12, sides: 10 });
+  const from = v3();
 
-  for (const [kind, spec] of Object.entries(KINDS)) {
-    const each = max(12, (most * spec.count) | 0);
-    const uniforms = {
-      uBall: { value: Array.from({ length: PER_KIND }, () => new THREE.Vector4(0, 0, 0, 1)) },
-      uFlow: { value: Array.from({ length: PER_KIND }, () => new THREE.Vector4(0, 0, 1, 0)) },
-      uLife4: { value: Array.from({ length: PER_KIND }, () => new THREE.Vector4(0, 0, 0, 0)) },
-      uBody,
-      uAxis,
-      uSize: { value: spec.size },
-      uShape: { value: spec.shape },
-      uBeats: { value: spec.beat },
-      uBack: { value: spec.backward ? 1 : 0 },
-    };
-    const g = fishGeometry({ ...spec.geometry, ...small });
-    const traits = new Float32Array(each * PER_KIND * 4);
-    const school = new Float32Array(each * PER_KIND);
-    for (let i = 0; i < school.length; i++) {
-      traits.set([random(), random(), random(), random()], i * 4);
-      school[i] = (i / each) | 0;
-    }
-    g.setAttribute('aR', instanced(traits, 4));
-    g.setAttribute('aS', instanced(school, 1));
-    g.instanceCount = each * PER_KIND;
-    const mesh = add(
-      new THREE.Mesh(
-        g,
-        createMaterial({
-          side: THREE.DoubleSide,
-          uniforms,
-          vs: VERTEX,
-          fs: `${SCALES}varying vec3 vW,vN,vE;varying float vK,vF;void main(){vec3 n=normalize(vN),c,g=vec3(0.);float u=vE.x,h=clamp(vE.y/${spec.geometry.high(0.4).toFixed(3)},-1.,1.),k=vK,m=.5;
+  for (const [kind, look] of Object.entries(KINDS)) {
+    const habit = { ...HABITS[kind], ...look };
+    const shapes = [fishGeometry({ ...look.geometry, ...fine }), fishGeometry({ ...look.geometry, rings: 4, sides: 4, fins: [], eye: 0 })];
+    for (let n = 0; n < PER_KIND; n++) {
+      const school = createSchool(kind, { count: max(12, (most * habit.count) | 0), random, habit });
+      const upright = habit.shape === 'upright';
+      const uniforms = {
+        uFrom: { value: v3() },
+        uAxes: { value: new THREE.Matrix3() },
+        uUp: { value: upright ? v3(0, 0, 1) : v3(0, 1, 0) },
+        uLate: { value: 0 },
+        uLean: { value: upright ? 0 : 0.24 },
+        uLong: { value: habit.size },
+        uShow: { value: 0 },
+        uBack: { value: habit.pulses ? 1 : 0 },
+        uBeats: { value: habit.beat * TAU },
+      };
+      const material = createMaterial({
+        side: THREE.DoubleSide,
+        uniforms,
+        vs: VERTEX,
+        fs: `${SCALES}varying vec3 vW,vN,vE;varying float vK,vF;void main(){vec3 n=normalize(vN),c,g=vec3(0.);float u=vE.x,h=clamp(vE.y/${look.geometry.high(0.4).toFixed(3)},-1.,1.),k=vK,m=.5;
             if(vE.z>1.5){SOLID(deep(vec3(.01)+uSunlight*shine(n,normalize(cameraPosition-vW),normalize(uSunP-vW),.2)*.6,vW));return;}
-            ${spec.colour}
+            ${look.colour}
             if(vE.z>.5){m*=.3;c*=.8;}
             vec3 lit=scales(c,n,vW,m*(1.+1.4*vF),.34)+g*(1.+3.*vF+.6*uLife)*step(vE.z,.5);SOLID(deep(lit,vW));}`,
-        }),
-      ),
-      0,
-      group,
-    );
-    mesh.visible = false;
-    meshes.push({ mesh, uniforms, first: shoals.length });
-    for (let n = 0; n < PER_KIND; n++)
-      shoals.push({
-        kind,
-        spec,
-        n,
-        uniforms,
-        mesh,
-        centre: v3(0, -1e6, 0),
-        heading: v3(random.span(-1, 1), 0, random.span(-1, 1)).normalize(),
-        goal: v3(),
-        place: null, // where it lives at the moment
-        radius: spec.radius * random.span(0.75, 1.15),
-        speed: spec.speed,
-        ball: spec.shape === 1 ? 0.4 : 0,
-        ballGoal: 0,
-        shown: 0,
-        clock: random() * 100,
-        change: 0,
-        prey: false,
       });
+      const { n: count } = school.crowd;
+      const room = min(count, byTier(120, 260, 500));
+      const lists = [createList(shapes[0], material, room, group), createList(shapes[1], material, count, group)];
+      for (const { mesh } of lists) {
+        mesh.visible = false;
+        // places are counted from the camera, or far out in space the numbers would be too rough for so small a body
+        mesh.onBeforeRender = (renderer, scene, camera) =>
+          uniforms.uFrom.value.copy(school.base).sub(from.setFromMatrixPosition(camera.matrixWorld));
+      }
+      Object.assign(school, { n, uniforms, lists, reach: habit.size * 70, seen: clamp(habit.size * 1250, 360, 900), visible: false });
+      school.centre.set(0, -1e6, 0);
+      shoals.push(school);
+    }
   }
 
   const p = v3();
@@ -374,18 +319,22 @@ export function createShoals(world, parent, { places = [] } = {}) {
     const best = gatheringPlace(world, places, eye, 2600);
     if (!best) return false;
     for (let i = 0; i < 12; i++) {
+      random.ball(q);
       if (best.body) {
+        // some way along the ground, at the height it likes
         p.copy(eye).sub(best.position).normalize();
-        random.ball(q).multiplyScalar(1.3);
-        p.add(q).normalize();
+        q.addScaledVector(p, -q.dot(p)).normalize();
+        p.copy(eye)
+          .addScaledVector(q, random.span(shoal.seen + 40, AWAY - 100))
+          .sub(best.position)
+          .normalize();
         p.multiplyScalar(best.radius + random.span(30, 170) + shoal.radius).add(best.position);
       } else
-        random
-          .ball(p)
+        p.copy(q)
           .multiplyScalar(best.radius * 0.95)
           .add(best.position);
       const d = p.distanceTo(eye);
-      if (d < SEEN + 60 || d > 2400) continue;
+      if (d < shoal.seen + 30 || d > (best.body ? AWAY : 2400)) continue;
       shoal.centre.copy(p);
       shoal.goal.copy(p);
       shoal.place = best;
@@ -397,20 +346,48 @@ export function createShoals(world, parent, { places = [] } = {}) {
   /** the next way of a school that lives somewhere */
   function wander(shoal) {
     const { place } = shoal;
-    shoal.change = random.span(9, 22);
-    shoal.ballGoal = shoal.spec.shape === 1 ? (random() < 0.45 ? 1 : 0.15) : shoal.spec.shape === 2 ? 1 : random() < 0.12 ? 0.6 : 0;
+    const { shape, speed } = shoal.spec;
+    const streams = shape === 'stream';
+    shoal.change = random.span(12, 26);
+    shoal.ballGoal = shoal.kind === 'sardine' ? (random() < 0.45 ? 1 : 0) : shape === 'cloud' && random() < 0.15 ? 0.7 : 0;
     if (!place) return;
-    random.ball(q).multiplyScalar(220);
-    shoal.goal.copy(shoal.centre).add(q);
+    // a stream swims on, more or less the way it came. The others stay where they are for a while
+    random.ball(q);
+    if (streams) q.addScaledVector(shoal.heading, 0.7);
+    shoal.goal.copy(shoal.centre).addScaledVector(q.normalize(), streams ? speed * 34 : random.span(5, 40));
     if (place.body) {
       p.copy(shoal.goal).sub(place.position);
       const high = clamp(p.length() - place.radius, 26 + shoal.radius, 220);
       p.normalize()
         .multiplyScalar(place.radius + high)
         .add(place.position);
-      p.addScaledVector(q.copy(p).sub(place.position).normalize(), max(0, 26 + shoal.radius * 0.8 - world.altitude(p, place.body)));
+      p.addScaledVector(q.copy(p).sub(place.position).normalize(), max(0, 26 + shoal.radius - world.altitude(p, place.body)));
       shoal.goal.copy(p);
     } else if (shoal.goal.distanceTo(place.position) > place.radius) shoal.goal.lerp(place.position, 0.5);
+  }
+
+  const NOBODY = [];
+  /** the fish of one school, if they can be seen */
+  function draw(shoal, dt, eye, bodies, far) {
+    const { uniforms, lists, crowd, spec } = shoal;
+    const seen = shoal.shown > 0 && far < shoal.seen;
+    if (seen !== shoal.visible) {
+      shoal.visible = seen;
+      for (const { mesh } of lists) mesh.visible = seen;
+    }
+    if (!seen) return drift(shoal, dt);
+    const edge = far - shoal.radius * 1.6;
+    // from afar nobody sees whether a fish finds its way thirty or ten times a second
+    const step = edge < 60 ? STEP : edge < 170 ? STEP * 1.5 : STEP * 3;
+    if (advance(shoal, dt, { step, bodies: edge < 260 ? bodies : NOBODY })) {
+      const near = show(crowd, p.copy(eye).sub(shoal.base), shoal.reach, lists[0].data, lists[1].data);
+      lists[0].send(near);
+      lists[1].send(crowd.n - near);
+      // the closest ones are drawn best, as many as there is room for
+      shoal.reach = clamp(shoal.reach * (near === lists[0].data.length / STRIDE ? 0.88 : 1.04), 1, spec.size * 70);
+    }
+    uniforms.uLate.value = shoal.late - shoal.step;
+    uniforms.uShow.value = shoal.shown * (1 - smoothstep(shoal.seen * 0.8, shoal.seen, far));
   }
 
   let turn = 0;
@@ -443,58 +420,30 @@ export function createShoals(world, parent, { places = [] } = {}) {
     },
     /** bodies: animals the fish give way to, the largest and closest first */
     update(dt, eye, bodies = []) {
-      for (let i = 0; i < OBSTACLES; i++) {
-        const a = bodies[i];
-        const B = uBody.value[i];
-        if (!a) {
-          B.w = 0;
-          continue;
-        }
-        B.set(a.position.x, a.position.y, a.position.z, max(a.girth, a.depth, a.length * 0.1));
-        uAxis.value[i].set(a.forward.x, a.forward.y, a.forward.z, a.length * 0.42);
-      }
       // one look around per frame is enough: schools that are out of sight move on to where you are
       const some = shoals[turn++ % shoals.length];
       const away = some.centre.distanceTo(eye);
-      if (away > 2600 || (!some.place && away > SEEN)) some.place = settleAt(some, eye) ? some.place : null;
+      if (away > (some.place?.body ? AWAY : 2600) || (!some.place && away > some.seen))
+        some.place = settleAt(some, eye) ? some.place : null;
       for (const shoal of shoals) {
-        const { uniforms, n, spec } = shoal;
-        const life = uniforms.uLife4.value[n];
         shoal.shown = clamp(shoal.shown + (shoal.place ? 1 : -1) * dt);
-        life.x = shoal.shown;
-        if (!shoal.place) continue;
-        shoal.clock += dt;
-        if ((shoal.change -= dt) < 0) {
+        if (
+          shoal.place &&
+          ((shoal.change -= dt) < 0 || (shoal.ballGoal < 0.5 && shoal.spec.shape === 'stream' && shoal.goal.distanceTo(shoal.centre) < 12))
+        ) {
           shoal.prey = false;
           wander(shoal);
         }
-        q.copy(shoal.goal).sub(shoal.centre);
-        const left = q.length();
-        const pace = shoal.speed * (shoal.prey ? 1.6 : 1) * smoothstep(0, 40, left) * lerp(1, 0.45, shoal.ball);
-        if (left > 1) {
-          q.divideScalar(left);
-          // the whole school turns within a second or two, the shader sends the turn through it as a wave
-          shoal.heading.lerp(q, 1 - Math.exp(-dt * 0.8)).normalize();
-        }
-        shoal.centre.addScaledVector(shoal.heading, pace * dt);
-        shoal.ball = damp(shoal.ball, shoal.ballGoal, 0.35, dt);
-        uniforms.uBall.value[n].set(shoal.centre.x, shoal.centre.y, shoal.centre.z, shoal.radius * lerp(1, 0.72, shoal.ball));
-        uniforms.uFlow.value[n].set(shoal.heading.x, shoal.heading.y, shoal.heading.z, max(pace, spec.speed * 0.4));
-        life.z = shoal.ball;
-      }
-      for (const { mesh, first } of meshes) {
-        let seen = false;
-        for (let n = 0; n < PER_KIND; n++)
-          if (shoals[first + n].shown > 0 && shoals[first + n].centre.distanceTo(eye) < SEEN + 60) seen = true;
-        mesh.visible = seen;
+        draw(shoal, dt, eye, bodies, shoal.centre.distanceTo(eye));
       }
     },
     dispose() {
       parent.remove(group);
-      for (const { mesh } of meshes) {
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
+      for (const { lists } of shoals)
+        for (const { mesh } of lists) {
+          mesh.geometry.dispose();
+          mesh.material.dispose();
+        }
     },
   };
 }

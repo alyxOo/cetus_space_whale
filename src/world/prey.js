@@ -1,5 +1,6 @@
-// The bodies of what gets eaten: krill for baleen whales and filter feeders, small fish for hunters, squid for the deep divers.
-// Every shape is one unit of about 2 metres long, looks along +z and carries aE: 0..0.5 body from head to tail, 0.5..0.9 fins and legs, above 0.9 eyes.
+// What gets eaten: krill for baleen whales and filter feeders, small fish for hunters, squid for the deep divers. Their bodies and their habits.
+// Every shape is one unit long from the tail to the head, feelers and long arms come on top. It has its middle at the origin, looks along +z and carries
+// aE: 0..0.5 body from head to tail, 0.5..0.9 fins and legs, above 0.9 eyes. Each comes in two finenesses: for the ones close by, and for all the others.
 import * as THREE from 'three';
 import { cos, hypot, lerp, min, PI, pow, sin, sqrt, TAU } from '../core/math.js';
 import { attribute } from '../render/material.js';
@@ -65,7 +66,14 @@ function builder() {
           }
         }
     },
-    finish(tubes) {
+    /** tail, head: where the body ends, low, high: its lowest and highest point. It is moved to the middle and made one unit long */
+    finish(tubes, [tail, head, low, high]) {
+      const long = 1 / (head - tail);
+      for (let i = 0; i < positions.length; i += 3) {
+        positions[i] *= long;
+        positions[i + 1] = (positions[i + 1] - (low + high) / 2) * long;
+        positions[i + 2] = (positions[i + 2] - (tail + head) / 2) * long;
+      }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', attribute(positions, 3));
       g.setAttribute('aE', attribute(parts, 1));
@@ -89,73 +97,78 @@ function builder() {
 }
 
 /** a curled body of overlapping rings with a carapace, a tail fan, combs of legs, feelers and black eyes */
-function krill() {
+function krill(fine) {
   const b = builder();
   const at = (u) => {
     const g = -0.5 + u * 2.2;
     return [cos(g) * 0.42 - 0.44, 0.4 - sin(g) * 0.6 - u * 0.16];
   };
   const radius = (u) => {
-    const ring = u < 0.34 ? 0 : pow((u * 13) % 1, 2);
+    const ring = u < 0.34 || !fine ? 0 : pow((u * 13) % 1, 2);
     const shape = pow(sin(PI * min(1, 0.1 + u * 0.86)), 0.55) * (1 - 0.42 * u) * sqrt(min(1, u * 13));
     return (0.15 * shape + 0.003) * (1 + 0.085 * ring);
   };
-  const body = b.tube(at, (u) => radius(u) * 0.74, radius, 40, 14);
+  const body = b.tube(at, (u) => radius(u) * 0.74, radius, fine ? 28 : 7, fine ? 10 : 5);
+  const legs = fine ? 9 : 4;
+  const steps = fine ? 5 : 2;
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 9; i++) {
-      const [y, z] = at(0.12 + i * 0.075);
-      b.blade([s * 0.05, y - 0.08, z], [s * 0.09, y - 0.34 + 0.015 * i, z + 0.07], 0.013, 0.6, -0.02);
+    for (let i = 0; i < legs; i++) {
+      const [y, z] = at(0.12 + (i * 0.6) / (legs - 1));
+      b.blade([s * 0.05, y - 0.08, z], [s * 0.09, y - 0.3 + 0.015 * i, z + 0.07], fine ? 0.013 : 0.03, 0.6, -0.02, fine ? 3 : 1);
     }
-    b.blade([s * 0.04, -0.02, 0.42], [s * 0.34, 0.24, 1.38], 0.009, 0.72, 0.12);
-    b.blade([s * 0.03, -0.04, 0.42], [s * 0.15, -0.26, 1.12], 0.009, 0.72, -0.05);
+    b.blade([s * 0.04, -0.02, 0.42], [s * 0.34, 0.24, 1.38], 0.009, 0.72, 0.12, steps);
+    if (fine) b.blade([s * 0.03, -0.04, 0.42], [s * 0.15, -0.26, 1.12], 0.009, 0.72, -0.05, steps);
     const [y, z] = at(1);
-    for (const f of [0.06, 0.2]) b.blade([s * 0.02, y, z], [s * f, y - 0.12, z - 0.26], 0.045, 0.5);
-    b.ball(s * 0.095, 0.025, 0.365, 0.042, 0.95);
+    for (const f of fine ? [0.06, 0.2] : [0.15]) b.blade([s * 0.02, y, z], [s * f, y - 0.12, z - 0.26], 0.045, 0.5, 0, steps);
+    if (fine) b.ball(s * 0.095, 0.025, 0.365, 0.042, 0.95, 6);
   }
-  return b.finish([body]);
+  return b.finish([body], [-0.6, 0.62, -0.56, 0.12]);
 }
 
 /** a slim silver fish with a forked tail */
-function fish() {
+function fish(fine) {
   const b = builder();
   const profile = (u) => pow(sin(PI * min(1, 0.04 + pow(u, 0.72) * 0.93)), 0.8);
   const body = b.tube(
     (u) => [0, 0.55 - u * 1.05],
     (u) => 0.075 * profile(u) + 0.004,
     (u) => 0.15 * profile(u) + 0.008,
-    26,
-    12,
+    fine ? 24 : 7,
+    fine ? 12 : 5,
   );
+  const steps = fine ? 6 : 1;
   for (const s of [-1, 1]) {
-    b.blade([0, 0, -0.47], [0, s * 0.2, -0.78], 0.035, 0.5);
-    b.blade([s * 0.07, -0.03, 0.22], [s * 0.2, -0.12, 0.04], 0.03, 0.5);
-    b.ball(s * 0.045, 0.035, 0.42, 0.028, 0.95, 6);
+    b.blade([0, 0, -0.47], [0, s * 0.2, -0.78], 0.035, 0.5, 0, steps);
+    b.blade([s * 0.07, -0.03, 0.22], [s * 0.2, -0.12, 0.04], 0.03, 0.5, 0, steps);
+    if (fine) b.ball(s * 0.045, 0.035, 0.42, 0.028, 0.95, 6);
   }
-  b.blade([0, 0.13, 0.12], [0, 0.24, -0.16], 0.02, 0.5);
-  b.blade([0, -0.12, -0.12], [0, -0.21, -0.28], 0.02, 0.5);
-  return b.finish([body]);
+  b.blade([0, 0.13, 0.12], [0, 0.24, -0.16], 0.02, 0.5, 0, steps);
+  b.blade([0, -0.12, -0.12], [0, -0.21, -0.28], 0.02, 0.5, 0, steps);
+  return b.finish([body], [-0.78, 0.55, -0.15, 0.15]);
 }
 
 /** a small squid: mantle with two fins, large eyes, a bundle of arms */
-function squid() {
+function squid(fine) {
   const b = builder();
   const body = b.tube(
     (u) => [0, 0.3 - u * 0.95],
     (u) => 0.012 + 0.13 * pow(sin(PI * min(1, 0.2 + u * 0.8)), 0.7) * (1 - u * 0.25),
     (u) => 0.012 + 0.12 * pow(sin(PI * min(1, 0.2 + u * 0.8)), 0.7) * (1 - u * 0.25),
-    26,
-    12,
+    fine ? 24 : 7,
+    fine ? 12 : 5,
   );
+  const steps = fine ? 6 : 2;
   for (const s of [-1, 1]) {
-    b.blade([s * 0.05, 0.02, -0.4], [s * 0.3, 0.02, -0.5], 0.11, 0.5);
-    b.ball(s * 0.1, 0, 0.24, 0.05, 0.95, 7);
-    b.blade([s * 0.03, -0.02, 0.3], [s * 0.1, -0.03, 1.25], 0.012, 0.72, 0.04);
+    b.blade([s * 0.05, 0.02, -0.4], [s * 0.3, 0.02, -0.5], 0.11, 0.5, 0, steps);
+    b.ball(s * 0.1, 0, 0.24, 0.05, 0.95, fine ? 7 : 3);
+    b.blade([s * 0.03, -0.02, 0.3], [s * 0.1, -0.03, 1.25], 0.012, 0.72, 0.04, steps);
   }
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU;
-    b.blade([cos(a) * 0.06, sin(a) * 0.06, 0.3], [cos(a) * 0.12, sin(a) * 0.1, 0.72], 0.016, 0.72, 0.02);
+  const arms = fine ? 8 : 4;
+  for (let i = 0; i < arms; i++) {
+    const a = (i / arms) * TAU;
+    b.blade([cos(a) * 0.06, sin(a) * 0.06, 0.3], [cos(a) * 0.12, sin(a) * 0.1, 0.72], fine ? 0.016 : 0.026, 0.72, 0.02, steps);
   }
-  return b.finish([body]);
+  return b.finish([body], [-0.65, 0.72, -0.12, 0.12]);
 }
 
 export const PREY = { krill, fish, squid };

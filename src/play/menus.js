@@ -7,11 +7,13 @@ import { LINKS, STARS } from '../data/constellation.js';
 import { SPECIES, SPECIES_IDS } from '../data/species.js';
 import { texts } from '../data/texts.js';
 import { countWorlds, createWave, fillTexts, here, isSleeper, roundFar, writeWithKeys } from './hud.js';
-import { friends, isFriend, lastVoyage, logbook, state, trust } from './state.js';
+import { createSaveFile } from './savefile.js';
+import { friends, isFriend, lastVoyage, logbook, slotOf, state, trust } from './state.js';
 
 const SCREENS = ['loading', 'title', 'voyages', 'animals', 'logbook', 'settings', 'credits', 'pause', 'finale', 'lost', 'question'];
 const VOYAGE_IDS = ['cetus', 'solar', 'endless'];
 const LARGEST_SKY = 999999;
+const DROP_SCREENS = ['title', 'settings', 'pause']; // where a save file may be dropped onto the page
 const ANSWERS_NEEDED = 3; // as in play/state.js
 const FACT_SECONDS = 5;
 
@@ -99,7 +101,7 @@ function drawSky(svg, voyage, seed) {
 
 /**
  * handlers: start({ voyage, seed, species, auto, fresh }), resume(), restart(), leave(), change(key, value), swimAs(species), fullscreen(), setAuto(on),
- * and two that may be missing: setCourse(id) offers "Swim there" in the logbook,
+ * restored() wakes the worlds that a loaded save file has brought, and two that may be missing: setCourse(id) offers "Swim there" in the logbook,
  * voyages ({ cetus, solar } from data/voyages.js) lets the menu say '7 of 27 worlds' for voyages that are not loaded.
  */
 export function createMenus(handlers) {
@@ -109,6 +111,14 @@ export function createMenus(handlers) {
   const trail = [];
   const choice = readChoice();
   let open = null;
+  const saving = createSaveFile({
+    show() {
+      refresh();
+      if (saving.news) at('live').textContent = saving.news; // for screen readers
+    },
+    restored,
+    change: (key, value) => handlers.change(key, value),
+  });
 
   /** what the title offers: the last voyage, or a first one */
   function readChoice() {
@@ -120,7 +130,7 @@ export function createMenus(handlers) {
     };
   }
   /** what is saved of a voyage, see saveVoyage() in play/state.js */
-  const savedVoyage = (id, seed) => store.get('voyage-' + id + (id === 'endless' ? '-' + seed : ''));
+  const savedVoyage = (id, seed) => store.get(slotOf(id, seed));
   const voyageName = (id, seed) => (id === 'endless' ? texts.voyages.endless.named(seed) : texts.voyages[id].name);
   /** '7 of 27 worlds awake', or nothing if it has not begun */
   function howFar(id, seed) {
@@ -155,6 +165,8 @@ export function createMenus(handlers) {
   function show(name, options = {}) {
     document.body.dataset.started = 'yes'; // from here on the emergency exit in index.html is not needed
     if (name === 'title') here.position = null;
+    const isFirst = name === 'title' && open === 'loading';
+    saving.hush();
     if (SUB_SCREENS.has(name)) {
       if (open && open !== name && !options.back) trail.push(open);
     } else trail.length = 0;
@@ -166,6 +178,8 @@ export function createMenus(handlers) {
     const screen = at(name);
     screen.scrollTop = 0;
     (screen.querySelector('[data-first]:not(:disabled)') ?? screen.querySelector('button'))?.focus({ preventScroll: true });
+    if (isFirst) saving.begin();
+    else if (!options.back && ['pause', 'title', 'finale'].includes(name)) saving.moment();
   }
   function hide() {
     for (const id of SCREENS) at(id).hidden = true;
@@ -176,36 +190,57 @@ export function createMenus(handlers) {
     canvas.focus({ preventScroll: true });
   }
   function goBack() {
-    if (open === 'question') return answer(false);
+    if (open === 'question') return answer();
     if (trail.length) return show(trail.pop(), { back: true });
-    if (open === 'pause' || open === 'finale') handlers.resume();
+    if (open === 'pause' || open === 'finale') resume();
+  }
+  /** every button that sets you swimming ends here or in resume() */
+  function go(wish) {
+    handlers.start(wish);
+    saving.started();
+  }
+  function resume() {
+    handlers.resume();
+    saving.started();
+  }
+  /** a save file was loaded. What is on the screen follows at once, and so does the world behind it */
+  function restored() {
+    if (!['play', 'paused', 'finale'].includes(state.mode)) {
+      Object.assign(choice, readChoice());
+      const isLoaded = slotOf(choice.voyage, choice.seed) === slotOf(state.voyage, state.seed);
+      if (isLoaded && choice.species !== state.species) handlers.swimAs(choice.species); // the animal behind the title
+    }
+    handlers.restored();
+    prepare[open]?.();
   }
 
-  let onYes = null;
-  function ask(question, yes) {
-    onYes = yes;
+  let replies = {};
+  /** yes and no: what happens then. words: for the two buttons */
+  function ask(question, { yes, no }, words = texts.common) {
+    replies = { yes, no };
     at('questionText').textContent = question;
+    for (const button of document.querySelectorAll('[data-answer]')) button.firstElementChild.textContent = words[button.dataset.answer];
     show('question');
   }
-  function answer(yes) {
-    const action = onYes;
-    onYes = null;
+  /** name: yes, no or nothing, if the question was only closed */
+  function answer(name) {
+    const action = replies[name];
     show(trail.pop() ?? 'title', { back: true });
-    if (yes) action?.();
+    action?.();
   }
-  for (const button of document.querySelectorAll('[data-answer]')) button.onclick = () => answer(button.dataset.answer === 'yes');
+  for (const button of document.querySelectorAll('[data-answer]')) button.onclick = () => answer(button.dataset.answer);
   for (const button of document.querySelectorAll('[data-back]')) button.onclick = goBack;
   for (const button of document.querySelectorAll('[data-show]')) button.onclick = () => show(button.dataset.show);
   const actions = {
-    resume: () => handlers.resume(),
-    restart: () => ask(texts.pause.restartQuestion, () => handlers.restart()),
+    resume,
+    restart: () => ask(texts.pause.restartQuestion, { yes: () => handlers.restart() }),
     leave: () => handlers.leave(),
     reload: () => location.reload(),
   };
   for (const button of document.querySelectorAll('[data-do]')) button.onclick = () => actions[button.dataset.do]();
 
   /* ================= title ================= */
-  const start = (auto, fresh = false) => handlers.start({ ...choice, auto, fresh });
+  const start = (auto, fresh = false) => go({ ...choice, auto, fresh });
   at('start').onclick = () => start(false);
   at('watch').onclick = () => start(true);
   at('watch').title = texts.title.autoHint;
@@ -220,7 +255,8 @@ export function createMenus(handlers) {
     const saved = savedVoyage(voyage, seed);
     const begun = saved && !saved.finished && (saved.awake?.length || saved.visited?.length || saved.seconds > 20);
     at('start').firstElementChild.textContent = begun ? texts.title.keep : texts.title.start;
-    at('titleLine').textContent = begun ? howFar(voyage, seed) : texts.voyages[voyage].line;
+    at('titleLine').textContent = saving.news || (begun ? howFar(voyage, seed) : texts.voyages[voyage].line);
+    at('titleLine').classList.toggle('news', !!saving.news);
     at('pickVoyage').querySelector('b').textContent = voyageName(voyage, seed);
     drawSky(at('pickVoyage').querySelector('.emblem'), voyage, seed);
     at('pickAnimal').querySelector('b').textContent = SPECIES[species].name;
@@ -247,7 +283,7 @@ export function createMenus(handlers) {
         const done = make('p', { class: 'done' });
         const again = make(
           'button',
-          { class: 'plain', onclick: () => ask(words.freshQuestion, () => ((choice.voyage = id), start(false, true))) },
+          { class: 'plain', onclick: () => ask(words.freshQuestion, { yes: () => ((choice.voyage = id), start(false, true)) }) },
           words.fresh,
         );
         const redraw = () => {
@@ -488,7 +524,7 @@ export function createMenus(handlers) {
         onclick: () => {
           handlers.setCourse(id);
           if (state.mode === 'title') show('title');
-          else handlers.resume();
+          else resume();
         },
       },
       make('span', {}, texts.logbook.course),
@@ -518,13 +554,14 @@ export function createMenus(handlers) {
     return found ? texts.logbook.look(found.where, roundFar(found.far)) : texts.logbook.lookLater;
   }
   function whereItLives(species) {
+    const { home: lives } = texts.species[species];
+    if (typeof lives === 'string') return lives; // a nomad
     const home = here.voyage?.homes?.[species];
-    const place = [].concat(home ?? [])[0];
-    const body = here.voyage?.bodies.find((b) => b.id === place) ?? here.phenomena.find((p) => p.id === place);
+    const body = here.voyage?.bodies.find((b) => b.id === home) ?? here.phenomena.find((p) => p.id === home);
     const roams = SPECIES[species].voice === 'none' ? texts.logbook.roamsSilent : texts.logbook.roams;
     if (!body) return roams;
     if (body.id in logbook.worlds || body.id in logbook.phenomena || state.awake.has(body.id) || state.visited.has(body.id))
-      return texts.logbook.lives(body.name);
+      return lives(body.name);
     const found = bearing(body.position);
     return found ? texts.logbook.livesUnknown(found.where) : roams;
   }
@@ -568,9 +605,15 @@ export function createMenus(handlers) {
   }
 
   /* ================= settings and controls, on two screens ================= */
-  const SETTINGS = ['auto', 'sound', 'sharpness', 'invert', 'calm', 'fullscreen'];
-  const isOffered = (key, box) => (key === 'auto' ? !!box.closest('#pause') : key !== 'fullscreen' || document.fullscreenEnabled);
-  const valueOf = (key) => (key === 'fullscreen' ? !!document.fullscreenElement : key === 'auto' ? state.auto : prefs[key]);
+  const SETTINGS = ['auto', 'sound', 'sharpness', 'invert', 'calm', 'fullscreen', 'saveFile'];
+  const OFFERED = {
+    auto: (box) => !!box.closest('#pause'),
+    fullscreen: () => document.fullscreenEnabled,
+    invert: () => document.body.dataset.device !== 'touch', // a finger points at a place, there is no up and down
+  };
+  const isOffered = (key, box) => OFFERED[key]?.(box) ?? true;
+  const VALUES = { fullscreen: () => !!document.fullscreenElement, auto: () => state.auto, saveFile: () => saving.isOn };
+  const valueOf = (key) => VALUES[key]?.() ?? prefs[key];
   function drawSettings() {
     const words = texts.settings;
     for (const box of document.querySelectorAll('.settings')) {
@@ -582,7 +625,7 @@ export function createMenus(handlers) {
             key === 'sharpness'
               ? Object.entries(words.sharpnessNames)
               : [
-                  [true, texts.common.on],
+                  [true, key === 'saveFile' ? texts.save.automatic : texts.common.on],
                   [false, texts.common.off],
                 ];
           return make(
@@ -600,6 +643,7 @@ export function createMenus(handlers) {
                 ),
               ),
             ),
+            key === 'saveFile' && saveTools(),
           );
         }),
       );
@@ -611,9 +655,71 @@ export function createMenus(handlers) {
     if (key === 'fullscreen') {
       if (value !== !!document.fullscreenElement) handlers.fullscreen();
     } else if (key === 'auto') handlers.setAuto(value);
+    else if (key === 'saveFile') turnSaving(value);
     else handlers.change(key, value);
     refresh();
   }
+
+  /* ---- the save file ---- */
+  /** brings its row into view, because there it says what happened */
+  const seeRow = () => at(open)?.querySelector('.below')?.parentElement.scrollIntoView({ block: 'center' });
+  function turnSaving(on) {
+    const { question, makeNew, load } = texts.save;
+    if (!on || !saving.couldReplace) return void saving.turn(on);
+    ask(question, { yes: () => (seeRow(), saving.turn(true)), no: () => (seeRow(), chooser.click()) }, { yes: makeNew, no: load });
+  }
+  /** what stands below its switch: what happens with it, and the buttons */
+  function saveTools() {
+    const words = texts.save;
+    const { text } = saving;
+    const button = (id, label, onclick) => make('button', { class: 'plain', 'data-id': id, onclick }, label);
+    return make(
+      'div',
+      { class: 'below' },
+      make('p', {}, saving.note),
+      text && textField(text),
+      make(
+        'div',
+        {},
+        text && button('saveCopy', words.copy, copyText),
+        !saving.isStuck && button('saveNow', words.now, saving.download),
+        button('saveLoad', words.load, () => chooser.click()),
+      ),
+    );
+  }
+  /** where files do not work, the save goes out and in as text */
+  function textField(text) {
+    const field = make('textarea', { 'data-id': 'saveText', rows: 3, spellcheck: 'false', 'aria-label': texts.save.text });
+    field.value = text;
+    field.onfocus = () => field.select();
+    field.oninput = () => saving.load(field.value);
+    field.oncontextmenu = (e) => e.stopPropagation(); // play/input.js switches this menu off, but it is needed for pasting
+    return field;
+  }
+  async function copyText() {
+    const field = at(open).querySelector('.setting textarea');
+    const isCopied = await navigator.clipboard?.writeText(field.value).then(
+      () => true,
+      () => false,
+    );
+    if (!isCopied) field.focus(); // which marks everything
+    saving.say(isCopied || document.execCommand('copy') ? texts.save.copied : texts.save.copyYourself);
+  }
+  const chooser = at('chooseSave');
+  chooser.onchange = () => {
+    if (chooser.files[0]) saving.load(chooser.files[0]);
+    chooser.value = ''; // or nobody would hear of it when the same file is chosen again
+  };
+  // a file may also be dropped onto the page. Without this the browser would leave the game to show it
+  for (const type of ['dragover', 'drop'])
+    addEventListener(type, (e) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      e.preventDefault();
+      const isWelcome = DROP_SCREENS.includes(open);
+      e.dataTransfer.dropEffect = isWelcome ? 'copy' : 'none';
+      if (type === 'drop' && isWelcome && e.dataTransfer.files[0]) saving.load(e.dataTransfer.files[0]).then(seeRow);
+    });
+
   function drawControls() {
     const { device } = document.body.dataset;
     const rows = (texts.controls[device] ?? texts.controls.mouse)(prefs.invert);
@@ -689,7 +795,7 @@ export function createMenus(handlers) {
 
   /* ================= keys and gamepad ================= */
   const reachable = () =>
-    [...at(open).querySelectorAll('button, input, a[href]')].filter(
+    [...at(open).querySelectorAll('button, input, textarea, a[href]')].filter(
       (e) => !e.disabled && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden',
     );
   /** moves the focus to the nearest thing in a direction */
@@ -709,7 +815,9 @@ export function createMenus(handlers) {
       if (along < 6) continue;
       // things that overlap the way count as straight ahead
       const aside = dx ? max(0, from.top - box.bottom, box.top - from.bottom) : max(0, from.left - box.right, box.left - from.right);
-      const cost = along + aside * 4;
+      // sideways it stays in its own line as long as there is something
+      const isInLine = min(from.bottom, box.bottom) - max(from.top, box.top) > 8;
+      const cost = along + aside * 4 + (dx && !isInLine ? 300 : 0);
       if (cost < least) [best, least] = [e, cost];
     }
     best?.focus();
@@ -720,7 +828,7 @@ export function createMenus(handlers) {
     'keydown',
     (e) => {
       if (!open || open === 'loading' || e.ctrlKey || e.metaKey || e.altKey) return;
-      const typing = e.target.matches?.('input');
+      const typing = e.target.matches?.('input, textarea');
       if (e.code === 'Escape' || (e.code === 'KeyP' && open === 'pause' && !typing)) {
         e.preventDefault(); // tells play/input.js that this key is used up
         goBack();

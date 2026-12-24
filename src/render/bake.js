@@ -52,12 +52,12 @@ const cubeMaterial = (code, uniforms = {}) =>
 
 const somewhere = new THREE.WebGLRenderTarget(1, 1);
 /**
- * Compiles all shaders of a scene side by side, as far as the browser can, instead of one after another when they are first drawn.
+ * Builds the shaders of an object and everything in it side by side, as far as the browser can, instead of one after another when they are first drawn.
  * three.js builds different programs for the screen and for pictures, and here nearly everything draws into a picture
  */
-export function compile(scene, camera = eye) {
+export function compile(object, camera = eye) {
   renderer.setRenderTarget(somewhere);
-  const ready = renderer.compileAsync(scene, camera);
+  const ready = renderer.compileAsync(object, camera);
   renderer.setRenderTarget(null);
   return ready;
 }
@@ -67,11 +67,25 @@ export function compilePasses(materials) {
   for (const material of materials) all.add(new THREE.Mesh(triangle.geometry, material));
   return compile(all);
 }
-/** the same for the code of cube maps that are painted soon. Returns a function that lets go of them, call it when the cubes are painted */
-export async function compileCubes(codes) {
-  const materials = codes.map((code) => cubeMaterial(code));
-  await compilePasses(materials);
-  return () => materials.forEach((m) => m.dispose());
+
+// A program goes away with its last material, and the ones that paint take longest to build. One quiet material keeps each of them,
+// so that a world gets its sharp surface later without a hitch.
+const kept = new Map();
+/** builds the program of a recipe for startCube(). Resolves when it can paint, at once if it is there already */
+export function prepareCube(code) {
+  if (!kept.has(code)) {
+    const material = cubeMaterial(code);
+    kept.set(code, { material, ready: compilePasses([material]) });
+  }
+  return kept.get(code).ready;
+}
+/** lets go of all recipes but these */
+export function forgetCubes(needed) {
+  for (const [code, { material, ready }] of kept)
+    if (!needed.includes(code)) {
+      kept.delete(code);
+      ready.then(() => material.dispose());
+    }
 }
 
 /**

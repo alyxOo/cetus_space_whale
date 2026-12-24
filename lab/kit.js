@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import '../src/render/noise.js';
 import { camera, canvas, renderer, scene, shared } from '../src/render/stage.js';
 import { drawPass, FLAT } from '../src/render/bake.js';
+import { createBody, fetchLooks, prepareWeather } from '../src/world/bodies.js';
 
 export const options = window.labOptions ?? {};
 const W = innerWidth;
@@ -35,6 +36,13 @@ export function look(from, at, fov = 45, up = [0, 1, 0]) {
 export async function snap(name) {
   draw();
   await window.saveShot(name, canvas.toDataURL('image/jpeg', 0.92));
+}
+/** one world with its ground painted, as the game builds them. spec: one of data/voyages.js */
+export async function buildBody(spec, options) {
+  await prepareWeather();
+  const body = createBody(await fetchLooks(spec), options);
+  await body.paint();
+  return body;
 }
 export const done = () => window.labDone();
 export { camera, canvas, renderer, scene, shared, THREE };

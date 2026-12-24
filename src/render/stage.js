@@ -9,7 +9,7 @@ renderer.setPixelRatio(1);
 renderer.autoClear = false;
 
 export const scene = new Scene();
-export const camera = new PerspectiveCamera(60, 1, 0.6, 400000);
+export const camera = new PerspectiveCamera(60, 1, 1, 1500000);
 
 const phone = matchMedia('(pointer:coarse)').matches;
 const memory = navigator.deviceMemory ?? 8;
@@ -39,8 +39,10 @@ export const shared = {
   uSunlight: { value: new Vector3(3.4, 1.52, 1.58) }, // its light
   uLife: { value: 0 }, // 0..1, how much of the world is awake
   uBeat: { value: 0 }, // jumps to 1 on every kick drum
-  uHaze: { value: 0.0000105 }, // how fast far things sink into the sky
+  uHaze: { value: 0.000003 }, // how fast far things sink into the sky
   uTint: { value: new Vector3(1, 1, 1) }, // colour of the empty sky, 1 1 1 is the outrun violet
   uVol: { value: null }, // the block of tileable noise
   uSky: { value: null }, // the painted sky, a cube map holding the square root of the colour
+  uOnce: { value: 1 }, // always 1, see PAINT in render/glsl.js
+  uSize: { value: 1 }, // how large the animal is that you are, 1 is a humpback. What fades close to the eye does so at a distance that fits it
 };

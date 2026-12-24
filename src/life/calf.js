@@ -1,15 +1,14 @@
 // A young animal and its mother. Its place is a point on a cylinder around her body: how far round, how far along, how much free water.
 // So it can change sides, slip under her tail to drink or hide below her without ever swimming through her.
 import { Quaternion, Vector3 } from 'three';
-import { atan2, clamp, cos, damp, hypot, lerp, max, min, PI, sin, smoothstep, TAU } from '../core/math.js';
+import { atan2, clamp, cos, damp, exp, hypot, lerp, max, min, PI, sin, smoothstep, sqrt, TAU } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 import { ABOVE, BELOW, SOCIAL } from './social.js';
-import { closeness, createMotion, NOSE, reach, share, spring, steer, taper } from './steering.js';
+import { clearance, closeness, createMotion, createOutline, NOSE, PART, reach, share, spring, steer, taper, trace } from './steering.js';
 
 const STATIONS = [-0.45, -0.32, -0.2, -0.08, 0.03, 0.14, 0.25, 0.34, 0.41];
 const SMALLEST_GAP = 0.006; // of the mother's length
-// how far the tail fin of the mother reaches to each side, as a share of her length
-const FLUKES = { humpback: 0.17, bluewhale: 0.12, spermwhale: 0.14, orca: 0.15, dolphin: 0.11, narwhal: 0.115 };
+const BLUNT = { spermwhale: 0.05 }; // how much higher its forehead is than that of a slender body, as a share of its own length
 const GAMES = ['loops', 'ahead', 'leaps', 'orbit'];
 const COPY_AFTER = [0.45, 0.85]; // seconds until it copies a roll
 
@@ -25,7 +24,7 @@ const undo = new Quaternion();
  */
 export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {}) {
   const habits = SOCIAL[mother.species].calf;
-  const flukes = FLUKES[mother.species];
+  const blunt = (BLUNT[mother.species] ?? 0) * body.length;
   const random = createRandom(seed);
   const between = ([a, b]) => random.span(a, b);
   const L = mother.length;
@@ -59,11 +58,19 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
   let owedAt = Infinity;
   let sounding = 0;
   let { bold } = habits;
+  // fins, tails and back fins of both
+  let hers = createOutline(mother, true);
+  let its = createOutline(body, true);
+  const away = new Vector3(); // how far it has given way to somebody else, seen from the mother
+  let swept = 0; // 1 while her fins sweep through the water around her
 
   const calf = {
     animal: body,
     mode: 'beside',
     gap: 0,
+    /** how fast others ask it to give way, in units a second. Whoever comes close adds to it, update() uses it up */
+    dodgeGoal: new Vector3(),
+    pushGoal: new Vector3(),
     get place() {
       return at;
     },
@@ -87,22 +94,67 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
   }
   /** free water, skin to skin, wants this distance between the two middles */
   function distance() {
-    const x = -cos(place.angle);
+    const x = cos(place.angle);
     const y = sin(place.angle);
-    direction.set(x, y, 0).applyQuaternion(frame);
-    const hers = reach(mother, direction.x, direction.y, direction.z);
-    const its = reach(body, direction.x, direction.y, direction.z);
+    direction.set(-x, y, 0).applyQuaternion(frame);
+    const thick = reach(mother, direction.x, direction.y, direction.z);
+    const small = reach(body, direction.x, direction.y, direction.z);
     const ratio = body.length / L;
     let widest = 0;
     for (const z of STATIONS) {
       const along = place.along + z * ratio;
       if (along < -0.57 || along > 0.42) continue;
-      // the tail fin is wide and flat, and it beats up and down
-      const fin = along < -0.4 ? hypot(flukes * x, 0.05 * y) * L * smoothstep(-0.4, -0.46, along) : 0;
-      // when it points its nose up at her, the nose comes closest
-      widest = max(widest, max(hers * taper(along), fin) + its * taper(z) - z * body.length * sin(tilt) * y);
+      // when it points its nose up at her, the nose comes closest. And her tail stock moves up and down with every stroke
+      const stroke = Math.abs(y) * 0.055 * L * (NOSE - along) ** 2;
+      widest = max(widest, thick * taper(along) + stroke + small * taper(z) + (z > 0.3 ? blunt : 0) - z * body.length * sin(tilt) * y);
     }
-    return widest + max(place.gap, SMALLEST_GAP) * L;
+    // it never leaves her side because of a fin
+    return max(widest + max(place.gap, SMALLEST_GAP) * L, min(pastFins(x, y) + SMALLEST_GAP * L, widest + 0.19 * L));
+  }
+  /** the same for side fins, tails and back fins, which reach much farther than the skin. x, y: its side of the mother, right and up */
+  function pastFins(x, y) {
+    const roll = mother.lean + mother.turned;
+    const c = cos(roll);
+    const s = sin(roll);
+    const right = x * c - y * s;
+    const up = x * s + y * c;
+    const turn = body.lean + body.turned - roll;
+    const ct = cos(turn);
+    const st = sin(turn);
+    const m = hers.size;
+    const k = its.size;
+    let far = 0;
+    for (let j = 0; j < k.length; j += PART) {
+      const lifted = k[j + 2] * tilt;
+      const px = k[j] * ct + k[j + 1] * st - s * lifted;
+      const py = k[j + 1] * ct - k[j] * st + c * lifted;
+      const pz = k[j + 2] + place.along * L;
+      const w = hypot(k[j + 3] * ct, k[j + 4] * st);
+      const h = hypot(k[j + 3] * st, k[j + 4] * ct);
+      for (let i = j ? 0 : PART; i < m.length; i += PART) {
+        // a little larger, because this way of reckoning cuts the corners
+        const sw = 1.08 * (m[i + 3] + w);
+        const sh = 1.08 * (m[i + 4] + h);
+        const dx = (px - m[i]) / sw;
+        const dy = (py - m[i + 1]) / sh;
+        const dz = (pz - m[i + 2]) / (1.08 * (m[i + 5] + k[j + 5]));
+        // where the way out from her middle leaves the room that this fin needs
+        const rx = right / sw;
+        const uy = up / sh;
+        const a = rx * rx + uy * uy;
+        const b = rx * dx + uy * dy;
+        const inside = b * b - a * (dx * dx + dy * dy + dz * dz - 1);
+        if (inside > 0) far = max(far, (sqrt(inside) - b) / a);
+      }
+    }
+    return far;
+  }
+
+  /** between her side fins and her tail fin there is room for a calf, even while she rolls over */
+  function behindFins() {
+    const m = hers.rest;
+    const tail = m.length > 3 * PART ? 3 * PART : 2 * PART;
+    return (m[PART + 2] - m[PART + 5] + m[tail + 2] + m[tail + 5]) / (2 * L) - its.rest[2] / L;
   }
 
   /** to one of its usual places, those its kind likes best most often */
@@ -171,13 +223,15 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
   /** another female takes over: from now on it swims with her */
   function adopt(other) {
     mother = other;
+    hers = createOutline(mother, true);
+    away.set(0, 0, 0);
     frame.copy(mother.heading);
     local.copy(body.position).sub(mother.position).applyQuaternion(undo.copy(frame).invert());
     // its place begins where it is now
     place.angle = atan2(local.y, -local.x);
     place.along = clamp(local.z / L, -0.5, 0.4);
     seenGoal = mother.turnedGoal;
-    calf.mode = 'hurry';
+    calf.gap = L; // it still has to swim over
     hurryBack();
   }
 
@@ -192,6 +246,8 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
     mother = newMother;
     body = newBody;
     calf.animal = newBody;
+    hers = createOutline(mother, true);
+    its = createOutline(body, true);
   }
 
   /** the cheap way along, while nobody is near: it keeps its place */
@@ -215,6 +271,9 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
     seenGoal = mother.turnedGoal;
     owed = 0;
     body.axes();
+    away.set(0, 0, 0);
+    trace(hers);
+    trace(its);
     const d = distance();
     local.set(-cos(place.angle) * d, sin(place.angle) * d, place.along * L);
     drift.set(0, 0, 0);
@@ -239,12 +298,18 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
     const quick = danger || calf.mode === 'hurry' ? 1.8 : 1;
     const way = aim.angle - place.angle;
     place.angle += clamp(way * 1.6, -1.15 * quick, 1.15 * quick) * dt;
-    place.along += clamp((aim.along - place.along) * 1.5, -0.22 * quick, 0.22 * quick) * dt;
+    const sweep = max(smoothstep(0.3, 0.8, Math.abs(mother.turnedSpeed)), smoothstep(0.3, 0.6, Math.abs(mother.lean)));
+    swept = damp(swept, sweep, sweep > swept ? 5 : 0.7, dt);
+    const along = lerp(aim.along, behindFins(), swept);
+    const pace = 0.22 * quick + 0.4 * swept;
+    place.along += clamp((along - place.along) * (1.5 + 2 * swept), -pace, pace) * dt;
     // it keeps a little more room while it moves round her, and sways gently in her wave
     const room = aim.gap + 0.05 * smoothstep(0.1, 0.6, Math.abs(way)) + 0.008 * (1 + sin(clock * 0.7 + seed));
     place.gap = damp(place.gap, room, 1.8, dt);
 
     frame.slerp(mother.heading, share(9, dt));
+    trace(hers);
+    trace(its);
     const d = distance();
     const sway = calf.mode === 'drink' ? 0 : 0.012 * L * sin(clock * 0.43 + seed * 1.7);
     goal.set(-cos(place.angle) * d, sin(place.angle) * d, place.along * L + sway);
@@ -252,6 +317,19 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
     const stiffness = calf.mode === 'play' ? 2.6 : calf.mode === 'hurry' ? 3.6 : 6.5;
     if (playing) goal.add(roam);
     if (danger && haven) goal.copy(haven).sub(mother.position).applyQuaternion(undo.copy(frame).invert());
+    // out of the way of others, and slowly back again
+    undo.copy(frame).invert();
+    away.addScaledVector(
+      calf.dodgeGoal
+        .add(calf.pushGoal)
+        .clampLength(0, 2 * L)
+        .applyQuaternion(undo),
+      1.5 * dt,
+    );
+    away.multiplyScalar(exp(-0.8 * dt)).clampLength(0, 0.8 * L);
+    calf.dodgeGoal.set(0, 0, 0);
+    calf.pushGoal.set(0, 0, 0);
+    goal.add(away);
     moved.copy(local);
     spring(local, drift, goal, stiffness, dt);
     moved.sub(local).multiplyScalar(-1 / max(dt, 1e-4));
@@ -277,6 +355,13 @@ export function createCalf(mother, body, { seed = 1, onBreath, onWhisper } = {})
       body.position.add(moved);
       local.add(moved.applyQuaternion(undo.copy(frame).invert()));
       calf.gap = SMALLEST_GAP * L;
+    }
+    // and out of her fins, softly, for they move
+    const fins = clearance(trace(hers), trace(its), -L, (playing ? 0.04 : 0.003) * L);
+    if (fins.lack > 0) {
+      moved.set(fins.x, fins.y, fins.z).multiplyScalar(min(fins.lack, 0.12 * L) * share(playing ? 14 : 7, dt));
+      body.position.add(moved);
+      local.add(moved.applyQuaternion(undo.copy(frame).invert()));
     }
 
     copyRolls(dt);

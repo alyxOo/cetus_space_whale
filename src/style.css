@@ -52,7 +52,8 @@ body {
   display: none !important;
 }
 button,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
   background: none;
@@ -418,6 +419,38 @@ kbd {
   box-shadow: 0 0 0 2px var(--night);
   transform: rotate(45deg);
 }
+/* four corners around what your finger has picked */
+#target.picked::before {
+  top: -15px;
+  left: -15px;
+  width: 30px;
+  height: 30px;
+  background:
+    linear-gradient(var(--teal) 0 0) 0 0 / 10px 3px,
+    linear-gradient(var(--teal) 0 0) 0 0 / 3px 10px,
+    linear-gradient(var(--teal) 0 0) 100% 0 / 10px 3px,
+    linear-gradient(var(--teal) 0 0) 100% 0 / 3px 10px,
+    linear-gradient(var(--teal) 0 0) 0 100% / 10px 3px,
+    linear-gradient(var(--teal) 0 0) 0 100% / 3px 10px,
+    linear-gradient(var(--teal) 0 0) 100% 100% / 10px 3px,
+    linear-gradient(var(--teal) 0 0) 100% 100% / 3px 10px;
+  background-repeat: no-repeat;
+  box-shadow: none;
+  transform: none;
+  animation: catch 0.35s ease-out;
+}
+#target.picked b {
+  color: var(--teal);
+}
+#target.picked p {
+  top: 22px;
+}
+@keyframes catch {
+  from {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
 #target.edge::before,
 #target:not(.edge) .arrow {
   display: none;
@@ -653,9 +686,9 @@ kbd {
   animation: flash 1.9s;
 }
 
-/* aim and stick, moved by play/input.js */
+/* aim and finger, moved by play/input.js */
 #aim,
-#stick {
+#finger {
   position: absolute;
   top: 0;
   left: 0;
@@ -675,23 +708,40 @@ kbd {
 #aim.busy {
   border-color: var(--magenta);
 }
-#stick {
-  width: 116px;
-  height: 116px;
-  margin: -58px;
-  border: 2px solid rgb(63 233 255 / 0.55);
-  border-radius: 50%;
-  background: rgb(11 4 36 / 0.22);
+/* a ring around the finger, wide enough to be seen beside it, and one that spreads from a tap */
+#finger {
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition: opacity 0.45s;
 }
-#stick i {
+#finger.down {
+  opacity: 1;
+  transition: none;
+}
+#finger::before,
+#finger i {
+  content: '';
   position: absolute;
-  top: 34px;
-  left: 34px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: rgb(63 233 255 / 0.45);
+  inset: -46px;
   border: 2px solid var(--teal);
+  border-radius: 50%;
+}
+#finger i {
+  opacity: 0;
+}
+#finger.down i {
+  animation: spread 0.55s ease-out;
+}
+@keyframes spread {
+  from {
+    opacity: 0.9;
+    scale: 0.4;
+  }
+  to {
+    opacity: 0;
+    scale: 1.9;
+  }
 }
 
 /* buttons for thumbs */
@@ -763,8 +813,8 @@ kbd {
 #hud.film #corner:focus-within {
   opacity: 1;
 }
-#hud.film:not(.stirred) #badge {
-  opacity: 0.6;
+#hud.film:not(.stirred) #badge.told {
+  opacity: 0;
 }
 #hud.film #news {
   bottom: calc(var(--bottom) + 26px);
@@ -1452,6 +1502,33 @@ button.beast:hover svg {
   color: var(--ice);
   background: linear-gradient(90deg, var(--sun), var(--coral), var(--magenta)) 50% calc(100% - 8px) / calc(100% - 26px) 3px no-repeat;
 }
+/* the save file has a sentence and buttons below its switch */
+.setting .below {
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: center;
+  padding-bottom: 6px;
+}
+.below p {
+  flex: 1 1 17em;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--mist);
+}
+.below textarea {
+  flex: 1 0 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  font-size: 16px; /* with less an iPhone zooms in */
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  resize: none;
+  background: rgb(11 4 36 / 0.7);
+  box-shadow: inset 0 0 0 1.5px rgb(63 233 255 / 0.6);
+  -webkit-user-select: text;
+  user-select: text;
+}
 .controls {
   width: 100%;
   margin-top: 8px;
@@ -1738,7 +1815,7 @@ button.beast:hover svg {
   .logo {
     width: min(360px, 60vw);
   }
-  #titleLine {
+  #titleLine:not(.news) {
     display: none;
   }
   .links {
@@ -1772,6 +1849,34 @@ button.beast:hover svg {
   }
   #loading .logo {
     margin-bottom: 2vh;
+  }
+}
+/* on a low screen the whale is drawn on the left and the words stand beside it. finale() in play/camera.js has the same limits */
+@media (max-height: 479px) and (min-width: 561px) {
+  #finale {
+    justify-items: end;
+    align-items: center;
+    background: linear-gradient(90deg, rgb(11 4 36 / 0) 38%, rgb(11 4 36 / 0.82) 64%);
+  }
+  #finale .foot {
+    width: 56vw;
+    gap: 9px;
+    padding-bottom: var(--bottom);
+  }
+  #finale h2 {
+    font-size: 40px;
+  }
+  #finaleStats {
+    flex-wrap: nowrap;
+    gap: 18px;
+  }
+  #finale .row {
+    flex-wrap: nowrap;
+  }
+  #finale .go {
+    min-height: 50px;
+    padding: 6px 22px;
+    font-size: 21px;
   }
 }
 @media (min-width: 1700px) and (min-height: 900px) {

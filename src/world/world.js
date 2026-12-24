@@ -1,48 +1,72 @@
 // Builds everything you can see from far away for one voyage, and answers where the ground, the clouds and the free space are.
 import * as THREE from 'three';
 import { max, min, v3 } from '../core/math.js';
-import { compile, compileCubes } from '../render/bake.js';
-import { scene, camera, shared } from '../render/stage.js';
+import { SPREAD } from '../data/scale.js';
+import { appear, hideAway } from '../render/appear.js';
+import { forgetCubes, prepareCube } from '../render/bake.js';
+import { scene, shared } from '../render/stage.js';
 import '../render/noise.js';
-import { createBody } from './bodies.js';
+import { createBody, fetchLooks, prepareWeather } from './bodies.js';
 import { gasAt } from './gas.js';
-import { createSky } from './sky.js';
+import { createSky, prepareSky } from './sky.js';
 import { paintCode } from './surfaces.js';
 import { createSlicedSun, createStar, setLight } from './sun.js';
 
+const FIRST = 3; // this many worlds are painted before the first picture
 const scratch = v3();
-const breathe = () => new Promise((done) => setTimeout(done, 0));
 
 /**
  * voyage: one of data/voyages.js. awake: ids of the worlds that are awake already. onProgress(0..1) is called while it builds.
+ * It resolves when the sky and the largest worlds near the start can be seen. The others are smooth and hidden until openNext() has been called for them
  */
 export async function createWorld(voyage, { awake = [], onProgress = () => {} } = {}) {
   const group = new THREE.Group();
   scene.add(group);
   const { sky, sun } = voyage;
-  setLight({ position: sun.position, light: sun.light, tint: v3(...(sky.tint ?? [1, 1, 1])), haze: sky.haze ?? 0.0000105 });
-  const deepSky = createSky(sky, group);
-  onProgress(0.05);
-  await breathe();
-  const slicedSun = sun.style === 'sliced' ? createSlicedSun(sun, group) : null;
+  setLight({ position: sun.position, light: sun.light, tint: v3(...(sky.tint ?? [1, 1, 1])), haze: sky.haze ?? 0.000003 });
 
-  // the ground of every world is painted by a shader of its own
-  const recipes = new Set(voyage.bodies.filter((b) => b.kind !== 'star').map((b) => b.surface));
-  const forget = await compileCubes([...recipes].map(paintCode));
-  onProgress(0.2);
+  // how large a world stands in the first picture
+  const start = v3().copy(voyage.start.position);
+  const large = (spec) => spec.radius / max(1, scratch.copy(spec.at).distanceTo(start) - spec.radius);
+  const order = voyage.bodies.map((_, i) => i).sort((i, k) => large(voyage.bodies[k]) - large(voyage.bodies[i]));
+  // the graphics card can already build what is needed first, while the photographs are on their way
+  const codes = order.map((i) => voyage.bodies[i]).flatMap((spec) => (spec.kind === 'star' ? [] : [paintCode(spec.surface)]));
+  forgetCubes(codes);
+  const skyReady = prepareSky();
+  codes.slice(0, FIRST).forEach(prepareCube);
+  const looks = await Promise.all(voyage.bodies.map((spec) => (spec.kind === 'star' ? { spec } : fetchLooks(spec))));
+  onProgress(0.15);
+
+  await skyReady;
+  const deepSky = createSky(sky, group);
+  const slicedSun = sun.style === 'sliced' ? createSlicedSun(sun, group) : null;
+  const background = [];
+  group.traverse((o) => o.material && background.push(o));
+  onProgress(0.3);
   const awakeIds = new Set(awake);
-  const bodies = [];
-  for (const [i, spec] of voyage.bodies.entries()) {
-    const options = { sunAt: sun.position, parent: group, awake: spec.sleeps === false || awakeIds.has(spec.id) };
-    const body = spec.kind === 'star' ? createStar(spec, options) : await createBody(spec, options);
-    body.index = i;
-    bodies.push(body);
-    onProgress(0.2 + (0.5 * (i + 1)) / voyage.bodies.length);
-    await breathe();
+  const waiting = [];
+  const bodies = looks.map((look, index) => {
+    const { spec } = look;
+    const home = new THREE.Group();
+    group.add(home);
+    const options = { sunAt: sun.position, parent: home, awake: spec.sleeps === false || awakeIds.has(spec.id) };
+    const body = spec.kind === 'star' ? createStar(spec, options) : createBody(look, options);
+    body.index = index;
+    hideAway(home);
+    waiting.push({ body, home });
+    return body;
+  });
+  waiting.sort((a, b) => order.indexOf(a.body.index) - order.indexOf(b.body.index));
+  /** the next world gets its ground and is shown. Resolves to false when there is none left */
+  async function openNext() {
+    const next = waiting.shift();
+    if (!next) return false;
+    await Promise.all([next.body.paint?.(), appear(next.home)]);
+    return true;
   }
-  forget();
-  await compile(group, camera);
-  onProgress(1);
+  let opened = 0;
+  const first = [prepareWeather(), ...Array.from({ length: FIRST }, openNext)];
+  await Promise.all(first.map((job) => job.then(() => onProgress(0.3 + (0.7 * ++opened) / first.length))));
 
   const { clouds } = voyage;
   /** units between p and the ground of a world */
@@ -66,6 +90,9 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     sun: { position: sun.position, radius: sun.radius },
     start: { position: v3().copy(voyage.start.position), lookAt: v3().copy(voyage.start.lookAt) },
     sky: deepSky,
+    /** everything behind the worlds: the sky, the stars, the sun */
+    first: background,
+    openNext,
     altitude,
     nearest,
     /** free space around p. It shrinks toward worlds, rings and clouds, so that you slow down where there is something to see */
@@ -79,7 +106,7 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
           room = min(room, max(high, d - body.ring.outer, body.ring.inner - d) + 260);
         }
       }
-      for (const cloud of clouds) room = min(room, 400 + max(0, p.distanceTo(cloud.position) - cloud.radius * 0.55));
+      for (const cloud of clouds) room = min(room, 650 * SPREAD + max(0, p.distanceTo(cloud.position) - cloud.radius * 0.55));
       return max(room, 0);
     },
     gasAt: (p) => gasAt(clouds, p),

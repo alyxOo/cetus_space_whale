@@ -1,7 +1,8 @@
 // Planets and moons: ground with real relief, air, clouds, rings, sleep and waking. Stars stand in sun.js, the recipes for the ground in surfaces.js.
 import * as THREE from 'three';
 import { abs, acos, clamp, lerp, log, max, min, PI, smoothstep, sqrt, sin, cos, TAU, v3, linear } from '../core/math.js';
-import { paintCube, startCube } from '../render/bake.js';
+import { paintCube, prepareCube, startCube } from '../render/bake.js';
+import { GROWTH } from '../data/scale.js';
 import { AIR } from '../render/glsl.js';
 import { add, attribute, createMaterial, VEIL } from '../render/material.js';
 import { byTier, device, renderer, shared } from '../render/stage.js';
@@ -10,8 +11,8 @@ import { CHART, paintCode, SURFACES } from './surfaces.js';
 
 const BASE_SIZE = byTier(256, 256, 512);
 const SHARP_SIZE = byTier(768, 1024, 2048);
-const SHARP_TILES = byTier(4, 4, 8); // pieces along one edge of a face
-const PIECES_PER_FRAME = byTier(1, 1, 3);
+const SHARP_TILES = byTier(6, 8, 8); // pieces along one edge of a face
+const PIECES_PER_FRAME = byTier(1, 2, 3);
 const SHARPEN_WITHIN = 7; // radii above the ground
 const MAP_WIDTH = byTier(2048, 4096, 4096);
 
@@ -54,6 +55,7 @@ const GROUND = `
 uniform samplerCube uBase,uSharp;uniform float uSharpen,uLift;uniform vec2 uSizes;
 vec4 ground(vec3 p,float gap){
   vec2 lod=max(vec2(0.),log2(gap*uSizes/1.5708));
+  if(uSharpen>.999)return textureLod(uSharp,p,lod.y);
   vec4 a=textureLod(uBase,p,lod.x);
   return uSharpen>.001?mix(a,textureLod(uSharp,p,lod.y),uSharpen):a;
 }
@@ -87,15 +89,20 @@ const WEATHER = `
 vec3 twist(vec3 p,vec3 at,float size,float turns){float r=distance(p,at)/size,g=turns*exp(-r*r);return p*cos(g)+cross(at,p)*sin(g)+at*dot(at,p)*(1.-cos(g));}
 vec4 paint(vec3 d){
   vec3 q=d,w=d;
-  for(int i=0;i<4;i++){float k=float(i);q=normalize(q+swirl(q*(1.6+k*1.1)+k*5.)*.055/(1.+k*.5));}
-  for(int i=0;i<5;i++){vec3 c=normalize(h33(vec3(float(i)*3.,7.,1.)));c.y*=.6;w=twist(w,normalize(c),.34,c.y>0.?3.2:-3.2);}
+  for(int i=0;i<4*uOnce;i++){float k=float(i);q=normalize(q+swirl(q*(1.6+k*1.1)+k*5.)*.055/(1.+k*.5));}
+  for(int i=0;i<5*uOnce;i++){vec3 c=normalize(h33(vec3(float(i)*3.,7.,1.)));c.y*=.6;w=twist(w,normalize(c),.34,c.y>0.?3.2:-3.2);}
   float body=.5+.42*(fb(q*2.1+40.,8)+.30*fb(d*1.1+61.,3))+.10*gn(q*9.),streak=.5+.62*fb(q*vec3(2.4,8.5,2.4)+11.,8);
   vec3 c=cells(q*9.+.3*vec3(gn(q*6.),gn(q*6.+3.),gn(q*6.+8.)));
   float fleece=.42+.40*fb(q*1.7+21.,4)+.34*(.55-c.x)+.18*fb(d*31.,4),storm=.44+.62*fb(w*vec3(2.6)+31.,8);
   return clamp(vec4(body,streak,fleece,storm),0.,1.);
 }`;
-let weather = null;
-const getWeather = () => (weather ??= paintCube(byTier(256, 512, 512), WEATHER, { uniforms: { uSeed: { value: v3(5, 3, 9) } } }).texture);
+const weather = { value: null }; // a uniform that all worlds share
+/** paints the weather once for the whole game */
+export async function prepareWeather() {
+  if (weather.value) return;
+  await prepareCube(WEATHER);
+  weather.value ??= paintCube(byTier(256, 512, 512), WEATHER, { uniforms: { uSeed: { value: v3(5, 3, 9) } } }).texture;
+}
 
 const groundVertex = `${DOME}${GROUND}
 void main(){
@@ -128,7 +135,7 @@ void main(){
   float far=length(E);vec3 V=E/far;
   float ndv=clamp(dot(G,V),0.,1.),gl=dot(G,L),night=1.-smoothstep(-.12,.16,gl);
   float face=smoothstep(.02,.30,ndv),mid=(1.-smoothstep(uR*1.6,uR*4.5,far))*face,near=(1.-smoothstep(240.,1300.,far))*face,nearer=(1.-smoothstep(60.,360.,far))*face,close=(1.-smoothstep(16.,95.,far))*face;
-  vec4 m=uSharpen>.001?mix(textureCube(uBase,P),textureCube(uSharp,P),uSharpen):textureCube(uBase,P);
+  vec4 m=uSharpen>.999?textureCube(uSharp,P):uSharpen>.001?mix(textureCube(uBase,P),textureCube(uSharp,P),uSharpen):textureCube(uBase,P);
   vec2 s=m.gb*2.-1.;
   vec3 D=P*uFine,alb=vec3(.2),glow=vec3(0.),fine=vec3(0.);
   float e=high(m.r),grit=.5+(VOL(D*11.).g-.5)*.62*mid,rough=.7,gloss=.2,shade=1.,wet=0.;
@@ -159,6 +166,15 @@ void main(){
   // asleep: the same ground, frozen and without a light on
   float grey=dot(alb,vec3(.25,.45,.30));
   vec3 z=vec3(.46,.54,.76)*(pow(grey,.8)*.72+.030)*(SUNLIGHT*nl*vec3(.17,.28,.46)*shade+ambient(N,L)*1.55*hollow)+uAir*(.05+.20*uHum)*pow(1.-ndv,3.4);
+#ifdef SEA
+  // a sleeping sea is frozen: plates of old ice, white cracks between them, and dark water shining through
+  if(uWake<1.&&wet>0.&&far<uR*1.6){
+    float here=pow(1.-smoothstep(0.,uR*1.6,far),1.5)*face,drift=VOL(D*1.3).r,a=abs(VOL(D*2.3+drift*.3).g-.5),b=abs(VOL(D*8.3+17.).g-.5),wa=max(.022,fwidth(a)*1.6),wb=max(.03,fwidth(b)*1.6);
+    // cracks finer than a pixel fade instead of sparkling
+    float cracks=(1.-smoothstep(0.,wa,a))*.022/wa*here+(1.-smoothstep(0.,wb,b))*.018/wb*near,snow=smoothstep(.44,.68,drift+.45*(VOL(D*5.).g-.5))*here;
+    z=z*(1.-.25*here+.9*snow)+vec3(.40,.62,1.)*(cracks*.9+snow*.10)*(SUNLIGHT*nl*vec3(.05,.10,.17)*shade+ambient(N,L)*.9+uAir*(.03+.25*uHum));
+  }
+#endif
   float ragged=VOL(P*.9+.2).r*.65+VOL(P*3.1).g*.25+VOL(D*17.).g*.10,d=acos(clamp(dot(P,uDir),-1.,1.))/3.14159+(ragged-.5)*.34;
   float front=uWake*1.36-.18,on=1.-smoothstep(front-.030,front+.004,d),edge=exp(-pow((d-front)/.026,2.))*step(.002,uWake)*(1.-step(.999,uWake));
   c=mix(z,c,on)+edge*(uAir*1.8+vec3(.5,.25,.5));
@@ -289,28 +305,33 @@ async function readHeights(target, size) {
   };
 }
 
+/** Fetches the photographs of a real planet, small ones first, the large ones follow when you come near. Without them it gets an invented surface */
+export async function fetchLooks(spec) {
+  if (!SURFACES[spec.surface]?.map) return { spec, maps: {} };
+  try {
+    const small = byTier(512, 1024, 1024);
+    const [colour, extra, night] = await Promise.all([
+      loadMap(spec.map, small, true),
+      spec.extraMap ? loadMap(spec.extraMap, small, false) : blank,
+      spec.nightMap ? loadMap(spec.nightMap, small, true) : blank,
+    ]);
+    return { spec, maps: { colour, extra, night } };
+  } catch (problem) {
+    console.warn('drawing', spec.name, 'without its photograph:', problem.message);
+    return { spec: { ...spec, surface: 'craters', ...spec.fallback }, maps: {} };
+  }
+}
+
+// a ground without hills, until the real one is painted
+const smooth = new THREE.CubeTexture(new Array(6).fill(new THREE.DataTexture(new Uint8Array([128, 128, 128, 0]), 1, 1, THREE.RGBAFormat)));
+smooth.needsUpdate = true;
+
 /**
- * Builds a world from its description in data/voyages.js.
+ * Builds a world from its description in data/voyages.js and what fetchLooks() found. It is smooth until paint() is through.
  * sunAt: where the light comes from. parent: the group it is added to
  */
-export async function createBody(spec, { sunAt, parent, awake }) {
-  let recipeId = spec.surface;
-  const maps = {};
-  if (SURFACES[recipeId].map) {
-    try {
-      // small pictures first, the large ones follow when you come near
-      const small = byTier(512, 1024, 1024);
-      [maps.colour, maps.extra, maps.night] = await Promise.all([
-        loadMap(spec.map, small, true),
-        spec.extraMap ? loadMap(spec.extraMap, small, false) : blank,
-        spec.nightMap ? loadMap(spec.nightMap, small, true) : blank,
-      ]);
-    } catch (problem) {
-      console.warn('drawing', spec.name, 'without its photograph:', problem.message);
-      recipeId = spec.fallback?.surface ?? 'craters';
-      spec = { ...spec, ...spec.fallback, surface: recipeId };
-    }
-  }
+export function createBody({ spec, maps }, { sunAt, parent, awake }) {
+  const recipeId = spec.surface;
   const recipe = SURFACES[recipeId];
   const isMap = !!recipe.map;
   const R = spec.radius;
@@ -363,18 +384,27 @@ export async function createBody(spec, { sunAt, parent, awake }) {
   const paintUniforms = { uSeed: seed, uStep: step, uMix: mix, uEye: eye, ...mapUniforms };
   const slopeStep = (size) => max(0.0011, (1.5708 / size) * 1.15);
 
-  step.value = slopeStep(BASE_SIZE);
-  const base = paintCube(BASE_SIZE, paintCode(recipeId), { uniforms: paintUniforms });
   const lift = recipe.gas ? 0 : (spec.lift ?? recipe.lift);
-  const redAt = lift > 0 ? await readHeights(base.target, BASE_SIZE) : null;
+  let base = null;
+  let redAt = null;
+  let gone = false;
+  /** the ground as it looks from afar. Resolves when it is there and nobody can swim through its mountains any more */
+  async function paint() {
+    await prepareCube(paintCode(recipeId));
+    if (gone) return;
+    step.value = slopeStep(BASE_SIZE);
+    base = paintCube(BASE_SIZE, paintCode(recipeId), { uniforms: paintUniforms });
+    uniforms.uBase.value = uniforms.uSharp.value = base.texture;
+    if (lift > 0) redAt = await readHeights(base.target, BASE_SIZE);
+  }
 
   const air = spec.air === null ? null : { height: 0.016, thick: 1, ...(spec.air ?? {}) };
   const airColour = linear(air?.colour ?? spec.glow ?? '#8899cc');
   const cloudKind = spec.clouds === null || !recipe.clouds ? 0 : { noise: 1, mask: 2, map: 3 }[recipe.clouds];
   const uniforms = {
     ...paintUniforms,
-    uBase: { value: base.texture },
-    uSharp: { value: base.texture },
+    uBase: { value: smooth },
+    uSharp: { value: smooth },
     uSharpen: { value: 0 },
     uSizes: { value: new THREE.Vector2(BASE_SIZE, SHARP_SIZE) },
     uLift: { value: lift },
@@ -396,7 +426,7 @@ export async function createBody(spec, { sunAt, parent, awake }) {
     uCover: { value: spec.clouds?.cover ?? recipe.cover ?? 0.4 },
     uCloudTone: { value: linear(spec.clouds?.colour ?? '#f2ecf4') },
     uKind: { value: new THREE.Vector4(...[0, 1, 2, 3].map((k) => (k === (spec.clouds?.kind ?? (spec.seed ?? 1) % 4) ? 1 : 0))) },
-    uWeather: { value: cloudKind === 1 ? getWeather() : null },
+    uWeather: weather,
     uDrift: { value: new THREE.Matrix3() },
     // on the ground the light of the sun is less red than in space, otherwise every world would be pink
     uSunlight: {
@@ -434,7 +464,18 @@ export async function createBody(spec, { sunAt, parent, awake }) {
     clouds = add(
       new THREE.Mesh(
         far,
-        createMaterial({ ...VEIL, uniforms, defines, side: THREE.DoubleSide, vs: cloudVertex, fs: cloudFragment({ map: isMap }) }),
+        createMaterial({
+          ...VEIL,
+          uniforms,
+          defines,
+          side: THREE.DoubleSide,
+          // from far away the clouds and the ground below have the same depth, as far as the graphics card can tell. Clouds win
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -24,
+          vs: cloudVertex,
+          fs: cloudFragment({ map: isMap }),
+        }),
       ),
       3,
       holder,
@@ -466,7 +507,8 @@ export async function createBody(spec, { sunAt, parent, awake }) {
     index: 0,
     position,
     radius: R,
-    kind: spec.kind ?? (recipe.gas && R > 1800 ? 'giant' : 'planet'),
+    axis: v3(0, 1, 0).applyQuaternion(tilt), // toward its north pole
+    kind: spec.kind ?? (recipe.gas && R > 1800 * GROWTH ? 'giant' : 'planet'),
     air: airColour,
     gloss: spec.line ?? '',
     facts: spec.facts ?? [],
@@ -487,6 +529,7 @@ export async function createBody(spec, { sunAt, parent, awake }) {
       const h = Math.sign(y) * abs(y) ** 1.25 * lift * R; // the same as lifted() above
       return recipe.sea ? max(0, h) : h;
     },
+    paint,
     update,
     stream,
     finish,
@@ -499,7 +542,7 @@ export async function createBody(spec, { sunAt, parent, awake }) {
   let wanted = false;
   /** how strongly this world needs a sharp surface: distance to the ground in radii */
   function stream(altitude, allowed) {
-    wanted = allowed && altitude < SHARPEN_WITHIN;
+    wanted = allowed && !!base && altitude < SHARPEN_WITHIN;
     if (wanted && !sharp) {
       if (isMap && !bigMaps) return loadBigMaps();
       if (isMap && !bigMaps.ready) return;
@@ -547,6 +590,7 @@ export async function createBody(spec, { sunAt, parent, awake }) {
   }
   /** paints everything at once, for tests and pictures. faces: only some sides of the cube */
   async function finish(faces) {
+    if (!base) await paint();
     if (isMap && !bigMaps) await loadBigMaps();
     sharp ??= startCube(SHARP_SIZE, paintCode(recipeId), { uniforms: paintUniforms, tiles: SHARP_TILES, faces });
     paintSome(Infinity);
@@ -600,8 +644,9 @@ export async function createBody(spec, { sunAt, parent, awake }) {
   }
 
   function dispose() {
-    dropSharp();
-    base.dispose();
+    gone = true;
+    if (base) dropSharp();
+    base?.dispose();
     [maps.colour, maps.extra, maps.night].forEach((t) => t && t !== blank && t.dispose());
     for (const mesh of [ground, clouds, sky]) mesh?.material.dispose();
     rings?.dispose();

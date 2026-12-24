@@ -1,8 +1,11 @@
 // The animals you can meet, talk to and later swim as. Shape, skin, voice and social life live in their own modules
 // (life/anatomy, life/skins, audio/voices, life/social), all of them keyed by the same ids.
 //
-// length    nose to tail in units (1 unit = 1 fathom = 1.83 m). Small animals are drawn a little larger than life, so that you can see them
-// view      how far the camera stays back, 1 is the humpback
+// length    nose to tail in units. One unit is 1.1 metres, and all of them are as large as in the sea. Of the whales up to the notch between the flukes,
+//           of the narwhal without its tusk. A manta is measured from the tips of its head fins to the root of its tail, its wings are 3.6 units wide
+// young     how long a newborn is, as a share of its mother
+// view      how large it is as a whole, 1 is the humpback. Whoever you are fills the picture: the camera, the light behind your fins, the rings of your
+//           voice, your mouth and the swarms you eat all follow this number, so a small animal sees a larger world and never becomes a tiny one
 // swim      speed, turn and stroke compared with the humpback
 // feeding   lunge: gulps a swarm, then strains the water through the baleen. filter: swims through with the mouth open.
 //           snap: catches single animals. suction: sucks them in
@@ -14,6 +17,7 @@ export const SPECIES = {
     name: 'Humpback whale',
     kind: 'mammal',
     length: 12.6,
+    young: 0.33,
     view: 1,
     swim: { speed: 1, turn: 1, stroke: 1 },
     feeding: 'lunge',
@@ -23,8 +27,9 @@ export const SPECIES = {
   bluewhale: {
     name: 'Blue whale',
     kind: 'mammal',
-    length: 21,
-    view: 1.55,
+    length: 22.5,
+    young: 0.29,
+    view: 1.4,
     swim: { speed: 1.1, turn: 0.62, stroke: 0.6 },
     feeding: 'lunge',
     voice: 'larynx',
@@ -34,7 +39,8 @@ export const SPECIES = {
     name: 'Sperm whale',
     kind: 'mammal',
     length: 14,
-    view: 1.1,
+    young: 0.33,
+    view: 1.02,
     swim: { speed: 0.95, turn: 0.78, stroke: 0.75 },
     feeding: 'suction',
     voice: 'nose',
@@ -43,8 +49,9 @@ export const SPECIES = {
   orca: {
     name: 'Orca',
     kind: 'mammal',
-    length: 7.6,
-    view: 0.68,
+    length: 6.3,
+    young: 0.37,
+    view: 0.46,
     swim: { speed: 1.2, turn: 1.3, stroke: 1.35 },
     feeding: 'snap',
     voice: 'nose',
@@ -53,8 +60,9 @@ export const SPECIES = {
   dolphin: {
     name: 'Bottlenose dolphin',
     kind: 'mammal',
-    length: 4,
-    view: 0.42,
+    length: 2.8,
+    young: 0.4,
+    view: 0.19,
     swim: { speed: 1.25, turn: 1.7, stroke: 2 },
     feeding: 'snap',
     voice: 'nose',
@@ -63,8 +71,9 @@ export const SPECIES = {
   narwhal: {
     name: 'Narwhal',
     kind: 'mammal',
-    length: 5.6,
-    view: 0.56,
+    length: 4.2,
+    young: 0.36,
+    view: 0.29,
     swim: { speed: 0.95, turn: 1.25, stroke: 1.4 },
     feeding: 'suction',
     voice: 'nose',
@@ -73,8 +82,8 @@ export const SPECIES = {
   whaleshark: {
     name: 'Whale shark',
     kind: 'fish',
-    length: 10.6,
-    view: 0.9,
+    length: 9.5,
+    view: 0.64,
     swim: { speed: 0.85, turn: 0.75, stroke: 0.7 },
     feeding: 'filter',
     voice: 'none',
@@ -83,8 +92,8 @@ export const SPECIES = {
   hammerhead: {
     name: 'Scalloped hammerhead',
     kind: 'fish',
-    length: 4.9,
-    view: 0.5,
+    length: 2.9,
+    view: 0.17,
     swim: { speed: 1.1, turn: 1.6, stroke: 1.7 },
     feeding: 'snap',
     voice: 'none',
@@ -93,8 +102,8 @@ export const SPECIES = {
   manta: {
     name: 'Reef manta ray',
     kind: 'fish',
-    length: 3.6,
-    view: 0.62,
+    length: 2.016,
+    view: 0.29,
     swim: { speed: 0.95, turn: 1.3, stroke: 0.8 },
     feeding: 'filter',
     voice: 'none',

@@ -1,5 +1,6 @@
 // contact sheets of the animals. options: species=orca,dolphin shots=views,mouth,seeds,calf,stroke,roll skin=1024
-import { canvas, done, look, options, renderer, shared } from './kit.js';
+// shots=together: all of them side by side in their true sizes, with a diver of 1.8 metres and a bar of 10 metres
+import { camera, canvas, done, look, options, renderer, scene, shared, THREE } from './kit.js';
 import { paintCube } from '../src/render/bake.js';
 import { createAnimal } from '../src/life/animal.js';
 import { SPECIES_IDS, SPECIES } from '../src/data/species.js';
@@ -36,6 +37,58 @@ const settle = (animal, how = {}, seconds = 2) => {
   for (let t = 0; t < seconds; t += 1 / 30) animal.swim(1 / 30, how);
   animal.axes().place();
 };
+if (shots.includes('together')) {
+  const METRE = 1 / 1.1;
+  // [who, how far to the right, how high], all of them looking to the left
+  const places = [
+    ['bluewhale', 0, 8.6],
+    ['spermwhale', -8.6, 2.6],
+    ['humpback', 7.4, 2.6],
+    ['whaleshark', -11.4, -2.6],
+    ['orca', -3.2, -2.4, 'bull'],
+    ['orca', 4, -2.4, 'cow'],
+    ['narwhal', 12.2, -2.4, 'bull'],
+    ['dolphin', -11.6, -6.6],
+    ['hammerhead', -7.4, -6.6],
+    ['manta', -2.9, -6.8],
+    ['dolphin', 5.4, -6.6, 'calf'],
+    ['humpback', 9.6, -6.6, 'calf'],
+  ];
+  // bulls and cows look different, the seed decides which one it is
+  function find(name, who, seed) {
+    const animal = createAnimal(name, { seed, skin: 512, age: who === 'calf' ? 'calf' : 'adult' });
+    if ((who !== 'bull' && who !== 'cow') || animal.bull === (who === 'bull')) return animal;
+    animal.dispose();
+    return find(name, who, seed + 1);
+  }
+  const all = [];
+  for (const [name, x, y, who] of places) {
+    await new Promise((go) => setTimeout(go)); // twelve animals in one go take so long that the page would count as stuck
+    const animal = find(name, who, +(options.seed ?? 3));
+    // the flat manta leans over, so that its back shows
+    animal.heading.setFromEuler(new THREE.Euler(0, -Math.PI / 2, name === 'manta' ? -0.95 : 0, 'YXZ'));
+    animal.position.set(x, y, 0);
+    animal.uniforms.uWave.value[1] = 0;
+    all.push(animal.axes().place());
+  }
+  const bright = new THREE.MeshBasicMaterial({ color: 0xffd080 });
+  const put = (geometry, x, y) => {
+    const mesh = new THREE.Mesh(geometry, bright);
+    mesh.position.set(x, y, 0);
+    scene.add(mesh);
+    return mesh;
+  };
+  put(new THREE.CapsuleGeometry(0.2 * METRE, 1.4 * METRE, 6, 12), 1.6, -6.6);
+  put(new THREE.BoxGeometry(10 * METRE, 0.08, 0.08), -9.6, -8.6);
+  camera.near = 1;
+  look([0, 0.2, 90], [0, 0.2, 0], 12.4);
+  const { snap } = await import('./kit.js');
+  await snap('together');
+  for (const animal of all)
+    console.log(animal.species, animal.age, 'length', animal.length.toFixed(2), 'units', (animal.length * 1.1).toFixed(1), 'metres');
+  all.forEach((animal) => animal.dispose());
+  names.length = 0;
+}
 for (const name of names) {
   const start = performance.now();
   const animal = createAnimal(name, { seed: +(options.seed ?? 3), skin });

@@ -1,6 +1,6 @@
 // How the animals move: one shader function that bends the whole body, its twin in JavaScript for the points that others need
 // (mouth, fin tips, blowholes), and the springs that drive both.
-import { abs, atan2, clamp, cos, damp, ease, exp, hypot, lerp, max, min, PI, pow, sin, sqrt, v3 } from '../core/math.js';
+import { abs, atan2, clamp, cos, damp, ease, exp, hypot, lerp, max, min, PI, pow, sin, smoothstep, sqrt, v3 } from '../core/math.js';
 import { now } from '../core/clock.js';
 
 /** the style of each species. All lengths are parts of the body length, rates are radians a second
@@ -18,9 +18,11 @@ export const GAITS = {
   manta: { beat: [1.5, 5.0], sweep: 0.3, hold: 1.5, neck: 0.04, bend: 0.5, row: 0, glide: 0.45, head: 0.05 },
 };
 
+const JOINT = 0.2; // the share of a side fin next to the body in which its joint lies
+
 /** Moves a point p, its normal n and its tangent t of the mesh. Works in the animal's own space, in game units */
 export const BEND = `attribute vec4 aI,aT;attribute vec2 aJ;
-uniform vec4 uForm,uWave,uTurn,uFin[2],uJaw,uMelon;uniform vec3 uHub,uPouch;uniform vec2 uHead;uniform float uBlink,uKind,uCurl,uVoice,uUnit;
+uniform vec4 uForm,uWave,uTurn,uFin[2],uJaw,uMelon,uHub;uniform vec3 uPouch;uniform vec2 uHead;uniform float uBlink,uKind,uCurl,uVoice,uUnit;
 vec2 rot(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 // a manta: the wave runs out through the wings, the tips follow late
 void flap(inout vec3 p,inout vec3 n,inout vec3 t){float part=aI.x,span=uHub.x,side=p.x<0.?-1.:1.,r=clamp(abs(p.x)/span,0.,1.);
@@ -38,12 +40,15 @@ void swim(inout vec3 p,inout vec3 n,inout vec3 t){float part=aI.x,side=aI.y,u=aI
   if(uJaw.w>0.&&aJ.x<=0.&&(part<.5||part>5.5)){float a=-uJaw.w*uJaw.x*smoothstep(uJaw.z,uForm.x,p.z);p.yz=rot(p.yz-uJaw.yz,a)+uJaw.yz;n.yz=rot(n.yz,a);t.yz=rot(t.yz,a);}
   if(part>3.5&&part<4.5&&uBlink>.01)p.y-=aI.w*uBlink*aI.z*uForm.w*.8;
   if(uKind>1.5){flap(p,n,t);return;}
-  if(part>.5&&part<1.5){vec4 f=side>0.?uFin[0]:uFin[1];vec3 o=vec3(side*uHub.x,uHub.yz);p-=o;float w=f.z*(.30+.70*u),a=side*(f.x*(.55+.45*u)+f.w*u*u),b=-side*f.y*(.55+.45*u),e=a+side*atan(u*(.45*f.x+2.*f.w*u));
+  // a side fin turns in its joint, while its root stays on the skin of the body. j: how much a place joins in, dj: how fast that grows
+  if(part>.5&&part<1.5){vec4 f=side>0.?uFin[0]:uFin[1];vec3 o=vec3(side*uHub.x,uHub.yz);p-=o;float x=clamp(u/${JOINT},0.,1.),j=x*x*(3.-2.*x),dj=6.*x*(1.-x)/${JOINT},h=.55+.45*u;
+    float w=f.z*j*(.30+.70*u),a=side*(f.x*j*h+f.w*u*u),b=-side*f.y*j*h,e=a+side*atan(u*f.x*(dj*h+.45*j)+2.*f.w*u*u);
+    n.x+=side*n.y*p.z*cos(w)*f.z*(dj*(.30+.70*u)+.70*j)/uHub.w;n=normalize(n);
     p.yz=rot(p.yz,w);n.yz=rot(n.yz,w);t.yz=rot(t.yz,w);p.xz=rot(p.xz,b);n.xz=rot(n.xz,b);t.xz=rot(t.xz,b);p.xy=rot(p.xy,a);n.xy=rot(n.xy,e);t.xy=rot(t.xy,e);p+=o;}
   float L=uForm.y,A=uWave.y,ph=uWave.x;
-  if(part>1.5&&part<2.5){float q=A*.24*u*u*cos(ph-uWave.z-.6);if(uKind<.5)p.y-=q;else p.x-=q;}
+  if(part>1.5&&part<2.5){float q=A*.24*u*u*cos(ph-uWave.z-.6);if(uKind<.5){p.y-=q;n.x+=2.*q*n.y*p.x/(p.x*p.x+1e-6);}else{p.x-=q;n.y+=2.*q*n.x*p.y/(p.y*p.y+1e-6);}n=normalize(n);} // the tips arrive late
   if(part>2.5&&part<3.5)p.x-=uTurn.x*.05*u*u+uTurn.w*u*u*L*.02;
-  if(part<.5||part>3.5){float g=clamp((p.z-(uForm.x-L*.30))/(L*.30),0.,1.);g=g*g*(3.-2.*g);vec2 a=uHead*g;vec2 o=vec2(0.,uForm.x-L*.24);
+  {float g=clamp((p.z-(uForm.x-L*.30))/(L*.30),0.,1.);g=g*g*(3.-2.*g);vec2 a=uHead*g;vec2 o=vec2(0.,uForm.x-L*.24);
     p.xz=rot(p.xz-o,-a.x)+o;n.xz=rot(n.xz,-a.x);t.xz=rot(t.xz,-a.x);p.yz=rot(p.yz-o,-a.y)+o;n.yz=rot(n.yz,-a.y);t.yz=rot(t.yz,-a.y);}
   float s=(uForm.x-p.z)/L,k=s-uForm.z,w=ph-s*uWave.z,e=uWave.w+(1.-uWave.w)*s*s,r=-uTurn.z*k;p.xy=rot(p.xy,r);n.xy=rot(n.xy,r);t.xy=rot(t.xy,r);
   float wave=A*e*sin(w),dwave=A*(2.*(1.-uWave.w)*s*sin(w)-uWave.z*e*cos(w));
@@ -66,7 +71,7 @@ export function createPose(made, species) {
     uTurn: { value: [0, 0, 0, 0] }, // curl to the side, curl up or down, twist, sideways push on the back fin (manta: dihedral)
     uHead: { value: [0, 0] },
     uFin: { value: [0, 0, 0, 0, 0, 0, 0, 0] }, // left and right: raised, swept back, turned about its length, bent toward the tip
-    uHub: { value: kind === 2 ? [made.girth, 0, 0] : [made.hub.x, made.hub.y, made.hub.z] },
+    uHub: { value: kind === 2 ? [made.girth, 0, 0, 1] : [made.hub.x, made.hub.y, made.hub.z, made.fins[0].x - made.hub.x] }, // the joint, and how far the fin reaches
     uJaw: { value: [0, made.hinge.y, made.hinge.z, made.snoutLift] },
     uPouch: { value: [0, made.pouch, 0] },
     uMelon: { value: made.melon ? [...made.melon.at.toArray(), made.melon.size] : [0, 0, 0, 0] },
@@ -103,12 +108,14 @@ export function bendPoint(pose, point, part, side, u, out = v3()) {
     const f = pose.uFin.value;
     const o = side > 0 ? 0 : 4;
     const [hx, hy, hz] = pose.uHub.value;
+    const joins = smoothstep(0, JOINT, u);
+    const reach = joins * (0.55 + 0.45 * u);
     x -= side * hx;
     y -= hy;
     z -= hz;
-    [y, z] = turn(y, z, f[o + 2]);
-    [x, z] = turn(x, z, -side * f[o + 1]);
-    [x, y] = turn(x, y, side * (f[o] + f[o + 3]));
+    [y, z] = turn(y, z, f[o + 2] * joins * (0.3 + 0.7 * u));
+    [x, z] = turn(x, z, -side * f[o + 1] * reach);
+    [x, y] = turn(x, y, side * (f[o] * reach + f[o + 3] * u * u));
     x += side * hx;
     y += hy;
     z += hz;
@@ -118,14 +125,11 @@ export function bendPoint(pose, point, part, side, u, out = v3()) {
     if (kind < 0.5) y -= flex;
     else x -= flex;
   }
-  if (part === 'body') {
-    const g = clamp((z - (nose - length * 0.3)) / (length * 0.3));
-    const soft = g * g * (3 - 2 * g);
-    const pivot = nose - length * 0.24;
-    [x, z] = turn(x, z - pivot, -pose.uHead.value[0] * soft);
-    [y, z] = turn(y, z, -pose.uHead.value[1] * soft);
-    z += pivot;
-  }
+  const soft = smoothstep(nose - length * 0.3, nose, z);
+  const pivot = nose - length * 0.24;
+  [x, z] = turn(x, z - pivot, -pose.uHead.value[0] * soft);
+  [y, z] = turn(y, z, -pose.uHead.value[1] * soft);
+  z += pivot;
   const s = (nose - z) / length;
   const k = s - centre;
   [x, y] = turn(x, y, -twist * k);

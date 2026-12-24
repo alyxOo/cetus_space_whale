@@ -1,5 +1,5 @@
 // What you see while you swim: the song, the mouth that fills it, markers in space, names, news and lessons.
-// It only reads the game. Everything that happens on the page while swimming is drawn here, except the aim and the stick (input.js).
+// It only reads the game. Everything that happens on the page while swimming is drawn here, except the aim and the finger (input.js).
 import { abs, atan2, bump, clamp, damp, max, min, PI, round, sin } from '../core/math.js';
 import { prefs, store } from '../core/store.js';
 import { SPECIES } from '../data/species.js';
@@ -16,6 +16,7 @@ const HEADS = { bluewhale: 'baleen', humpback: 'baleen', spermwhale: 'toothed', 
 export const here = { voyage: null, phenomena: [], position: null, forward: null };
 
 const at = (id) => document.getElementById(id);
+const setClass = (element, name, on) => element.classList.contains(name) !== !!on && element.classList.toggle(name, !!on);
 /** follows a path like 'title.start' into the texts */
 const textAt = (path) => path.split('.').reduce((branch, key) => branch[key], texts);
 
@@ -157,10 +158,12 @@ function createLabel(element) {
   };
 }
 
-/** a rounded number of fathoms: 2 digits count, so that it does not flicker */
-export function roundFar(distance) {
-  const step = 10 ** max(0, Math.floor(Math.log10(max(1, distance))) - 1);
-  return round(distance / step) * step;
+const FATHOM = 1.83 / 1.1; // units. The game counts in units of 1.1 metres and shows fathoms
+/** a distance as a rounded number of fathoms: 2 digits count, so that it does not flicker */
+export function roundFar(units) {
+  const fathoms = units / FATHOM;
+  const step = 10 ** max(0, Math.floor(Math.log10(max(1, fathoms))) - 1);
+  return round(fathoms / step) * step;
 }
 
 export function createHud() {
@@ -247,6 +250,7 @@ export function createHud() {
     if (!t) return void (goal.name = '');
     if (goal.name !== t.name) Object.assign(goal, { name: t.name, distance: t.distance, closing: 0, wait: 0 });
     targetName(t.name);
+    setClass(target, 'picked', t.picked);
     if (dt > 0) goal.closing = damp(goal.closing, (goal.distance - t.distance) / dt, 1.5, dt);
     goal.distance = t.distance;
     if ((goal.wait -= dt) <= 0) {
@@ -393,7 +397,7 @@ export function createHud() {
   function updateLessons(dt) {
     if (current.id) {
       if (current.device !== document.body.dataset.device && !current.done) writeLesson();
-      if ((current.left -= dt) > 0 && !state.auto) return;
+      if ((current.left -= dt) > 0 && !state.alone) return;
       if (!current.done) resting[current.id] = time + LESSON_RESTS;
       current.id = null;
       lesson.classList.add('away');
@@ -421,23 +425,31 @@ export function createHud() {
 
   /* ---- the autopilot steps back like a film ---- */
   const badge = at('badge');
+  const [badgeName, badgeHint] = [...badge.children].map(createLabel);
   const autoButton = hud.querySelector('[data-tap="auto"]');
   const soundButton = at('soundButton');
   let stirred = 0;
+  let told = 0; // seconds the badge still shows by itself
   addEventListener('pointermove', (e) => e.isTrusted && (stirred = 3));
   addEventListener('keydown', () => (stirred = 3));
-  const setClass = (element, name, on) => element.classList.contains(name) !== on && element.classList.toggle(name, on);
   const setPressed = (element, on) => element.getAttribute('aria-pressed') !== String(on) && element.setAttribute('aria-pressed', on);
   function updateMode(dt) {
     stirred -= dt;
-    setClass(hud, 'film', state.auto);
+    setClass(hud, 'film', state.alone);
     setClass(hud, 'stirred', stirred > 0);
-    if (badge.hidden === state.auto) badge.hidden = !state.auto;
+    if (badge.hidden === state.auto) {
+      badge.hidden = !state.auto;
+      told = 8;
+    }
+    badgeName(state.helm ? texts.hud.helm : texts.hud.badge);
+    badgeHint(state.helm ? texts.hud.helmHint : texts.hud.badgeHint);
+    told = state.helm ? 4 : told - dt;
+    setClass(badge, 'told', told <= 0);
     setPressed(autoButton, state.auto);
     setPressed(soundButton, prefs.sound);
     setClass(document.body, 'calm', prefs.calm);
     const view = at('view');
-    setClass(view, 'playing', state.mode === 'play' && (!state.auto || stirred <= 0));
+    setClass(view, 'playing', state.mode === 'play' && (!state.alone || stirred <= 0));
   }
 
   return {

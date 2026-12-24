@@ -8,8 +8,36 @@
 //          click and eat at the same time, faster and faster as they close in.
 // suction  Sperm whales and narwhals pull their prey in with the tongue.
 import { FEEDING, SONG } from '../config.js';
-import { clamp, damp, max, min, pow, sin, v3 } from '../core/math.js';
+import { clamp, cos, damp, max, min, pow, sin, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
+
+const upper = v3();
+const lower = v3();
+/**
+ * Where the food goes: the middle of the opening between the lips, and the place deep in the throat where it disappears, both in the world.
+ * Returns how high the opening is, in units
+ */
+export function mouthOf(animal, gate, throat) {
+  const { mesh, uniforms, mouth, forward, length } = animal;
+  if (!uniforms) {
+    // an animal without a body, for tests
+    gate.copy(mouth);
+    throat.copy(mouth).addScaledVector(forward, -0.2 * length);
+    return 0.1 * length;
+  }
+  const [angle, y, z] = uniforms.uJaw.value;
+  mesh.worldToLocal(upper.copy(mouth));
+  // the lower lip swings down about the hinge of the jaw
+  const dy = upper.y - y;
+  const dz = upper.z - z;
+  lower.set(0, y + cos(angle) * dy - sin(angle) * dz, z + sin(angle) * dy + cos(angle) * dz);
+  const high = upper.distanceTo(lower) * mesh.scale.x;
+  gate.addVectors(upper, lower).multiplyScalar(0.5);
+  throat.set(0, y, z - 0.15 * dz);
+  mesh.localToWorld(gate);
+  mesh.localToWorld(throat);
+  return high;
+}
 
 export function createFeeding({ krill, effects, audio, onFill }) {
   let stage = 'closed'; // closed, open, straining
@@ -21,14 +49,23 @@ export function createFeeding({ krill, effects, audio, onFill }) {
   let beat = 0; // time to the next bite
   let buzz = 0;
 
+  const lips = v3(); // the middle between them, in the world
   const hunter = {
+    // these belong to the animal
     mouth: v3(),
     forward: v3(),
     right: v3(),
     up: v3(),
     velocity: v3(),
-    point: v3(),
-    length: 12.6,
+    // counted from the mouth: left, up, ahead
+    point: v3(), // where the ball of a singer gathers
+    gate: v3(), // the middle between the lips
+    throat: v3(), // where food disappears
+    wide: 1, // how far the lips are apart
+    ahead: 1, // 1: the mouth opens to the front, 0: it lies under the head
+    left: Infinity, // seconds until the mouth closes
+    steady: 1, // 1: a gulp, more: a stream that lasts longer
+    size: 1, // how large the animal is, 1 is a humpback. Its reach and the swarms it eats grow with it
     open: 0,
     grab: Infinity,
     sure: false,
@@ -37,7 +74,16 @@ export function createFeeding({ krill, effects, audio, onFill }) {
       mouthful++;
       if (feeding.style !== 'lunge') onFill(SONG.perKrill * feeding.appetite);
       if (chance() < 0.5)
-        effects.sparks(1, () => [hunter.mouth.clone(), chance.ball().multiplyScalar(12).add(hunter.velocity), 0.45, colourOf(hue), 0.24]);
+        effects.sparks(1, () => [
+          lips.clone(),
+          chance
+            .ball()
+            .multiplyScalar(12 * hunter.size)
+            .add(hunter.velocity),
+          0.45,
+          colourOf(hue),
+          0.24 * hunter.size,
+        ]);
       feeding.eaten++;
     },
   };
@@ -54,28 +100,34 @@ export function createFeeding({ krill, effects, audio, onFill }) {
     mouth: 'closed',
     take(animal) {
       feeding.style = animal.spec.feeding;
-      feeding.appetite = { lunge: 1, filter: 1.1, snap: 1.6, suction: 1.8 }[feeding.style];
-      hunter.length = animal.length;
+      feeding.appetite = { lunge: 1, filter: 1.2, snap: 1.75, suction: 2.05 }[feeding.style];
+      hunter.size = animal.spec.view;
+      for (const key of ['mouth', 'forward', 'right', 'up']) hunter[key] = animal[key];
+      hunter.point.set(0, 0, 7.8 * hunter.size);
+      hunter.ahead = ['spermwhale', 'hammerhead'].includes(animal.species) ? 0 : 1;
       // hunters pick their prey one by one, the others take what flows in
       hunter.sure = feeding.style === 'snap' || feeding.style === 'suction';
       hunter.grab = hunter.sure ? 0 : Infinity;
+      hunter.steady = feeding.style === 'filter' ? 1.5 : 1;
       stage = 'closed';
       mouthful = toStrain = 0;
       feeding.mouth = 'closed';
     },
 
     step(dt, { animal, flight, singing }) {
-      hunter.mouth.copy(animal.mouth);
-      hunter.forward.copy(animal.forward);
-      hunter.right.copy(animal.right);
-      hunter.up.copy(animal.up);
       hunter.velocity.copy(flight.velocity);
-      hunter.point.copy(animal.mouth).addScaledVector(animal.forward, animal.length * 0.62);
+      hunter.wide = mouthOf(animal, hunter.gate, hunter.throat);
+      lips.copy(hunter.gate);
+      for (const point of [hunter.gate, hunter.throat]) {
+        point.sub(animal.mouth);
+        point.set(-point.dot(animal.right), point.dot(animal.up), point.dot(animal.forward));
+      }
       hunter.herding = singing;
       clock += dt;
       if (wasSinging && !singing) gathered = 1.6;
       gathered = max(0, gathered - dt);
       wasSinging = singing;
+      hunter.left = Infinity;
       feeding[feeding.style](dt, animal, flight, singing);
       // the shader and the krill want to know how far the mouth is really open, which follows a little later
       hunter.open = damp(hunter.open, animal.gape, animal.gape > hunter.open ? 9 : 12, dt);
@@ -96,6 +148,7 @@ export function createFeeding({ krill, effects, audio, onFill }) {
         }
       }
       if (stage === 'open') {
+        hunter.left = FEEDING.lungeSeconds - clock;
         animal.gape = singing ? 0 : 1;
         animal.pouch = damp(animal.pouch, clamp(0.25 + mouthful / 46), 3.2, dt);
         feeding.mouth = mouthful > 20 ? 'full' : 'open';
@@ -155,6 +208,8 @@ export function createFeeding({ krill, effects, audio, onFill }) {
         hunter.grab = count;
         sound();
       }
+      // a ball that was called is swallowed in one go
+      if (beat > pause && krill.drawn > count) beat = max(beat, pause + 0.05);
       const open = beat > pause;
       if (!open) hunter.grab = 0;
       animal.gape = open ? wide : 0;
@@ -181,6 +236,7 @@ export function createFeeding({ krill, effects, audio, onFill }) {
   const drop = v3();
   function mist(animal, flight) {
     const side = chance() < 0.5 ? 1 : -1;
+    const s = hunter.size;
     effects.sparks(1, () => [
       drop
         .copy(animal.mouth)
@@ -189,12 +245,12 @@ export function createFeeding({ krill, effects, audio, onFill }) {
         .clone(),
       chance
         .ball()
-        .multiplyScalar(4)
-        .addScaledVector(animal.right, side * 7)
+        .multiplyScalar(4 * s)
+        .addScaledVector(animal.right, side * 7 * s)
         .addScaledVector(animal.forward, flight.speed * 0.8),
       chance.span(0.5, 1.1),
       v3(0.12, 0.34, 0.42),
-      chance.span(0.15, 0.32),
+      chance.span(0.15, 0.32) * s,
     ]);
   }
   return feeding;

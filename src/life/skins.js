@@ -3,17 +3,19 @@
 import * as THREE from 'three';
 import { v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
-import { drawPass, FLAT } from '../render/bake.js';
+import { compilePasses, drawPass, FLAT } from '../render/bake.js';
 import { attribute, createMaterial } from '../render/material.js';
 import { byTier, device, renderer } from '../render/stage.js';
-import { paintFacts, UNDERSIDES } from './anatomy.js';
+import { LIPS, paintFacts, UNDERSIDES } from './anatomy.js';
 
 /* What the snippets can use:
    p      place on the skin in drawing units (x is positive on fins)      part   see anatomy.js
    s, f   nose to tail, back to belly (0..1)                             u, v   root to tip, front to rear edge of a fin
-   side   1 left, -1 right        under  1 on the underside of fins       uVar   four random numbers of this animal
-   young  1 for a calf            n1, n2 slow and fast noise             eye    distance from the eye in drawing units */
-const KIT = `varying vec3 vL;varying vec4 vI;uniform vec4 uBody,uVar,uGills;uniform vec3 uEyeAt,uHole;uniform float uEyeSize,uUnder;
+   side   1 left, -1 right        under  1 on the underside of fins,      uVar   four random numbers of this animal
+                                         fading out toward the front edge
+   young  1 for a calf            n1, n2 slow and fast noise             eye    distance from the eye in drawing units
+   Where a fin flows out of the body its skin is painted twice, once as fin and once as the body beside it, and one fades into the other */
+const KIT = `varying vec3 vL,vB;varying vec4 vI;uniform vec4 uBody,uVar,uGills;uniform vec3 uEyeAt,uHole;uniform float uEyeSize,uUnder;
 float knobs(float s,float f,float row,float a,float b,float n,float r){float k=(s-a)/(b-a)*n,c=clamp(floor(k)+.5,.5,n-.5),i=h11(c*7.3+row*91.);vec2 d=vec2((k-c+(i-.5)*.35)*(b-a)/n*12.6,(f-row-(h11(i*37.)-.5)*.035)*(1.+14.*s));float q=clamp(1.-length(d)/(r*(.62+.5*i)),0.,1.);return q*q*(3.-2.*q)*(.55+.55*i);}
 float scratch(vec3 p,float k,float w,float share){vec3 q=p*k,i=floor(q),f=fract(q)-.5,d=normalize(h33(i)+.01),o=h33(i+7.)*.22;f-=o;f-=d*clamp(dot(f,d),-.42,.42);return (1.-smoothstep(w*.3,w,length(f)))*step(h33(i+3.).x*.5+.5,share);}
 // tooth marks of others of its kind: a few parallel lines
@@ -51,8 +53,8 @@ float crust(float part,float u,float v,float s,float f,vec3 p){float n=.5+.7*fb(
     colour: `vec3 dark=mix(vec3(.0045,.0100,.0300),vec3(.0195,.0400,.1080),smoothstep(-.35,.50,n1+.35*n2)),white=mix(vec3(.50,.47,.53),vec3(.80,.76,.78),smoothstep(-.4,.4,n2));
   dark=mix(dark,mix(vec3(.040,.058,.105),vec3(.075,.105,.165),smoothstep(-.3,.4,n1)),young*.85);float w=0.;
   if(part<.5){float e=s<.30?.665:s<.52?mix(.665,.77,(s-.30)/.22):mix(.77,1.10,clamp((s-.52)/.14,0.,1.));e+=.10*(.5-uVar.y);w=smoothstep(-.055,.055,f-e+.105*n1+.075*n2);w*=1.-.85*smoothstep(.16,.34,fb(p*3.1+31.,4));}
-  else if(part<1.5)w=under>.5?smoothstep(-.35,.05,n1+.5*n2+.35-1.0*smoothstep(.75,1.,v)):smoothstep(.15,.40,n1*1.2+.5*n2+.30*(1.-v)+.18*u-.55+.85*uVar.x);
-  else if(part<2.5)w=under>.5?smoothstep(-.10,.16,n1+.45*n2+.75*(uVar.w-.25)-1.4*pow(abs(v-.45),1.5)-.5*smoothstep(.8,1.,u)):0.;
+  else if(part<1.5)w=mix(smoothstep(.15,.40,n1*1.2+.5*n2+.30*(1.-v)+.18*u-.55+.85*uVar.x),smoothstep(-.35,.05,n1+.5*n2+.35-1.0*smoothstep(.75,1.,v)),under);
+  else if(part<2.5)w=under*smoothstep(-.10,.16,n1+.45*n2+.75*(uVar.w-.25)-1.4*pow(abs(v-.45),1.5)-.5*smoothstep(.8,1.,u));
   c=mix(dark,white,w);
   if(part<.5){float t=throat(s,f,p),d=abs(fract(folds(.585,12.5,f,p,.34))-.5);c=mix(c,c*vec3(.30,.17,.22),t*exp(-d*d/.010)*.92);}
   float sc=(scratch(p,1.1,.016,.55)*.75+scratch(p+9.,2.3,.020,.4)*.6+scratch(p*vec3(1.,1.,.7)+21.,4.1,.03,.25)*.4)*(.35+1.1*uVar.z)*(1.-.8*young);c=mix(c,vec3(.34,.35,.42),clamp(sc,0.,1.)*(1.-w)*.75);c=mix(c,vec3(.16,.14,.19),clamp(sc,0.,1.)*w*.6);rough+=sc*.12;
@@ -77,7 +79,7 @@ float crust(float part,float u,float v,float s,float f,vec3 p){float n=.5+.7*fb(
   vec3 q=p*mix(2.6,3.8,uVar.x)+.55*vec3(gn(p*1.7),gn(p*1.7+7.),gn(p*1.7+15.));float m=fb(q*vec3(1.,1.,.75),5),spots=smoothstep(-.02,.30,m+.24*gn(p*9.)+.12*gn(p*21.))*(1.-.6*smoothstep(.30,.60,m))+.5*smoothstep(.12,.34,gn(p*7.6+31.)+.35*gn(p*17.));
   float body=part<.5?smoothstep(.10,.30,s)*(1.-.35*smoothstep(.78,.95,s)):.5;c=mix(base,pale,clamp(spots,0.,1.)*body*.62);
   if(part<.5){float t=throat(s,f,p);c=mix(c,c*1.22+vec3(.014,.016,.012),smoothstep(.55,.85,f));float d=abs(fract(folds(.545,31.,f,p,.30))-.5);c=mix(c,c*vec3(.42,.42,.46),t*exp(-d*d/.035)*.75);c=mix(c,vec3(.17,.15,.085),smoothstep(.1,.5,fb(p*1.1+51.,3))*smoothstep(.62,.95,f)*.22);} // a film of algae on the belly
-  else if(part<2.5&&under>.5)c=mix(c,vec3(.24,.28,.30),part<1.5?.75:.35);
+  else if(part<2.5)c=mix(c,vec3(.24,.28,.30),under*(part<1.5?.75:.35));
   float sc=scratch(p,1.6,.014,.35)*uVar.z;c=mix(c,vec3(.24,.29,.33),sc*.5);c=mix(c,vec3(.115,.150,.178),young*.45);c*=.93+.16*gn(p*vec3(30.,30.,11.));
   if(part>3.5)c=base*.8;rough=.40+.06*n2;`,
   },
@@ -90,12 +92,12 @@ float crust(float part,float u,float v,float s,float f,vec3 p){float n=.5+.7*fb(
     relief: `h+=grain(p)*.8;float old=1.-.75*young;
   if(part<.5){float body=smoothstep(.27,.36,s)*(1.-smoothstep(.84,.96,s));
     // wrinkled like a prune from the eyes to the tail
-    vec3 q=p*vec3(3.4,3.4,.62)+.38*vec3(gn(p*1.6),gn(p*1.6+9.),0.);float w=1.-abs(gn(q)),x=1.-abs(gn(q*vec3(2.1,2.1,1.9)+5.));h+=old*body*(.034*pow(w,2.2)+.015*pow(x,2.4)-.02);
-    h+=old*(1.-body)*.005*pow(1.-abs(gn(p*vec3(5.,5.,1.4))),3.);
+    vec3 q=p*vec3(3.4,3.4,.62)+.38*vec3(gn(p*1.6),gn(p*1.6+9.),0.);float w=max(0.,1.-abs(gn(q))),x=max(0.,1.-abs(gn(q*vec3(2.1,2.1,1.9)+5.)));h+=old*body*(.034*pow(w,2.2)+.015*pow(x,2.4)-.02);
+    h+=old*(1.-body)*.005*pow(max(0.,1.-abs(gn(p*vec3(5.,5.,1.4)))),3.);
     for(int i=0;i<4;i++){float k=float(i)-1.5;h-=.020*exp(-pow((abs(p.x)-(.09+.10*abs(k))-.02*gn(p*3.))/.012,2.))*step(.8,f)*smoothstep(.285,.31,s)*(1.-smoothstep(.36,.42,s+.02*k));} // short throat furrows
     // one blowhole, in front and on the left: a long S
     vec2 b=vec2(p.x-uHole.x-.045*sin((p.z-uHole.y)*11.),max(abs(p.z-uHole.y)-.13,0.));float r=length(b);h-=.055*exp(-r*r/.0008)*step(f,.4);h+=.020*exp(-r*r/.008)*step(f,.4);h+=lids(p);}
-  else h+=.006*pow(1.-abs(gn(p*vec3(6.,6.,2.))),3.);
+  else h+=.006*pow(max(0.,1.-abs(gn(p*vec3(6.,6.,2.)))),3.);
   h-=.0030*scratch(p,1.3,.020,.4);`,
     // uVar: how pale the forehead is, white on the belly, scars, tint
     colour: `vec3 base=mix(vec3(.030,.027,.031),vec3(.062,.054,.056),smoothstep(-.35,.45,n1+.3*n2));base=mix(base,vec3(.090,.092,.098),young*.8);c=base;float old=1.-.85*young;
@@ -130,7 +132,7 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
   if(part<.5){float r=length(vec2(p.x*.62,p.z-uHole.y-.55*p.x*p.x*4.));h-=.030*exp(-r*r/.0009)*step(f,.3);h+=.010*exp(-r*r/.012)*step(f,.3);h+=lids(p)*.8;h-=.0016*rake(p,1.3,.10,.4);}`,
     colour: `vec3 black=vec3(.0065,.0070,.0100)*(1.+.5*n1),pure=mix(vec3(.70,.69,.68),vec3(.80,.79,.78),smoothstep(-.3,.3,n2));pure=mix(pure,vec3(.78,.42,.20),young*.85);black=mix(black,vec3(.020,.019,.024),young); // calves are tinged with orange
   float w=0.,g=0.;if(part<.5){w=white(s,f,p,side);g=saddle(s,f,p,side)*(1.-.75*young);}
-  else if(part>1.5&&part<2.5&&under>.5){float rim=min(min(v,1.-v)*3.2,min((1.-u)*4.,1.));w=smoothstep(.16,.22,rim+.05*n2);}
+  else if(part>1.5&&part<2.5&&under>0.){float rim=min(min(v,1.-v)*3.2,min((1.-u)*4.,1.));w=smoothstep(.16,.22,rim+.05*n2);}
   c=mix(black,vec3(.052,.056,.064)*(1.+.5*n2+.3*gn(p*9.)),g);c=mix(c,pure,w);
   float sc=rake(p,1.3,.10,.42)+.6*scratch(p,2.1,.014,.25);c=mix(c,mix(vec3(.085,.088,.098),vec3(.40,.38,.37),w),clamp(sc,0.,1.)*.55*(1.-young));rough=mix(.27,.36,w)+.03*n2;if(part>3.5)c=black;`,
   },
@@ -153,7 +155,7 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
     vec2 q=vec2(s,f);vec2 A=vec2(.062,.42),B=vec2(.126,.485),d=B-A;float k=clamp(dot(q-A,d)/dot(d,d),0.,1.);c=mix(c,cape*.8,(1.-smoothstep(.006,.022,length((q-A-d*k)*vec2(1.,.45))))*.55);c=mix(c,flank*1.35,exp(-pow((f-.30-s*.6)/.05,2.))*smoothstep(.10,.16,s)*(1.-smoothstep(.22,.30,s))*.5);
     if(young>.5)for(int i=0;i<5;i++)c=mix(c,vec3(.17,.18,.20),exp(-pow((s-.30-.075*float(i)-.02*sin(f*4.))/.0065,2.))*(1.-smoothstep(.6,.8,f))*.85);} // folds from lying curled up before birth
   else c=mix(cape,flank,under*.7);
-  float sc=rake(p,1.4,.11,.45*uVar.z+.08)+.5*rake(p+13.,2.2,.12,.35*uVar.z);c=mix(c,vec3(.22,.235,.26),clamp(sc,0.,1.)*.6*(1.-young));c*=.95+.10*gn(p*vec3(22.,22.,8.));rough=.30+.04*n2;if(part>3.5)c=cape*.8;`,
+  float sc=rake(p,1.4,.11,.45*uVar.z+.08)+.5*rake(p+13.,2.2,.12,.35*uVar.z);c=mix(c,vec3(.22,.235,.26),clamp(sc,0.,1.)*(part<.5?.6:.25)*(1.-young));c*=.95+.10*gn(p*vec3(22.,22.,8.));rough=.30+.04*n2;if(part>3.5)c=cape*.8;`,
   },
 
   /* ------------------------------------------------------------ */
@@ -165,7 +167,7 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
   if(part<.5){float r=length(vec2(p.x*.62,p.z-uHole.y-.55*p.x*p.x*4.));h-=.030*exp(-r*r/.0008)*step(f,.3);h+=.010*exp(-r*r/.011)*step(f,.3);h+=lids(p)*.8;h-=.012*exp(-pow((s-.145-.015*sin(f*5.))/.004,2.))*(1.-smoothstep(.55,.75,f));}`,
     // uVar.x is its age: born grey, dark and spotted when grown, almost white when old
     colour: `float age=uVar.x;vec3 ivory=mix(vec3(.56,.56,.54),vec3(.70,.69,.65),smoothstep(-.3,.3,n1)),ink=mix(vec3(.030,.031,.040),vec3(.070,.070,.080),smoothstep(-.3,.4,n2));
-  float dens=part<.5?mix(1.0,-.30,smoothstep(.05,.88,f+.05*n1)):part<1.5?(under>.5?-.05:.35):part<2.5?(under>.5?.05:.45):.8;dens+=part<.5?.45*(1.-smoothstep(.10,.20,s))*(1.-smoothstep(.2,.5,f)):0.;dens-=.75*(age-.35);
+  float dens=part<.5?mix(1.0,-.30,smoothstep(.05,.88,f+.05*n1)):part<1.5?mix(.35,-.05,under):part<2.5?mix(.45,.05,under):.8;dens+=part<.5?.45*(1.-smoothstep(.10,.20,s))*(1.-smoothstep(.2,.5,f)):0.;dens-=.75*(age-.35);
   // leopard spots: large blotches that break up into flecks toward the belly
   vec3 q=p+.10*vec3(gn(p*3.),gn(p*3.+7.),gn(p*3.+15.));float a=gn(q*4.2)+.55*gn(q*8.7+3.),b=gn(q*11.+21.)+.45*gn(q*21.);float spots=max(smoothstep(-.03,.05,a*.80+dens-.50),smoothstep(-.03,.06,b*.70+dens*.80-.42));
   c=mix(ivory,ink,clamp(spots,0.,1.));if(part>1.5&&part<2.5)c=mix(c,ink,smoothstep(.80,.93,max(v,u))*.8);
@@ -189,7 +191,7 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
     // the head is strewn with small spots
     vec3 z=cells(p*vec3(6.2,6.2,6.2));w=max(w,(1.-smoothstep(.17,.25,z.x))*step(.12,z.z)*head);
     float low=smoothstep(.60,.70,f+.05*n1+.03*n2-.11*(1.-smoothstep(.02,.09,s)));w*=1.-low;c=mix(back,pale,w);c=mix(c,belly,low);}
-  else{vec3 z=cells(p*vec3(4.2,4.2,4.2));w=(1.-smoothstep(.16,.24,z.x))*step(.2,z.z);if(part>.5&&part<1.5&&under>.5)c=belly*mix(1.,.75,smoothstep(.7,1.,v));else c=mix(back,pale,w*.9);if(part>3.5)c=back*.8;}
+  else{vec3 z=cells(p*vec3(4.2,4.2,4.2));w=(1.-smoothstep(.16,.24,z.x))*step(.2,z.z);c=mix(back,pale,w*.9);if(part>.5&&part<1.5)c=mix(c,belly*mix(1.,.75,smoothstep(.7,1.,v)),under);if(part>3.5)c=back*.8;}
   if(part<.5)c*=1.-.82*slits(s,f,.17,.56);c*=.93+.13*gn(p*vec3(26.,26.,26.));rough=.50+.05*n2;`,
   },
 
@@ -201,7 +203,7 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
     relief: `h+=grain(p)*.45+.0008*gn(p*vec3(95.,95.,60.));if(part<.5){h-=.040*slits(s,f,.30,.60);h+=.012*slits(s+.005,f,.30,.60);h-=.0035*exp(-pow((f-.36)/.006,2.))*smoothstep(.26,.32,s);}`,
     colour: `vec3 bronze=mix(vec3(.105,.088,.062),vec3(.165,.142,.105),smoothstep(-.4,.4,n1+.25*n2)),grey=vec3(.105,.108,.108),belly=vec3(.64,.61,.56);bronze=mix(bronze,grey,uVar.x*.75);float low=0.;
   if(part<.5)low=smoothstep(.47,.66,f+.05*n1+.02*n2);else if(part<1.5){low=under;}else if(part<2.5)low=0.;
-  c=mix(bronze,belly,low);if(part<1.5&&part>.5)c=mix(c,vec3(.035,.032,.030),under*smoothstep(.80,.93,u)*.85);if(part>10.5)c=mix(bronze,vec3(.05,.045,.04),smoothstep(.75,.95,u)*.5);if(part>1.5&&part<2.5&&under>.5)c=mix(c,vec3(.05,.045,.04),smoothstep(.7,.95,u)*.6);
+  c=mix(bronze,belly,low);if(part<1.5&&part>.5)c=mix(c,vec3(.035,.032,.030),under*smoothstep(.80,.93,u)*.85);if(part>10.5)c=mix(bronze,vec3(.05,.045,.04),smoothstep(.75,.95,u)*.5);if(part>1.5&&part<2.5&&gl_FragCoord.y>uUnder)c=mix(c,vec3(.05,.045,.04),smoothstep(.7,.95,u)*.6);
   float sc=scratch(p,2.0,.014,.35);c=mix(c,vec3(.27,.25,.22),sc*.5*uVar.z*(1.-low));c*=.94+.12*gn(p*vec3(24.,24.,24.));rough=.40+.05*n2;if(part>3.5&&part<4.5)c=bronze*.7;`,
   },
 
@@ -227,10 +229,14 @@ float saddle(float s,float f,vec3 p,float side){float a=uVar.z-.5,b=uVar.w-.5;ve
   },
 };
 
-const OPEN =
-  'vec3 p=vL;float part=vI.x,side=vI.y,u=vI.z,v=vI.w,young=uBody.w,s=part<.5?u:(uBody.x-p.z)/uBody.y,f=v,under=step(uUnder,gl_FragCoord.y);';
-const VERTEX =
-  'attribute vec4 aI;uniform float uInverse;varying vec3 vL;varying vec4 vI;void main(){vec3 p=position*uInverse;vL=vec3(aI.x>.5&&aI.x<2.5?abs(p.x):p.x,p.yz);vI=aI;gl_Position=vec4(uv*2.-1.,0.,1.);}';
+// `twice` is painted as what the place is, and then, as far as vB.z says, as the body next to it: vB holds its place there and the share
+const twice = (start, code, blend) => `vec3 p=vL;float young=uBody.w,side=vI.y;${start}
+  for(int coat=0;coat<2*uOnce;coat++){if(coat==1&&vB.z<.004)break;bool own=coat==0;
+    float part=own?vI.x:0.,u=own?vI.z:vB.x,v=own?vI.w:vB.y,s=part<.5?u:(uBody.x-p.z)/uBody.y,f=v,under=own?step(uUnder,gl_FragCoord.y)*smoothstep(0.,.18,v):0.;${code}
+    ${blend}}`;
+const VERTEX = `attribute vec4 aI;attribute vec3 aB;uniform float uInverse;uniform vec2 uRim,uLips;varying vec3 vL,vB;varying vec4 vI;void main(){vec3 p=position*uInverse;vL=vec3(aI.x>.5&&aI.x<2.5?abs(p.x):p.x,p.yz);vI=aI;vB=aB;
+  // every part is painted a little beyond its edges, or the colour between the parts would shine through there
+  vec2 q=uv;if(aI.x<.5&&uLips.x<0.)q.y+=(step(aI.w,.001)-step(.999,aI.w))*uRim.y;else if(aI.x<.5){float lip=uv.y<.4?uLips.x:uLips.y;if(abs(uv.y-lip)<.002)q.y=lip;}float past=step(.999,aI.w)-step(aI.w,.001);if(aI.x>.5&&aI.x<2.5)q.y+=past*uRim.y;else if(aI.x>2.5&&aI.x<3.5||aI.x>10.5&&aI.x<11.5)q.x+=past*uRim.x;gl_Position=vec4(q*2.-1.,0.,1.);}`;
 
 const picture = (width, options) =>
   new THREE.WebGLRenderTarget(width, width / 2, {
@@ -271,30 +277,72 @@ function unroll(geometry, material, target, wash, belly = wash, over = null) {
   renderer.render(table, eye);
   renderer.setClearColor(0x000000, 1);
 }
-const brush = (species, made, seed, young, height, code) => {
-  const facts = paintFacts(made.form);
-  const random = createRandom(seed * 7919 + 13);
-  return createMaterial({
-    paint: true,
-    side: THREE.DoubleSide,
-    depthTest: false,
-    depthWrite: false,
-    blending: THREE.NoBlending,
-    uniforms: {
-      uSeed: { value: v3(seed % 251, (seed * 7) % 241, (seed * 13) % 239) },
-      uVar: { value: new THREE.Vector4(random(), random(), random(), random()) },
-      uBody: { value: new THREE.Vector4(made.form.nose, made.form.tube, made.form.work, young ? 1 : 0) },
-      uGills: { value: new THREE.Vector4(facts.gills?.from ?? 9, facts.gills?.to ?? 10, facts.gills?.count ?? 1, 0) },
-      uEyeAt: { value: v3(...facts.eye) },
-      uEyeSize: { value: facts.eyeSize },
-      uHole: { value: v3(...facts.holes) },
-      uUnder: { value: height * UNDERSIDES },
-      uInverse: { value: 1 / made.scale },
-    },
-    vs: VERTEX,
-    fs: KIT + SKINS[species].share + code,
-  });
+
+// What each brush paints. Building one takes a good moment, so every species keeps its two for the whole game
+const STROKES = {
+  relief: (skin) =>
+    `void main(){${twice('float height=0.,n1=fb(vL*1.25+4.,5);', `float h=0.;${skin.relief}`, 'height=own?h:mix(height,h,vB.z);')}gl_FragColor=vec4(height*16.,length(dFdx(vL))*256.,length(dFdy(vL))*256.,1.);}`,
+  colour: (skin) =>
+    `void main(){${twice(
+      'vec4 paint=vec4(0.);float n1=fb(vL*1.25*12.6/uBody.z+4.,5),n2=fb(vL*4.3*12.6/uBody.z+11.,4);',
+      `vec3 c=vec3(.2);float rough=.40;${skin.colour}`,
+      'vec4 coloured=vec4(clamp(c,0.,1.),clamp(rough,.2,.95));paint=own?coloured:mix(paint,coloured,vB.z);',
+    )}gl_FragColor=vec4(sqrt(paint.rgb),paint.a);}`,
 };
+const brushes = new Map();
+function brushOf(species, stroke) {
+  const key = species + stroke;
+  if (!brushes.has(key))
+    brushes.set(
+      key,
+      createMaterial({
+        paint: true,
+        side: THREE.DoubleSide,
+        depthTest: false,
+        depthWrite: false,
+        blending: THREE.NoBlending,
+        uniforms: {
+          uSeed: { value: v3() },
+          uVar: { value: new THREE.Vector4() },
+          uBody: { value: new THREE.Vector4() },
+          uGills: { value: new THREE.Vector4() },
+          uEyeAt: { value: v3() },
+          uEyeSize: { value: 1 },
+          uHole: { value: v3() },
+          uUnder: { value: 0 },
+          uInverse: { value: 1 },
+          uRim: { value: new THREE.Vector2() },
+          uLips: { value: new THREE.Vector2() },
+        },
+        vs: VERTEX,
+        fs: KIT + SKINS[species].share + STROKES[stroke](SKINS[species]),
+      }),
+    );
+  return brushes.get(key);
+}
+/** builds the brushes of a species ahead of time. Resolves when it can be painted without a wait */
+export const prepareSkins = (species) => compilePasses([brushOf(species, 'relief'), brushOf(species, 'colour'), slopes]);
+
+/** a brush, dipped into the numbers of one animal */
+function dip(species, stroke, { made, seed, young, height }) {
+  const brush = brushOf(species, stroke);
+  const { uniforms: u } = brush;
+  const { form, scale } = made;
+  const { gills, eye, eyeSize, holes } = paintFacts(form);
+  const random = createRandom(seed * 7919 + 13);
+  u.uSeed.value.set(seed % 251, (seed * 7) % 241, (seed * 13) % 239);
+  u.uVar.value.set(random(), random(), random(), random());
+  u.uBody.value.set(form.nose, form.tube, form.work, young ? 1 : 0);
+  u.uGills.value.set(gills?.from ?? 9, gills?.to ?? 10, gills?.count ?? 1, 0);
+  u.uEyeAt.value.set(...eye);
+  u.uEyeSize.value = eyeSize;
+  u.uHole.value.set(...holes);
+  u.uUnder.value = height * UNDERSIDES;
+  u.uInverse.value = 1 / scale;
+  u.uRim.value.set(1 / height, 2 / height); // two pixels
+  u.uLips.value.set(...(form.disc ? [-9, -9] : LIPS));
+  return brush;
+}
 
 const slopes = new THREE.ShaderMaterial({
   uniforms: { uHeight: { value: null }, uPixel: { value: new THREE.Vector2() } },
@@ -322,40 +370,23 @@ export function reliefOf(species, made, young, width) {
   const known = reliefs.get(key);
   if (known) return known;
   const raw = picture(width, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, anisotropy: 1 });
-  const material = brush(
-    species,
-    made,
-    1,
-    young,
-    width / 2,
-    `void main(){${OPEN}float h=0.,n1=fb(p*1.25+4.,5);${SKINS[species].relief}gl_FragColor=vec4(h*16.,length(dFdx(vL))*256.,length(dFdy(vL))*256.,1.);}`,
-  );
-  unroll(made.geometry, material, raw, [0, 1, 1, 0]);
+  unroll(made.geometry, dip(species, 'relief', { made, seed: 1, young, height: width / 2 }), raw, [0, 1, 1, 0]);
   const target = picture(width);
   slopes.uniforms.uHeight.value = raw.texture;
   slopes.uniforms.uPixel.value.set(1 / width, 2 / width);
   drawPass(slopes, target);
   renderer.setRenderTarget(null);
   raw.dispose();
-  material.dispose();
   reliefs.set(key, target.texture);
   return target.texture;
 }
 
 /** the colours of one animal: rgb the square root of the colour, a how rough it is */
 export function paintSkin(species, made, seed, young, width) {
-  const { wash, belly, over, colour } = SKINS[species];
+  const { wash, belly, over } = SKINS[species];
   const target = picture(width);
-  const material = brush(
-    species,
-    made,
-    seed,
-    young,
-    width / 2,
-    `void main(){${OPEN}vec3 c=vec3(.2);float n1=fb(p*1.25*12.6/uBody.z+4.,5),n2=fb(p*4.3*12.6/uBody.z+11.,4),rough=.40;${colour}gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),clamp(rough,.2,.95));}`,
-  );
-  unroll(made.geometry, material, target, [...wash, 0.45], [...belly, 0.45], over && [...over, 0.45]);
+  const brush = dip(species, 'colour', { made, seed, young, height: width / 2 });
+  unroll(made.geometry, brush, target, [...wash, 0.45], [...belly, 0.45], over && [...over, 0.45]);
   renderer.setRenderTarget(null);
-  material.dispose();
   return target;
 }

@@ -1,11 +1,15 @@
 // The landmarks of a voyage: builds them from the data, moves them, and answers what they do to a swimmer.
-import { max, min, v3 } from '../core/math.js';
+// Each of them counts in a space of its own, from its middle and in units of the map (see phenomena/kit.js). Places and speeds are translated here.
+import { CatmullRomCurve3 } from 'three';
+import { cos, max, min, sin, TAU, v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 import { COMPANIONS, PHENOMENA, VISITORS } from '../data/phenomena.js';
+import { LANDMARK, SPREAD } from '../data/scale.js';
 import * as makers from './phenomena/index.js';
 
-const APART = 8500; // how far landmarks keep from each other and from the worlds, if there is room
-const REACH = 42000; // how far out a generated landmark may lie
+const APART = 8500 * SPREAD; // how far landmarks keep from each other and from the worlds, if there is room
+const REACH = 42000 * SPREAD; // how far out a generated landmark may lie
+const TAIL = 3700 * LANDMARK; // half the length of a comet's tail, which needs room as well
 
 /** a generated sky: some visitors with free places for them, and the ones that travel */
 function inventEntries(seed, world) {
@@ -22,6 +26,24 @@ function inventEntries(seed, world) {
     }
     taken.push({ position: best, space: APART });
     return best;
+  };
+  /** a wide loop around everything, up and down. Out of a few it takes the one that keeps farthest away from the rest, together with the tail */
+  const findLoop = () => {
+    const away = v3();
+    let best = null;
+    let most = -Infinity;
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const loop = Array.from({ length: 9 }, (_, i) => {
+        const a = (i / 9) * TAU;
+        const r = random.span(12000, 30000) * SPREAD;
+        return v3(cos(a) * r, random.span(-7000, 7000) * SPREAD, sin(a) * r);
+      });
+      const way = new CatmullRomCurve3(loop, true, 'centripetal').getPoints(120);
+      const tail = way.map((p) => away.subVectors(p, world.sun.position).setLength(TAIL).add(p).clone());
+      const free = min(...taken.flatMap(({ position, space }) => [...way, ...tail].map((p) => p.distanceTo(position) - space)));
+      if (free > most) [best, most] = [loop, free];
+    }
+    return best.map((p) => p.toArray());
   };
   const pool = [...VISITORS];
   const entries = [];
@@ -40,12 +62,7 @@ function inventEntries(seed, world) {
   for (const companion of COMPANIONS) {
     const entry = { ...companion, id: `${companion.id}-${seed}` };
     if (companion.kind === 'comet') {
-      // a wide loop around everything, up and down
-      entry.path = Array.from({ length: 9 }, (_, i) => {
-        const a = (i / 9) * Math.PI * 2;
-        const r = random.span(12000, 30000);
-        return [Math.cos(a) * r, random.span(-7000, 7000), Math.sin(a) * r];
-      });
+      entry.path = findLoop();
       entry.start = random();
     }
     entries.push(entry);
@@ -62,19 +79,29 @@ export function createPhenomena(voyage, world) {
     // a landmark that belongs to a planet makes no sense without it
     if (!maker || (entry.near && !world.bodies.some((body) => body.id === entry.near))) return;
     const thing = maker(entry, { random: createRandom((voyage.seed ?? 1) * 131 + i * 977 + 5), world });
+    const grains = [];
+    thing.group.traverse((part) => part.userData.onlyNear && grains.push(part));
     list.push({
       id: entry.id,
       name: entry.name,
       kind: entry.kind,
       radius: entry.radius,
+      scale: entry.scale,
       todo: entry.todo,
       facts: entry.facts,
       voyage: voyage.id,
       position: thing.position ?? entry.position,
       thing,
+      grains,
     });
   });
   const tellers = list.map((item) => (event, details) => handlers.forEach((handle) => handle(event, { ...details, phenomenon: item })));
+  const q = v3();
+  const flow = v3();
+  const eyeThere = v3();
+  const playerThere = { position: v3(), forward: null, voice: 0 };
+  /** the place p in the space of a landmark */
+  const inside = ({ thing }, p, out = q) => thing.group.worldToLocal(out.copy(p));
 
   return {
     list,
@@ -82,33 +109,40 @@ export function createPhenomena(voyage, world) {
     on: (handle) => handlers.push(handle),
     /** eye: position of the camera, player: { position, forward, voice } */
     update(dt, eye, player) {
-      list.forEach(({ thing, position, radius }, i) => {
+      list.forEach((item, i) => {
+        const { thing, position, radius, scale, grains } = item;
         // far things are not even asked to draw
         const distance = eye.distanceTo(position);
-        if (thing.group && thing.sight < Infinity) thing.group.visible = distance < thing.sight;
-        for (const grains of thing.group?.userData.onlyNear ?? []) grains.visible = distance < max(4000, radius * 3);
-        thing.update(dt, eye, player, tellers[i]);
+        if (thing.sight) thing.group.visible = distance < thing.sight * scale;
+        for (const part of grains) part.visible = distance < max(4000, radius * 3);
+        if (player) {
+          inside(item, player.position, playerThere.position);
+          Object.assign(playerThere, { forward: player.forward, voice: player.voice ?? 0 });
+        }
+        thing.update(dt, inside(item, eye, eyeThere), player && playerThere, tellers[i]);
       });
     },
     /** adds the extra velocity a swimmer gets at p to out */
     current(p, out) {
-      for (const { thing } of list) thing.current?.(p, out);
+      for (const item of list) {
+        const { group, current } = item.thing;
+        if (current) out.addScaledVector(current(inside(item, p), flow.set(0, 0, 0)).applyQuaternion(group.quaternion), item.scale);
+      }
       return out;
     },
     /** free space at p as far as landmarks are concerned, so that one slows down near them. Take the smaller one of this and world.room(p) */
     room(p) {
       let least = Infinity;
-      for (const { thing } of list) if (thing.room) least = min(least, thing.room(p));
+      for (const item of list) if (item.thing.room) least = min(least, item.thing.room(inside(item, p)) * item.scale);
       return max(60, least);
     },
     /** { position, direction } to move to when p has just gone through a wormhole, else null. forward: the direction of swimming */
     portal(p, forward) {
-      for (const [i, { thing }] of list.entries()) {
-        const way = thing.portal?.(p, forward);
-        if (way) {
-          tellers[i]('portal');
-          return way;
-        }
+      for (const [i, item] of list.entries()) {
+        const way = item.thing.portal?.(inside(item, p), forward);
+        if (!way) continue;
+        tellers[i]('portal');
+        return { position: item.thing.group.localToWorld(way.position), direction: way.direction };
       }
       return null;
     },

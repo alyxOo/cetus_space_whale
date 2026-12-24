@@ -161,7 +161,7 @@ void main(){
   vec3 at=(modelMatrix*vec4(cos(a)*r,aA.z,sin(a)*r,1.)).xyz;
   float show=there*(1.-smoothstep(wide*.72,wide*.98,distance(at,cameraPosition)));
   vR=turn(normalize(aS.xyz+.01),uT*aS.w+aS.x*9.);vP=position*2.2;vN=vR*normal;vC=aS.xyz;vec3 p=vR*position*aA.w*show;
-  vW=p+at;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);
+  vW=p+at;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vW-cameraPosition),1.);
 }`,
           fs: STONE,
         }),

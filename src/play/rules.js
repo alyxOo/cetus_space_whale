@@ -1,11 +1,13 @@
 // What it all leads to: a song that wakes worlds, places to find, animals to win as friends, and the finale.
 import { SONG } from '../config.js';
 import { later, now } from '../core/clock.js';
-import { clamp, damp, max, min, v3 } from '../core/math.js';
+import { damp, max, min, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { SPECIES } from '../data/species.js';
 import { texts } from '../data/texts.js';
+import { feeling, MANNERS } from '../life/social.js';
 import { camera, shared } from '../render/stage.js';
+import { effortOf, songFor } from './plans.js';
 import { isFriend, noteExchange, noteMeeting, notePhenomenon, noteWorld, saveVoyage, state, trust } from './state.js';
 
 const CYAN = v3(0.05, 0.62, 1);
@@ -15,10 +17,22 @@ const BLUE = v3(0.1, 0.42, 1);
 const a = v3();
 const b = v3();
 
-/** small worlds need a shorter song */
-export const effortOf = (body) => clamp(body.radius / 1200, 0.35, 1);
-
-export function createRules({ world, phenomena, flight, krill, feeding, effects, audio, life, hud, view, constellation, onFinale }) {
+export function createRules({
+  world,
+  phenomena,
+  flight,
+  krill,
+  feeding,
+  effects,
+  audio,
+  life,
+  hud,
+  view,
+  constellation,
+  pointing,
+  onWake,
+  onFinale,
+}) {
   const { news } = texts;
   let hearing = null; // the sleeping world that hears you
   let voice = false; // the song really sounds
@@ -43,7 +57,7 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
     body.wake = 1;
     body.awake = true;
     state.awake.add(body.id);
-    constellation?.light(body.id, 1);
+    constellation?.wake(body.id, quiet);
     shared.uLife.value = quiet ? progress() / max(1, story.length) : shared.uLife.value;
     if (quiet) return;
     noteWorld(body, state.voyage);
@@ -70,9 +84,13 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
     view.shake(0.8);
     hud.flash('wake');
     hud.arrive(body.name, news.awake(body.name));
-    const comers = Object.entries(world.voyage.homes ?? {}).find(([, home]) => home === body.id)?.[0];
-    if (comers) later(5, () => hud.say(news.settle(capital(texts.species[comers].plural), body.name)));
+    // who comes here now: those who live here, or else nomads who stop on their way
+    const comers = Object.entries(world.voyage.homes ?? {}).filter(([, home]) => [home].flat().includes(body.id));
+    const [species, home] = comers.find(([, id]) => id === body.id) ?? comers[0] ?? [];
+    const tell = Array.isArray(home) ? news.stop : news.settle;
+    if (species) later(5, () => hud.say(tell(plural(species), body.name)));
     life.homecoming(body);
+    onWake(body);
     saveVoyage();
     if (progress() === story.length && !state.finished) finaleIn = 9;
   }
@@ -153,7 +171,7 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
       state.song -= spent;
       hearing.wake = min(1, hearing.wake + spent / whole);
       if (hearing.wake >= 0.999) wakeUp(hearing);
-    } else if (voice && hearing && state.song <= 0 && (toldHungry -= dt) <= 0) {
+    } else if (voice && hearing && state.song <= 0 && !state.alone && (toldHungry -= dt) <= 0) {
       toldHungry = 14;
       hud.say(news.hungry(hearing.name), 4);
     }
@@ -163,10 +181,10 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
         ringIn = 0.28;
         a.copy(animal.forward);
         if (hearing) a.subVectors(hearing.position, animal.mouth).normalize();
-        const s = animal.length / 12.6;
+        const s = animal.spec.view;
         effects.ring(animal.mouth, a, s, (strong ? 15 : 8) * s, 1.35, strong ? SUN : canSing() ? CYAN : BLUE, {
           width: 0.05,
-          speed: flight.speed + (strong ? 105 : 50),
+          speed: flight.speed + (strong ? 105 : 50) * s,
           power: strong ? 1 : 0.7,
         });
       }
@@ -180,7 +198,7 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
   function call() {
     const { animal } = flight;
     hud.learned('call');
-    const s = animal.length / 12.6;
+    const s = animal.spec.view;
     animal.voice = 1;
     audio.voice(animal.species, 'call', { seed: animal.seed, distance: 0, pan: 0, strength: 1 });
     if (animal.spec.voice === 'nose') effects.sonar(animal.mouth, animal.forward, 900);
@@ -189,7 +207,7 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
         later(i * 0.16, () =>
           effects.ring(animal.mouth, animal.forward, s, 26 * s, 1.6, i ? PINK : CYAN, {
             width: 0.05,
-            speed: flight.speed + 160,
+            speed: flight.speed + 160 * s,
             power: 0.9,
           }),
         );
@@ -255,31 +273,34 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
     const { animal } = flight;
     const other = life.nearest(animal.position, 420);
     if (!other || other.species === animal.species || isFriend(other.species)) return null;
+    if (!MANNERS[feeling(other.species, animal.species)].answers) return null; // hunters keep silent
     const { x, y, behind } = onScreen(a.copy(other.position).addScaledVector(camera.up, (other.depth ?? other.length * 0.12) * 1.6));
     if (behind || Math.abs(x) > 0.95 || Math.abs(y) > 0.9) return null;
     return { name: nameOf(other.species), distance: other.position.distanceTo(animal.position), trust: trust(other.species), x, y };
   }
+  /** the sign in the picture: what your finger has picked, or else the next place of the story */
+  function signpost(next) {
+    const picked = pointing.goal;
+    const target = picked ?? next;
+    if (!target) return null;
+    const p = flight.animal.position;
+    const distance = !picked && 'wake' in target ? world.altitude(p, target) : max(0, target.position.distanceTo(p) - target.radius);
+    // no sign is needed for the ground right below you
+    if (!picked && distance < target.radius * 0.45) return null;
+    const at = onScreen(a.copy(target.position).addScaledVector(camera.up, target.radius * 1.08));
+    return { name: target.name, distance, picked: !!picked, ...at };
+  }
   function display(dt) {
     const target = pickTarget();
-    let marker = null;
-    if (target) {
-      const at = onScreen(a.copy(target.position).addScaledVector(camera.up, target.radius * 1.08));
-      const far =
-        'wake' in target
-          ? world.altitude(flight.animal.position, target)
-          : target.position.distanceTo(flight.animal.position) - target.radius;
-      // no sign is needed for the ground right below you
-      if (far > target.radius * 0.45) marker = { name: target.name, distance: far, ...at };
-    }
     hud.update(dt, {
       speed: flight.speed,
       song: state.song,
-      songNeeded: hearing ? (1 - hearing.wake) * 100 * effortOf(hearing) : target?.sleeps && !target.awake ? 100 * effortOf(target) : 0,
+      songNeeded: songFor(hearing ?? target ?? {}),
       mouth: feeding.mouth,
       singing: voice,
       companions: companions(),
-      target: state.auto ? null : marker, // the film runs without signs
-      talk: state.auto ? null : talkPartner(),
+      target: state.alone ? null : signpost(target), // the film runs without signs
+      talk: state.alone ? null : talkPartner(),
       hearing: hearing ? { name: hearing.name, wake: hearing.wake } : null,
       progress: { done: progress(), total: story.length },
       position: flight.animal.position,
@@ -302,7 +323,7 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
 
   /** what a newcomer should try next */
   function lessons() {
-    if (state.auto) return;
+    if (state.alone) return;
     if (state.seconds > 1) hud.teach('steer');
     if (state.seconds > 9) hud.teach('fast');
     if (state.song < 40 && krill.nearest(flight.animal.position, 700)) hud.teach('feed');
@@ -368,6 +389,7 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
         const body = bodyOf(id);
         if (body) wakeUp(body, true);
       }
+      if (state.finished) constellation?.finale(Infinity);
       feeding.eaten = state.krill;
       audio.layers(progress(), true);
     },

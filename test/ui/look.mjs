@@ -31,7 +31,7 @@ const SAVED = {
   },
   last: { voyage: 'cetus', seed: 1, species: 'orca' },
 };
-const [scenes, sizes = 'laptop', background = 'f3.png', fresh] = process.argv.slice(2);
+const [scenes, sizes = 'laptop', background = 'title.jpg', fresh] = process.argv.slice(2);
 const problems = [];
 await takeSlot();
 const html = await createPage();

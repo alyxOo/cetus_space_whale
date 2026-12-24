@@ -350,7 +350,7 @@ void main(){float R=aA.w,t=uT*uBeat2*(1.15-.3*aB.y)+aB.x,q=pulse(t),late=pulse(t
     else{float f=sin(uT*uBeat2*6.2832+aB.x*6.)*(.25+.75*u);float x=p.x;p.x=x*cos(f*.9*u);p.z=abs(x)*sin(f*.9);n=normalize(vec3(-sign(x)*sin(f*.9),0.,cos(f*.9)));} // wings
     w=C+B*(p*R);vN=B*n;}
   vW=w;vK=vec4(part,u,aK.z,aK.w);vH=vec2(aB.y,clamp(aB.w+answer(aA.xyz),0.,1.));vFar=exp(-far*.0011)*smoothstep(1.5,10.,distance(w,cameraPosition));
-  gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
+  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(w-cameraPosition),1.);}`;
 
 const SIPHON_VERTEX = `attribute vec4 aK;attribute vec2 aI;uniform vec4 uChain;uniform vec3 uAlong;uniform float uLong,uWake;varying vec4 vK;varying vec3 vW,vN;varying vec2 vH;varying float vFar;
 // the stem: a long lazy line that never stops winding
@@ -361,7 +361,7 @@ void main(){float s=aI.x,front=step(s,.10),part=aK.x,u=aK.y;vec3 o=stem(s),d=nor
     vec3 e=normalize(cross(normalize(p[1]-p[0]+1e-5),p[0]-cameraPosition));w=p[0]+e*aK.w*max(.045,far*.0005);vN=e;}
   else if(part>4.5){vec3 e=normalize(cross(d,o-cameraPosition));w=mix(o,stem(s+1./220.),u)+e*aK.w*max(.10,far*.0006);vN=e;}
   else{float q=front>.5?pow(.5+.5*sin(uT*3.2+aI.y*9.),2.):0.;vec3 p=position;p.xz*=1.-.25*q*u;mat3 B=mat3(normalize(cross(R,d)),R,d);if(front>.5)B=mat3(normalize(cross(R,d)),d,R);w=o+R*(front>.5?1.3:.45)+B*p*size;vN=B*normal;}
-  vW=w;vK=vec4(part,u,aK.z,aK.w);float run=exp(-pow(fract(s-uT*.16)*9.,2.));vH=vec2(s,clamp(uWake*(.4+run*2.)+answer(o)+run*.12,0.,1.));vFar=exp(-far*.0011)*smoothstep(1.5,10.,distance(w,cameraPosition));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
+  vW=w;vK=vec4(part,u,aK.z,aK.w);float run=exp(-pow(fract(s-uT*.16)*9.,2.));vH=vec2(s,clamp(uWake*(.4+run*2.)+answer(o)+run*.12,0.,1.));vFar=exp(-far*.0011)*smoothstep(1.5,10.,distance(w,cameraPosition));gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(w-cameraPosition),1.);}`;
 
 const GLOW_HEAD = 'varying vec4 vK;varying vec3 vW,vN;varying vec2 vH;varying float vFar;float sq(float x){return x*x;}\n';
 const fragment = (glow) =>

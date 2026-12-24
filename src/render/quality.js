@@ -6,8 +6,10 @@ import { resizePictures } from './post.js';
 import { camera, canvas, device, renderer } from './stage.js';
 
 export const view = { width: 1, height: 1, scale: 1, tall: false, onResize: null };
-const FRESH = { sum: 0, skip: 2, slow: 0, good: 0, before: 0, vain: 0, roof: 1, patience: 12 };
+const FRESH = { sum: 0, late: 0, skip: 2, slow: 0, good: 0, before: 0, vain: 0, roof: 1, patience: 12 };
 const pace = { ...FRESH, times: [] };
+const gl = renderer.getContext();
+let fence = null; // tells when the graphics card is through with the last frame
 
 export function resize() {
   view.width = max(1, innerWidth);
@@ -44,9 +46,15 @@ export function resetPace() {
   Object.assign(pace, FRESH, { times: [] });
 }
 
+/** Call right after a frame was drawn */
+export function frameDrawn() {
+  gl.deleteSync(fence);
+  fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+}
 /** Call once per frame with its length in ms. Draws fewer pixels when the machine struggles, and tries more again once it has kept up. */
 export function keepPace(ms) {
   if (prefs.sharpness !== 'auto' || pace.vain > 2 || document.hidden || ms > 1500) return;
+  if (fence && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) pace.late++;
   pace.times.push(ms);
   pace.sum += ms;
   const n = pace.times.length;
@@ -57,8 +65,11 @@ export function keepPace(ms) {
       .sort((a, b) => a - b)
       .slice(0, keep)
       .reduce((a, b) => a + b) / keep;
+  // Is the graphics card still at it when the next frame begins? If not, something else sets the pace: a slow screen, a battery saver,
+  // a page behind others. Fewer pixels would only make the picture worse then
+  const held = pace.late / n > 0.4;
   pace.times = [];
-  pace.sum = 0;
+  pace.sum = pace.late = 0;
   if (pace.skip-- > 0) return;
   if (pace.before) {
     // on a screen capped at 30 pictures a second fewer pixels gain nothing, so stop trying after a while
@@ -74,7 +85,7 @@ export function keepPace(ms) {
     pace.skip = 1;
     resize();
   };
-  if (mean > PACE.slowFrame) {
+  if (held && mean > PACE.slowFrame) {
     pace.good = 0;
     pace.slow += mean > 32 ? 3 : mean > 22.5 ? 1.5 : 1;
     if (pace.slow < 3 || view.scale <= PACE.lowest) return;
@@ -85,7 +96,7 @@ export function keepPace(ms) {
     change(max(PACE.lowest, view.scale * clamp(sqrt(16 / mean), 0.62, 0.94)));
   } else {
     pace.slow = 0;
-    if (mean > PACE.goodFrame || view.scale >= 1 || ++pace.good <= pace.patience) return;
+    if ((held && mean > PACE.goodFrame) || view.scale >= 1 || ++pace.good <= pace.patience) return;
     pace.good = 0;
     if (view.scale < pace.roof - 0.01) change(min(pace.roof, view.scale * 1.1));
     else pace.roof = min(1, pace.roof * 1.12);

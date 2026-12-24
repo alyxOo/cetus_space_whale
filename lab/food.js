@@ -1,14 +1,24 @@
-// krill, fish, squid, a gate and rocks, with a stand-in world
-import { done, look, scene, shared, snap, THREE } from './kit.js';
-import { createKrill } from '../src/world/krill.js';
+// The food and how it is eaten, with the real animal and the real feeding.
+// options: me (species, humpback by default), what: free (swarms as they swim), song (the ball before the nose of a singer), gulp (a series of pictures through
+// one mouthful), rest (a gate and a rock). view: side, player or both. shots, every (seconds between them), begin (seconds after the mouth has opened)
+import { done, look, options, scene, shared, snap, THREE } from './kit.js';
+import { advanceClock } from '../src/core/clock.js';
+import { SPECIES } from '../src/data/species.js';
+import { createAnimal } from '../src/life/animal.js';
+import { createFeeding } from '../src/play/feeding.js';
 import { createGates } from '../src/world/gates.js';
+import { createKrill } from '../src/world/krill.js';
+import { PREY_OF } from '../src/world/prey.js';
 import { createRocks } from '../src/world/rocks.js';
-import { chance } from '../src/core/random.js';
+import { startSky } from './life-sky.js';
 
+startSky();
+shared.uSunP.value.set(-600000, 500000, 200000);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
+const far = Number(options.far ?? 150000); // far out in space, where the numbers are rough
 const bodies = [
-  { id: 'a', kind: 'planet', position: v(0, -1300, 0), radius: 1200, ring: null },
-  { id: 'b', kind: 'planet', position: v(0, 2000, 15000), radius: 1200, ring: null },
+  { id: 'a', kind: 'planet', position: v(far, -3700, 0), radius: 3600, ring: null },
+  { id: 'b', kind: 'planet', position: v(far, 2000, 45000), radius: 3600, ring: null },
 ];
 const world = {
   voyage: { main: ['a', 'b'] },
@@ -18,83 +28,149 @@ const world = {
   altitude: (p, b) => p.distanceTo(b.position) - b.radius,
   room: (p) => world.altitude(p, world.nearest(p)),
 };
-shared.uT.value = 40;
+const silent = new Proxy({}, { get: () => () => 0 });
+const { me = 'humpback', what = 'free', view = 'both', shots = 8, every = 0.15, begin = 0.05 } = options;
+const spec = SPECIES[me];
+const s = spec.view;
+shared.uSize.value = s;
 const krill = createKrill(world, scene);
+krill.pixels = innerHeight / Math.tan((28 * Math.PI) / 180) / 2;
+krill.setPrey(PREY_OF[spec.feeding], s);
+const animal = createAnimal(me, { seed: 1 + me.length * 17, detail: 'high', skin: 1024, parent: scene });
+const flight = { boost: 0, speed: 0, velocity: v(0, 0, 0) };
+const feeding = createFeeding({ krill, effects: silent, audio: silent, onFill() {} });
+feeding.take(animal);
+const start = v(far, 60, 0);
+animal.position.copy(start);
+animal.place();
+
+/** the camera of the player, as in play/camera.js */
 const eye = v(0, 0, 0);
-const hunter = {
-  mouth: v(0, 0, 0),
-  forward: v(0, 0, 1),
-  right: v(-1, 0, 0),
-  up: v(0, 1, 0),
-  velocity: v(0, 0, 40),
-  point: v(0, 0, 8),
-  length: 12.6,
-  open: 0,
-  herding: false,
-  onEat() {},
-};
-for (let i = 0; i < 60; i++) krill.update(1 / 30, eye, hunter);
-const t0 = performance.now();
-for (let i = 0; i < 300; i++) krill.update(1 / 30, eye, hunter);
-console.log('krill update', ((performance.now() - t0) / 300).toFixed(3), 'ms, awake swarms', krill.swarms.filter((s) => s.left).length);
-const swarm = krill.nearest(eye);
-const c = swarm.center;
-for (const kind of ['krill', 'fish', 'squid']) {
-  krill.setPrey(kind);
-  const from = c.clone().add(v(4, 3, -9));
-  for (let i = 0; i < 20; i++) krill.update(1 / 30, from, null);
-  look(from.toArray(), c.toArray(), 40);
-  await snap(kind);
+function player() {
+  const back = 22 * s;
+  eye
+    .copy(animal.position)
+    .addScaledVector(animal.right, back * 0.92 * 0.3)
+    .addScaledVector(animal.up, 5.2 * s + back * 0.14)
+    .addScaledVector(animal.forward, -back);
+  const at = eye.clone().addScaledVector(animal.forward, 60).addScaledVector(animal.up, -9.9);
+  look(eye.toArray(), at.toArray(), 56);
 }
-// herding and gulping
-krill.setPrey('krill');
-hunter.mouth.copy(c).add(v(0, 0, -30));
-hunter.point.copy(hunter.mouth).add(v(0, 0, 9));
-hunter.herding = true;
-hunter.velocity.set(0, 0, 0);
-for (let i = 0; i < 90; i++) krill.update(1 / 30, hunter.mouth, hunter);
-console.log('herded', krill.herded, 'in reach', krill.inReach);
-look(
-  hunter.mouth
+function side(wide = 13) {
+  const at = animal.mouth.clone().addScaledVector(animal.forward, 2.5 * s);
+  const from = at
     .clone()
-    .add(v(18, 8, -14))
-    .toArray(),
-  hunter.point.toArray(),
-  50,
-);
-await snap('herded');
-hunter.herding = false;
-hunter.open = 1;
-let eaten = 0;
-hunter.onEat = () => eaten++;
-for (let i = 0; i < 45; i++) krill.update(1 / 30, hunter.mouth, hunter);
-console.log('eaten in 1.5 s', eaten);
-const gates = createGates(world, scene);
-gates.update(1, eye);
-const rocks = createRocks(world, scene);
-for (let i = 0; i < 900; i++) rocks.update(1 / 30, eye, v(0, 0.2, 1).normalize());
-console.log('gates', gates.list.length, 'rocks', rocks.list.filter((r) => r.radius).length, chance() < 2);
-const g = gates.list[0];
-look(
-  g.position
-    .clone()
-    .addScaledVector(g.direction, -90)
-    .add(v(20, 10, 0))
-    .toArray(),
-  g.position.toArray(),
-  50,
-);
-await snap('gate');
-const rock = rocks.list.filter((r) => r.radius > 4)[0];
-if (rock) {
+    .addScaledVector(animal.right, wide * s)
+    .addScaledVector(animal.up, 1.2 * s)
+    .addScaledVector(animal.forward, 3 * s);
+  eye.copy(from);
+  look(from.toArray(), at.toArray(), 50);
+}
+const spent = [];
+/** time passes. speed: how fast it swims, toward: a point it turns to */
+function step(dt, { speed = 42 * s ** 0.7, toward = null, singing = false, food = true } = {}) {
+  advanceClock(dt);
+  flight.boost *= Math.exp(-dt * 0.42);
+  flight.speed = speed * (1 + flight.boost);
+  if (toward) {
+    const way = toward.clone().sub(animal.position).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(animal.forward, way);
+    animal.heading.premultiply(new THREE.Quaternion().slerp(q, Math.min(1, dt * 3)));
+  }
+  animal.axes();
+  flight.velocity.copy(animal.forward).multiplyScalar(flight.speed);
+  animal.position.addScaledVector(flight.velocity, dt);
+  feeding.step(dt, { animal, flight, singing });
+  animal.swim(dt, { fast: 0.3 });
+  animal.place();
+  const back = eye.clone();
+  if (view !== 'side') player();
+  const t = performance.now();
+  krill.update(dt, eye, food ? feeding.hunter : null);
+  spent.push(performance.now() - t);
+  if (view === 'side') eye.copy(back);
+}
+const DT = 1 / 60;
+for (let i = 0; i < 90; i++) step(DT, { speed: 0 });
+/** a full swarm straight ahead, so far away */
+function meet(distance) {
+  const swarm = krill.swarms
+    .filter((o) => o.left)
+    .sort((a, b) => a.center.distanceTo(animal.position) - b.center.distanceTo(animal.position))[0];
+  animal.position.copy(swarm.center).add(v(0, 0, -distance));
+  animal.heading.identity();
+  animal.axes();
+  animal.place();
+  return swarm;
+}
+async function picture(name) {
+  if (view !== 'side') {
+    player();
+    await snap(`${name}-player`);
+  }
+  if (view !== 'player') {
+    side();
+    await snap(`${name}-side`);
+  }
+}
+if (what === 'free') {
+  const swarm = meet(300);
+  for (const distance of [260, 90, 45, 14]) {
+    animal.position.copy(swarm.center).add(v(0, 0, -distance * s ** 0.6));
+    animal.place();
+    for (let i = 0; i < 90; i++) step(DT, { speed: 0, food: false });
+    player();
+    await snap(`${me}-free-${distance}`);
+  }
+}
+if (what === 'song') {
+  meet(70 * s ** 0.6);
+  for (let i = 0; i < 60 * 1; i++) step(DT, { speed: 12 * s ** 0.7, singing: true });
+  await picture(`${me}-song-0`);
+  for (let i = 0; i < 60 * 3; i++) step(DT, { speed: 12 * s ** 0.7, singing: true });
+  await picture(`${me}-song-1`);
+  console.log(`${me}: herded ${krill.herded}, animals in the ball ${krill.singles.ball.crowd.n}`);
+}
+if (what === 'gulp') {
+  const swarm = meet(75 * s ** 0.6);
+  const song = options.song ? 60 * 2.6 : 0;
+  for (let i = 0; i < song; i++) step(DT, { speed: 14 * s ** 0.7, singing: true });
+  let n = 0;
+  while (animal.gape < 0.4 && n++ < 600) step(DT, { toward: song ? null : swarm.center });
+  const before = feeding.eaten;
+  let time = 0;
+  for (let k = 0; k < Number(shots); k++) {
+    const goal = Number(begin) + k * Number(every);
+    while (time < goal) {
+      step(DT, { toward: song ? null : swarm.center });
+      time += DT;
+    }
+    await picture(`${me}-gulp-${k}`);
+    const { wild, ball, stream } = krill.singles;
+    console.log(
+      `${time.toFixed(2)} s: mouth ${feeding.mouth}, open ${animal.uniforms.uJaw.value[0].toFixed(2)}, in reach ${krill.inReach}, eaten ${feeding.eaten - before}, animals wild ${wild.crowd.n} ball ${ball.crowd.n} stream ${stream.crowd.n}`,
+    );
+  }
+}
+if (what === 'rest') {
+  const gates = createGates(world, scene);
+  gates.update(1, eye);
+  const rocks = createRocks(world, scene);
+  for (let i = 0; i < 900; i++) rocks.update(1 / 30, eye, v(0, 0.2, 1).normalize());
+  const g = gates.list[0];
   look(
-    rock.position
+    g.position
       .clone()
-      .add(v(rock.radius * 2.5, rock.radius, -rock.radius * 3))
+      .addScaledVector(g.direction, -90)
+      .add(v(20, 10, 0))
       .toArray(),
-    rock.position.toArray(),
-    45,
+    g.position.toArray(),
+    50,
   );
-  await snap('rock');
+  await snap('gate');
 }
+spent.sort((a, b) => a - b);
+console.log(
+  `${me} ${what}: food costs ${(spent.reduce((a, b) => a + b, 0) / spent.length).toFixed(2)} ms a frame, the slowest hundredth ${spent[Math.floor(spent.length * 0.99)].toFixed(1)}; eaten ${feeding.eaten}`,
+);
 done();

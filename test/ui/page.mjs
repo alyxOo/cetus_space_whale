@@ -2,8 +2,7 @@
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
+import { launch } from '../chrome.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -40,9 +39,9 @@ export async function takeSlot() {
   }
 }
 
-/** a browser that sees nothing but this page and the old screenshots. saved: what localStorage holds before the page starts */
-export async function open(html, { size, touch = false, saved = {}, scale = 1, problems = [], backgrounds = '/home/claude/cetus/shots' }) {
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+/** a browser that sees nothing but this page and the pictures in docs/. saved: what localStorage holds before the page starts */
+export async function open(html, { size, touch = false, saved = {}, scale = 1, problems = [], backgrounds = path.join(root, 'docs') }) {
+  const browser = await launch();
   const context = await browser.newContext({
     viewport: { width: size[0], height: size[1] },
     hasTouch: touch,

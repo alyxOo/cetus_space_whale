@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PI, v3 } from '../../core/math.js';
-import { add, attribute, createMaterial } from '../../render/material.js';
-import { createGlow, createGroup, disposeGroup } from './kit.js';
+import { attribute } from '../../render/material.js';
+import { addPart, createGlow, createGroup, disposeGroup } from './kit.js';
 
-const SCALE = 5; // the real dish is 3.7 metres wide, two units. Next to a whale it should still be seen
+const SIZE = 5; // half as wide as the dish. The real one is 3.7 metres wide, two units. Next to a whale it should still be seen
 
 const METAL = 0;
 const DISH = 1;
@@ -67,46 +67,43 @@ function buildModel() {
   return mergeGeometries(parts.map((g) => (g.attributes.normal ? g : (g.computeVertexNormals(), g))));
 }
 
-export function voyager({ position }) {
-  const group = createGroup(position);
-  const mesh = add(
-    new THREE.Mesh(
-      buildModel(),
-      createMaterial({
-        side: THREE.DoubleSide,
-        vs: `attribute float aKind;varying vec3 vP,vN,vW;varying float vK;void main(){vK=aKind;vP=position;vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-        fs: `varying vec3 vP,vN,vW;varying float vK;void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(uSunP-vW);if(dot(n,V)<0.)n=-n;float k=floor(vK+.5),rough=.45,r=length(vP.xz);vec3 c=vec3(.50,.50,.54);
-          if(k==1.){c=vec3(.86,.85,.82)*(1.-.10*step(.985,fract(r*9.)));rough=.5;}
-          else if(k==2.){float g=length(vP.yz-vec2(-.19,0.));c=vec3(1.,.66,.20)*(.82+.18*sin(g*900.));rough=.22;if(g<.016)c=vec3(.10,.07,.02);}
-          else if(k==3.){c=vec3(.045,.045,.055);rough=.35;}
-          else if(k==4.){vec3 w=vec3(VOL(vP*2.3).g,VOL(vP*2.3+.4).g,VOL(vP*2.3+.7).g)-.5;n=normalize(n+w*1.3);c=vec3(.30,.26,.22);rough=.28;}
-          vec3 refl=glow(reflect(-V,n),L)*6.;float nl=max(dot(n,L),0.);vec3 o=c*(uSunlight*nl*.9+ambient(n,L)*1.6)+uSunlight*shine(n,V,L,rough)*(k==2.?vec3(1.,.7,.3)*2.:vec3(.8))+refl*c*(1.-rough);SOLID(o);}`,
-      }),
-    ),
+export function voyager({ position, scale }) {
+  const group = createGroup(position, scale);
+  const mesh = addPart(
+    buildModel(),
+    {
+      side: THREE.DoubleSide,
+      vs: `attribute float aKind;varying vec3 vP,vN,vW;varying float vK;void main(){vK=aKind;vP=position;vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fs: `varying vec3 vP,vN,vW;varying float vK;void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(uSunP-vW);if(dot(n,V)<0.)n=-n;float k=floor(vK+.5),rough=.45,r=length(vP.xz);vec3 c=vec3(.50,.50,.54);
+        if(k==1.){c=vec3(.86,.85,.82)*(1.-.10*step(.985,fract(r*9.)));rough=.5;}
+        else if(k==2.){float g=length(vP.yz-vec2(-.19,0.));c=vec3(1.,.66,.20)*(.82+.18*sin(g*900.));rough=.22;if(g<.016)c=vec3(.10,.07,.02);}
+        else if(k==3.){c=vec3(.045,.045,.055);rough=.35;}
+        else if(k==4.){vec3 w=vec3(VOL(vP*2.3).g,VOL(vP*2.3+.4).g,VOL(vP*2.3+.7).g)-.5;n=normalize(n+w*1.3);c=vec3(.30,.26,.22);rough=.28;}
+        vec3 refl=glow(reflect(-V,n),L)*6.;float nl=max(dot(n,L),0.);vec3 o=c*(uSunlight*nl*.9+ambient(n,L)*1.6)+uSunlight*shine(n,V,L,rough)*(k==2.?vec3(1.,.7,.3)*2.:vec3(.8))+refl*c*(1.-rough);SOLID(o);}`,
+    },
     0,
     group,
   );
-  mesh.scale.setScalar(SCALE);
+  mesh.scale.setScalar(SIZE);
   mesh.rotation.set(0.5, 0.7, 0.35);
   // a small light, or nobody would ever find it
   createGlow({
-    at: position,
     radius: 420,
     parent: group,
-    fall: 'vec3(.55,.80,1.)*(exp(-r*30.)*.8+exp(-r*7.)*.06)*smoothstep(60.,900.,distance(cameraPosition,uAt))*(.75+.25*sin(uT*2.2))',
+    fall: 'vec3(.55,.80,1.)*(exp(-r*30.)*.8+exp(-r*7.)*.06)*smoothstep(60.,900.,far)*(.75+.25*sin(uT*2.2))',
   });
   let near = false;
   return {
     group,
-    sight: 26000,
+    sight: 60000,
     /** events: 'record' when you come close enough to hear the golden record */
     update(dt, eye, player, tell) {
       mesh.rotation.y += dt * 0.03;
-      const close = (player?.position ?? eye).distanceTo(position) < 70;
+      const close = (player?.position ?? eye).length() < 70;
       if (close && !near) tell?.('record');
-      near = close || (near && eye.distanceTo(position) < 400);
+      near = close || (near && eye.length() < 400);
     },
-    room: (p) => 90 + p.distanceTo(position) * 0.9,
+    room: (p) => 90 + p.length() * 0.9,
     dispose: () => disposeGroup(group),
   };
 }

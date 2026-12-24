@@ -19,7 +19,7 @@
   <body data-device="mouse">
     <canvas id="view" tabindex="-1" data-label="hud.view"></canvas>
 
-    <!-- what you see while you swim, filled by play/hud.js. The aim, the stick and the buttons belong to play/input.js -->
+    <!-- what you see while you swim, filled by play/hud.js. The aim, the finger and the buttons belong to play/input.js -->
     <div id="hud" class="away">
       <div class="shade shade-top"></div>
       <div class="shade shade-bottom"></div>
@@ -101,7 +101,7 @@
       </div>
 
       <div id="aim" aria-hidden="true" hidden></div>
-      <div id="stick" aria-hidden="true" hidden><i></i></div>
+      <div id="finger" aria-hidden="true"><i></i></div>
       <div id="pads">
         <button data-hold="rollLeft" data-label="hud.rollLeft">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17A8 8 0 1 0 5.5 12.5M2 9.5l3.5 3.5L9 9.5" /></svg>
@@ -271,6 +271,9 @@
         </div>
       </section>
     </div>
+
+    <!-- "Load a file" in the settings opens this one -->
+    <input type="file" id="chooseSave" accept=".json,application/json,text/plain" hidden />
 
     <p id="live" class="spoken" aria-live="polite"></p>
 

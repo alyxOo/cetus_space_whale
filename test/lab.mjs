@@ -2,31 +2,10 @@
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
+import { launch } from './chrome.mjs';
+import { claimSlot } from './slots.mjs';
 
-// several people may be working at once on a small machine: only two scenes run at the same time, the others wait here
-const slot = await (async () => {
-  for (;;) {
-    for (const k of [1, 2]) {
-      const dir = '/tmp/lab-slot-' + k;
-      try {
-        if (Date.now() - fs.statSync(dir).mtimeMs > 330000) fs.rmdirSync(dir);
-      } catch {
-        /* free */
-      }
-      try {
-        fs.mkdirSync(dir);
-        return dir;
-      } catch {
-        /* taken */
-      }
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-})();
-process.on('exit', () => fs.rmSync(slot, { recursive: true, force: true }));
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1));
+await claimSlot(); // several scenes may run at once on a small machine
 
 const root = path.resolve(import.meta.dirname, '..');
 const [entry, ...rest] = process.argv.slice(2);
@@ -44,10 +23,7 @@ const bundle = await build({
   logLevel: 'warning',
 });
 const page = `<!DOCTYPE html><html><body style="margin:0;background:#000"><canvas id="view" style="width:100vw;height:100vh;display:block"></canvas><script type="module">${bundle.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script></body></html>`;
-const browser = await chromium.launch({
-  executablePath: '/usr/bin/google-chrome',
-  args: ['--use-angle=vulkan', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
-});
+const browser = await launch({ real: true });
 const context = await browser.newContext({ viewport: { width, height } });
 const tab = await context.newPage();
 const problems = [];

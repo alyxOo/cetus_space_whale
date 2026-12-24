@@ -6,7 +6,6 @@ import { state } from './state.js';
 
 const HOLD = 250; // milliseconds. A shorter press is a tap
 const DEAD_ZONE = 0.055;
-const STICK = 58; // pixels from the middle of the touch stick to its edge
 const MOUSE_WAKES = 40; // pixels the mouse has to travel to take over from the keys
 
 // x to the right, y up. W pushes the nose down, S pulls it up, as in an aeroplane
@@ -27,12 +26,12 @@ const PAD_TAPS = { 3: 'auto', 9: 'pause' };
 export function createInput() {
   const canvas = document.getElementById('view');
   const aim = document.getElementById('aim');
-  const stickMark = document.getElementById('stick');
+  const fingerMark = document.getElementById('finger');
   const pressed = { sing: new Map(), fast: new Map(), rollLeft: new Map(), rollRight: new Map() }; // action -> source -> since when
   const moving = new Set(); // movement keys that are down
   const pointer = { x: 0, y: 0, inside: false };
   const middle = { x: 0.5, y: 0.5 }; // the point on the screen that the animal swims toward, the mouse steers relative to it
-  const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 };
+  const finger = { id: null, x: 0, y: 0, fresh: false }; // on the picture. fresh: nobody has asked for it since it came down
   const pad = { x: 0, y: 0, down: [] };
   let taps = [];
   let lead = 'mouse'; // what steers
@@ -62,7 +61,7 @@ export function createInput() {
     for (const since of pressed[action].values()) longest = Math.max(longest, performance.now() - since);
     return longest;
   };
-  /** somebody wants to steer: the autopilot has to go */
+  /** somebody wants to steer: the autopilot lets go for a moment */
   function takeOver(device) {
     // who steers with keys and clicks to sing wants to go on steering with keys
     if (device !== 'mouse' || !moving.size) {
@@ -70,13 +69,13 @@ export function createInput() {
       travelled = 0;
       setDevice(device);
     }
-    if (state.auto && playing()) taps.push('steer');
+    if (state.alone && playing()) taps.push('steer');
   }
   function letGo() {
     for (const sources of Object.values(pressed)) sources.clear();
     moving.clear();
-    Object.assign(stick, { id: null, dx: 0, dy: 0 });
-    stickMark.hidden = true;
+    finger.id = null;
+    fingerMark.classList.remove('down');
     mouseArmed = false;
     for (const e of document.querySelectorAll('.held')) e.classList.remove('held');
   }
@@ -139,11 +138,14 @@ export function createInput() {
       mouseArmed = true;
       canvas.setPointerCapture?.(e.pointerId);
       readButtons(e.buttons);
-    } else if (stick.id === null) {
+    } else if (finger.id === null) {
       takeOver('touch');
-      Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 });
-      stickMark.hidden = false;
-      drawStick();
+      Object.assign(finger, { id: e.pointerId, x: e.clientX, y: e.clientY, fresh: true });
+      // a ring spreads from where it touched
+      fingerMark.classList.remove('down');
+      void fingerMark.offsetWidth;
+      fingerMark.classList.add('down');
+      drawFinger();
     }
   });
   addEventListener('pointermove', (e) => {
@@ -151,27 +153,18 @@ export function createInput() {
       if (e.movementX || e.movementY) touched();
       moveMouse(e);
       readButtons(e.buttons);
-    } else if (e.pointerId === stick.id) {
+    } else if (e.pointerId === finger.id) {
       touched();
-      let x = (e.clientX - stick.x) / STICK;
-      let y = (e.clientY - stick.y) / STICK;
-      const far = hypot(x, y);
-      if (far > 1) {
-        // the stick follows a thumb that slides further
-        stick.x += (x - x / far) * STICK;
-        stick.y += (y - y / far) * STICK;
-        x /= far;
-        y /= far;
-      }
-      Object.assign(stick, { dx: x, dy: y });
-      drawStick();
+      Object.assign(finger, { x: e.clientX, y: e.clientY });
+      drawFinger();
     }
   });
   function endPointer(e) {
     if (e.pointerType === 'mouse') readButtons(e.type === 'pointercancel' ? 0 : e.buttons);
-    if (e.pointerId !== stick.id) return;
-    Object.assign(stick, { id: null, dx: 0, dy: 0 });
-    stickMark.hidden = true;
+    if (e.pointerId !== finger.id) return;
+    touched();
+    finger.id = null;
+    fingerMark.classList.remove('down');
   }
   addEventListener('pointerup', endPointer);
   addEventListener('pointercancel', endPointer);
@@ -179,10 +172,7 @@ export function createInput() {
   addEventListener('contextmenu', (e) => e.target.matches?.('input') || e.preventDefault());
   addEventListener('blur', letGo);
   document.addEventListener('visibilitychange', () => document.hidden && letGo());
-  function drawStick() {
-    stickMark.style.transform = `translate(${stick.x}px,${stick.y}px)`;
-    stickMark.firstElementChild.style.transform = `translate(${stick.dx * 42}px,${stick.dy * 42}px)`;
-  }
+  const drawFinger = () => (fingerMark.style.transform = `translate(${finger.x}px,${finger.y}px)`);
 
   /* ---- buttons on the screen ---- */
   for (const button of document.querySelectorAll('[data-hold]')) {
@@ -224,7 +214,7 @@ export function createInput() {
     Object.assign(pad, { x, y }); // forward is negative on a pad and dives, like W
     if (hypot(x, y) > 0.3) {
       touched();
-      if (lead !== 'gamepad' || state.auto) takeOver('gamepad');
+      if (lead !== 'gamepad' || state.alone) takeOver('gamepad');
     }
     down.forEach((isDown, i) => {
       const wasDown = pad.down[i] ?? false;
@@ -245,7 +235,8 @@ export function createInput() {
         x += MOVES[code][0];
         y += MOVES[code][1];
       }
-    else if (lead === 'touch') [x, y] = [stick.dx, -stick.dy];
+    else if (lead === 'touch')
+      return { x, y }; // a finger points at places, see play/pointing.js
     else if (lead === 'gamepad') [x, y] = [pad.x, pad.y];
     else if (pointer.inside) {
       const reach = min(innerWidth, innerHeight) * 0.44;
@@ -258,7 +249,7 @@ export function createInput() {
   }
 
   function drawAim() {
-    const shows = playing() && !state.auto && lead === 'mouse' && pointer.inside;
+    const shows = playing() && !state.alone && lead === 'mouse' && pointer.inside;
     if (aim.hidden === shows) aim.hidden = !shows;
     if (shows) aim.style.transform = `translate(${pointer.x}px,${pointer.y}px)`;
   }
@@ -270,6 +261,21 @@ export function createInput() {
     center: (x, y) => Object.assign(middle, { x, y }),
     get steer() {
       return playing() ? readSteer() : { x: 0, y: 0 };
+    },
+    /** mouse, keys, touch or gamepad: the last one that was used to steer */
+    get lead() {
+      return lead;
+    },
+    /** where a finger is on the picture, from 0 to 1, or null. Even the shortest tap is told once */
+    takeFinger() {
+      if (finger.id === null && !finger.fresh) return null;
+      finger.fresh = false;
+      return { x: finger.x / innerWidth, y: finger.y / innerHeight };
+    },
+    /** are hands at the controls right now? The mouse counts while it moves or a button is down */
+    get steering() {
+      if (moving.size || finger.id !== null || hypot(pad.x, pad.y) > 0.3) return true;
+      return lead === 'mouse' && (mouseArmed || performance.now() - lastInput < 250);
     },
     get fast() {
       return pressed.fast.size > 0;
@@ -289,7 +295,7 @@ export function createInput() {
     },
     /**
      * Once per frame, before anything else is read. Gives what was tapped since the last time:
-     * call, rollLeft, rollRight, auto, steer (you took over from the autopilot), pause, mute, fullscreen
+     * call, rollLeft, rollRight, auto, steer (you want to steer while the autopilot is on), pause, mute, fullscreen
      */
     takeTaps() {
       readPad();

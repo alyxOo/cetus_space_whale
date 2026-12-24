@@ -12,8 +12,10 @@ const problems = [];
 /** what the game would read right now, and the taps since the last time */
 const read = (page) =>
   page.evaluate(() => {
-    const { steer, sing, fast, roll, device } = ui.input;
-    return { x: +steer.x.toFixed(2), y: +steer.y.toFixed(2), sing, fast, roll, device, taps: ui.taps.splice(0) };
+    const { steer, sing, fast, roll, device, lead } = ui.input;
+    const finger = ui.input.takeFinger();
+    const at = finger && [Math.round(finger.x * innerWidth), Math.round(finger.y * innerHeight)];
+    return { x: +steer.x.toFixed(2), y: +steer.y.toFixed(2), sing, fast, roll, device, lead, finger: at, taps: ui.taps.splice(0) };
   });
 const wait = (page, ms) => page.waitForTimeout(ms);
 const swim = (page) =>
@@ -217,34 +219,106 @@ test('gamepad: everything at once, with the standard layout', { skip }, async ()
   await page.evaluate(() => (navigator.getGamepads = () => []));
 });
 
-test('touch: stick, sing, fast and roll with four fingers', { skip }, async () => {
+/** a hand on the glass of the phone. Every finger has a number, places are in pixels */
+async function createHand(page) {
+  const glass = await page.context().newCDPSession(page);
+  const fingers = new Map();
+  const touch = (type, ids) =>
+    glass.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: ids.map((id) => ({ id, x: Math.round(fingers.get(id)[0]), y: Math.round(fingers.get(id)[1]) })),
+    });
+  return {
+    down: (id, place) => (fingers.set(id, place), touch('touchStart', [...fingers.keys()])),
+    move: (id, place) => (fingers.set(id, place), touch('touchMove', [...fingers.keys()])),
+    /** Chrome lifts the fingers that are named here, the others stay */
+    async up(id) {
+      await touch('touchEnd', [id]);
+      fingers.delete(id);
+    },
+  };
+}
+const middleOf = (page, selector) =>
+  page.evaluate((selector) => {
+    const { left, top, width, height } = document.querySelector(selector).getBoundingClientRect();
+    return [left + width / 2, top + height / 2];
+  }, selector);
+
+test('touch: one finger points at a place while others sing, swim fast and roll', { skip }, async () => {
   const { page } = phone;
   await swim(page);
-  const touch = await page.context().newCDPSession(page);
-  const middle = (selector) =>
-    page.evaluate((s) => {
-      const box = document.querySelector(s).getBoundingClientRect();
-      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-    }, selector);
-  const fingers = [{ x: 100, y: 400, id: 1 }];
-  const send = (type) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: fingers });
-  await send('touchStart');
-  fingers[0] = { x: 150, y: 350, id: 1 };
-  await send('touchMove');
-  for (const [i, action] of ['sing', 'fast', 'rollLeft'].entries()) {
-    fingers.push({ ...(await middle(`[data-hold="${action}"]`)), id: i + 2 });
-    await send('touchStart');
-  }
+  const hand = await createHand(page);
+  await hand.down(1, [100, 400]);
+  let now = await read(page);
+  assert.deepEqual([now.finger, now.lead, now.device], [[100, 400], 'touch', 'touch']);
+  await hand.move(1, [150, 350]);
+  now = await read(page);
+  assert.deepEqual(now.finger, [150, 350], 'the place follows the finger');
+  assert.deepEqual([now.x, now.y], [0, 0], 'it is no stick');
+  for (const [i, action] of ['sing', 'fast', 'rollLeft'].entries()) await hand.down(i + 2, await middleOf(page, `[data-hold="${action}"]`));
   await wait(page, 330);
-  const now = await read(page);
-  assert.ok(now.x > 0.5 && now.y > 0.5 && now.sing && now.fast && now.roll === -1 && now.device === 'touch', JSON.stringify(now));
-  fingers.length = 0;
-  await send('touchEnd');
+  now = await read(page);
+  assert.deepEqual([now.sing, now.fast, now.roll, now.finger], [true, true, -1, [150, 350]], JSON.stringify(now));
+  assert.deepEqual(now.taps, ['rollLeft']);
+  await hand.up(2);
   await wait(page, 60);
-  const rest = await read(page);
-  assert.deepEqual([rest.x, rest.y, rest.sing, rest.fast, rest.roll], [0, 0, false, false, 0]);
+  now = await read(page);
+  assert.deepEqual([now.sing, now.fast, now.roll, now.finger], [false, true, -1, [150, 350]], 'only the song ends');
+  await hand.move(1, [160, 340]);
+  await hand.up(1);
+  await wait(page, 60);
+  now = await read(page);
+  assert.deepEqual([now.fast, now.roll, now.finger], [true, -1, null], 'the buttons are still held');
+  await hand.up(3);
+  await hand.up(4);
+  await wait(page, 60);
+  now = await read(page);
+  assert.deepEqual([now.sing, now.fast, now.roll, now.finger, now.taps], [false, false, 0, null, []]);
+});
+
+test('touch: even the shortest tap on the picture is told, and only once', { skip }, async () => {
+  const { page } = phone;
+  await swim(page);
+  await page.touchscreen.tap(200, 300);
+  assert.deepEqual((await read(page)).finger, [200, 300]);
+  assert.equal((await read(page)).finger, null);
+});
+
+test('touch: a second finger on the picture does not drag the first one away', { skip }, async () => {
+  const { page } = phone;
+  await swim(page);
+  const hand = await createHand(page);
+  await hand.down(1, [100, 300]);
+  await hand.down(2, [300, 500]);
+  await hand.move(2, [310, 510]);
+  assert.deepEqual((await read(page)).finger, [100, 300]);
+  await hand.up(2);
+  assert.deepEqual((await read(page)).finger, [100, 300]);
+  await hand.up(1);
+  assert.equal((await read(page)).finger, null);
+});
+
+test('touch: a finger takes over from the autopilot, buttons do not', { skip }, async () => {
+  const { page } = phone;
+  await swim(page);
+  await page.evaluate(() => (ui.state.auto = true));
+  await page.touchscreen.tap(200, 300);
+  await wait(page, 60);
+  assert.deepEqual((await read(page)).taps, ['steer']);
+  await swim(page);
   await page.tap('[data-hold="sing"]');
   await page.tap('[data-tap="pause"]');
   await wait(page, 60);
   assert.deepEqual((await read(page)).taps, ['call', 'pause']);
+});
+
+test('touch: losing the window lets go of the finger too', { skip }, async () => {
+  const { page } = phone;
+  await swim(page);
+  const hand = await createHand(page);
+  await hand.down(1, [100, 300]);
+  assert.deepEqual((await read(page)).finger, [100, 300]);
+  await page.evaluate(() => dispatchEvent(new Event('blur')));
+  assert.equal((await read(page)).finger, null);
+  await hand.up(1);
 });

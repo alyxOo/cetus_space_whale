@@ -85,7 +85,7 @@ const note =
   };
 const input = createInput();
 const hud = createHud();
-const names = ['start', 'resume', 'restart', 'leave', 'change', 'swimAs', 'fullscreen', 'setAuto', 'setCourse'];
+const names = ['start', 'resume', 'restart', 'leave', 'change', 'swimAs', 'fullscreen', 'setAuto', 'setCourse', 'restored'];
 const menus = createMenus({ ...Object.fromEntries(names.map((name) => [name, note(name)])), voyages: { cetus } });
 menus.setVoyage(cetus, phenomena);
 

@@ -34,7 +34,7 @@ export function createRocks(world, parent) {
           createMaterial({
             defines: { ICE: 0 },
             vs: `${TURN}attribute vec4 aA,aS;centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;void main(){vR=turn(normalize(aS.xyz+.01),uT*aS.w+aS.x*9.);vP=position*(1.+aA.w*.12);vN=vR*normal;vC=aS.xyz;
-              vW=vR*position*aA.w+aA.xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
+              vW=vR*position*aA.w+aA.xyz;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vW-cameraPosition),1.);}`,
             fs: STONE,
           }),
         ),

@@ -21,6 +21,21 @@ export const ABOVE = PI / 2;
  * answer    seconds until they answer after they heard you
  * tint      colour of the rings when they sound
  *
+ * life      'resident': stays around one world. 'nomad': travels from world to world, rests and feeds there for a while and moves on, see life/homes.js
+ * habitat   the grounds it likes (world/surfaces.js), the best first. feeds: those of them where a nomad finds its food in the cold. It goes back and
+ *           forth between these and the warm ones, where the males sing
+ * likes     what residents keep to at home: the highest 'peak' around, or the 'shore'
+ * rovers    how many swim together in groups of its kind that have no home at all
+ * talk      its voice in the wild. every: seconds of silence between two conversations, calls: how many calls one of them has, pause: seconds from one
+ *           call to the next. Fish have no voice
+ *
+ * own: how much each one swims for itself.
+ * stray     how far it drifts out of its place, ahead and back, to the side, up and down, in body lengths. slow: seconds for one such way
+ * late      seconds until it notices that the others turn
+ * every     seconds between two ideas of its own. whims: what these are, see WHIMS in life/groups.js, the usual ones more than once
+ * pairs     share of the time in which two neighbours rise, dive and breathe at the same moment
+ * breath    seconds between two blows of one adult. Fish have none
+ *
  * calf: where a young one swims. All lengths are shares of the length of its mother.
  * places    angle: round her body, from beside (0) to below (-90 degrees) or above. along: how far ahead of her middle. gap: free water between
  *           the two. share: of its time there. tilt: how far it points its nose up at her
@@ -33,6 +48,11 @@ export const ABOVE = PI / 2;
  */
 export const SOCIAL = {
   humpback: {
+    life: 'nomad',
+    habitat: ['reef', 'ocean', 'forest', 'haze', 'ice', 'storms', 'eyeball'],
+    feeds: ['ice', 'storms', 'eyeball'],
+    rovers: [1, 1], // a lone male, who sings
+    talk: { every: [90, 180], calls: [1, 3], pause: [3, 6] },
     cast: [2, 3],
     largest: 6,
     together: [110, 200],
@@ -47,10 +67,13 @@ export const SOCIAL = {
     near: 1.1,
     answer: [0.7, 1.5],
     tint: '#4fd8ff',
+    breath: [28, 60],
+    own: { stray: [0.5, 0.28, 0.2], slow: 24, late: 1.6, every: [26, 60], whims: ['lag', 'aside', 'roll', 'tilt'], pairs: 0.15 },
     calf: {
       places: {
-        flank: { angle: -0.5, along: -0.02, gap: 0.02, share: 0.7 },
-        belly: { angle: BELOW, along: -0.08, gap: 0.03, share: 0.3 },
+        // over her shoulder, clear of her side fins, which are a third as long as she is
+        flank: { angle: 0.95, along: -0.1, gap: 0.03, share: 0.7 },
+        belly: { angle: BELOW, along: -0.27, gap: 0.03, share: 0.3 },
       },
       stay: [20, 44],
       // it hangs level and almost still below her
@@ -58,11 +81,15 @@ export const SOCIAL = {
       breath: [13, 24],
       bold: 2.4,
       play: 0.5,
-      quiet: { angle: BELOW, along: 0.12, gap: 0.02 },
+      quiet: { angle: BELOW, along: 0.3, gap: 0.02 }, // under her chin
     },
     escorts: [{ kind: 'remora', where: 'back', count: [1, 3] }],
   },
   bluewhale: {
+    life: 'nomad',
+    habitat: ['ocean', 'eyeball', 'ice', 'storms', 'bands', 'opal'],
+    rovers: [1, 1],
+    talk: { every: [150, 260], calls: [1, 1], pause: [9, 12] },
     cast: [1, 2],
     largest: 6,
     together: [80, 150],
@@ -77,6 +104,8 @@ export const SOCIAL = {
     near: 1.3,
     answer: [1.6, 3],
     tint: '#6f8cff',
+    breath: [30, 65],
+    own: { stray: [0.4, 0.22, 0.12], slow: 32, late: 2.4, every: [40, 90], whims: ['lag', 'aside', 'tilt'], pairs: 0.1 },
     calf: {
       // on her right, a quarter of her length away, now and then under her belly
       places: {
@@ -89,11 +118,15 @@ export const SOCIAL = {
       breath: [16, 28],
       bold: 1.1,
       play: 0.22,
-      quiet: { angle: -0.3, along: -0.05, gap: 0.08 },
+      quiet: { angle: -0.3, along: -0.14, gap: 0.08 },
     },
     escorts: [{ kind: 'remora', where: 'back', count: [1, 3] }],
   },
   spermwhale: {
+    life: 'resident',
+    habitat: ['bands', 'storms', 'ember', 'opal', 'haze', 'eyeball', 'ocean'],
+    rovers: [1, 1], // grown males travel alone
+    talk: { every: [100, 190], calls: [4, 6], pause: [1.9, 3.2] },
     cast: [5, 6],
     largest: 12,
     together: [90, 170],
@@ -108,12 +141,14 @@ export const SOCIAL = {
     near: 1.2,
     answer: [1.9, 2.8], // the answer falls into the gap after your coda
     tint: '#ffb060',
+    breath: [40, 85],
+    own: { stray: [0.45, 0.22, 0.18], slow: 26, late: 2, every: [26, 60], whims: ['lag', 'swap', 'aside', 'roll'], pairs: 0.2 },
     calf: {
       // under her belly and her tail, skin to skin, and with every female of the group
       places: {
         tail: { angle: BELOW, along: -0.24, gap: 0.012, share: 0.55, tilt: 0.22 },
         belly: { angle: BELOW, along: -0.02, gap: 0.01, share: 0.25 },
-        flank: { angle: -0.5, along: -0.06, gap: 0.02, share: 0.2 },
+        flank: { angle: -0.5, along: -0.2, gap: 0.02, share: 0.2 },
       },
       stay: [16, 36],
       drink: { every: [35, 70], lasts: [8, 14], along: -0.2, tilt: 0.42 },
@@ -126,6 +161,10 @@ export const SOCIAL = {
     escorts: [{ kind: 'remora', where: 'flank', count: [0, 2] }],
   },
   orca: {
+    life: 'resident',
+    habitat: ['storms', 'ocean', 'ice', 'eyeball', 'bands', 'forest'],
+    rovers: [2, 4], // small packs that hunt mammals
+    talk: { every: [70, 170], calls: [3, 5], pause: [0.9, 2.4] },
     cast: [4, 6],
     largest: 10,
     together: [100, 180],
@@ -140,6 +179,15 @@ export const SOCIAL = {
     near: 1,
     answer: [0.4, 1.1],
     tint: '#9fe8ff',
+    breath: [26, 55],
+    own: {
+      stray: [0.55, 0.16, 0.14],
+      slow: 15,
+      late: 0.9,
+      every: [14, 36],
+      whims: ['sprint', 'lag', 'swap', 'aside', 'roll'],
+      pairs: 0.35,
+    },
     calf: {
       places: {
         // right beside the back fin, where her wave carries it
@@ -156,6 +204,11 @@ export const SOCIAL = {
     escorts: [],
   },
   dolphin: {
+    life: 'resident',
+    habitat: ['ocean', 'reef', 'forest', 'haze', 'eyeball', 'salt', 'city'],
+    likes: 'shore',
+    rovers: [6, 9], // herds of the open sea
+    talk: { every: [60, 160], calls: [3, 6], pause: [0.6, 1.8] },
     cast: [6, 9],
     largest: 14,
     together: [80, 160],
@@ -170,10 +223,19 @@ export const SOCIAL = {
     near: 1.4,
     answer: [0.3, 0.8],
     tint: '#7dffc8',
+    breath: [22, 46],
+    own: {
+      stray: [0.75, 0.22, 0.2],
+      slow: 9,
+      late: 0.5,
+      every: [8, 22],
+      whims: ['sprint', 'swap', 'leap', 'lag', 'aside', 'roll'],
+      pairs: 0.35,
+    },
     calf: {
       places: {
         // echelon: its back fin level with hers, a hand's breadth from her widest part
-        flank: { angle: 0.04, along: -0.02, gap: 0.04, share: 0.7 },
+        flank: { angle: 0.04, along: -0.07, gap: 0.04, share: 0.7 },
         // below her tail, the forehead lightly on her belly
         tail: { angle: BELOW, along: -0.27, gap: 0.014, share: 0.3, tilt: 0.2 },
       },
@@ -182,11 +244,14 @@ export const SOCIAL = {
       breath: [6, 11],
       bold: 3.4,
       play: 0.6,
-      quiet: { angle: 0.02, along: -0.03, gap: 0.02 },
+      quiet: { angle: 0.02, along: -0.08, gap: 0.02 },
     },
     escorts: [],
   },
   narwhal: {
+    life: 'resident',
+    habitat: ['ice', 'eyeball', 'crystal', 'storms', 'craters'],
+    talk: { every: [90, 180], calls: [2, 4], pause: [1.2, 3] },
     cast: [4, 6],
     largest: 12,
     together: [70, 130],
@@ -201,6 +266,8 @@ export const SOCIAL = {
     near: 1.8,
     answer: [0.6, 1.4],
     tint: '#d8c4ff',
+    breath: [30, 65],
+    own: { stray: [0.5, 0.22, 0.16], slow: 16, late: 1.1, every: [16, 42], whims: ['lag', 'swap', 'roll', 'sprint'], pairs: 0.1 },
     calf: {
       places: {
         tail: { angle: -0.1, along: -0.4, gap: 0.07, share: 0.58 },
@@ -217,6 +284,9 @@ export const SOCIAL = {
     escorts: [],
   },
   whaleshark: {
+    life: 'nomad',
+    habitat: ['reef', 'ocean', 'haze', 'bands', 'forest', 'salt', 'opal'],
+    rovers: [1, 1],
     cast: [1, 1],
     largest: 1,
     together: [70, 120],
@@ -231,6 +301,7 @@ export const SOCIAL = {
     near: 1.4,
     answer: [1.2, 2.4],
     tint: '#8fd0ff',
+    own: { stray: [0.5, 0.6, 0.35], slow: 40, late: 2, every: [30, 70], whims: ['tilt', 'aside'], pairs: 0 },
     calf: null, // the young are on their own from the day they are born
     escorts: [
       { kind: 'remora', where: 'belly', count: [3, 5] },
@@ -240,6 +311,9 @@ export const SOCIAL = {
     ],
   },
   hammerhead: {
+    life: 'resident',
+    habitat: ['lava', 'craters', 'dunes', 'crystal', 'forest', 'ocean'],
+    likes: 'peak', // by day the schools circle over seamounts
     cast: [10, 14],
     largest: 24,
     together: [60, 110],
@@ -254,10 +328,14 @@ export const SOCIAL = {
     near: 2.2,
     answer: [0.8, 1.6],
     tint: '#a8c0d8',
+    own: { stray: [0.7, 0.4, 0.3], slow: 17, late: 1, every: [14, 40], whims: ['tilt', 'swap', 'aside', 'sprint', 'lag'], pairs: 0 },
     calf: null, // born in shallow bays, without a parent
     escorts: [{ kind: 'remora', where: 'belly', count: [1, 2] }],
   },
   manta: {
+    life: 'resident',
+    habitat: ['reef', 'ocean', 'forest', 'salt', 'haze', 'eyeball'],
+    likes: 'shore',
     cast: [4, 7],
     largest: 14,
     together: [70, 140],
@@ -272,6 +350,7 @@ export const SOCIAL = {
     near: 1.6,
     answer: [0.7, 1.5],
     tint: '#ff9ad0',
+    own: { stray: [0.5, 0.3, 0.22], slow: 16, late: 1.1, every: [16, 40], whims: ['soar', 'tilt', 'swap', 'lag'], pairs: 0 },
     calf: null, // one pup, on its own at once
     escorts: [
       { kind: 'remora', where: 'back', count: [2, 2] },

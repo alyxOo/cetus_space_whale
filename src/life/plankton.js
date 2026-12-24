@@ -36,7 +36,7 @@ export function createPlankton(parent) {
             float s=dot(o,uAxis[i].xyz),t=clamp(s,-uAxis[i].w*3.2,uAxis[i].w),wide=uBody[i].w*(1.+.8*smoothstep(uAxis[i].w,-uAxis[i].w*3.,s)),d=length(o-uAxis[i].xyz*t);
             light=max(light,uStir[i]*exp(-d*d/(wide*wide))*(1.-smoothstep(uAxis[i].w*1.5,uAxis[i].w*3.4,-s)));}
           float blink=pow(.5+.5*sin(uT*(5.+aP.w*7.)+aP.w*120.),3.);light*=.35+.65*blink;float d=length(p-cameraPosition);
-          vec4 m=viewMatrix*vec4(p,1.);vQ=position.xy;m.xy+=vQ*(.05+.13*aP.w)*step(.02,light)*(1.+light);gl_Position=light<.02?vec4(2.,2.,2.,1.):projectionMatrix*m;
+          vec4 m=vec4(mat3(viewMatrix)*(p-cameraPosition),1.);vQ=position.xy;m.xy+=vQ*(.05+.13*aP.w)*step(.02,light)*(1.+light);gl_Position=light<.02?vec4(2.,2.,2.,1.):projectionMatrix*m;
           vC=mix(vec3(.05,.62,1.),vec3(.35,1.,.75),fract(aP.w*7.))*light*uMuch*smoothstep(2.,9.,d)*(1.-smoothstep(${BOX * 0.36}.,${BOX * 0.5}.,d));}`,
         fs: 'varying vec2 vQ;varying vec3 vC;void main(){float r=dot(vQ,vQ);gl_FragColor=vec4(vC*(exp(-r*4.)+1.5*exp(-r*30.))*(1.-smoothstep(.7,1.,r)),1.);}',
       }),

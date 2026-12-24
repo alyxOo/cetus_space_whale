@@ -23,13 +23,14 @@ const FLESH = {
   manta: { iris: ['#4a3a26', '#2c2620'], gum: '#25222a', throat: '#08070a', horn: '#3a3438', grain: 0.6, slit: 0.95 },
 };
 
-const VERTEX = `varying vec3 vN,vT,vW,vL;varying vec4 vI;varying vec2 vU;varying float vH;
-void main(){vec3 p=position,n=normal,t=aT.xyz;vL=p;vI=aI;vU=uv;vH=aT.w;swim(p,n,t);vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;mat3 m=mat3(modelMatrix);vN=m*n;vT=m*t;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
+// vE: from the eye to the skin. Worked out without large numbers, because light on a small animal that is close by shows the slightest tremble
+const VERTEX = `varying vec3 vN,vT,vW,vL,vE;varying vec4 vI;varying vec2 vU;varying float vH;
+void main(){vec3 p=position,n=normal,t=aT.xyz;vL=p;vI=aI;vU=uv;vH=aT.w;swim(p,n,t);vec4 e=modelViewMatrix*vec4(p,1.);vE=e.xyz*mat3(viewMatrix);vW=cameraPosition+vE;mat3 m=mat3(modelMatrix);vN=m*n;vT=m*t;gl_Position=projectionMatrix*e;}`;
 
 const FRAGMENT = `uniform vec3 uIrisA,uIrisB,uGum,uThroat,uHorn,uLips,uLight,uHole;uniform vec4 uJaw,uGaze,uForm;uniform vec3 uPouch;uniform vec2 uHoleSize;uniform float uSlit,uGrain,uRod,uRim,uGlow,uSing,uPulse,uBlow,uHoles,uKind,uInverse;uniform sampler2D uSlopes,uPaint;uniform samplerCube uSky;
-varying vec3 vN,vT,vW,vL;varying vec4 vI;varying vec2 vU;varying float vH;
+varying vec3 vN,vT,vW,vL,vE;varying vec4 vI;varying vec2 vU;varying float vH;
 vec3 sky(vec3 r,float rough){vec3 e=textureLod(uSky,r,rough*6.5).rgb;return e*e*1.3;}
-void main(){vec3 G=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(uSunP-vW);if(dot(G,V)<-.12)G=-G;float part=vI.x,s=(uForm.x-vL.z)/uForm.y;vec3 cy=vec3(.05,.80,1.),pk=vec3(1.,.05,.30);
+void main(){vec3 G=normalize(vN),V=normalize(-vE),L=normalize(uSunP-vW);if(dot(G,V)<-.12)G=-G;float part=vI.x,s=(uForm.x-vL.z)/uForm.y;vec3 cy=vec3(.05,.80,1.),pk=vec3(1.,.05,.30);
   /* the eyeball: the iris stands where the animal looks */
   if(part>4.5&&part<5.5){float b=vI.z*3.14159,a=vI.w;vec3 d=vec3(cos(b),sin(b)*sin(a),sin(b)*cos(a));vec2 g=vI.y>0.?uGaze.xy:uGaze.zw;vec3 q=normalize(vec3(cos(g.x)*cos(g.y),sin(g.y),sin(g.x)*cos(g.y)));
     float off=acos(clamp(dot(d,q),-1.,1.)),iris=1.-smoothstep(.60,.64,off);vec2 k=vec2(d.z-q.z,d.y-q.y);
@@ -44,10 +45,11 @@ void main(){vec3 G=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(uSun
     vec4 q=texture2D(uSlopes,vU),al=texture2D(uPaint,vU);sl=(q.xy-.5)/.42;float pouch=part<.5&&uPouch.x>.01&&vL.y<uJaw.y?uPouch.x*smoothstep(.02,.16,s)*(1.-smoothstep(.40,.62,s)):0.;
     sl*=1.-.55*pouch;c=al.rgb*al.rgb;float groove=1.-q.a;c=mix(c,uGum*.9,clamp(pouch*(.30+groove*1.2),0.,.75)*step(uKind,.5)); // a full pouch pulls the grooves apart, and the pink between them shows
     // fine grain that only shows up close
-    vec3 g=vL*uInverse*2.6;float near=1.-smoothstep(uForm.y*.5,uForm.y*2.2,length(vW-cameraPosition));if(near>0.){float o=VOL(g).g;sl+=vec2(VOL(g+vec3(0.,0.,.016)).g-o,VOL(g+vec3(.011,.011,0.)).g-o)*1.5*near*uGrain;}
+    vec3 g=vL*uInverse*2.6;float near=1.-smoothstep(uForm.y*.5,uForm.y*2.2,length(vE));if(near>0.){float o=VOL(g).g;sl+=vec2(VOL(g+vec3(0.,0.,.016)).g-o,VOL(g+vec3(.011,.011,0.)).g-o)*1.5*near*uGrain;}
     N=normalize(G+T*sl.x+B*sl.y);ro=al.a;ao=mix(1.,q.a,.85);
     if(uHoles>.5&&part<.5&&vI.w<.32){vec2 h=vec2((uHoles>1.5?abs(vL.x)+.35*(vL.z-uHole.z):vL.x)-uHole.x,vL.z-uHole.z)/uHoleSize;float r=length(h),mouthing=mix(.30,1.,uBlow);float dark=1.-smoothstep(mouthing*.75,mouthing,r);c=mix(c,vec3(.012,.005,.008),dark*smoothstep(.0,.25,uBlow+.12));N=normalize(N+(T*h.x+B*h.y)*.4*uBlow*exp(-pow((r-mouthing)*3.,2.)));}
-    if(part>.5&&part<1.5)ao*=mix(.62,1.,smoothstep(.0,.12,vI.z));}
+    // the fold where a fin leaves the body. Behind, the two halves of the tail run into each other without one
+    if(part>.5&&part<3.5&&uKind<1.5)ao*=1.-.30*exp(-pow((vI.z-.07)/.05,2.))*smoothstep(0.,.05,vI.z)*(part>1.5&&part<2.5?1.-smoothstep(.25,.6,vI.w):1.);}
   else if(part<7.5){ /* inside of the mouth */
     float t=vI.y,k=vI.z;float ridge=.5+.5*sin(vI.w*uForm.y*uInverse*(uKind>.5?20.:62.)+t*t*7.);c=mix(uGum,uThroat,smoothstep(.42,.98,k));c*=.80+.4*VOL(vL*uInverse*.8).g;if(part<6.5){c*=.86+.18*ridge;}float skinny=uRod*step(part,6.5)*smoothstep(.13,.24,abs(t));c=mix(c,vec3(.27,.245,.235)*(.7+.6*VOL(vL*uInverse*.6).r),skinny);
     float lip=step(6.5,part)*smoothstep(uRim-.02,uRim+.01,abs(t));c=mix(c,uLips*(.75+.5*VOL(vL*uInverse*.7).r),lip);skinny=max(skinny,lip);
@@ -64,7 +66,7 @@ void main(){vec3 G=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(uSun
   float ca=abs(VOL(vec3(vW.xz*.045+uT*.014,uT*.030+vW.y*.02)).r-.5)+abs(VOL(vec3(vW.zx*.052-uT*.011,uT*.026)).g-.5);ca=pow(clamp(1.-ca*2.3,0.,1.),5.);
   vec3 o=c*(key*vec3(.82,.95,1.12)+am*vec3(1.7,2.3,2.7)+vec3(.30,.62,.85)*ca*(.25+.75*max(G.y,0.))*.85*ao);
   bool fin=part>.5&&part<3.5||part>10.5||uKind>1.5&&part<.5;
-  if(fin){float thin=uKind>1.5?smoothstep(.35,.95,vI.z)*.7:smoothstep(.25,.95,vI.z)*.55+.18*smoothstep(.6,1.,vI.w);o+=SUNLIGHT*vec3(.95,.20,.16)*pow(clamp(dot(-N,L)*.5+.5,0.,1.),2.)*thin*.16*(.3+c);} // light shines through thin fins
+  if(fin){float thin=uKind>1.5?smoothstep(.35,.95,vI.z)*.7:(smoothstep(.25,.95,vI.z)*.55+.30*smoothstep(.6,1.,vI.w))*smoothstep(.04,.25,vI.z);o+=SUNLIGHT*vec3(.95,.20,.16)*pow(clamp(dot(-N,L)*.5+.5,0.,1.),2.)*thin*.16*(.3+c);} // light shines through thin fins
   vec3 R=reflect(-V,N);float F=.030+.60*pow(1.-nv,5.);
   o+=(sky(R,ro)+glow(R,L)*.8+ambient(R,L)*.30)*F*ao+SUNLIGHT*(shine(N,V,L,ro)*.55+shine(normalize(G+T*sl.x*.4+B*sl.y*.4),V,L,.26)*.14)*ao;
   float rim=pow(1.-clamp(dot(G,V),0.,1.),4.);o+=(vec3(.06,.42,.62)*smoothstep(.25,-.65,dot(G,L))+vec3(1.,.16,.30)*smoothstep(-.2,.7,dot(G,L))*.38)*rim*ao*(part>5.5&&part<9.5?.12:.85);
@@ -87,7 +89,6 @@ const sexOf = (species, seed) => {
   if (species === 'narwhal') return createRandom(seed * 31 + 5)() < 0.62;
   return false;
 };
-const YOUNG = { humpback: 0.36, bluewhale: 0.32, spermwhale: 0.33, orca: 0.36, dolphin: 0.42, narwhal: 0.4 };
 
 const Z = v3(0, 0, 1);
 const spin = new THREE.Quaternion();
@@ -99,7 +100,7 @@ const corner = v3();
 export function createAnimal(species, { seed = 1, detail = 'high', age = 'adult', scale = 1, parent = scene, skin } = {}) {
   const spec = SPECIES[species];
   const young = age === 'calf';
-  const size = scale * (young ? (YOUNG[species] ?? 0.4) : 1);
+  const size = scale * (young ? (spec.young ?? 0.4) : 1);
   const variant = { bull: !young && sexOf(species, seed), young }; // the tall fin and the tusk come later in life
   const made = shapeOf(species, detail, variant);
   const sizes = skin ? { relief: skin === true ? LARGEST : skin, colour: skin === true ? LARGEST : skin } : skinSizes[detail];

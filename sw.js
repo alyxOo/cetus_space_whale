@@ -1,6 +1,6 @@
 // Built by build.mjs from src/sw.js
 // Lets the game run without a connection. The page itself comes fresh from the net when there is one, the maps of the planets are kept.
-const STORE = 'cetus-' + "8166a995167b";
+const STORE = 'cetus-' + "f09ef9dcf89b";
 const MAPS = 'cetus-maps';
 
 self.addEventListener('install', (event) => {

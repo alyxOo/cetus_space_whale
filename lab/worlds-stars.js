@@ -1,7 +1,6 @@
 // Stars and ring systems. Options: only=mira,uv,sun,ring,saturn,uranus,inside
-import { done, look, options, scene, shared, snap } from './kit.js';
+import { buildBody, done, look, options, scene, shared, snap } from './kit.js';
 import { v3 } from '../src/core/math.js';
-import { createBody } from '../src/world/bodies.js';
 import { createSky } from '../src/world/sky.js';
 import { createSlicedSun, createStar } from '../src/world/sun.js';
 import { ringPoint } from '../src/world/rings.js';
@@ -58,7 +57,7 @@ for (const id of ['mira', 'uv', 'sun'])
 if (wanted.includes('ring') || wanted.includes('inside')) {
   shared.uSunP.value.set(-0.8, 0.35, 0.45).multiplyScalar(1e6);
   const R = 3000;
-  const body = await createBody(
+  const body = await buildBody(
     {
       id: 'menkar',
       name: 'Menkar',

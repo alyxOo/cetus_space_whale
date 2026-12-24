@@ -1,17 +1,13 @@
 // Opens the finished index.html the way a visitor does, with its maps and service worker: node test/release.mjs [file]
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { launch } from './chrome.mjs';
 import { claimSlot } from './slots.mjs';
-const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
 
 const root = path.resolve(import.meta.dirname, '..');
 const server = spawn('node', [path.join(root, 'serve.mjs')], { stdio: 'ignore' });
 const release = await claimSlot();
-const browser = await chromium.launch({
-  executablePath: '/usr/bin/google-chrome',
-  args: ['--use-angle=vulkan', '--enable-gpu', '--ignore-gpu-blocklist'],
-});
+const browser = await launch({ real: true });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 const problems = [];
 const asked = [];

@@ -24,7 +24,7 @@ export function facing(out, direction, up) {
 /**
  * on: { bump(rock, direction), gate(gate, chain), dive(), breach(distance), touchGround(), warp(), edge() }
  */
-export function createFlight({ world, phenomena, gates, rocks, on }) {
+export function createFlight({ world, phenomena, gates, rocks, krill, on }) {
   let chain = 0;
   let chainLeft = 0;
   let under = false; // inside a cloud
@@ -49,6 +49,8 @@ export function createFlight({ world, phenomena, gates, rocks, on }) {
     velocity: v3(),
     cloud: 0, // how thick the gas around it is, 0..1
     outside: false,
+    /** how fast it is close to things, 1 is a humpback. Small animals swim slower and are still the quicker ones for their size */
+    brisk: 1,
 
     take(animal) {
       if (flight.animal) {
@@ -56,6 +58,7 @@ export function createFlight({ world, phenomena, gates, rocks, on }) {
         animal.heading.copy(flight.animal.heading);
       }
       flight.animal = animal;
+      flight.brisk = animal.spec.view ** 0.7;
       animal.axes();
     },
     put(position, lookAt) {
@@ -63,14 +66,14 @@ export function createFlight({ world, phenomena, gates, rocks, on }) {
       animal.position.copy(position);
       facing(animal.heading, a.subVectors(lookAt, position).normalize(), UP);
       animal.axes();
-      Object.assign(flight, { speed: 30, boost: 0, yaw: 0, lift: 0 });
+      Object.assign(flight, { speed: 30 * flight.brisk, boost: 0, yaw: 0, lift: 0 });
       flight.look();
     },
     look() {
       const p = flight.animal.position;
       flight.near = world.nearest(p);
       flight.altitude = flight.near ? world.altitude(p, flight.near) : Infinity;
-      flight.room = max(0, min(world.room(p), phenomena?.room?.(p) ?? Infinity));
+      flight.room = max(0, min(world.room(p), phenomena?.room?.(p) ?? Infinity, flight.toFood(p)));
       const { near } = flight;
       flight.level = near && near.kind !== 'star' ? 1 - smoothstep(near.radius * 0.3, near.radius * 1.15, flight.altitude) : 0;
       if (near) {
@@ -79,6 +82,13 @@ export function createFlight({ world, phenomena, gates, rocks, on }) {
         if (flight.up.lengthSq() < 0.02) flight.up.copy(a);
         flight.up.normalize();
       } else flight.up.copy(UP);
+    },
+    /** food ahead slows it down, so that nobody shoots past it */
+    toFood(p) {
+      const swarm = krill?.nearest(p, FLIGHT.smell);
+      if (!swarm) return Infinity;
+      const far = a.subVectors(swarm.center, p).length();
+      return a.dot(flight.animal.forward) > far * 0.8 ? 120 * flight.brisk + far : Infinity;
     },
     /** the stick position that turns it toward a direction in space */
     toward(direction) {
@@ -113,13 +123,14 @@ export function createFlight({ world, phenomena, gates, rocks, on }) {
 
       // speed
       const swim = spec.swim;
-      const slow = (FLIGHT.slow + FLIGHT.openSlow * flight.room) * swim.speed;
-      const full = (FLIGHT.fast + FLIGHT.openFast * flight.room) * swim.speed;
+      const slow = (FLIGHT.slow * flight.brisk + FLIGHT.openSlow * flight.room) * swim.speed;
+      const full = (FLIGHT.fast * flight.brisk + FLIGHT.openFast * flight.room) * swim.speed;
       flight.boost *= exp(-dt * 0.42);
       flight.want = (stick.fast ? full : slow) * (1 + flight.boost) * (stick.rest ? 0.07 : 1);
+      if (stick.pace) flight.want = min(stick.pace, full); // side by side with somebody
       flight.speed = damp(flight.speed, flight.want, flight.want < flight.speed ? 2.4 : stick.fast || flight.boost > 0.3 ? 1.9 : 1.1, dt);
       flight.fast = clamp((flight.speed / (1 + flight.boost * 0.3) - slow) / max(1, full - slow));
-      flight.effort = clamp((flight.want - flight.speed) / max(50, flight.want * 0.45), -1, 1);
+      flight.effort = clamp((flight.want - flight.speed) / max(50 * flight.brisk, flight.want * 0.45), -1, 1);
 
       // turning
       const rate = (stick.fast ? FLIGHT.turnFast : FLIGHT.turn) * swim.turn;
@@ -169,8 +180,11 @@ export function createFlight({ world, phenomena, gates, rocks, on }) {
       const { animal, near } = flight;
       if (!near) return;
       const p = animal.position;
-      const lowest = near.kind === 'star' ? near.radius * 0.07 : max(near.radius * FLIGHT.minAltitude, animal.girth * 1.6 + 2.5);
-      const soft = lowest * 0.7 + 10;
+      const lowest =
+        near.kind === 'star'
+          ? near.radius * 0.07
+          : max(near.radius * FLIGHT.minAltitude * clamp(flight.brisk, 0.5, 1), animal.girth * 1.6 + 2.5 * animal.spec.view);
+      const soft = lowest * 0.7 + 10 * flight.brisk;
       const altitude = world.altitude(p, near);
       if (altitude > lowest + soft) return;
       const hard = altitude < lowest;

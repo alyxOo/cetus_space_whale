@@ -1,10 +1,11 @@
 // The voyage through Cetus is a map of the real constellation: every place stands at its real right ascension and declination.
 // Depth is invented, so that the way from star to star also leads up and down.
 import { v3 } from '../core/math.js';
+import { SPREAD } from './scale.js';
 
-const UNITS_PER_DEGREE = 1700;
-/** right ascension and declination in degrees, y in units */
-export const place = (ra, dec, y = 0) => v3((26 - ra) * UNITS_PER_DEGREE, y, -(dec + 5) * UNITS_PER_DEGREE);
+const PER_DEGREE = 1700;
+/** right ascension and declination in degrees, y in units of the map */
+export const place = (ra, dec, y = 0) => v3((26 - ra) * PER_DEGREE, y, -(dec + 5) * PER_DEGREE).multiplyScalar(SPREAD);
 
 /** the stars at the corners of the figure. main: the six that tell the story, in the order of the journey */
 export const STARS = {

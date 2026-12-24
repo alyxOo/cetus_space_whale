@@ -8,7 +8,12 @@ export const state = {
   voyage: 'cetus', // cetus, solar, endless
   seed: 1, // which endless sky
   species: 'humpback', // who you are
-  auto: false, // the animal swims by itself
+  auto: false, // the autopilot is on
+  helm: false, // you steer for a moment although it is on
+  /** the animal swims by itself right now */
+  get alone() {
+    return state.auto && !state.helm;
+  },
   song: 0, // percent of a full song
   krill: 0, // how many you have eaten on this voyage
   awake: new Set(), // ids of worlds you woke on this voyage
@@ -17,7 +22,7 @@ export const state = {
   finished: false, // the finale of this voyage has been seen
 };
 
-const EXCHANGES_FOR_FRIENDSHIP = 3;
+export const EXCHANGES_FOR_FRIENDSHIP = 3;
 const saved = store.get('logbook') ?? {};
 /** everything ever found. worlds: id -> { name, voyage }, animals: id -> exchanges of calls, phenomena: id -> true */
 export const logbook = { worlds: saved.worlds ?? {}, animals: saved.animals ?? {}, phenomena: saved.phenomena ?? {} };
@@ -56,7 +61,8 @@ export const trust = (species) => (isFriend(species) ? 1 : (logbook.animals[spec
 export const friends = () => SPECIES_IDS.filter(isFriend);
 
 /** each voyage is saved on its own, so you can switch and come back */
-const slot = () => 'voyage-' + state.voyage + (state.voyage === 'endless' ? '-' + state.seed : '');
+export const slotOf = (voyage, seed) => 'voyage-' + voyage + (voyage === 'endless' ? '-' + seed : '');
+const slot = () => slotOf(state.voyage, state.seed);
 export function saveVoyage() {
   store.set(slot(), {
     awake: [...state.awake],
@@ -67,11 +73,20 @@ export function saveVoyage() {
   });
   store.set('last', { voyage: state.voyage, seed: state.seed, species: state.species });
 }
-export function loadVoyage(voyage, seed = 1) {
-  Object.assign(state, { voyage, seed, song: 0, krill: 0, awake: new Set(), visited: new Set(), seconds: 0, finished: false });
+function readVoyage() {
   const old = store.get(slot());
   if (old) Object.assign(state, { ...old, awake: new Set(old.awake), visited: new Set(old.visited) });
   return !!old;
+}
+export function loadVoyage(voyage, seed = 1) {
+  Object.assign(state, { voyage, seed, song: 0, krill: 0, awake: new Set(), visited: new Set(), seconds: 0, finished: false });
+  return readVoyage();
+}
+/** a save file has brought more into the store: the logbook and the voyage in memory follow */
+export function takeIn() {
+  const found = store.get('logbook') ?? {};
+  for (const part of Object.keys(logbook)) Object.assign(logbook[part], found[part]);
+  readVoyage();
 }
 export function resetVoyage() {
   store.remove(slot());

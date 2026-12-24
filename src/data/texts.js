@@ -86,6 +86,7 @@ export const texts = {
   species: {
     humpback: {
       plural: 'humpback whales',
+      home: 'A nomad. It eats in the cold seas and sings in the warm ones.',
       facts: [
         'Humpbacks sing with the larynx while they hold their breath. They probably use the same air again and again.',
         'Males sing on the breeding grounds. One song can last more than twenty minutes, and it changes over the years.',
@@ -96,6 +97,7 @@ export const texts = {
     },
     bluewhale: {
       plural: 'blue whales',
+      home: 'A nomad. It travels from world to world, wherever there is krill.',
       facts: [
         'The largest animal that we know has ever lived, up to about 30 meters long.',
         'Its calls reach up to 188 decibels and lie at the lower edge of what we can hear.',
@@ -105,6 +107,7 @@ export const texts = {
     },
     spermwhale: {
       plural: 'sperm whales',
+      home: (world) => `Families live in the deep of ${world}. Grown males travel alone.`,
       facts: [
         'Its clicks carry about 60 kilometers. With their echo it finds squid in the dark.',
         'Families talk in short rhythms of clicks called codas. Each clan has its own.',
@@ -114,6 +117,7 @@ export const texts = {
     },
     orca: {
       plural: 'orcas',
+      home: (world) => `Families live in the rough waters of ${world}. A few packs have no home at all.`,
       facts: [
         'Male orcas grow up to 9 meters long, and their back fin up to 1.8 meters high.',
         'Many stay with their mother all their lives, and even grown males help to mind the calves.',
@@ -123,6 +127,7 @@ export const texts = {
     },
     dolphin: {
       plural: 'dolphins',
+      home: (world) => `Lives along the shores of ${world}. Some herds roam the open space.`,
       facts: [
         'Every bottlenose dolphin makes up its own whistle when it is young and uses it like a name.',
         'It sleeps with one half of the brain at a time, and the other half keeps breathing.',
@@ -133,6 +138,7 @@ export const texts = {
     },
     narwhal: {
       plural: 'narwhals',
+      home: (world) => `Lives in the cold waters of ${world}.`,
       facts: [
         'The tusk is a tooth. It grows through the upper lip and can reach 3 meters.',
         'Narwhals have no back fin, which may help them under the ice.',
@@ -142,6 +148,7 @@ export const texts = {
     },
     whaleshark: {
       plural: 'whale sharks',
+      home: 'A nomad. It follows the plankton from one warm world to the next.',
       facts: [
         'The largest fish of all, up to about 18 meters long. It eats plankton and small fish.',
         'It swims with its mouth open and strains the water through pads in front of its gills.',
@@ -151,6 +158,7 @@ export const texts = {
     },
     hammerhead: {
       plural: 'hammerheads',
+      home: (world) => `Circles the mountains of ${world} by day.`,
       facts: [
         'By day they gather in schools of up to 700. At night they split into small groups or hunt alone.',
         'At night they swim tilted on their side, which probably saves strength.',
@@ -161,6 +169,7 @@ export const texts = {
     },
     manta: {
       plural: 'manta rays',
+      home: (world) => `Lives in the shallows of ${world}.`,
       facts: [
         'Its wings span up to 3.6 meters in the Maldives. A newborn already measures about 1.4 meters.',
         'To feed, mantas line up head to tail, sometimes more than 40 in a row.',
@@ -191,6 +200,50 @@ export const texts = {
     invert: 'Flip up and down',
     calm: 'Calm motion',
     fullscreen: 'Full screen',
+    saveFile: 'Save file',
+  },
+
+  /** the row about the save file in the settings */
+  save: {
+    kind: 'Save file', // the kind of file, for the dialog of the browser
+    question: 'Do you have a save file from before? Load it first. A new one could replace it.',
+    makeNew: 'No, make a new one',
+    automatic: 'Automatic',
+    now: 'Download now',
+    load: 'Load a file',
+    // what happens with the file, depending on the switch and on what the browser allows
+    off: 'Your progress stays in this browser. A file keeps it safe and takes it to other devices.',
+    forgets: 'This browser forgets your progress when you close the page. A file keeps it.',
+    inFile: (name) => `Your progress is always in ${name}.`,
+    asks: 'Your browser asks for the file again when you start swimming.',
+    inDownloads: 'When you pause after something new, a file lands in your downloads.',
+    lost: 'Your file cannot be reached, so new ones land in your downloads.',
+    cannot: 'Files cannot be saved here. Copy this text to keep it, or paste one to load it.',
+    unsure: 'No file arrived? Copy this text to keep it, or paste one to load it.',
+    // what has just happened
+    saved: 'Saved to your downloads.',
+    noPlace: 'No place was chosen, so it stays off.',
+    notSaved: 'No file was saved.',
+    offNow: 'No file was saved, so the save file is off now.', // also on the title
+    tooSoon: 'That was too quick. Try again in a moment.',
+    loaded: ({ awake, visited, friends }) =>
+      `Loaded: ${
+        [
+          awake && count(awake, 'world awake', 'worlds awake'),
+          visited && count(visited, 'world visited', 'worlds visited'),
+          friends && count(friends, 'friend', 'friends'),
+        ]
+          .filter(Boolean)
+          .join(', ') || 'a voyage that has only just begun'
+      }`,
+    foreign: 'This is not a save of this game. Nothing was changed.',
+    broken: 'This save is damaged. Nothing was changed.',
+    large: 'This is too large for a save of this game. Nothing was changed.',
+    newer: 'This save comes from a newer version of the game. Load the page again and try once more.',
+    text: 'Your save as text',
+    copy: 'Copy the text',
+    copied: 'Copied. Now paste it somewhere safe.',
+    copyYourself: 'The text is marked. Please copy it yourself.',
   },
 
   /** the controls of each device, [what to press, what it does] */
@@ -204,8 +257,9 @@ export const texts = {
       ['[T]', 'Autopilot'],
       ['[M] [F] [P]', 'Sound, full screen, pause'],
     ],
-    touch: (flipped) => [
-      ['Drag anywhere', flipped ? 'Steer. Up swims down, down swims up' : 'Steer'],
+    touch: () => [
+      ['Tap', 'Swim there. Worlds, animals, food and gates close to your finger catch it'],
+      ['Drag', 'Steer as you go'],
       ['Sing', 'Tap to call, hold to sing'],
       ['Fast', 'Hold to swim fast'],
       ['Curved arrows', 'Tap for half a roll, hold to keep rolling'],
@@ -226,7 +280,7 @@ export const texts = {
     steer: {
       mouse: 'Point where you want to swim',
       keys: '[W] dives, [S] climbs, [A] and [D] turn',
-      touch: 'Drag anywhere to steer',
+      touch: 'Tap where you want to swim',
       gamepad: 'Steer with the left stick',
     },
     call: {
@@ -277,7 +331,11 @@ export const texts = {
     company: 'Swimming with you',
     calf: 'Your calf',
     badge: 'Autopilot',
-    badgeHint: 'Steer to take over',
+    badgeHint: 'Steer any time, it goes on afterwards',
+    helm: 'You steer',
+    helmHint: 'Let go and the autopilot goes on',
+    gate: 'Gate',
+    food: { krill: 'Krill', fish: 'Small fish', squid: 'Squid' },
     fathoms: (n) => `${n.toLocaleString('en-US')} fathoms`,
     soon: (seconds) => `about ${seconds} s`,
     percent: (n) => `${n} %`,
@@ -301,6 +359,7 @@ export const texts = {
     hungry: (world) => `${world} needs a fuller song. Eat some krill first`,
     awake: (world) => `${world} is awake`,
     settle: (animals, world) => `${animals} are coming home to ${world}`,
+    stop: (animals, world) => `${animals} rest at ${world} on their way`,
     visited: (world) => `${world} is in your logbook`,
     met: (animal) => `You have met ${withArticle(animal)}`,
     answer: (animal) => `The ${animal.toLowerCase()} answers`,
@@ -336,7 +395,6 @@ export const texts = {
     /** where to look. where: from texts.compass, far: a rounded number of fathoms */
     lookLater: 'Open the logbook while you swim, and it tells you where to look.',
     look: (where, far) => `Look ${where}, about ${far.toLocaleString('en-US')} fathoms from here.`,
-    lives: (world) => `Often seen near ${world}.`,
     livesUnknown: (where) => `Said to live near a place that you have not found yet, ${where}.`,
     roams: 'It roams between the worlds. Listen for its voice.',
     roamsSilent: 'It roams between the worlds, mostly where there is plenty to eat.',

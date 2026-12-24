@@ -9,20 +9,21 @@
 // lift    how high the highest peaks stand, as a share of the radius. sea: everything below 0.5 is flat water
 // clouds  'mask' uses the alpha channel, 'noise' makes them up while drawing, false has none
 
-// slopes from three heights
+// Slopes from three heights: here, a little to the side and a little ahead. In a loop, so that the compiler sees rise() only once.
+// Loops run to a multiple of uOnce, see PAINT in render/glsl.js.
 const EARTHY = `
 vec4 paint(vec3 d){
-  vec3 t=normalize(cross(vec3(0.,1.,0.),d)+1e-5),b=cross(d,t);
-  float e=uStep,h=rise(d);
-  vec2 s=vec2(rise(normalize(d+t*e))-h,rise(normalize(d+b*e))-h)/e,l=look(d,h);
-  return vec4(l.x,.5+.5*clamp(s,-1.,1.),l.y);
+  vec3 t=normalize(cross(vec3(0.,1.,0.),d)+1e-5),b=cross(d,t),h=vec3(0.);
+  for(int i=0;i<3*uOnce;i++)h+=rise(i==0?d:normalize(d+(i==1?t:b)*uStep))*vec3(i==0,i==1,i==2);
+  vec2 l=look(d,h.x);
+  return vec4(l.x,.5+.5*clamp((h.yz-h.x)/uStep,-1.,1.),l.y);
 }`;
 // gas: slopes from the tone, so that the bands look a little raised
 const GASSY = `
 vec4 paint(vec3 d){
-  vec3 t=normalize(cross(vec3(0.,1.,0.),d)+1e-5),b=cross(d,t);
-  float e=uStep*1.5;vec2 l=look(d,0.);
-  return vec4(l.x,.5+.5*clamp((vec2(look(normalize(d+t*e),0.).x,look(normalize(d+b*e),0.).x)-l.x)/e*RAISED,-1.,1.),l.y);
+  vec3 t=normalize(cross(vec3(0.,1.,0.),d)+1e-5),b=cross(d,t),h=vec3(0.);float e=uStep*1.5,mask=0.;
+  for(int i=0;i<3*uOnce;i++){vec2 l=look(i==0?d:normalize(d+(i==1?t:b)*e),0.);h+=l.x*vec3(i==0,i==1,i==2);if(i==0)mask=l.y;}
+  return vec4(h.x,.5+.5*clamp((h.yz-h.x)/e*RAISED,-1.,1.),mask);
 }
 float rise(vec3 p){return 0.;}`;
 const HEAD = `
@@ -32,7 +33,7 @@ float HIGH(float x){x=clamp(x,-1.,1.);return .5+.5*sign(x)*sqrt(abs(x));}
 `;
 const FLOW = `
 vec3 flow(vec3 p,float a){
-  for(int i=0;i<6;i++){float k=float(i);vec3 c=swirl(p*(1.75+k*.80)+k*7.3);p=normalize(p+(c-p*dot(c,p))*a/(1.+k*.42));}
+  for(int i=0;i<6*uOnce;i++){float k=float(i);vec3 c=swirl(p*(1.75+k*.80)+k*7.3);p=normalize(p+(c-p*dot(c,p))*a/(1.+k*.42));}
   return p;
 }`;
 // one round of craters: bowl, rim, a soft blanket around it. share: how many cells have one
@@ -41,7 +42,7 @@ float bowl(float d){return d<1.?-.40+.68*smoothstep(.30,1.,d)+.13*exp(-d*d*40.):
 float craters(vec3 p,float scale,float share,float size){
   vec3 q=p*scale,i=floor(q),f=fract(q);
   float h=0.;
-  for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){
+  for(int x=-1;x<2*uOnce;x++)for(int y=-1;y<2*uOnce;y++)for(int z=-1;z<2*uOnce;z++){
     vec3 g=vec3(x,y,z),o=h33(i+g);
     float id=fract(dot(o,vec3(17.3,9.1,5.7))*7.31);
     if(id>share)continue;
@@ -53,7 +54,7 @@ float craters(vec3 p,float scale,float share,float size){
 const CLOUDS = `
 float weather(vec3 p,float much){
   vec3 q=p;
-  for(int i=0;i<4;i++){float k=float(i);q=normalize(q+swirl(q*(1.6+k*1.1)+k*5.)*.055/(1.+k*.5));}
+  for(int i=0;i<4*uOnce;i++){float k=float(i);q=normalize(q+swirl(q*(1.6+k*1.1)+k*5.)*.055/(1.+k*.5));}
   return smoothstep(.02,.62,fb(q*2.1+40.,8)+.30*fb(p*1.1+61.,3)+much)*(.55+.45*smoothstep(-.2,.3,fb(q*9.,4)));
 }`;
 
@@ -257,7 +258,7 @@ float rise(vec3 p){
 }
 float rays(vec3 p){
   vec3 q=p*uMix.y*1.9,i=floor(q),f=fract(q);float s=0.;
-  for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){
+  for(int x=-1;x<2*uOnce;x++)for(int y=-1;y<2*uOnce;y++)for(int z=-1;z<2*uOnce;z++){
     vec3 g=vec3(x,y,z),o=h33(i+g);float id=fract(dot(o,vec3(17.3,9.1,5.7))*7.31);
     if(id>uMix.z*.35)continue;
     vec3 v=g+o*.36+.5-f;float d=length(v)/.42;vec3 n=v/max(length(v),1e-3);
@@ -310,7 +311,7 @@ ${EARTHY}`,
 vec2 druse(vec3 p,float scale,float share){
   vec3 q=p*scale,i=floor(q),f=fract(q),t=normalize(cross(vec3(.31,.89,.33),p)),b=cross(p,t);
   float first=0.,second=0.;
-  for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){
+  for(int x=-1;x<2*uOnce;x++)for(int y=-1;y<2*uOnce;y++)for(int z=-1;z<2*uOnce;z++){
     vec3 g=vec3(x,y,z),o=h33(i+g);
     float id=fract(dot(o,vec3(17.3,9.1,5.7))*7.31);
     if(id>share)continue;
@@ -520,7 +521,7 @@ vec3 developed(vec3 c){c=pow(c,vec3(uPhoto.x));return max(mix(vec3(dot(c,vec3(.3
 const MAPPED = `uniform sampler2D uMap,uExtra;uniform vec4 uPeak[16];uniform float uRise[16];uniform vec3 uBlank;
 ${CHART}
 // mountains and basins that everybody knows: direction and width in uPeak, height in uRise
-float known(vec3 p){float h=0.;for(int i=0;i<16;i++){if(uPeak[i].w<=0.)break;float d=acos(clamp(dot(p,uPeak[i].xyz),-1.,1.))/uPeak[i].w;h+=uRise[i]*exp(-d*d*1.4);}return h;}`;
+float known(vec3 p){float h=0.;for(int i=0;i<16*uOnce;i++){if(uPeak[i].w<=0.)break;float d=acos(clamp(dot(p,uPeak[i].xyz),-1.,1.))/uPeak[i].w;h+=uRise[i]*exp(-d*d*1.4);}return h;}`;
 
 Object.assign(SURFACES, {
   // moons and planets of rock and ice. uMix: how much brightness lifts the ground, craters, ridges, how rough the photograph is made close by

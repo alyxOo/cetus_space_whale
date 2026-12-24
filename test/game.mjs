@@ -1,10 +1,10 @@
 // Runs the whole game in Chrome with its clock in our hands: node test/game.mjs test/plays/name.mjs [width height] [key=value ...]
-// The play gets { page, run(seconds, step), shot(name), game(fn, ...args), log } and can press real keys through page.
+// page=shots/other.html plays another build than shots/test.html
+// The play gets { page, complete(), run(seconds, step), shot(name), game(fn, ...args), log } and can press real keys through page.
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { launch } from './chrome.mjs';
 import { claimSlot } from './slots.mjs';
-const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
 
 const root = path.resolve(import.meta.dirname, '..');
 const [file, ...rest] = process.argv.slice(2);
@@ -12,10 +12,7 @@ const [width = 960, height = 540] = rest.filter((a) => /^\d+$/.test(a)).map(Numb
 const options = Object.fromEntries(rest.filter((a) => a.includes('=')).map((a) => a.split('=')));
 const name = path.basename(file, '.mjs');
 const release = await claimSlot();
-const browser = await chromium.launch({
-  executablePath: '/usr/bin/google-chrome',
-  args: ['--use-angle=vulkan', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
-});
+const browser = await launch({ real: true });
 const context = await browser.newContext({
   viewport: { width, height },
   hasTouch: !!options.touch,
@@ -32,7 +29,7 @@ page.on('pageerror', (e) => problems.push('PAGE ERROR ' + e.stack.slice(0, 1500)
 await page.route('**/*', (route) => {
   const url = new URL(route.request().url());
   if (url.host !== 'game.test') return route.abort();
-  const wanted = path.join(root, url.pathname === '/' ? 'shots/test.html' : url.pathname);
+  const wanted = path.join(root, url.pathname === '/' ? (options.page ?? 'shots/test.html') : url.pathname);
   return fs.existsSync(wanted)
     ? route.fulfill({ body: fs.readFileSync(wanted), contentType: wanted.endsWith('.html') ? 'text/html; charset=utf-8' : undefined })
     : route.fulfill({ status: 404, body: '' });
@@ -57,6 +54,8 @@ const tools = {
   options,
   game,
   log: console.log,
+  /** waits until everything that gets ready behind the title is there */
+  complete: () => game(() => (window.game.hold(true), window.game.complete)),
   /** advances the game without drawing */
   run: (seconds, step = 1 / 30) =>
     game(
@@ -79,13 +78,13 @@ const tools = {
       await game(() => {
         window.game.draw();
       });
-      await page.screenshot({ path: target, type: 'jpeg', quality: 88 });
+      await page.screenshot({ timeout: 180000, path: target, type: 'jpeg', quality: 88 });
     }
   },
 };
 try {
   if (ready) await (await import(path.resolve(root, file))).default(tools);
-  else await page.screenshot({ path: path.join(root, 'shots', `${name}-stuck.jpg`), type: 'jpeg' });
+  else await page.screenshot({ timeout: 180000, path: path.join(root, 'shots', `${name}-stuck.jpg`), type: 'jpeg' });
 } catch (error) {
   problems.push('PLAY FAILED ' + error.stack.slice(0, 1200));
 }

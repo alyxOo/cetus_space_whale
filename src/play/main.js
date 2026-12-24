@@ -10,9 +10,11 @@ import { texts } from '../data/texts.js';
 import { createEndless, VOYAGES } from '../data/voyages.js';
 import { createAnimal } from '../life/animal.js';
 import { createLife } from '../life/life.js';
-import { compile, compilePasses } from '../render/bake.js';
+import { prepareSkins } from '../life/skins.js';
+import { appear, hideAway } from '../render/appear.js';
+import { compilePasses } from '../render/bake.js';
 import { drawPicture, pictureMaterials } from '../render/post.js';
-import { crispness, keepPace, resetPace, resize, view as screen } from '../render/quality.js';
+import { crispness, frameDrawn, keepPace, resetPace, resize, view as screen } from '../render/quality.js';
 import { camera, canvas, renderer, scene, shared } from '../render/stage.js';
 import { createConstellation } from '../world/constellation.js';
 import { createEffects } from '../world/effects.js';
@@ -30,12 +32,17 @@ import { createFlight } from './flight.js';
 import { createHud } from './hud.js';
 import { createInput } from './input.js';
 import { createMenus } from './menus.js';
+import { createPointing } from './pointing.js';
 import { createRules } from './rules.js';
 import { isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
+import { createWays } from './ways.js';
 
 const CYAN = v3(0.05, 0.62, 1.05);
 const PINK = v3(1.2, 0.05, 0.26);
 const GOLD = v3(1, 0.42, 0.06);
+const HELM = 4; // seconds without steering until the autopilot goes on
+
+if (!__TEST__) renderer.debug.checkShaderErrors = false; // asking for errors makes the page wait for every single shader
 
 const input = createInput();
 const hud = createHud();
@@ -48,6 +55,7 @@ let busy = true;
 let lost = false;
 let breathIn = 16;
 let turnIn = 0; // seconds in which it still turns toward its first goal by itself
+let letGoIn = 0; // seconds until the autopilot takes the helm back
 const drift = { heading: new Quaternion(), angles: new Euler(0, 0, 0, 'YXZ'), turn: new Quaternion() };
 const a = v3();
 
@@ -65,16 +73,21 @@ const menus = createMenus({
   fullscreen,
   setAuto,
   voyages: VOYAGES,
+  /** a save file brought more: its worlds wake up here as well */
+  restored: () => g?.rules.restore(),
   /** a place picked in the logbook: the marker shows the way, and the autopilot takes it */
   setCourse(id) {
     const place = g.world.bodies.find((o) => o.id === id) ?? g.phenomena.list.find((o) => o.id === id);
     if (!place) return;
     g.rules.setCourse(place);
-    if (state.auto) g.pilot.goTo(place);
+    if (state.alone) g.pilot.goTo(place);
   },
 });
 
 // ---------- a voyage ----------
+
+let voyages = 0; // how many were loaded so far
+let backstage = Promise.resolve(); // what still gets ready while the title is on the screen
 
 async function load(id, seed) {
   busy = true;
@@ -85,6 +98,8 @@ async function load(id, seed) {
     if (__TEST__) console.log(`load ${share.toFixed(2)} at ${((performance.now() - began) / 1000).toFixed(2)} s`);
   };
   tell(0.02);
+  voyages++;
+  await backstage;
   await breathe();
   if (g) {
     forgetPlans();
@@ -93,28 +108,32 @@ async function load(id, seed) {
   }
   const voyage = id === 'endless' ? createEndless(seed) : VOYAGES[id];
   loadVoyage(id, seed);
-  const world = await createWorld(voyage, { awake: [...state.awake], onProgress: (share) => tell(0.04 + share * 0.72) });
+  resize();
+  const passes = compilePasses(pictureMaterials);
+  const skins = prepareSkins(state.species);
+  const world = await createWorld(voyage, { awake: [...state.awake], onProgress: (share) => tell(0.04 + share * 0.6) });
   const phenomena = createPhenomena(voyage, world);
-  tell(0.8);
-  await breathe();
   const gates = createGates(world, world.group);
   const rocks = createRocks(world, world.group);
   const krill = createKrill(world, world.group);
-  tell(0.86);
+  tell(0.7);
   await breathe();
   const life = createLife(world, effects, audio, { phenomena: phenomena.list });
   const constellation = id === 'cetus' ? createConstellation(world) : null;
-  tell(0.92);
-  await breathe();
+  await skins;
+  tell(0.8);
 
-  const flight = createFlight({ world, phenomena, gates, rocks, on: happenings() });
+  const flight = createFlight({ world, phenomena, gates, rocks, krill, on: happenings() });
   const view = createCamera({ world, flight });
   g = { voyage, world, phenomena, gates, rocks, krill, life, constellation, flight, view };
   g.feeding = createFeeding({ krill, effects, audio, onFill: (percent) => g.rules.fill(percent) });
-  g.pilot = createPilot({ world, krill, gates, phenomena, life, flight });
+  const ways = createWays({ world, flight, rocks, krill });
+  g.pilot = createPilot({ world, krill, gates, phenomena, life, flight, ways });
+  const foodName = () => texts.hud.food[PREY_OF[SPECIES[state.species].feeding]];
+  g.pointing = createPointing({ world, krill, gates, phenomena, life, flight, ways, view, foodName });
   swimAs(state.species);
   flight.put(world.start.position, world.start.lookAt);
-  g.rules = createRules({ ...g, effects, audio, hud, onFinale: finale });
+  g.rules = createRules({ ...g, effects, audio, hud, onWake: (body) => state.alone && g.pilot.admire(body), onFinale: finale });
   g.rules.restore();
   menus.setVoyage({ ...voyage, bodies: world.bodies }, phenomena.list);
   audio.piece(id, seed);
@@ -124,27 +143,37 @@ async function load(id, seed) {
     world.sky.size.value = height / 1080;
   };
   resize();
-  await compilePasses(pictureMaterials);
-  await compile(scene, camera);
+
+  // the first picture shows the sky, the largest worlds and the animal with its young. Everything else waits behind the curtain
+  const first = new Set([...world.first, ...effects.meshes, player.mesh, life.calf?.mesh]);
+  const rest = [];
+  scene.traverse((o) => o.material && o.layers.isEnabled(0) && !first.has(o) && rest.push(o));
+  rest.forEach(hideAway);
+  await Promise.all([passes, ...[...first].filter(Boolean).map(appear)]);
   tell(0.95);
   view.jump();
   state.mode = 'title';
   for (let i = 0; i < 30; i++) tick(1 / 30);
   [0, 1, 2, 3].forEach((i) => trails.fill(i, player.tips[i]));
-  tell(0.97);
-  await breathe();
-  // draw everything once, also what is still hidden, so that nothing has to be prepared while you swim
-  const shy = [];
-  scene.traverse((o) => {
-    if (o.visible) return;
-    shy.push(o);
-    o.visible = true;
-  });
-  draw();
-  for (const o of shy) o.visible = false;
   draw();
   tell(1);
   busy = false;
+  backstage = finishLoading(rest, voyages).catch((problem) => console.warn('getting ready behind the title:', problem));
+}
+/** the rest of the voyage gets ready in small steps, while the title is on the screen or you swim off already */
+async function finishLoading(rest, number) {
+  const { world, life } = g;
+  const over = () => number !== voyages || lost;
+  const steps = async function* () {
+    for (const thing of rest) yield await appear(thing);
+    while (await world.openNext()) yield;
+    yield* life.prepare();
+  };
+  for await (const step of steps()) {
+    if (over()) return step;
+    await breathe();
+  }
+  if (__TEST__) console.log('everything is ready');
 }
 const breathe = () => new Promise((go) => setTimeout(go, 0));
 
@@ -157,12 +186,13 @@ function swimAs(species) {
   player.uniforms.uGlow.value = 1;
   g.flight.take(player);
   g.feeding.take(player);
-  g.krill.setPrey(PREY_OF[SPECIES[species].feeding]);
+  g.krill.setPrey(PREY_OF[SPECIES[species].feeding], SPECIES[species].view);
+  shared.uSize.value = SPECIES[species].view;
   old?.dispose();
   player.place();
   g.life.setPlayer(player);
   audio.prepare(species, player.seed);
-  const s = player.length / 12.6;
+  const s = player.spec.view;
   [CYAN, CYAN, PINK, PINK].forEach((colour, i) => {
     trails.set(i, colour, 0.22 * s);
     trails.fill(i, player.tips[i]);
@@ -175,12 +205,16 @@ const happenings = () => ({
     audio.bump();
     g.view.shake(0.3);
     const from = rock.position.clone().addScaledVector(direction, -rock.radius);
+    const s = player.spec.view;
     effects.sparks(22, () => [
       from,
-      chance.ball().multiplyScalar(30).addScaledVector(direction, 40),
+      chance
+        .ball()
+        .multiplyScalar(30 * s)
+        .addScaledVector(direction, 40 * s),
       chance.span(0.5, 1.3),
       chance() < 0.5 ? GOLD : PINK,
-      chance.span(0.2, 0.5),
+      chance.span(0.2, 0.5) * s,
     ]);
   },
   gate(gate, chain) {
@@ -220,7 +254,7 @@ function puff(count, push) {
   const cloud = g.world.clouds.reduce((best, c) =>
     c.position.distanceTo(player.position) / c.radius < best.position.distanceTo(player.position) / best.radius ? c : best,
   );
-  const s = player.length / 12.6;
+  const s = player.spec.view;
   effects.sparks(count, () => [
     chance
       .ball()
@@ -291,7 +325,8 @@ function leave() {
   hud.show(false);
   audio.start();
   state.mode = 'title';
-  state.auto = false;
+  state.auto = state.helm = false;
+  g.pointing.stop();
   g.pilot.stop();
   g.flight.put(g.world.start.position, g.world.start.lookAt);
   g.view.jump();
@@ -314,11 +349,14 @@ function goOn() {
 }
 
 let lock = null;
+/** the autopilot, on or off */
 function setAuto(on, quiet = false) {
-  if (state.auto === on && !quiet) return;
+  if (state.auto === on && !state.helm && !quiet) return;
   state.auto = on;
+  state.helm = false;
   if (on) g.pilot.start();
   else g.pilot.stop();
+  g.pointing.stop();
   if (!quiet) {
     g.view.glide(2);
     hud.say(on ? texts.news.autoOn : texts.news.autoOff, 3);
@@ -337,6 +375,30 @@ function setAuto(on, quiet = false) {
     lock?.release();
     lock = null;
   }
+}
+
+/** you steer while the autopilot is on: it lets go, and goes on a few seconds after your hands are off */
+function takeHelm() {
+  if (!state.alone) return;
+  state.helm = true;
+  letGoIn = HELM;
+  g.pilot.rest();
+  g.pointing.stop();
+  g.view.glide(1.1);
+}
+function giveBack() {
+  state.helm = false;
+  // where you were heading is where it goes on
+  g.pilot.resume(g.pointing.ahead());
+  g.pointing.stop();
+  g.view.glide(2.4);
+}
+function watchHelm(dt) {
+  if (!state.helm) return;
+  const { goal } = g.pointing;
+  // food and gates are close, those you still reach yourself
+  if (input.steering || goal?.kind === 'food' || goal?.kind === 'gate') letGoIn = HELM;
+  else if ((letGoIn -= dt) <= 0) giveBack();
 }
 
 function change(key, value) {
@@ -367,8 +429,8 @@ function taps() {
       if (state.mode === 'play') pause(true);
       else if (state.mode === 'paused' && menus.open === 'pause') pause(false);
     } else if (state.mode !== 'play') continue;
-    else if (tap === 'auto') setAuto(!state.auto);
-    else if (tap === 'steer') setAuto(false);
+    else if (tap === 'auto') state.helm ? giveBack() : setAuto(!state.auto);
+    else if (tap === 'steer') takeHelm();
     else if (tap === 'call') g.rules.call();
     else if (tap === 'rollLeft' || tap === 'rollRight') roll(1, tap === 'rollRight' ? 1 : -1);
   }
@@ -380,32 +442,51 @@ function roll(halves, way) {
 }
 
 function swimStep(dt) {
+  watchHelm(dt);
+  // singing, hurrying and rolling work at any time, also on top of the autopilot
+  let sing = input.sing;
   let stick;
-  let sing;
-  if (state.auto) {
+  if (state.alone) {
     stick = g.pilot.step(dt);
-    sing = stick.sing;
+    sing ||= stick.sing;
     for (const tap of g.pilot.taps.splice(0)) {
       if (tap === 'call') g.rules.call();
       else if (tap === 'spin') roll(2, chance() < 0.5 ? 1 : -1);
       else roll(1, tap === 'rollRight' ? 1 : -1);
     }
-  } else {
-    stick = { x: input.steer.x, y: input.steer.y, fast: input.fast };
-    if (stick.x || stick.y) turnIn = 0;
-    if (turnIn > 0) {
-      turnIn -= dt;
-      Object.assign(stick, g.flight.toward(a.subVectors(g.rules.target?.position ?? g.world.start.lookAt, player.position).normalize()));
-    }
-    sing = input.sing;
-    if (input.roll && Math.abs(player.turnedGoal - player.turned) < 1) roll(1, input.roll);
-    if (stick.fast) hud.learned('fast');
-    if (Math.hypot(stick.x, stick.y) > 0.4) hud.learned('steer');
+  } else stick = steer(dt);
+  if (input.fast) {
+    stick.fast = true;
+    stick.pace = 0;
+    hud.learned('fast');
   }
+  if (input.roll && Math.abs(player.turnedGoal - player.turned) < 1) roll(1, input.roll);
   g.flight.step(dt, stick);
   g.feeding.step(dt, { animal: player, flight: g.flight, singing: sing });
   g.rules.step(dt, sing);
   breath(dt, sing);
+}
+/** what your hands want */
+function steer(dt) {
+  const { pointing, flight } = g;
+  const finger = input.takeFinger();
+  if (input.lead !== 'touch') pointing.stop();
+  else if (finger) {
+    if (pointing.at(finger.x, finger.y) && !prefs.calm) navigator.vibrate?.(12); // it caught something, you can feel it
+    hud.learned('steer');
+  }
+  if (pointing.busy) {
+    turnIn = 0;
+    return pointing.step(dt);
+  }
+  const stick = { ...input.steer };
+  if (stick.x || stick.y) turnIn = 0;
+  if (turnIn > 0) {
+    turnIn -= dt;
+    Object.assign(stick, flight.toward(a.subVectors(g.rules.target?.position ?? g.world.start.lookAt, player.position).normalize()));
+  }
+  if (Math.hypot(stick.x, stick.y) > 0.4) hud.learned('steer');
+  return stick;
 }
 /** mammals come up for air. Out here they blow whenever they have been calm for a while, and right after leaving a cloud */
 function breath(dt, singing) {
@@ -421,26 +502,23 @@ function breath(dt, singing) {
 function titleStep(dt) {
   const t = now();
   const { flight, world, view } = g;
-  flight.speed = damp(flight.speed, 30, 1, dt);
+  flight.speed = damp(flight.speed, 30 * flight.brisk, 1, dt);
   flight.yaw = cos(t * 0.13) * 0.03;
   flight.lift = flight.fast = flight.effort = 0;
   player.position.copy(world.start.position);
-  player.position.y += sin(t * 0.5) * 0.7;
+  player.position.y += sin(t * 0.5) * 0.7 * player.spec.view;
   view
     .titleHeading(player.heading)
     .multiply(drift.turn.setFromEuler(drift.angles.set(-0.06 * sin(t * 0.4), 1.38 + sin(t * 0.13) * 0.2, 0)));
   player.axes();
   flight.look();
-  flight.velocity.copy(player.forward).multiplyScalar(24);
+  flight.velocity.copy(player.forward).multiplyScalar(24 * flight.brisk);
   player.voice = damp(player.voice, t % 12 > 9 ? 1 : 0, 2, dt);
 }
 function finaleStep(dt) {
   const { flight, view, constellation } = g;
   flight.step(dt, { x: -0.1, y: 0, fast: false });
-  if (constellation) {
-    const s = view.finaleSeconds;
-    constellation.finale ? constellation.finale(s) : constellation.figure(clamp((s - 6) / 4));
-  }
+  constellation?.finale(view.finaleSeconds);
 }
 
 function tick(dt) {
@@ -461,17 +539,18 @@ function tick(dt) {
   g.phenomena.update(dt, eye, player);
   g.life.update(dt, player);
   world.update(dt, eye);
-  g.constellation?.update(dt, eye);
+  g.constellation?.update(dt);
   effects.update(dt, { eye, velocity: flight.velocity });
   trails.step(dt, player.tips);
-  if (state.mode === 'title') trails.shift(a.copy(player.forward).multiplyScalar(-24 * dt));
+  if (state.mode === 'title') trails.shift(a.copy(flight.velocity).multiplyScalar(-dt));
 
   const { pilot } = g;
   view.update(dt, {
     mode: state.mode,
-    auto: state.auto && state.mode === 'play',
+    auto: state.alone && state.mode === 'play',
     singing: g.rules?.voice,
     touch: input.device === 'touch',
+    scene: pilot.scene,
     waking: g.rules?.hearing ?? (pilot.goal?.kind === 'world' && pilot.goal.thing.awake ? pilot.goal.thing : null),
     other: pilot.goal?.kind === 'animal' ? pilot.goal.thing : null,
   });
@@ -494,6 +573,11 @@ const draw = () =>
     crisp: crispness(),
   });
 
+/** Pausing does not wait for the next frame: right in the press the save file may be written, wherever the browser allows it only then */
+const pauseNow = () => state.mode === 'play' && !busy && taps();
+addEventListener('keydown', (e) => (e.code === 'KeyP' || e.code === 'Escape') && pauseNow());
+addEventListener('click', (e) => e.target.closest?.('[data-tap="pause"]') && pauseNow());
+
 let last = 0;
 function frame(time) {
   requestAnimationFrame(frame);
@@ -504,6 +588,7 @@ function frame(time) {
   keepPace(ms);
   tick(min(ms / 1000, 0.05));
   draw();
+  frameDrawn();
 }
 
 // ---------- the page ----------
@@ -560,6 +645,10 @@ if (__TEST__)
       },
       get player() {
         return player;
+      },
+      /** resolves when everything that gets ready behind the title is there */
+      get complete() {
+        return backstage;
       },
       state,
       logbook,

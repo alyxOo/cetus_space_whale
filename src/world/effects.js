@@ -2,7 +2,7 @@
 // Everything is kept in fixed pools, so nothing is created while you play.
 import * as THREE from 'three';
 import { FLIGHT } from '../config.js';
-import { clamp, cos, lerp, max, min, pow, sin, TAU, v3 } from '../core/math.js';
+import { clamp, cos, lerp, max, min, pow, sin, smoothstep, TAU, v3 } from '../core/math.js';
 import { chance, random } from '../core/random.js';
 import { SPECIES } from '../data/species.js';
 import { add, attribute, createMaterial, GLOW, instanced, quad } from '../render/material.js';
@@ -38,7 +38,7 @@ function createRings() {
     side: THREE.DoubleSide,
     vs: `attribute vec4 aPlace,aAxis,aColour;varying vec2 vQ;varying vec4 vC;void main(){
       vec3 d=normalize(aAxis.xyz+1e-5),a=normalize(cross(d,abs(d.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.))),b=cross(d,a);vQ=position.xy*1.3;
-      vC=vec4(aColour.rgb*aAxis.w,aColour.a);gl_Position=projectionMatrix*viewMatrix*vec4(aPlace.xyz+(a*vQ.x+b*vQ.y)*max(aPlace.w,0.),1.);}`,
+      vC=vec4(aColour.rgb*aAxis.w,aColour.a);gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(aPlace.xyz-cameraPosition+(a*vQ.x+b*vQ.y)*max(aPlace.w,0.)),1.);}`,
     fs: `varying vec2 vQ;varying vec4 vC;void main(){float r=length(vQ),n=VOL(vec3(vQ*.35,uT*.05)).g,k=exp(-pow((r-1.)/vC.a,2.))+.30*exp(-pow((r-.90)/(vC.a*1.6),2.));
       gl_FragColor=vec4(vC.rgb*k*(.55+.9*n),1.);}`,
   });
@@ -74,8 +74,8 @@ function createRings() {
 function createSparks() {
   const pool = createPool(byTier(700, 1200, 1800), ['aPlace', 'aSpeed', 'aColour'], {
     vs: `attribute vec4 aPlace,aSpeed,aColour;varying vec2 vQ;varying vec4 vC;varying float vS;void main(){
-      float t=uT-aPlace.w,k=clamp(t/max(aSpeed.w,.01),0.,1.),a=step(0.,t)*(1.-k);vec4 m=viewMatrix*vec4(aPlace.xyz+aSpeed.xyz*t/(1.+t*.8),1.);
-      vQ=position.xy;float r=aColour.w*(aColour.w>1.?.5+1.8*k:1.-k*.6);m.xy+=vQ*r*step(.001,a);gl_Position=projectionMatrix*m;vS=aColour.w;vC=vec4(aColour.rgb,a*a*smoothstep(1.,6.,-m.z));}`,
+      float t=uT-aPlace.w,k=clamp(t/max(aSpeed.w,.01),0.,1.),a=step(0.,t)*(1.-k);vec4 m=vec4(mat3(viewMatrix)*(aPlace.xyz-cameraPosition+aSpeed.xyz*t/(1.+t*.8)),1.);
+      vQ=position.xy;float r=aColour.w*(aColour.w>1.?.5+1.8*k:1.-k*.6);m.xy+=vQ*r*step(.001,a);gl_Position=projectionMatrix*m;vS=aColour.w;vC=vec4(aColour.rgb,a*a*smoothstep(uSize,6.*uSize,-m.z));}`,
     fs: `varying vec2 vQ;varying vec4 vC;varying float vS;void main(){float r=dot(vQ,vQ);
       float f=vS>1.?exp(-r*3.2)*.10*(.4+1.2*VOL(vec3(vQ*.12+vC.rg,uT*.05)).g):exp(-r*7.)+2.*exp(-r*50.);gl_FragColor=vec4(vC.rgb*f*(1.-smoothstep(.7,1.,r)),vC.a);}`,
   });
@@ -104,9 +104,9 @@ function createMist() {
       float t=uT-aPlace.w,k=clamp(t/max(aSpeed.w,.01),0.,1.),on=step(0.,t)*step(k,.999);
       // the push is spent after a moment, then the mist only drifts and swells
       vec3 p=aPlace.xyz+aSpeed.xyz*(1.-exp(-t*3.4))/3.4;p+=(vec3(VOL(p*.03+aShape.z).r,VOL(p*.03+.4).r,VOL(p*.03+.7+aShape.z).r)-.5)*k*aShape.y*1.6;
-      vec4 m=viewMatrix*vec4(p,1.);float r=mix(aShape.x,aShape.y,1.-exp(-t*2.2))*on,c=cos(aShape.z*6.+t*.3),s=sin(aShape.z*6.+t*.3);vQ=position.xy;m.xy+=mat2(c,s,-s,c)*vQ*r;
+      vec4 m=vec4(mat3(viewMatrix)*(p-cameraPosition),1.);float r=mix(aShape.x,aShape.y,1.-exp(-t*2.2))*on,c=cos(aShape.z*6.+t*.3),s=sin(aShape.z*6.+t*.3);vQ=position.xy;m.xy+=mat2(c,s,-s,c)*vQ*r;
       gl_Position=projectionMatrix*m;vec3 L=normalize(uSunP-p),V=normalize(p-cameraPosition);
-      vK=vec3(aShape.z,k,pow(clamp(dot(V,L),0.,1.),4.));vA=aShape.w*on*smoothstep(0.,.05,t)*pow(1.-k,1.6)*smoothstep(1.,8.,-m.z);}`,
+      vK=vec3(aShape.z,k,pow(clamp(dot(V,L),0.,1.),4.));vA=aShape.w*on*smoothstep(0.,.05,t)*pow(1.-k,1.6)*smoothstep(uSize,8.*uSize,-m.z);}`,
     fs: `varying vec2 vQ;varying vec3 vK;varying float vA;void main(){float r=dot(vQ,vQ);if(r>1.)discard;
       float n=VOL(vec3(vQ*.22,vK.x*3.+uT*.03)).r*.6+VOL(vec3(vQ*.7,vK.x*5.)).g*.4,d=smoothstep(.30,.72,n*(1.15-r*.55));
       vec3 c=mix(vec3(.42,.66,1.),vec3(1.,.62,.55),.35+.65*vK.z)*(.55+1.6*vK.z);gl_FragColor=vec4(c*d*(1.-r)*(1.-r),vA);}`,
@@ -140,10 +140,10 @@ function createBubbles() {
   const pool = createPool(byTier(260, 420, 640), ['aPlace', 'aShape'], {
     order: 6,
     vs: `attribute vec4 aPlace,aShape;varying vec2 vQ;varying float vA;varying vec3 vR,vU2,vF;void main(){float t=uT-aPlace.w,k=clamp(t/max(aShape.y,.01),0.,1.),on=step(0.,t)*step(k,.999);
-      vec3 p=aPlace.xyz+vec3(sin(t*2.6+aShape.z*40.)*.5,t*(2.2+aShape.x*2.6),cos(t*2.1+aShape.z*70.)*.5);vec4 m=viewMatrix*vec4(p,1.);
+      vec3 p=aPlace.xyz+vec3(sin(t*2.6+aShape.z*40.)*.5,t*(2.2+aShape.x*2.6),cos(t*2.1+aShape.z*70.)*.5);vec4 m=vec4(mat3(viewMatrix)*(p-cameraPosition),1.);
       vQ=position.xy*vec2(1.+.12*sin(t*9.+aShape.z*9.),1.-.12*sin(t*9.+aShape.z*9.));m.xy+=vQ*aShape.x*on*(1.+k*.6);vQ=position.xy;gl_Position=projectionMatrix*m;
       vR=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);vU2=vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y);vF=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
-      vA=on*smoothstep(0.,.08,t)*(1.-smoothstep(.75,1.,k))*smoothstep(.8,5.,-m.z);}`,
+      vA=on*smoothstep(0.,.08,t)*(1.-smoothstep(.75,1.,k))*smoothstep(.8*uSize,5.*uSize,-m.z);}`,
     fs: `varying vec2 vQ;varying float vA;varying vec3 vR,vU2,vF;void main(){float r=dot(vQ,vQ);if(r>1.)discard;vec3 n=normalize(vR*vQ.x+vU2*vQ.y+vF*sqrt(1.-r)),L=normalize(uSunP-cameraPosition);
       float rim=pow(r,3.);vec3 c=mix(vec3(.12,.62,1.),vec3(1.,.20,.52),.5+.5*n.y)*(rim*.9+.05)+uSunlight*.5*pow(max(dot(n,normalize(L+vF)),0.),60.)+vec3(.5,.8,1.)*pow(max(dot(-n,L),0.),14.)*.35;gl_FragColor=vec4(c,vA*(1.-smoothstep(.93,1.,r)));}`,
   });
@@ -213,7 +213,7 @@ function createTrails(count) {
   const width = new Float32Array(count);
   const corners = count * SAMPLES * 2;
   const place = attribute(new Float32Array(corners * 3), 3).setUsage(THREE.DynamicDrawUsage);
-  const along = attribute(new Float32Array(corners * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const along = attribute(new Float32Array(corners * 4), 4).setUsage(THREE.DynamicDrawUsage);
   const tone = attribute(new Float32Array(corners * 4), 4);
   const edge = new Float32Array(corners * 2);
   const index = [];
@@ -235,8 +235,8 @@ function createTrails(count) {
       createMaterial({
         ...GLOW,
         side: THREE.DoubleSide,
-        vs: `attribute vec3 aAlong;attribute vec2 aEdge;attribute vec4 aTone;varying vec2 vK;varying vec4 vC;void main(){vec3 d=normalize(position-cameraPosition),s=normalize(cross(aAlong+1e-5,d));
-          vK=aEdge;vC=vec4(aTone.rgb,pow(1.-aEdge.y,1.8)*smoothstep(0.,.05,aEdge.y));gl_Position=projectionMatrix*viewMatrix*vec4(position+s*aEdge.x*aTone.w*(1.-aEdge.y*.6),1.);}`,
+        vs: `attribute vec4 aAlong,aTone;attribute vec2 aEdge;varying vec2 vK;varying vec4 vC;void main(){vec3 p=(modelViewMatrix*vec4(position,1.)).xyz,s=normalize(cross(mat3(modelViewMatrix)*aAlong.xyz+1e-5,normalize(p)));
+          vK=aEdge;vC=vec4(aTone.rgb,pow(1.-aEdge.y,1.8)*aAlong.w);gl_Position=projectionMatrix*vec4(p+s*aEdge.x*aTone.w*(1.-aEdge.y*.6),1.);}`,
         fs: `varying vec2 vK;varying vec4 vC;void main(){float x=abs(vK.x);gl_FragColor=vec4(vC.rgb*(exp(-x*x*6.)*.55+1.3*exp(-x*x*70.)),vC.a*(1.-x));}`,
       }),
     ),
@@ -263,17 +263,27 @@ function createTrails(count) {
       wait += dt;
       const push = wait > 1 / 36;
       if (push) wait %= 1 / 36;
+      // counted from the first fin, or the thin ribbons of a small animal would tremble far out in space
+      mesh.position.copy(tips[0]);
       for (let r = 0; r < count; r++) {
         if (!width[r] || !tips[r]) continue;
         const list = past[r];
         if (push) list.unshift(list.pop());
         list[0].copy(tips[r]);
+        const soft = width[r] * 16; // this far behind the fin it shines in full
+        let way = 0;
         for (let i = 0; i < SAMPLES; i++) {
-          const p = list[i];
           const o = (r * SAMPLES + i) * 2;
+          const pace = i ? list[i].distanceTo(list[i - 1]) : 0;
+          way += pace;
+          step.copy(list[i]);
+          // at full speed the second point already lies far behind the eye. It moves up, so that you see the ribbon begin
+          if (i === 1 && pace > soft) step.lerpVectors(list[0], list[1], soft / pace);
+          step.sub(tips[0]);
+          place.setXYZ(o, step.x, step.y, step.z).setXYZ(o + 1, step.x, step.y, step.z);
           step.subVectors(list[max(0, i - 1)], list[min(SAMPLES - 1, i + 1)]);
-          place.setXYZ(o, p.x, p.y, p.z).setXYZ(o + 1, p.x, p.y, p.z);
-          along.setXYZ(o, step.x, step.y, step.z).setXYZ(o + 1, step.x, step.y, step.z);
+          const light = smoothstep(0, soft, way);
+          along.setXYZW(o, step.x, step.y, step.z, light).setXYZW(o + 1, step.x, step.y, step.z, light);
         }
       }
       place.needsUpdate = along.needsUpdate = true;
@@ -339,6 +349,10 @@ export function createEffects() {
   const aside = v3();
 
   return {
+    /** everything there is to draw */
+    get meshes() {
+      return [rings, sparks, mist, bubbles, sonar, dust, ...ribbons].map(({ mesh }) => mesh);
+    },
     ring: rings.add,
     sparks: sparks.burst,
     bubbles: bubbles.add,

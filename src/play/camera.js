@@ -1,8 +1,9 @@
 // Where the picture is taken from. You steer from behind and over one shoulder. While the animal swims by itself a film crew takes over.
 import { Quaternion } from 'three';
 import { CAMERA } from '../config.js';
+import { SPREAD } from '../data/scale.js';
 import { now } from '../core/clock.js';
-import { abs, atan2, clamp, cos, damp, ease, exp, floor, lerp, max, min, PI, sin, smoothstep, tan, UP, v3 } from '../core/math.js';
+import { abs, atan2, clamp, cos, damp, ease, exp, lerp, max, min, PI, sin, smoothstep, sqrt, tan, UP, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { prefs } from '../core/store.js';
 import { view as screen } from '../render/quality.js';
@@ -13,19 +14,21 @@ const b = v3();
 const c = v3();
 const q = new Quaternion();
 
-/** right, up, forward in humpback lengths of view, then the point to look at, then the angle of the lens. null is the view of the player */
+/**
+ * The shots of the film. place: right, up and forward of the animal, look: the point it looks at, both for a humpback. lens: angle of the view.
+ * Without a place it is the view of the player. scenes: what the shot is good for, as the autopilot calls it
+ */
 const SHOTS = [
-  null,
-  [25, 2.5, 5, 0, 0, 1, 46],
-  [-13, 0.6, 23, 0, -0.2, 1.5, 44],
-  [9, -12, 9, 0, 1, -1, 58],
-  null,
-  [64, 24, -26, 0, 0, 10, 42],
-  [-24, -2, -7, 0, 0, 2, 48],
-  [4.6, 2.2, 6.8, 0.6, -0.2, 2.2, 50],
-  [1.7, 3, -7.2, 0.1, 0.8, 10, 60],
-  [-34, 5, 30, 0, 0, 0, 40],
-  [6, 14, -20, 0, -2, 16, 62],
+  { scenes: ['go', 'look', 'meet'], seconds: 11 },
+  { place: [25, 2.5, 5], look: [0, 0, 1], lens: 46, scenes: ['go', 'eat', 'look', 'rest'] },
+  { place: [-13, 0.6, 23], look: [0, -0.2, 1.5], lens: 44, scenes: ['go', 'eat'] },
+  { place: [9, -12, 9], look: [0, 1, -1], lens: 58, scenes: ['go', 'eat'] },
+  { place: [64, 24, -26], look: [0, 0, 10], lens: 42, scenes: ['look', 'rest'] },
+  { place: [-24, -2, -7], look: [0, 0, 2], lens: 48, scenes: ['go', 'eat', 'look'] },
+  { place: [4.6, 2.2, 6.8], look: [0.6, -0.2, 2.2], lens: 50, scenes: ['eat', 'rest'], seconds: 7 },
+  { place: [1.7, 3, -7.2], look: [0.1, 0.8, 10], lens: 60, scenes: ['go', 'look'], seconds: 7 },
+  { place: [-34, 5, 30], look: [0, 0, 0], lens: 40, scenes: ['go', 'rest'] },
+  { place: [6, 14, -20], look: [0, -2, 16], lens: 62, scenes: ['go', 'look', 'meet'] },
 ];
 
 export function createCamera({ world, flight }) {
@@ -34,7 +37,7 @@ export function createCamera({ world, flight }) {
   const above = v3(0, 1, 0);
   const right = v3(-1, 0, 0);
   const shoulder = { now: 1, goal: 1, seconds: 0 };
-  const film = { shot: 0, seconds: 0, mix: 1, at: v3(), from: v3(), fromTurn: new Quaternion(), fromLens: 50 };
+  const film = { shot: SHOTS[0], last: null, seconds: 0, mix: 1, at: v3(), from: v3(), fromTurn: new Quaternion(), fromLens: 50 };
   const cut = { mix: 1, seconds: 2.8, from: v3(), turn: new Quaternion(), lens: 60 };
   let shake = 0;
   let moment = 0; // seconds in the finale
@@ -50,7 +53,7 @@ export function createCamera({ world, flight }) {
   function outside(p) {
     const body = world.nearest(p);
     if (!body) return p;
-    const least = body.kind === 'star' ? body.radius * 0.06 : 3 + 4 * size();
+    const least = body.kind === 'star' ? body.radius * 0.06 : max(1.4, 7 * size());
     const height = world.altitude(p, body);
     if (height < least) p.addScaledVector(b.subVectors(p, body.position).normalize(), least - height);
     return p;
@@ -111,19 +114,24 @@ export function createCamera({ world, flight }) {
     film.at.addScaledVector(flight.velocity, dt).lerp(place, 1 - exp(-dt * rate));
   }
 
-  /** waking: the world that wakes up. other: an animal beside */
+  /** scene: what the autopilot is doing. waking: the world that wakes up. other: an animal beside */
   function shoot(dt, how) {
-    const { waking, other } = how;
+    const { scene, waking, other } = how;
     film.seconds += dt;
-    const shot = SHOTS[film.shot];
-    const long = shot ? (film.shot === 8 ? 7 : 10) : 11;
-    if (film.seconds > long && cut.mix >= 1) {
-      film.from.copy(camera.position).sub(flight.animal.position);
-      film.fromTurn.copy(camera.quaternion);
-      film.fromLens = camera.fov;
-      film.seconds = film.mix = 0;
-      film.shot = (film.shot + 1 + floor(chance() * (SHOTS.length - 2))) % SHOTS.length;
+    const isOver = film.seconds > (film.shot.seconds ?? 10) || (film.seconds > 4.5 && !film.shot.scenes.includes(scene));
+    if (isOver && cut.mix >= 1 && film.mix >= 1) {
+      const fitting = SHOTS.filter((shot) => shot !== film.shot && shot !== film.last && shot.scenes.includes(scene));
+      if (fitting.length) {
+        film.from.copy(camera.position).sub(flight.animal.position);
+        film.fromTurn.copy(camera.quaternion);
+        film.fromLens = camera.fov;
+        film.mix = 0;
+        film.last = film.shot;
+        film.shot = chance.pick(fitting);
+      }
+      film.seconds = 0;
     }
+    const { place, look, lens: angle } = film.shot;
     const s = size();
     const p = flight.animal.position;
     if (waking && world.altitude(p, waking) < waking.radius * 1.3) {
@@ -141,8 +149,9 @@ export function createCamera({ world, flight }) {
       camera.up.copy(flight.up);
       camera.lookAt(b.copy(p).addScaledVector(a.subVectors(waking.position, p).normalize(), 7 * s));
       camera.fov = clamp(lens() + 6, 56, 84);
-    } else if (other && other.position.distanceTo(p) < 90 * s) {
-      // two animals side by side
+    } else if (other && other.position.distanceTo(p) < 90 * sqrt(s * max(s, other.spec.view))) {
+      // two animals side by side, and room for the larger one
+      const s = sqrt(size() * max(size(), other.spec.view));
       follow(1.2, dt);
       a.addVectors(p, other.position).multiplyScalar(0.5);
       c.subVectors(other.position, p);
@@ -158,22 +167,27 @@ export function createCamera({ world, flight }) {
       camera.up.copy(above);
       camera.lookAt(a);
       camera.fov = clamp(lens() - 6, 40, 70);
-    } else if (!shot) {
+    } else if (!place) {
       chase(dt, how);
       film.at.copy(camera.position);
     } else {
       follow(1.5, dt);
       const drift = film.seconds * 0.35;
       const wide = screen.tall ? 1.35 : 1;
-      spot(a, (shot[0] * wide + sin(drift * 0.4) * 2.5) * s, (shot[1] * wide + sin(drift * 0.31) * 1.5) * s, (shot[2] - drift * 0.6) * s);
+      spot(
+        a,
+        (place[0] * wide + sin(drift * 0.4) * 2.5) * s,
+        (place[1] * wide + sin(drift * 0.31) * 1.5) * s,
+        (place[2] - drift * 0.6) * s,
+      );
       outside(a);
       tremble(a);
       camera.position.copy(a);
       film.at.copy(a);
-      spot(b, shot[3] * s, shot[4] * s, shot[5] * s);
+      spot(b, look[0] * s, look[1] * s, look[2] * s);
       camera.up.copy(above);
       camera.lookAt(b);
-      camera.fov = screen.tall ? min(80, shot[6] * 1.35) : shot[6];
+      camera.fov = screen.tall ? min(80, angle * 1.35) : angle;
     }
     if (film.mix < 1) {
       film.mix = min(1, film.mix + dt / 2.4);
@@ -215,9 +229,9 @@ export function createCamera({ world, flight }) {
     if (world.voyage.id === 'cetus') {
       const aspect = screen.width / screen.height;
       const side = screen.height < 480 && screen.width > 560;
-      const height = side ? max(66800 / 0.86, 95900 / aspect / 0.44) : max(66800 / 0.55, 95900 / aspect / 0.95);
-      const x = 3400 + (side ? height * aspect * 0.265 : 0);
-      const z = 3700 + (side ? 0 : height * 0.185);
+      const height = side ? max(66800 / 0.86, 95900 / aspect / 0.44) * SPREAD : max(66800 / 0.55, 95900 / aspect / 0.95) * SPREAD;
+      const x = 3400 * SPREAD + (side ? height * aspect * 0.265 : 0);
+      const z = 3700 * SPREAD + (side ? 0 : height * 0.185);
       camera.up.set(0, 0, -1);
       camera.position.set(x, (height * 0.5) / tan((27 * PI) / 180), z + 1);
       camera.lookAt(x, 0, z);
@@ -244,6 +258,19 @@ export function createCamera({ world, flight }) {
 
   const view = {
     ahead: { x: 0.5, y: 0.4 },
+    eye: camera.position,
+    /** the angle of one pixel in the middle of the picture, in radians */
+    get pixel() {
+      return (camera.fov * PI) / 180 / screen.height;
+    },
+    /** the direction in space that lies behind a point of the picture, x and y from 0 to 1 */
+    ray(x, y, out) {
+      const high = tan((camera.fov * PI) / 360);
+      return out
+        .set((x * 2 - 1) * high * camera.aspect, (1 - y * 2) * high, -1)
+        .normalize()
+        .transformDirection(camera.matrixWorld);
+    },
     get finaleSeconds() {
       return moment;
     },
@@ -257,13 +284,13 @@ export function createCamera({ world, flight }) {
       cut.lens = camera.fov;
       cut.seconds = seconds;
       cut.mix = 0;
-      Object.assign(film, { shot: 0, seconds: 0, mix: 1 });
+      Object.assign(film, { shot: SHOTS[0], seconds: 0, mix: 1 });
     },
     /** no glide: be there at once */
     jump() {
       heading.copy(flight.animal.heading);
       cut.mix = 1;
-      Object.assign(film, { shot: 0, seconds: 0, mix: 1 });
+      Object.assign(film, { shot: SHOTS[0], seconds: 0, mix: 1 });
     },
     startFinale() {
       moment = 0;
@@ -271,7 +298,7 @@ export function createCamera({ world, flight }) {
       cut.turn.copy(camera.quaternion);
       cut.lens = camera.fov;
     },
-    /** how: { mode, auto, singing, touch, waking, other } */
+    /** how: { mode, auto, singing, touch, scene, waking, other } */
     update(dt, how) {
       shake *= exp(-dt * 3);
       if (how.mode === 'title') title();
@@ -291,6 +318,9 @@ export function createCamera({ world, flight }) {
           camera.fov = lerp(cut.lens, angle, t);
         }
       }
+      // nothing is cut off right before the lens, however small you are. Farther away a larger number keeps distant worlds apart from their clouds
+      const away = camera.position.distanceTo(flight.animal.position);
+      camera.near = clamp(away * 0.045, clamp(size(), 0.15, 1), how.mode === 'finale' ? 20 : 1);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
     },

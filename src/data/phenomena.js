@@ -1,11 +1,21 @@
 // The landmarks between the worlds. Plain data: how they are built stands in world/phenomena/, keyed by `kind`.
 //
 // position  a Vector3, or `near: bodyId` for things that belong to a planet, or `moving: true` for things that travel
-// radius    how close you must come to have been there, in units
+// scale     how many times as large as on the map it is, and as fast. Without it LANDMARK. What belongs to a planet grows like the planets,
+//           what lies along an orbit or between two worlds like the ways between them
+// radius    how close you must come to have been there, on the map
 // todo      what there is to do, one line for the screen
 // facts     short and true. Invented places say so
 import { v3 } from '../core/math.js';
 import { place } from './constellation.js';
+import { GROWTH, LANDMARK, SPREAD } from './scale.js';
+
+/** a place on the map */
+const spot = (x, y, z) => v3(x, y, z).multiplyScalar(SPREAD);
+/** a landmark in its real size */
+const grown = ({ scale = LANDMARK, ...entry }) => ({ ...entry, scale, radius: entry.radius * scale });
+/** doors and machines have to fit those who come to them */
+const BESIDE_YOU = 2;
 
 const GALAXY_FACTS = [
   'A spiral galaxy in Cetus, about 47 million light years away.',
@@ -101,6 +111,7 @@ const CETUS = [
     from: 'mira',
     to: 'kaffaljidhma',
     moving: true,
+    scale: SPREAD,
     radius: 700,
     todo: 'Swim into the stream of sparks and let it carry you',
     facts: [
@@ -112,7 +123,7 @@ const CETUS = [
     id: 'visitor',
     kind: 'pulsar',
     name: 'The Visitor, a pulsar',
-    position: v3(30500, -6500, -14500),
+    position: spot(30500, -6500, -14500),
     radius: 1500,
     todo: 'Ride the push of its beams outward',
     facts: [...PULSAR_FACTS, 'This one is a guest on the map. No pulsar is known at this place.'],
@@ -133,7 +144,7 @@ const CETUS = [
       [-9500, 7600, 13500],
       [-1500, 9200, 23500],
       [8500, 7600, 24500],
-    ],
+    ].map((p) => spot(...p).toArray()),
     todo: 'Dive into the tail and ride along',
     facts: COMET_FACTS,
   },
@@ -141,7 +152,7 @@ const CETUS = [
     id: 'aurora',
     kind: 'auroraField',
     name: 'The curtains',
-    position: v3(-12200, -8200, 16800),
+    position: spot(-12200, -8200, 16800),
     radius: 1700,
     todo: 'Swim between the curtains and sing, they answer',
     facts: AURORA_FACTS,
@@ -150,7 +161,7 @@ const CETUS = [
     id: 'flower',
     kind: 'supernova',
     name: 'The flower of a star',
-    position: v3(29800, 9200, -4200),
+    position: spot(29800, 9200, -4200),
     radius: 1700,
     todo: 'Swim into the blossom, up to the star in its heart',
     facts: [...SUPERNOVA_FACTS, 'This cloud is invented, but there are many like it.'],
@@ -159,8 +170,9 @@ const CETUS = [
     id: 'wormhole',
     kind: 'wormhole',
     name: 'The wormhole',
-    position: v3(6900, -8600, -8200),
-    exit: v3(-15600, 6800, 24600),
+    position: spot(6900, -8600, -8200),
+    exit: spot(-15600, 6800, 24600),
+    scale: BESIDE_YOU,
     radius: 700,
     todo: 'Swim in here and come out far away',
     facts: WORMHOLE_FACTS,
@@ -169,7 +181,7 @@ const CETUS = [
     id: 'nursery',
     kind: 'protodisc',
     name: 'The nursery',
-    position: v3(-6400, 8200, -17200),
+    position: spot(-6400, 8200, -17200),
     radius: 1900,
     todo: 'Glide through the gaps where planets are growing',
     facts: DISC_FACTS,
@@ -193,6 +205,7 @@ const SOLAR = [
     from: 'mars',
     to: 'jupiter',
     moving: true,
+    scale: SPREAD,
     radius: 1200,
     todo: 'Slalom between the rocks',
     facts: [
@@ -217,7 +230,7 @@ const SOLAR = [
       [-30500, 8600, 17500],
       [-13500, 4600, 18500],
       [2000, 1800, 13500],
-    ],
+    ].map((p) => spot(...p).toArray()),
     todo: 'Dive into the tail and ride along',
     facts: ['It comes back every 75 to 79 years. The next time is 2061.', ...COMET_FACTS],
   },
@@ -226,6 +239,7 @@ const SOLAR = [
     kind: 'solarWind',
     name: 'The solar wind',
     moving: true,
+    scale: SPREAD,
     radius: 900,
     todo: 'Turn your back to the Sun and let it push you',
     facts: [
@@ -240,6 +254,7 @@ const SOLAR = [
     near: 'jupiter',
     moon: 'io',
     moving: true,
+    scale: GROWTH,
     radius: 700,
     todo: 'Follow the glowing ring around Jupiter',
     facts: [
@@ -253,6 +268,7 @@ const SOLAR = [
     name: 'The northern lights',
     near: 'earth',
     pole: 1,
+    scale: GROWTH,
     radius: 500,
     todo: 'Dive through the curtain above the pole',
     facts: [
@@ -266,6 +282,7 @@ const SOLAR = [
     name: "Jupiter's northern lights",
     near: 'jupiter',
     pole: 1,
+    scale: GROWTH,
     radius: 900,
     todo: 'Dive through the curtain above the pole',
     facts: [
@@ -279,6 +296,7 @@ const SOLAR = [
     name: "Saturn's hexagon",
     near: 'saturn',
     pole: 1,
+    scale: GROWTH,
     radius: 900,
     todo: 'Look down on the six-sided storm',
     facts: [
@@ -290,7 +308,8 @@ const SOLAR = [
     id: 'voyager',
     kind: 'voyager',
     name: 'Voyager 1',
-    position: v3(-24500, 28500, 32500),
+    position: spot(-24500, 28500, 32500),
+    scale: BESIDE_YOU,
     radius: 220,
     todo: 'Listen to its golden record. A humpback whale sings on it',
     facts: [
@@ -304,6 +323,7 @@ const SOLAR = [
     kind: 'heliopause',
     name: 'The edge of the solar wind',
     moving: true,
+    scale: SPREAD,
     radius: 1600,
     todo: 'Touch the skin of the bubble',
     facts: [
@@ -373,8 +393,15 @@ export const VISITORS = [
     todo: 'Drift through its loose stars',
     facts: ['Dwarf galaxies are the most common kind of galaxy.', 'Large galaxies grow by swallowing them.'],
   },
-  { kind: 'wormhole', name: 'A wormhole', radius: 700, todo: 'Swim in here and come out far away', facts: WORMHOLE_FACTS },
-];
+  {
+    kind: 'wormhole',
+    name: 'A wormhole',
+    scale: BESIDE_YOU,
+    radius: 700,
+    todo: 'Swim in here and come out far away',
+    facts: WORMHOLE_FACTS,
+  },
+].map(grown);
 /** always there in a generated sky, wherever it is */
 export const COMPANIONS = [
   {
@@ -395,6 +422,6 @@ export const COMPANIONS = [
     todo: 'Swim along with the streaks',
     facts: METEOR_FACTS,
   },
-];
+].map(grown);
 
-export const PHENOMENA = { cetus: CETUS, solar: SOLAR };
+export const PHENOMENA = { cetus: CETUS.map(grown), solar: SOLAR.map(grown) };

@@ -4,20 +4,26 @@
 //   air: { colour, height, thick } or null, clouds: { colour, cover, kind, height } or null, ring: { profile, seed, inner, outer, ink },
 //   for photographed worlds also map, extraMap, nightMap, photo: [contrast, colour], show: [latitude, longitude] that starts in the sun, known: mountains, fallback,
 //   tilt and lean (degrees), line (one playful sentence), facts (true ones), main, sleeps }
+// Numbers are those of the map, scale.js makes them large.
 // Everything in `facts` is real astronomy. What a world looks like in Cetus and in the endless skies is invented, and `line` says so with a wink.
 import { cos, linear, PI, sin, v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 import { STARS, place } from './constellation.js';
+import { GROWTH, SPREAD } from './scale.js';
 
-const off = (p, x, y, z) => v3(p.x + x, p.y + y, p.z + z);
+/** beside a world, for its moons */
+const off = (p, x, y, z) => v3(x, y, z).multiplyScalar(GROWTH).add(p);
+/** somewhere on the way from a to b */
 const between = (a, b, k, x = 0, y = 0, z = 0) =>
   v3()
     .copy(a)
     .lerp(b, k)
-    .add(v3(x, y, z));
+    .add(v3(x, y, z).multiplyScalar(SPREAD));
+/** a world in its real size */
+const grown = (world) => ({ ...world, radius: world.radius * GROWTH });
 const cloud = (position, radius, stretch, light, shade, kind = 0) => ({
   position,
-  radius,
+  radius: radius * GROWTH,
   stretch: v3(1 / stretch[0], 1 / stretch[1], 1 / stretch[2]),
   light: linear(light),
   shade: linear(shade),
@@ -29,11 +35,14 @@ const S = Object.fromEntries(Object.entries(STARS).map(([id, star]) => [id, star
 const toSun = v3(-0.843, 0, -0.537).normalize();
 const OUTRUN_SUN = {
   style: 'sliced',
-  position: v3(toSun.x * cos(0.31), sin(0.31), toSun.z * cos(0.31)).multiplyScalar(130000),
-  radius: 32000,
+  position: v3(toSun.x * cos(0.31), sin(0.31), toSun.z * cos(0.31)).multiplyScalar(130000 * SPREAD),
+  radius: 32000 * SPREAD,
   light: v3(3.4, 1.52, 1.58),
   ink: ['#ff2c7e', '#ff7240', '#ffba52'],
 };
+
+/** how fast far things sink into the sky */
+const HAZE = 0.0000105 / SPREAD;
 
 const CETUS_WORLDS = [
   {
@@ -469,34 +478,36 @@ const CETUS = {
   id: 'cetus',
   name: 'Cetus',
   line: 'Through the constellation of the whale, from star to star.',
-  sky: { cool: ['#2a1f62', '#1c6581'], warm: ['#ac2d7a', '#e77249'], natural: 0, stars: 1, seed: 0, tint: [1, 1, 1], haze: 0.0000105 },
+  sky: { cool: ['#2a1f62', '#1c6581'], warm: ['#ac2d7a', '#e77249'], natural: 0, stars: 1, seed: 0, tint: [1, 1, 1], haze: HAZE },
   sun: OUTRUN_SUN,
   start: {
     position: v3()
       .copy(S.diphda)
-      .addScaledVector(toSun, -5600)
-      .add(v3(-500, 620, 1200)),
+      .addScaledVector(toSun, -5600 * GROWTH)
+      .add(v3(-500, 620, 1200).multiplyScalar(GROWTH)),
     lookAt: S.diphda,
   },
-  bodies: CETUS_WORLDS,
+  bodies: CETUS_WORLDS.map(grown),
   clouds: CETUS_CLOUDS,
   homes: {
-    humpback: 'thetaCeti',
     dolphin: 'diphda',
-    manta: 'tauCeti',
     orca: 'batenKaitos',
-    hammerhead: 'mira',
     narwhal: 'kaffaljidhma',
-    whaleshark: 'menkar',
-    bluewhale: 'lhs1140b',
-    spermwhale: 'm77',
+    manta: 'xiCeti',
+    hammerhead: 'etaCeti',
+    spermwhale: 'm77', // it is also called the Squid Galaxy
+    // nomads: from world to world and back again
+    humpback: ['diphda', 'lhs1140b', 'thetaCeti', 'batenKaitos'],
+    bluewhale: ['lhs1140b', 'batenKaitos', 'epsilonCeti', 'kaffaljidhma', 'menkar'],
+    whaleshark: ['menkar', 'xiCeti', 'upsilonCeti', 'thetaCeti', 'diphda'],
   },
   main: ['diphda', 'tauCeti', 'batenKaitos', 'mira', 'kaffaljidhma', 'menkar'],
 };
 
 /* ==================== the solar system ==================== */
 /** distance from the Sun, angle around it in degrees, height above the plane */
-const orbit = (distance, degrees, y = 0) => v3(cos((degrees * PI) / 180) * distance, y, -sin((degrees * PI) / 180) * distance);
+const orbit = (distance, degrees, y = 0) =>
+  v3(cos((degrees * PI) / 180) * distance, y, -sin((degrees * PI) / 180) * distance).multiplyScalar(SPREAD);
 const O = {
   mercury: orbit(14500, 4, 600),
   venus: orbit(20000, 54, -900),
@@ -508,7 +519,7 @@ const O = {
   neptune: orbit(51500, 288, -2000),
   pluto: orbit(53000, 316, 3600),
 };
-const real = (world) => ({ sleeps: false, light: [2.05, 1.95, 1.8], ...world });
+const real = (world) => grown({ sleeps: false, light: [2.05, 1.95, 1.8], ...world });
 
 const SOLAR_WORLDS = [
   {
@@ -919,12 +930,12 @@ const SOLAR = {
   id: 'solar',
   name: 'The Solar System',
   line: 'The real planets and moons, closer together than they really are.',
-  sky: { natural: 1, stars: 1.25, seed: 0, tint: [0.22, 0.9, 0.16], haze: 0.000004 },
-  sun: { style: 'body', position: v3(), radius: 5000, light: v3(2.5, 2.38, 2.2) },
+  sky: { natural: 1, stars: 1.25, seed: 0, tint: [0.22, 0.9, 0.16], haze: 0.000004 / SPREAD },
+  sun: { style: 'body', position: v3(), radius: 5000 * GROWTH, light: v3(2.5, 2.38, 2.2) },
   start: {
     position: v3()
       .copy(O.earth)
-      .add(v3(2300, 900, 4100)),
+      .add(v3(2300, 900, 4100).multiplyScalar(GROWTH)),
     lookAt: O.earth,
   },
   bodies: SOLAR_WORLDS,
@@ -934,15 +945,15 @@ const SOLAR = {
     cloud(between(O.neptune, O.pluto, 0.5, 900, 600, -900), 2100, [1.1, 0.8, 1], '#90b8f0', '#28304c'),
   ],
   homes: {
-    humpback: 'earth',
     dolphin: 'earth',
+    manta: 'earth',
+    hammerhead: 'mars', // round the highest mountains of all
+    spermwhale: 'jupiter',
     narwhal: 'europa',
     orca: 'neptune',
-    manta: 'jupiter',
-    whaleshark: 'saturn',
-    spermwhale: 'pluto',
-    bluewhale: 'uranus',
-    hammerhead: 'venus',
+    humpback: ['earth', 'europa', 'titan', 'enceladus'],
+    bluewhale: ['earth', 'jupiter', 'saturn', 'uranus', 'neptune'],
+    whaleshark: ['earth', 'jupiter', 'saturn', 'titan'],
   },
   main: ['earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'mercury', 'venus'],
 };
@@ -1033,7 +1044,8 @@ export function createEndless(seed) {
   };
   const kinds = shuffle(Object.keys(inkOf));
   const bodies = [];
-  const free = (p, radius) => p.length() < 50000 && bodies.every((b) => b.at.distanceTo(p) > b.radius * (b.ring ? 2.4 : 1) + radius + 5000);
+  const free = (p, radius) =>
+    p.length() < 50000 * SPREAD && bodies.every((b) => b.at.distanceTo(p) > b.radius * (b.ring ? 2.4 : 1) + radius + 5000 * SPREAD);
   const build = (at, radius, kind, main, surface) => {
     const turn = random() < 0.25 ? random.span(-0.05, 0.05) : random();
     const recolour = (hex) => shiftHue(hex, turn, random.span(0.85, 1.15), 1);
@@ -1075,12 +1087,15 @@ export function createEndless(seed) {
       facts: [],
     };
   };
-  const sizeOf = (surface) => (GIANTS.includes(surface) ? random.span(1700, 3000) : random.span(780, 1450));
+  const sizeOf = (surface) => (GIANTS.includes(surface) ? random.span(1700, 3000) : random.span(780, 1450)) * GROWTH;
 
   // one path of six worlds that wanders through space, then the ones beside the road
   const direction = random.ball().normalize();
   direction.y *= 0.3;
-  let at = direction.clone().normalize().multiplyScalar(-34000);
+  let at = direction
+    .clone()
+    .normalize()
+    .multiplyScalar(-34000 * SPREAD);
   const way = direction.clone().normalize();
   const count = 9 + Math.floor(random() * 5);
   for (let i = 0; i < count; i++) {
@@ -1093,12 +1108,12 @@ export function createEndless(seed) {
       else if (main) {
         const bend = random.ball(v3()).multiplyScalar(1.15);
         bend.y *= 0.6;
-        p.copy(at).addScaledVector(v3().copy(way).add(bend).normalize(), random.span(12500, 18500));
+        p.copy(at).addScaledVector(v3().copy(way).add(bend).normalize(), random.span(12500, 18500) * SPREAD);
       } else {
         const beside = bodies[Math.floor(random() * 6)].at;
         const d = random.ball(v3()).normalize();
         d.y *= 0.7;
-        p.copy(beside).addScaledVector(d.normalize(), random.span(11000, 17000));
+        p.copy(beside).addScaledVector(d.normalize(), random.span(11000, 17000) * SPREAD);
       }
       if (free(p, radius)) break;
     }
@@ -1106,17 +1121,17 @@ export function createEndless(seed) {
     if (main) at = p;
   }
   // moons for some of them, each with a recipe that its planet does not have
-  for (const planet of bodies.filter((b) => b.radius > 1100)) {
+  for (const planet of bodies.filter((b) => b.radius > 1100 * GROWTH)) {
     if (random() > 0.55) continue;
     const surface = random.pick(
       ['ice', 'lava', 'craters', 'crystal', 'salt', 'opal', 'dunes', 'forest'].filter((id) => id !== planet.surface),
     );
-    const radius = random.span(190, 430);
+    const radius = random.span(190, 430) * GROWTH;
     const d = random.ball(v3()).normalize();
     const p = v3()
       .copy(planet.at)
       .addScaledVector(d, planet.radius * random.span(planet.ring ? 3 : 2.4, 3.8) + radius);
-    if (bodies.some((b) => b !== planet && b.at.distanceTo(p) < b.radius * 2.6 + radius + 1500)) continue;
+    if (bodies.some((b) => b !== planet && b.at.distanceTo(p) < b.radius * 2.6 + radius + 1500 * GROWTH)) continue;
     bodies.push(build(p, radius, 'moon', false, surface));
   }
 
@@ -1149,9 +1164,6 @@ export function createEndless(seed) {
       ),
     );
   }
-  const homes = {};
-  const animals = shuffle(['humpback', 'bluewhale', 'spermwhale', 'orca', 'dolphin', 'narwhal', 'whaleshark', 'hammerhead', 'manta']);
-  animals.forEach((species, i) => (homes[species] = bodies[i % count].id));
   const first = main[0];
   const from = v3(sunAt.x, 0, sunAt.z).normalize();
   // begin where the first world stands in front of the sun and nothing else is in the way
@@ -1162,10 +1174,10 @@ export function createEndless(seed) {
       .clone()
       .addScaledVector(from, -first.radius * (first.ring ? 5 : 4.1))
       .add(v3(i % 2 ? 1 : -1, 0.6, 1).multiplyScalar(first.radius * 0.12 * i))
-      .add(v3(-300, first.radius * 0.5, 500));
+      .add(v3(-300 * GROWTH, first.radius * 0.5, 500 * GROWTH));
     const space = Math.min(...bodies.filter((b) => b !== first).map((b) => b.at.distanceTo(p) - b.radius));
     if (space > widest) [widest, startAt] = [space, p];
-    if (space > 4000) break;
+    if (space > 4000 * SPREAD) break;
   }
   return {
     id: 'endless',
@@ -1179,19 +1191,19 @@ export function createEndless(seed) {
       stars: random.span(0.8, 1.3),
       seed: 1 + Math.floor(random() * 60),
       tint: tint.toArray(),
-      haze: 0.0000105,
+      haze: HAZE,
     },
     sun: {
       style: 'sliced',
-      position: v3(from.x * cos(0.31), sin(0.31), from.z * cos(0.31)).multiplyScalar(130000),
-      radius: random.span(22000, 36000),
+      position: v3(from.x * cos(0.31), sin(0.31), from.z * cos(0.31)).multiplyScalar(130000 * SPREAD),
+      radius: random.span(22000, 36000) * SPREAD,
       light,
       ink: sunInk,
     },
     start: { position: startAt, lookAt: first.at },
     bodies,
     clouds,
-    homes,
+    homes: {}, // everybody finds the world that suits it, see life/homes.js
     main: main.map((b) => b.id),
   };
 }

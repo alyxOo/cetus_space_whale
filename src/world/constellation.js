@@ -1,6 +1,6 @@
 // The figure in the sky: a star at each corner, lines of light between them, and at the end the whale of the old star maps around it all.
 import * as THREE from 'three';
-import { cos, curve, hypot, lerp, max, min, pow, sin, TAU, v3 } from '../core/math.js';
+import { clamp, cos, curve, hypot, lerp, max, min, pow, sin, TAU, v3 } from '../core/math.js';
 import { LINKS, place, STARS } from '../data/constellation.js';
 import { add, attribute, createMaterial, GLOW, instanced, quad } from '../render/material.js';
 import { measured, pixels, SPRITE } from './phenomena/kit.js';
@@ -100,7 +100,7 @@ export function createConstellation(world) {
         uniforms: { uLit: { value: lit } },
         vs: `attribute vec3 aTo;attribute vec4 aKind;uniform float uLit[${numbers}];varying vec4 vK;varying float vLong,vLit,vFar;void main(){vec3 p=mix(position,aTo,aKind.x);vLong=distance(position,aTo);float d=distance(p,cameraPosition),art=step(${FIGURE - 0.5},aKind.z);
           float w=max(7.,d*mix(.0017,.0021,art));vec3 s=normalize(cross(aTo-position,p-cameraPosition));vK=vec4(aKind.x,aKind.y,aKind.w,art);vLit=uLit[int(aKind.z+.5)];vFar=d;gl_Position=projectionMatrix*viewMatrix*vec4(p+s*aKind.y*w,1.);}`,
-        fs: `varying vec4 vK;varying float vLong,vLit,vFar;void main(){if(vLit<.001)discard;float x=abs(vK.y),art=vK.w,head=step(vK.z,vLit);float f=pow(fract(vK.x*vLong/2400.-uT*.35),5.)*(1.-art);
+        fs: `varying vec4 vK;varying float vLong,vLit,vFar;void main(){if(vLit<.001)discard;float x=abs(vK.y),art=vK.w,head=step(vK.z,vLit);float f=pow(fract(vK.x*vLong/8400.-uT*.35),5.)*(1.-art);
           vec3 c=mix(mix(vec3(.05,.62,1.),vec3(1.,.72,.42),f*.8),vec3(1.,.06,.34),art);float tip=exp(-pow((vK.z-vLit)*30.,2.))*(1.-step(.999,vLit));gl_FragColor=vec4(c*(exp(-x*x*7.)*(.40+f*1.6+art*.5)+tip*2.),head*(1.-x)*smoothstep(150.,1500.,vFar));}`,
       }),
     ),
@@ -136,24 +136,29 @@ export function createConstellation(world) {
     ),
     8,
   );
+  const awake = new Set();
+  // Delta Ceti only stands on the way between two stars of the story, so it shines with them
+  const shines = (id) => awake.has(id) || (id === 'deltaCeti' && awake.has('mira') && awake.has('kaffaljidhma'));
   return {
-    /** how brightly the star at a corner shines, 0..1. id as in data/constellation.js */
-    light(id, share) {
+    /** the star at a corner wakes up. Lines of light grow between two that shine. atOnce: without the show */
+    wake(id, atOnce) {
       const i = IDS.indexOf(id);
-      if (i >= 0) glowing.setX(i, share);
+      if (i < 0) return;
+      awake.add(id);
+      glowing.setX(i, 1);
       glowing.needsUpdate = true;
+      if (atOnce) LINKS.forEach((link, number) => link.every(shines) && (lit[number] = 1));
     },
-    /** how far a line is drawn from its first star to its second, 0..1. index as in LINKS */
-    line(number, share) {
-      if (number < FIGURE) lit[number] = share;
-    },
-    /** draws the whale: outline first, then the fin, then mouth and eye */
-    figure(share) {
-      const part = share * 3;
-      for (let i = 0; i < 3; i++) lit[FIGURE + i] = max(0, min(1, part - i));
+    /** the lines that are missing, one after the other, then the whale: outline, fin, mouth and eye. seconds: since the finale began */
+    finale(seconds) {
+      LINKS.forEach((_, number) => (lit[number] = max(lit[number], clamp((seconds - 3 - number * 0.2) / 1.2))));
+      const share = clamp((seconds - 6) / 4);
+      for (let i = 0; i < 3; i++) lit[FIGURE + i] = clamp(share * 3 - i);
       top.value = min(1, share * 2);
     },
-    update() {},
+    update(dt) {
+      LINKS.forEach((link, number) => lit[number] < 1 && link.every(shines) && (lit[number] = min(1, lit[number] + dt / 3)));
+    },
     dispose() {
       for (const mesh of [lineMesh, starMesh]) {
         mesh.removeFromParent();

@@ -1,19 +1,18 @@
 // A disc of dust around a newborn star. Young planets have swept dark gaps into it. Swim along a gap and you pass the planets at work.
 import * as THREE from 'three';
-import { cos, max, sin, smoothstep, sqrt, TAU, v3 } from '../../core/math.js';
-import { add, createMaterial, GLOW, instanced, VEIL } from '../../render/material.js';
+import { abs, cos, hypot, max, sin, smoothstep, sqrt, TAU, v3 } from '../../core/math.js';
+import { GLOW, instanced, VEIL } from '../../render/material.js';
 import { byTier, shared } from '../../render/stage.js';
-import { createBeam, createGlow, createGrains, createGroup, disposeGroup } from './kit.js';
+import { addPart, createBeam, createGlow, createGrains, createGroup, disposeGroup } from './kit.js';
 import { createStone, STONE, TURN } from './stones.js';
 
 const OUTER = 2500;
 const INNER = 210;
 
-export function protodisc({ position }, { random }) {
-  const group = createGroup(position);
+export function protodisc({ position, scale }, { random }) {
+  const group = createGroup(position, scale);
+  // the disc lies in the plane y = 0 of the group
   group.rotation.set(random.span(0.25, 0.5), random() * TAU, random.span(-0.3, 0.3));
-  group.updateMatrixWorld();
-  const axis = v3(0, 1, 0).applyQuaternion(group.quaternion);
   // each gap belongs to a planet: distance from the star, width, size of the planet
   const planets = [0.3, 0.52, 0.76].map((r, i) => ({
     r: (r + random.span(-0.03, 0.03)) * OUTER,
@@ -41,56 +40,49 @@ export function protodisc({ position }, { random }) {
   );
   ring.instanceCount = layers;
   const veil = (look, order) =>
-    add(
-      new THREE.Mesh(
-        ring,
-        createMaterial({
-          ...look,
-          side: THREE.DoubleSide,
-          defines: { DARK: look === VEIL ? 1 : 0 },
-          uniforms: { uAt: { value: position }, uAxis: { value: axis } },
-          vs: `attribute float aLayer;varying vec3 vP,vW;varying float vL;void main(){float r=length(position.xz);vP=position+vec3(0.,aLayer*(20.+r*.085),0.);vL=aLayer;vec4 w=modelMatrix*vec4(vP,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-          fs: `uniform vec3 uAt,uAxis;varying vec3 vP,vW;varying float vL;${DENSITY}void main(){float r=length(vP.xz),k=dense(vP.xz)*(1.-abs(vL)*1.1);vec3 e=vW-cameraPosition;float l=length(e),face=abs(dot(e/l,uAxis)),f=smoothstep(.015,.22,face)*smoothstep(25.,260.,l);
-            float fine=VOL(vec3(vP.xz*.012,vL*3.)).g;k*=.72+.56*mix(.5,fine,1.-smoothstep(500.,2600.,l));
-            if(DARK>0)gl_FragColor=vec4(vec3(.05,.012,.03),clamp(k*.34,0.,.5)*f);else gl_FragColor=vec4(${warm}*k*(.10+240./(r+160.))*(1.+1.2*pow(max(dot(e/l,normalize(uAt-cameraPosition)),0.),12.)),f*${(1.15 / layers).toFixed(3)});}`,
-        }),
-      ),
+    addPart(
+      ring,
+      {
+        ...look,
+        side: THREE.DoubleSide,
+        defines: { DARK: look === VEIL ? 1 : 0 },
+        vs: `attribute float aLayer;varying vec3 vP,vE;varying float vL;void main(){vP=position+vec3(0.,aLayer*(20.+length(position.xz)*.085),0.);vL=aLayer;vE=vP-uEye;gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);}`,
+        fs: `varying vec3 vP,vE;varying float vL;${DENSITY}void main(){float r=length(vP.xz),k=dense(vP.xz)*(1.-abs(vL)*1.1),l=length(vE),f=smoothstep(.015,.22,abs(vE.y)/l)*smoothstep(12.,170.,l);
+          // close by you see the lumps of dust
+          float near=1.-smoothstep(300.,1800.,l);if(near>0.)k*=1.+near*(1.5*VOL(vec3(vP.xz*.0075,vL*3.)).g+1.3*VOL(vec3(vP.xz*.024,vL*3.+.4)).g-1.4);
+          if(DARK>0)gl_FragColor=vec4(vec3(.05,.012,.03),clamp(k*.34,0.,.5)*f);else gl_FragColor=vec4(${warm}*max(k,0.)*(.10+240./(r+160.))*(1.+1.2*pow(max(dot(vE/l,normalize(-uEye)),0.),12.)),f*${(1.15 / layers).toFixed(3)});}`,
+      },
       order,
       group,
     );
   veil(VEIL, 4);
   veil(GLOW, 5);
-  createGrains(byTier(220, 460, 760), random, {
+  createGrains(byTier(260, 520, 860), random, {
     parent: group,
-    uniforms: { uAt: { value: position }, uInto: { value: new THREE.Matrix3().setFromMatrix4(group.matrixWorld).transpose() } },
-    box: 460,
-    size: 0.8,
-    inside: `uniform vec3 uAt;uniform mat3 uInto;${DENSITY}float inside(vec3 p){vec3 q=uInto*(p-uAt);float r=length(q.xz);return min(1.,dense(q.xz)*1.3)*(1.-smoothstep(.3,1.,abs(q.y)/(24.+r*.06)));}`,
+    box: 560,
+    size: 0.9,
+    inside: `${DENSITY}float inside(vec3 p){float r=length(p.xz);return min(1.,dense(p.xz)*1.3)*(1.-smoothstep(.3,1.,abs(p.y)/(24.+r*.06)));}`,
     colour: 'vec3 grain(float h){return h<.6?vec3(1.,.42,.16):h<.85?vec3(1.,.75,.45):vec3(1.,.14,.40);}',
   });
 
   // the star, with two short jets as young stars have them
-  add(
-    new THREE.Mesh(
-      new THREE.SphereGeometry(95, 48, 32),
-      createMaterial({
-        vs: 'varying vec3 vN,vW;void main(){vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fs: 'varying vec3 vN,vW;void main(){vec3 n=normalize(vN);float g=VOL(n*1.1+vec3(0.,uT*.006,0.)).r*.6+VOL(n*3.7-uT*.01).g*.4,v=clamp(dot(n,normalize(cameraPosition-vW)),0.,1.);SOLID(mix(vec3(1.,.36,.08),vec3(1.,.80,.46),smoothstep(.34,.66,g))*(.5+.5*sqrt(v))*2.7);}',
-      }),
-    ),
+  addPart(
+    new THREE.SphereGeometry(95, 64, 40),
+    {
+      vs: 'varying vec3 vN,vE,vW;void main(){vN=normal;vE=position-uEye;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fs: 'varying vec3 vN,vE,vW;void main(){vec3 n=normalize(vN);float g=VOL(n*1.1+vec3(0.,uT*.006,0.)).r*.6+VOL(n*3.7-uT*.01).g*.4,v=clamp(-dot(n,normalize(vE)),0.,1.);SOLID(mix(vec3(1.,.36,.08),vec3(1.,.80,.46),smoothstep(.34,.66,g))*(.5+.5*sqrt(v))*2.7);}',
+    },
     0,
     group,
   );
   createGlow({
-    at: position,
     radius: 1500,
     parent: group,
-    fall: 'vec3(1.,.58,.26)*(exp(-r*18.)*1.4+exp(-r*5.)*.22)*(.2+.8*smoothstep(150.,1200.,distance(cameraPosition,uAt)))',
+    fall: 'vec3(1.,.58,.26)*(exp(-r*18.)*1.4+exp(-r*5.)*.22)*(.2+.8*smoothstep(150.,1200.,far))',
   });
   for (const way of [1, -1])
     createBeam({
-      from: position,
-      axis: axis.clone().multiplyScalar(way),
+      axis: v3(0, way, 0),
       length: 2600,
       wide: [22, 150],
       parent: group,
@@ -98,59 +90,46 @@ export function protodisc({ position }, { random }) {
         'vec4 shade(float x,float t){float n=VOL(vec3(x*.5,t*3.-uT*.12,.3)).g;return vec4(mix(vec3(.45,.75,1.),vec3(.95,.20,.60),t)*exp(-x*x*4.)*(.25+1.3*smoothstep(.36,.66,n)),.7*smoothstep(.03,.08,t)*pow(max(1.-t,1e-4),1.6));}',
     });
 
-  // the planets, still glowing from the falling dust
+  // the planets, still glowing from the falling dust. The light on them comes from the star of the disc
   const worlds = planets.map((planet, i) => {
-    const mesh = add(
-      new THREE.Mesh(
-        createStone(byTier(10, 16, 24), 7 + i * 3),
-        createMaterial({
-          defines: { ICE: 0 },
-          uniforms: { uSunP: { value: position }, uSunlight: shared.uSunlight },
-          vs: `${TURN}centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;void main(){vR=turn(vec3(.1,.99,.05),uT*.08);vec3 q=mix(position,normalize(position),.86);vP=q*2.6;vN=vR*mix(normal,normalize(position),.7);vC=vec3(.2,.5,.8);vec4 w=modelMatrix*vec4(vR*q,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-          fs: STONE,
-        }),
-      ),
+    const mesh = addPart(
+      createStone(byTier(12, 18, 26), 7 + i * 3),
+      {
+        defines: { ICE: 0 },
+        uniforms: { uSunP: { value: position }, uSunlight: shared.uSunlight },
+        vs: `${TURN}centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;void main(){mat3 T=turn(vec3(.1,.99,.05),uT*.08);vec3 q=mix(position,normalize(position),.86);vec4 p=vec4(T*q,1.);
+          vR=mat3(normalize(modelMatrix[0].xyz),normalize(modelMatrix[1].xyz),normalize(modelMatrix[2].xyz))*T;vP=q*2.6;vN=vR*mix(normal,normalize(position),.7);vC=vec3(.2,.5,.8);vW=(modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`,
+        fs: STONE,
+      },
       0,
       group,
     );
     mesh.scale.setScalar(planet.size);
-    const at = position.clone();
     createGlow({
-      at,
+      at: mesh.position,
       radius: planet.size * 5,
       parent: group,
       fall: 'vec3(1.,.34,.12)*(exp(-max(r*5.-1.,0.)*2.6)*.8+exp(-r*4.)*.2)*smoothstep(.19,.21,r)',
     });
-    return { ...planet, mesh, at };
+    return { ...planet, mesh };
   });
-  const q = v3();
-  const into = group.quaternion.clone().invert();
   return {
     group,
-    sight: 60000,
     update() {
-      for (const { mesh, r, start, at } of worlds) {
+      for (const { mesh, r, start } of worlds) {
         const a = start - (shared.uT.value * 3) / sqrt(r);
         mesh.position.set(cos(a) * r, 0, sin(a) * r);
-        at.copy(mesh.position).applyQuaternion(group.quaternion).add(position);
       }
     },
     /** the dust turns around the star and takes you along a little. The star itself keeps you away */
     current(p, out) {
-      const d = q.subVectors(p, position).length();
+      const d = p.length();
       if (d > OUTER * 1.1) return out;
-      if (d < 260) out.addScaledVector(q, (190 * (1 - d / 260)) / max(d, 1));
-      q.applyQuaternion(into);
-      const flat = 1 - smoothstep(60, 60 + d * 0.12, Math.abs(q.y));
-      const r = max(1, Math.hypot(q.x, q.z));
-      return out.add(
-        q
-          .set(q.z / r, 0, -q.x / r)
-          .multiplyScalar(26 * flat)
-          .applyQuaternion(group.quaternion),
-      );
+      const r = max(1, hypot(p.x, p.z));
+      out.set(p.z / r, 0, -p.x / r).multiplyScalar(26 * (1 - smoothstep(60, 60 + d * 0.12, abs(p.y))));
+      return d < 260 ? out.addScaledVector(p, (190 * (1 - d / 260)) / max(d, 1)) : out;
     },
-    room: (p) => 330 + max(0, p.distanceTo(position) - OUTER),
+    room: (p) => 500 + max(0, p.length() - OUTER),
     dispose: () => disposeGroup(group),
   };
 }

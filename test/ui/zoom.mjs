@@ -5,7 +5,7 @@ import { createPage, open, takeSlot } from './page.mjs';
 await takeSlot();
 const problems = [];
 const { browser, page } = await open(await createPage(), { size: [560, 150], scale: 2.5, problems });
-await page.evaluate(() => ui.paintBackground('/f3.png'));
+await page.evaluate(() => ui.paintBackground('/title.jpg'));
 let n = 0;
 for (const species of ['humpback', 'orca', 'whaleshark'])
   for (const mouth of ['closed', 'open', 'full', 'straining']) {

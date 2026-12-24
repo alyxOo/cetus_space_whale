@@ -1,15 +1,16 @@
 // The clouds of gas. The shader marches through GAS (render/post.js), gasAt() answers the same question on the processor side.
 // q is the position inside the cloud, -1..1 from edge to edge. kind 0: a full cloud, 1: a hollow shell like a planetary nebula.
 import { clamp, exp, max, smoothstep, sqrt } from '../core/math.js';
+import { SPREAD } from '../data/scale.js';
 import { noiseAt } from '../render/noise.js';
 
 export const MAX_CLOUDS = 8;
-const GRAIN = 0.00034; // size of the billows, one tile of noise per 1 / GRAIN units
+const GRAIN = 0.00034 / SPREAD; // size of the billows, one tile of noise per 1 / GRAIN units
 
 export const GAS = `
 float shape(vec3 q,float kind,float n){float r=dot(q,q),d=(sqrt(r)-.70)/.15;return kind<.5?.50-r*.86+n:exp(-d*d)*1.15-.62+n*.95;}
-float gas(vec3 p,vec3 q,float kind){float r=dot(q,q);vec3 u=p*${GRAIN};float a=VOL(u).r,b=VOL(u*3.7+a*.21).g,c=VOL(u*13.+b*.3).g;return clamp(shape(q,kind,(a-.5)*2.7+(b-.5)*.95+(c-.5)*.34)*(1.-smoothstep(.62,1.,r))*1.55,0.,1.);}
-float thinGas(vec3 p,vec3 q,float kind){float r=dot(q,q);return clamp(shape(q,kind,(VOL(p*${GRAIN}).r-.5)*2.7)*(1.-smoothstep(.62,1.,r))*1.55,0.,1.);}
+float gas(vec3 p,vec3 q,float kind){float r=dot(q,q);vec3 u=p*${GRAIN.toFixed(9)};float a=VOL(u).r,b=VOL(u*3.7+a*.21).g,c=VOL(u*13.+b*.3).g;return clamp(shape(q,kind,(a-.5)*2.7+(b-.5)*.95+(c-.5)*.34)*(1.-smoothstep(.62,1.,r))*1.55,0.,1.);}
+float thinGas(vec3 p,vec3 q,float kind){float r=dot(q,q);return clamp(shape(q,kind,(VOL(p*${GRAIN.toFixed(9)}).r-.5)*2.7)*(1.-smoothstep(.62,1.,r))*1.55,0.,1.);}
 `;
 
 /** density of the gas at p, 0..1 */

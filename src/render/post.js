@@ -118,6 +118,7 @@ const options = {
 };
 const scratch = v3();
 let main = null,
+  corner = null, // a tiny copy of the main picture, for rehearse()
   gasRaw = null,
   gasSmooth = null,
   finished = null,
@@ -140,6 +141,31 @@ export function resizePictures({ width, height, samples, gasScale, outWidth, out
     glow.push(new THREE.WebGLRenderTarget(w, h, options));
   }
   gas.uniforms.uSteps.value = steps;
+}
+
+/**
+ * Draws an object once where nobody sees it, also what is hidden in it. Shapes and pictures move to the graphics card then,
+ * and some drivers finish their shaders only now, so that nothing stutters when it really appears
+ */
+export function rehearse(object) {
+  const samples = main?.samples ?? 4;
+  if (corner?.samples !== samples) {
+    corner?.dispose();
+    corner = new THREE.WebGLRenderTarget(8, 8, { ...options, depthBuffer: true, samples, resolveDepthBuffer: false });
+  }
+  const shy = [];
+  const empty = [];
+  object.traverse((o) => {
+    if (!o.visible) shy.push(o);
+    if (o.geometry?.instanceCount === 0) empty.push(o.geometry);
+  });
+  for (const o of shy) o.visible = true;
+  for (const geometry of empty) geometry.instanceCount = 1;
+  renderer.setRenderTarget(corner);
+  renderer.clear();
+  renderer.render(object, camera);
+  for (const o of shy) o.visible = false;
+  for (const geometry of empty) geometry.instanceCount = 0;
 }
 
 /** clouds: the gas clouds of the world. rush: 0..1, how fast it feels. crisp: sharpen a picture that is drawn smaller than the screen */

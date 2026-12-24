@@ -1,0 +1,132 @@
+// The autopilot thinks ahead: it wakes the story, eats in time, makes friends, keeps clear of rocks and goes on where you left it
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Vector3 } from 'three';
+import { SPECIES_IDS } from '../src/data/species.js';
+import { createPilot } from '../src/play/autopilot.js';
+import { createFlight } from '../src/play/flight.js';
+import { isFriend, logbook, noteExchange, state } from '../src/play/state.js';
+import { createWays } from '../src/play/ways.js';
+import { fakeAnimal, fakeKrill, fakeWorld } from './standins.mjs';
+import { swim } from './swim.mjs';
+
+const DT = 1 / 30;
+const on = new Proxy({}, { get: () => () => {} });
+
+test('every species wakes the six stars of the story', () => {
+  for (const species of SPECIES_IDS) {
+    const told = swim(species, { most: 40, until: (now) => now.story === 6 });
+    const turning = told.circling / told.minutes / 60;
+    console.log(
+      `  ${species}: ${told.minutes.toFixed(1)} min, ${told.awake.length} worlds, ${told.sights.length} landmarks, ${told.friends.length} friends, turning ${(turning * 100).toFixed(0)} %`,
+    );
+    assert.equal(told.story, 6, `${species} woke only ${told.awake.join(' ')}`);
+    assert.ok(told.bumps < 4, `${species} ran into ${told.bumps} rocks`);
+    assert.ok(told.lowest > 5, `${species} came down to ${told.lowest}`);
+    assert.ok(turning < 0.48, `${species} swims in circles`);
+    assert.ok(told.hungry < 15, `${species} sings without a song for ${told.hungry} s`);
+  }
+});
+
+/** open space or close to the first world, nothing else around */
+function setUp({ species = 'humpback', at, lookAt, groups = [] } = {}) {
+  Object.assign(state, { species, song: 0, awake: new Set(), visited: new Set() });
+  Object.assign(logbook, { worlds: {}, animals: {}, phenomena: {} });
+  const world = fakeWorld();
+  const flight = createFlight({ world, on });
+  flight.take(fakeAnimal(species));
+  const [first] = world.bodies;
+  flight.put(at?.(first) ?? first.position.clone().add(new Vector3(first.radius * 4, 0, 0)), lookAt?.(first) ?? first.position);
+  const krill = fakeKrill(world, flight.animal.position);
+  const life = { groups };
+  const pilot = createPilot({
+    world,
+    krill,
+    gates: { road: () => [] },
+    phenomena: { list: [] },
+    life,
+    flight,
+    ways: createWays({ world, flight, krill }),
+  });
+  const run = (seconds, each = () => {}) => {
+    for (let t = 0; t < seconds; t += DT) {
+      const stick = pilot.step(DT);
+      each(pilot.taps.splice(0));
+      flight.step(DT, stick);
+    }
+  };
+  return { world, flight, pilot, life, run };
+}
+
+test('the first journey goes to the world in front of it', () => {
+  const { pilot, world, run } = setUp();
+  pilot.start();
+  run(0.1);
+  assert.equal(pilot.goal.thing, world.bodies[0]);
+});
+
+test('it gets to know an animal that passes by, and then goes on', () => {
+  const orca = Object.assign(fakeAnimal('orca'), { speed: 14 });
+  const { pilot, flight, run } = setUp({
+    at: (world) => world.position.clone().add(new Vector3(world.radius + 500, 0, 0)),
+    lookAt: (world) => world.position.clone().add(new Vector3(world.radius + 500, 0, 900)),
+    groups: [{ species: 'orca', near: true, members: [{ body: orca }] }],
+  });
+  orca.position.copy(flight.animal.position).add(new Vector3(200, 60, 700));
+  pilot.start();
+  let calls = 0;
+  let answerIn = 0;
+  let befriended = 0;
+  let seconds = 0;
+  run(120, (taps) => {
+    seconds += DT;
+    orca.position.addScaledVector(orca.forward, orca.speed * DT);
+    if (taps.includes('call')) {
+      calls++;
+      if (orca.position.distanceTo(flight.animal.position) < 400) answerIn = 1.5;
+    }
+    if (answerIn > 0 && (answerIn -= DT) <= 0 && noteExchange('orca') === 'friend') befriended = seconds;
+  });
+  assert.ok(isFriend('orca'), `after ${calls} calls`);
+  assert.ok(befriended < 75, `it took ${befriended} s`);
+  assert.ok(calls <= 8, `${calls} calls are too many`);
+  assert.notEqual(pilot.goal.kind, 'animal', 'it goes on');
+});
+
+test('after you let go it does not turn back to a place behind you', () => {
+  const { pilot, flight, world, run } = setUp();
+  pilot.start();
+  run(1);
+  const [first] = world.bodies;
+  assert.equal(pilot.goal.thing, first);
+  pilot.rest();
+  // you turn round and swim off
+  flight.put(
+    first.position.clone().add(new Vector3(first.radius * 9, 0, 0)),
+    first.position.clone().add(new Vector3(first.radius * 30, 0, 0)),
+  );
+  pilot.resume(null);
+  assert.notEqual(pilot.goal.thing, first);
+  const ahead = pilot.goal.thing.position.clone().sub(flight.animal.position).normalize().dot(flight.animal.forward);
+  assert.ok(ahead > -0.2, `the next goal lies ${Math.round((Math.acos(ahead) * 180) / Math.PI)} degrees off`);
+});
+
+test('a dolphin does not chat with orcas, it swims away from them', () => {
+  const orca = Object.assign(fakeAnimal('orca'), { speed: 14 });
+  const { pilot, flight, run } = setUp({
+    species: 'dolphin',
+    at: (world) => world.position.clone().add(new Vector3(world.radius + 500, 0, 0)),
+    lookAt: (world) => world.position.clone().add(new Vector3(world.radius + 500, 0, 900)),
+    groups: [{ species: 'orca', near: true, members: [{ body: orca }] }],
+  });
+  orca.position.copy(flight.animal.position).add(new Vector3(60, 0, 300));
+  const before = orca.position.distanceTo(flight.animal.position);
+  pilot.start();
+  let closest = Infinity;
+  run(12, () => {
+    assert.notEqual(pilot.goal.kind, 'animal');
+    closest = Math.min(closest, orca.position.distanceTo(flight.animal.position));
+  });
+  const after = orca.position.distanceTo(flight.animal.position);
+  assert.ok(after > before * 1.8, `from ${before.toFixed(0)} to ${after.toFixed(0)} units, ${closest.toFixed(0)} at the closest`);
+});
