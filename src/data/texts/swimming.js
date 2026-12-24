@@ -1,5 +1,12 @@
 // What you read while you swim: the controls, lessons, the display, news and directions.
 
+/** how old a calf is, in words. below: they hold up to this age, which runs from 0 to 1 */
+const AGES = [
+  { below: 0.12, words: 'newborn' },
+  { below: 0.4, words: 'still small' },
+  { below: 0.8, words: 'half grown' },
+  { below: Infinity, words: 'nearly grown' },
+];
 const withArticle = (animal) => `${/^[aeio]/i.test(animal) ? 'an' : 'a'} ${animal.toLowerCase()}`;
 
 export const swimming = {
@@ -86,7 +93,7 @@ export const swimming = {
     song: 'Song',
     view: 'Game view: an animal swimming through space',
     company: 'Swimming with you',
-    calf: 'Your calf',
+    calf: (age) => `Your calf, ${AGES.find(({ below }) => age < below).words}`,
     badge: 'Autopilot',
     badgeHint: 'Steer any time, it goes on afterwards',
     helm: 'You steer',
@@ -125,6 +132,15 @@ export const swimming = {
     join: (animals) => `${animals} are swimming with you`,
     leave: (animals) => `${animals} are off on their own way`,
     back: (animals) => `${animals} are back`,
+    /** the great moments in the life of your calf */
+    calf: {
+      born: 'A calf is born. It is yours, and it already swims beside you',
+      eats: 'Your calf has eaten by itself for the first time',
+      leaves: 'Your calf is grown. It calls a last time and goes its own way',
+      stays: 'Your calf is grown. It stays at your side all its life',
+      daughter: 'Your daughter is grown. She stays with the family',
+      son: 'Your son is grown. He calls a last time and goes his own way',
+    },
     edge: 'Nothing but the dark out there. A current turns you round',
     autoOn: 'It swims by itself now',
     autoOff: 'You are steering again',

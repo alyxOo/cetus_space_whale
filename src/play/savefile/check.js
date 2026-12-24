@@ -1,7 +1,7 @@
 // What may come in from a save file: only what the game knows and what makes sense, and never a word that could get on the screen.
 // An entry is what core/store.js keeps under one key.
 import { COMPANIONS, PHENOMENA, VISITORS } from '../../data/phenomena.js';
-import { SPECIES_IDS } from '../../data/species.js';
+import { SPECIES, SPECIES_IDS } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
 import { VOYAGES } from '../../data/voyages.js';
 import { slotOf } from '../state.js';
@@ -10,6 +10,7 @@ import { slotOf } from '../state.js';
  * Everything the game keeps, by the keys of the store. Under `voyage-cetus`, `voyage-solar` and `voyage-endless-<number>` stands what is saved of a voyage
  * @typedef {{
  *   logbook?: import('../state.js').Logbook,
+ *   calves?: import('../state.js').Calves,
  *   last?: { voyage: string, seed: number, species: string },
  *   lessons?: string[],
  *   prefs?: Record<string, any>,
@@ -18,7 +19,7 @@ import { slotOf } from '../state.js';
  */
 
 /** larger numbers and longer lists make no sense */
-const MOST = { krill: 1e9, seconds: 1e9, exchanges: 1e6, sky: 999999, worlds: 64 };
+const MOST = { krill: 1e9, seconds: 1e9, exchanges: 1e6, sky: 999999, worlds: 64, calves: 1e4 };
 const SKY = '[1-9]\\d{0,5}'; // the number of an endless sky
 const VOYAGE = new RegExp(`^voyage-(?:${Object.keys(VOYAGES).join('|')}|endless-${SKY})$`);
 const ENDLESS_WORLD = new RegExp(`^e(${SKY})-([a-z]{3,20})$`);
@@ -53,6 +54,17 @@ const CHECKS = {
       if (n !== null && SPECIES_IDS.includes(id)) clean.animals[id] = n;
     }
     for (const [id] of partsOf(book.phenomena)) if (SIGHTS.has(id) || ENDLESS_SIGHT.test(id)) clean.phenomena[id] = true;
+    return clean;
+  },
+  /** only of those that look after their young */
+  calves(all) {
+    const clean = {};
+    for (const [species, calf] of partsOf(all)) {
+      if (!SPECIES_IDS.includes(species) || !SPECIES[species].young || !isObject(calf)) continue;
+      const { age, number } = calf;
+      const makesSense = typeof age === 'number' && age >= 0 && age <= 1 && Number.isInteger(number) && number > 0 && number <= MOST.calves;
+      if (makesSense) clean[species] = { age, number };
+    }
     return clean;
   },
   last({ voyage, seed, species }) {

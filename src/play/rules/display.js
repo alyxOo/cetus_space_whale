@@ -55,7 +55,7 @@ export function createDisplay({ world, flight, feeding, life, hud, pointing, cou
       .with()
       .filter((animal) => animal !== life.calf)
       .map(({ species }) => ({ name: nameOf(species), species }));
-    if (life.calf) company.unshift({ name: texts.hud.calf, species: life.calf.species });
+    if (life.calf) company.unshift({ name: texts.hud.calf(life.childhood.age), species: life.calf.species });
     return company;
   }
 

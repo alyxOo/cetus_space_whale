@@ -4,8 +4,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Raycaster, Vector3 } from 'three';
 import { CHILDHOOD } from '../src/config.js';
+import { store } from '../src/core/store.js';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
+import { texts } from '../src/data/texts.js';
 import { VOYAGES } from '../src/data/voyages.js';
+import { createChildhood } from '../src/play/rules/childhood.js';
+import { saveVoyage, state, takeIn } from '../src/play/state.js';
 import { advanceClock, between, createAnimal } from './bodies.mjs';
 import { worldOf } from './standins.mjs';
 
@@ -354,4 +358,59 @@ test('a family does not swim through each other, whatever age the youngest has',
       assert.ok(often / looks < 0.12, `${id} with a calf of age ${age}: in ${((100 * often) / looks).toFixed(0)} % of the time`);
       s.life.dispose();
     }
+});
+
+/* ---------------------------------------------------------------- what the game makes of it */
+test('the game keeps how old your calf is, tells the great moments of its life, and takes an older one from a save file', () => {
+  const news = [];
+  const taken = [];
+  const handlers = {};
+  const life = {
+    childhood: { age: 0.2, number: 1 },
+    raise(dt) {
+      if (life.childhood) life.childhood.age += dt / CHILDHOOD;
+    },
+    on: (event, handler) => (handlers[event] = handler),
+    setPlayer(animal, childhood) {
+      taken.push(childhood);
+      life.childhood = { ...childhood };
+    },
+  };
+  const you = { animal: { species: 'humpback' } };
+  const rule = createChildhood({ flight: you, life, hud: { say: (line) => news.push(line) } });
+  state.species = 'humpback';
+  rule.restore();
+  rule.step(0.01 * CHILDHOOD);
+  saveVoyage();
+  assert.deepEqual(store.get('calves'), { humpback: { age: 0.21, number: 1 } });
+  rule.restore();
+  assert.equal(taken.length, 0, 'nothing has come from outside');
+
+  store.set('calves', { humpback: { age: 0.7, number: 2 }, orca: { age: 0.5, number: 1 } });
+  takeIn();
+  rule.restore();
+  rule.restore();
+  assert.deepEqual(taken, [{ age: 0.7, number: 2 }]);
+  rule.step(0.01 * CHILDHOOD);
+  saveVoyage();
+  assert.deepEqual(store.get('calves'), { humpback: { age: 0.71, number: 2 }, orca: { age: 0.5, number: 1 } });
+
+  for (const what of ['born', 'eats', 'leaves', 'stays', 'daughter', 'son']) handlers.calf({ what });
+  assert.equal(news.length, 6);
+  assert.ok(
+    news.every((line) => typeof line === 'string' && line.length > 20 && !/[;\u2013\u2014]/.test(line)),
+    news.join('\n'),
+  );
+  assert.deepEqual(
+    [0, 0.2, 0.5, 0.9, 1].map(texts.hud.calf),
+    ['newborn', 'still small', 'half grown', 'nearly grown', 'nearly grown'].map((words) => `Your calf, ${words}`),
+  );
+
+  // whoever has no calf keeps none
+  life.childhood = null;
+  state.species = 'manta';
+  rule.step(1);
+  rule.restore();
+  saveVoyage();
+  assert.equal(store.get('calves').manta, undefined);
 });

@@ -2,6 +2,7 @@
 // Each of them has a file of its own in rules/. Here they are put together, and the voyage is saved now and then.
 import { min } from '../core/math.js';
 import { createArrivals } from './rules/arrivals.js';
+import { createChildhood } from './rules/childhood.js';
 import { createCourse } from './rules/course.js';
 import { createDisplay } from './rules/display.js';
 import { watchFriendships } from './rules/friendships.js';
@@ -38,6 +39,7 @@ export function createRules({
   const lessons = createLessons({ flight, krill, hud, voice });
   const display = createDisplay({ world, flight, feeding, life, hud, pointing, course, voice });
   watchFriendships({ life, hud, audio });
+  const childhood = createChildhood({ flight, life, hud });
   let saveIn = SAVES;
 
   return {
@@ -73,6 +75,7 @@ export function createRules({
     /** what you had done on this voyage when you left */
     restore() {
       waking.restore();
+      childhood.restore();
       feeding.eaten = state.krill;
     },
     /** isSinging: you want to sing, or the autopilot does */
@@ -82,6 +85,7 @@ export function createRules({
       arrivals.step();
       lessons.step();
       waking.step(dt);
+      childhood.step(dt);
       if ((saveIn -= dt) < 0) {
         saveIn = SAVES;
         saveVoyage();

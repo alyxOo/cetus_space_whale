@@ -20,7 +20,7 @@ import { createRate } from './hud/rate.js';
 import { createInput } from './input.js';
 import { createMenus } from './menus.js';
 import { createRules } from './rules.js';
-import { isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
+import { calves, isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
 import { breathe, buildVoyage, finishLoading, raiseCurtain } from './voyage.js';
 
 const CYAN = v3(0.05, 0.62, 1.05);
@@ -139,7 +139,7 @@ function swimAs(id) {
   shared.uSize.value = size;
   old?.dispose();
   player.place();
-  g.life.setPlayer(player);
+  g.life.setPlayer(player, calves[species]);
   audio.prepare(species, player.seed);
   TIPS.forEach((colour, i) => {
     trails.set(i, colour, 0.22 * size);

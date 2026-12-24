@@ -18,6 +18,15 @@ function mergeLogbooks(a, b) {
   for (const [id, n] of partsOf(b.animals)) animals[id] = Math.max(n, animals[id] ?? 0);
   return { worlds: { ...b.worlds, ...a.worlds }, animals, phenomena: { ...b.phenomena, ...a.phenomena } };
 }
+/** for each species the calf that has come further: a later one, or the same one when it is older */
+function mergeCalves(a, b) {
+  const both = { ...b, ...a };
+  for (const [species, calf] of partsOf(b)) {
+    const { number = 0, age = 0 } = a[species] ?? {};
+    if (calf.number > number || (calf.number === number && calf.age > age)) both[species] = calf;
+  }
+  return both;
+}
 const mergeVoyages = (a, b) => ({
   ...(isFurther(b, a) ? b : a),
   awake: union(a.awake, b.awake),
@@ -36,6 +45,7 @@ export function merge(here, there) {
     if (!a || !b) continue;
     if (key === 'logbook') both.logbook = mergeLogbooks(a, b);
     else if (key === 'prefs') both.prefs = { ...b, ...a };
+    else if (key === 'calves') both.calves = mergeCalves(a, b);
     else if (key === 'lessons') both.lessons = union(a, b);
     else if (key === 'last') {
       // the title goes on with this one
@@ -45,9 +55,16 @@ export function merge(here, there) {
   return both;
 }
 
-/** How much a player would miss a change of one entry: 2 a world woke, a friend was made or a voyage was finished, 1 a new find, 0 the rest */
+const STAGES = 4;
+/** the quarters of all childhoods of a calf and those before it */
+const stagesOf = ({ number = 1, age = 0 } = {}) => (number - 1) * STAGES + Math.floor(age * STAGES);
+/**
+ * How much a player would miss a change of one entry: 2 a world woke, a friend was made or a voyage was finished, 1 a new find or a calf that has grown
+ * by a quarter, 0 the rest
+ */
 export function weight(key, now, before) {
   if (!now) return 0;
+  if (key === 'calves') return partsOf(now).some(([species, calf]) => stagesOf(calf) > stagesOf(before?.[species])) ? 1 : 0;
   if (isVoyage(key)) {
     const woke = itemsOf(now.awake).some((id) => !itemsOf(before?.awake).includes(id));
     return woke || (now.finished && !before?.finished) ? 2 : 0;
