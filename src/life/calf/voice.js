@@ -1,13 +1,14 @@
 // The breath of a calf, and the whisper with which it answers its mother.
 import { max, min } from '../../core/math.js';
 
-const HOLDS_BREATH = new Set(['drink', 'hide']); // while it does this
+const HOLDS_BREATH = new Set(['drink', 'hide', 'eat']); // while it does this
 const ANSWERS = [0.9, 1.7]; // seconds after her call
 
 /** @param {import('./pair.js').Pair} pair */
 export function createVoice(pair, random, { onBreath, onWhisper }) {
-  const { habits } = pair;
-  let breathAt = random.span(...habits.breath);
+  const { habits, temper } = pair;
+  const nextBreath = () => random.span(...habits.breath) * temper.air;
+  let breathAt = nextBreath();
   let whisperAt = Infinity;
   let sounding = 0; // seconds that its whisper still lasts
   return {
@@ -22,13 +23,13 @@ export function createVoice(pair, random, { onBreath, onWhisper }) {
     },
     breathe(clock, mode) {
       if (clock > breathAt && !HOLDS_BREATH.has(mode)) {
-        breathAt = clock + random.span(...habits.breath);
+        breathAt = clock + nextBreath();
         onBreath?.(pair.body);
       }
       if (clock > whisperAt) {
         whisperAt = Infinity;
         sounding = 0.9;
-        onWhisper?.(pair.body);
+        onWhisper?.(pair.body, pair.age);
       }
     },
   };

@@ -40,8 +40,9 @@ export function createSwimmer(pair) {
     shift();
   }
 
-  return {
+  const swimmer = {
     motion,
+    behind: 0, // how far it still is from where it should be, in units
     /** it is at this point at once. goal: seen from the middle of the mother */
     jump(goal) {
       motion.yaw = motion.lift = motion.twist = 0;
@@ -57,6 +58,7 @@ export function createSwimmer(pair) {
     /** where it is, seen from her middle. For another mother its way begins here */
     look() {
       away.set(0, 0, 0);
+      swimmer.behind = L;
       return pair.seen(pair.body.position, local);
     },
     /** out of the way of others, and slowly back again. push: how fast they ask for that, in units a second. Returns the detour */
@@ -72,6 +74,7 @@ export function createSwimmer(pair) {
       const { mother, body, frame } = pair;
       moved.copy(local);
       spring(local, drift, goal, stiffness, dt);
+      swimmer.behind = goal.distanceTo(local);
       moved.sub(local).multiplyScalar(-1 / max(dt, 1e-4));
       pair.put(local);
 
@@ -90,4 +93,5 @@ export function createSwimmer(pair) {
       return gap;
     },
   };
+  return swimmer;
 }

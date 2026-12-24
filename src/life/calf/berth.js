@@ -7,6 +7,7 @@ import { NOSE, PART, reach, taper } from '../steering.js';
 export const SMALLEST_GAP = 0.006; // of the mother's length
 const STATIONS = [-0.45, -0.32, -0.2, -0.08, 0.03, 0.14, 0.25, 0.34, 0.41]; // where along a calf its distance to her is measured
 const BLUNT = { spermwhale: 0.05 }; // how much higher its forehead is than that of a slender body, as a share of its own length
+const DETOUR = [0.19, 0.5]; // lengths of the mother: so far a small one makes way for her fins, and a grown one. It never leaves her side because of them
 const ROUND = 1.15; // radians a second, so fast it swims round her
 const ALONG = 0.22; // lengths of the mother a second
 // where the parts of a mammal begin in its outline: first comes the body, then both side fins
@@ -92,6 +93,10 @@ export function createBerth(pair, random) {
     get left() {
       return aim.angle - place.angle;
     },
+    /** it has reached its place, or nearly */
+    get isThere() {
+      return abs(aim.angle - place.angle) < 0.3 && abs(aim.along - place.along) < 0.06;
+    },
     changeSide() {
       side = -side;
     },
@@ -136,13 +141,13 @@ export function createBerth(pair, random) {
       place.gap = damp(place.gap, room, 1.8, dt);
       return left;
     },
-    /** the middle of the calf at this place, seen from the middle of its mother */
-    locate(out) {
+    /** The middle of the calf at this place, seen from the middle of its mother. closely: skin to skin, even where her fins are in the way */
+    locate(out, closely = false) {
       const x = cos(place.angle);
       const y = sin(place.angle);
       const widest = touching(x, y);
-      // it never leaves her side because of a fin
-      const d = max(widest + max(place.gap, SMALLEST_GAP) * L, min(pastFins(x, y) + SMALLEST_GAP * L, widest + 0.19 * L));
+      let d = widest + max(place.gap, SMALLEST_GAP) * L;
+      if (!closely) d = max(d, min(pastFins(x, y) + SMALLEST_GAP * L, widest + lerp(DETOUR[0], DETOUR[1], pair.age) * L));
       return out.set(-x * d, y * d, place.along * L);
     },
   };

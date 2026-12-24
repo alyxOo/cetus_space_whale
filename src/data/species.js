@@ -8,6 +8,7 @@
  * @property {number} length nose to tail in units. One unit is 1.1 metres, and all of them are as large as in the sea. Of the whales up to the notch between
  *   the flukes, of the narwhal without its tusk. A manta is measured from the tips of its head fins to the root of its tail, its wings are 3.6 units wide
  * @property {number} [young] how long a newborn is, as a share of its mother. Fish leave theirs alone
+ * @property {number} [grown] and how long it is when it is weaned or leaves her. Where these come from stands in research/animals.md
  * @property {number} view how large it is as a whole, 1 is the humpback. Whoever you are fills the picture: the camera, the light behind your fins, the rings
  *   of your voice, your mouth and the swarms you eat all follow this number, so a small animal sees a larger world and never becomes a tiny one
  * @property {{ speed: number, turn: number, stroke: number }} swim compared with the humpback
@@ -25,6 +26,7 @@ export const SPECIES = {
     kind: 'mammal',
     length: 12.6,
     young: 0.33,
+    grown: 0.7,
     view: 1,
     swim: { speed: 1, turn: 1, stroke: 1 },
     feeding: 'lunge',
@@ -36,6 +38,7 @@ export const SPECIES = {
     kind: 'mammal',
     length: 22.5,
     young: 0.29,
+    grown: 0.64,
     view: 1.4,
     swim: { speed: 1.1, turn: 0.62, stroke: 0.6 },
     feeding: 'lunge',
@@ -47,6 +50,7 @@ export const SPECIES = {
     kind: 'mammal',
     length: 14,
     young: 0.33,
+    grown: 0.61,
     view: 1.02,
     swim: { speed: 0.95, turn: 0.78, stroke: 0.75 },
     feeding: 'suction',
@@ -58,6 +62,7 @@ export const SPECIES = {
     kind: 'mammal',
     length: 6.3,
     young: 0.37,
+    grown: 0.7,
     view: 0.46,
     swim: { speed: 1.2, turn: 1.3, stroke: 1.35 },
     feeding: 'snap',
@@ -69,6 +74,7 @@ export const SPECIES = {
     kind: 'mammal',
     length: 2.8,
     young: 0.4,
+    grown: 0.8,
     view: 0.19,
     swim: { speed: 1.25, turn: 1.7, stroke: 2 },
     feeding: 'snap',
@@ -80,6 +86,7 @@ export const SPECIES = {
     kind: 'mammal',
     length: 4.2,
     young: 0.36,
+    grown: 0.62,
     view: 0.29,
     swim: { speed: 0.95, turn: 1.25, stroke: 1.4 },
     feeding: 'suction',
