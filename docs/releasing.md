@@ -17,7 +17,7 @@ Both carry the whole game inside, never go online and keep the progress on the d
 
 1. Raise `version` in `package.json`. All apps read it there.
 2. `npm run build`, commit and push to `main`. The web version is online a minute later.
-3. On GitHub open **Actions**, choose **release** and press **Run workflow**. That builds all apps, starts each of them on a real machine of its kind (Android in an emulator) and plays for half a minute. It takes about half an hour and publishes nothing. The apps and pictures of them lie at the bottom of the page of that run.
+3. On GitHub open **Actions**, choose **release** and press **Run workflow**. That builds all apps, starts each of them on a real machine of its kind (Android in an emulator) and plays for half a minute. It takes about ten minutes, longer if GitHub is short of Macs, and publishes nothing. The apps and pictures of them lie at the bottom of the page of that run. If one of them fails, **Re-run failed jobs** tries only that one again.
 4. If you like them, give the version a tag:
 
    ```bash

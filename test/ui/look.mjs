@@ -5,6 +5,7 @@ import { createPage, open, takeSlot } from './page.mjs';
 
 const SIZES = {
   small: [320, 568],
+  tiny: [320, 533],
   phone: [390, 844],
   side: [844, 390],
   tablet: [768, 1024],
@@ -12,7 +13,7 @@ const SIZES = {
   desktop: [1920, 1080],
   wide: [2560, 1080],
 };
-const TOUCH = new Set(['small', 'phone', 'side', 'tablet']);
+const TOUCH = new Set(['tiny', 'small', 'phone', 'side', 'tablet']);
 const SAVED = {
   logbook: {
     worlds: {

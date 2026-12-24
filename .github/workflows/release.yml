@@ -110,6 +110,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: Nexus S # a small screen, because the processor has to paint every pixel of it
+          # with swiftshader_indirect, which is usual, the emulator crashes as soon as a web view draws something
+          emulator-options: -no-window -gpu swangle_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           working-directory: apps/trial
           script: node android.mjs pictures
       - uses: actions/upload-artifact@v7
