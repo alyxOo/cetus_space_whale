@@ -13,6 +13,7 @@ import { shapeOf } from './shapes.js';
 
 const PACES = { wary: 1.8, leave: 1.4, rest: 0.4, longWay: 1.3 }; // compared with cruising
 const LONG_WAY = 700; // units: whoever has to go farther does not dawdle
+const HURRY = 700; // units a second on top of that, where nobody sees them
 const RESTLESS = [60, 120]; // seconds until they want to see you again after they have been close
 const LOOKS = [13, 22]; // seconds that they look at you when they have come over
 
@@ -69,11 +70,11 @@ function usualPace(group, left) {
   const calm = cruise * pace * (mood === 'rest' ? PACES.rest : 1);
   return left > LONG_WAY ? max(calm, cruise * PACES.longWay) : calm;
 }
-/** out of sight they travel between the worlds much faster, and slow down before they arrive */
+/** Out of sight they travel between the worlds much faster, the faster the longer the way is, and slow down before they arrive */
 function outOfSight({ far, cruise }, left, pace) {
   if (far <= 1500 || left <= 400) return pace;
   const least = max(pace, cruise);
-  const faster = least * (1 + 30 * smoothstep(1500, 9000, far)) + smoothstep(1500, 6000, far) * min(700, left * 0.25);
+  const faster = least * (1 + 30 * smoothstep(1500, 9000, far)) + smoothstep(1500, 6000, far) * min(max(HURRY, left * 0.012), left * 0.25);
   return min(faster, least + left * 0.35);
 }
 
