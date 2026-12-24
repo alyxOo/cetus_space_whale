@@ -18,7 +18,9 @@ const INSTALL = `<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png">
 <link rel="apple-touch-icon" href="icons/192.png">`;
 
-const page = (await makePage({ testing, head: testing || embedded || forApps ? '' : INSTALL })).replace(
+const NO_ICON = '<link rel="icon" href="data:,">'; // an app has one of its own, and a web view would ask for a file that is not there
+
+const page = (await makePage({ testing, head: forApps ? NO_ICON : testing || embedded ? '' : INSTALL })).replace(
   /<!doctype html>/i,
   (type) => `${type}\n${NOTE}`,
 );

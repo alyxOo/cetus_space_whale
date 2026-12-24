@@ -40,9 +40,11 @@ async function tryApp() {
   await page.waitForTimeout(10000); // it reaches the disk a little later
   // on this screen there is nowhere to go back to, so the app steps aside
   await shell('input keyevent KEYCODE_BACK');
-  await page.waitForTimeout(2000);
-  if ((await shell('dumpsys activity activities | grep topResumedActivity')).includes(APP))
-    throw new Error('the back button does not leave the app');
+  const isInFront = async () => (await shell('dumpsys activity activities | grep -i resumedactivity')).includes(APP);
+  for (let i = 0; await isInFront(); i++) {
+    if (i > 20) throw new Error('the back button does not leave the app');
+    await page.waitForTimeout(1000);
+  }
   console.log('the back button leaves it');
 }
 async function play() {
@@ -62,7 +64,9 @@ try {
   console.error(error);
   // if it is still there
   await Promise.race([take(path.join(pictures, 'broken.jpg')), gone]).catch(() => {});
-  await Promise.race([shell('logcat -d -t 300 *:W').then(console.log), gone]).catch(() => {});
+  await Promise.race([shell(`logcat -d *:W | grep -i "cetus\\|chromium\\|AndroidRuntime" | tail -n 60`).then(console.log), gone]).catch(
+    () => {},
+  );
   process.exit(1);
 }
 process.exit(0);
