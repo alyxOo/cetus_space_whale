@@ -59,6 +59,7 @@ export const animals = {
       home: (world) => `Families live in the rough waters of ${world}. A few packs have no home at all.`,
       facts: [
         'Male orcas grow up to 9 meters long, and their back fin up to 1.8 meters high.',
+        'Females have a lower, curved fin. Swim as an orca and you are one of them, with a calf of your own.',
         'Many stay with their mother all their lives, and even grown males help to mind the calves.',
         'Every family has calls of its own, handed down from the old to the young.',
         'The grey patch behind the back fin looks different on every orca.',
@@ -80,6 +81,7 @@ export const animals = {
       home: (world) => `Lives in the cold waters of ${world}.`,
       facts: [
         'The tusk is a tooth. It grows through the upper lip and can reach 3 meters.',
+        'Nearly all of those with a tusk are males, but a few females have one too. You are one of them when you swim as a narwhal.',
         'Narwhals have no back fin, which may help them under the ice.',
         'Near the sea floor they swim on their backs most of the time.',
         'Their clicks leave the head in a narrow beam of sound.',

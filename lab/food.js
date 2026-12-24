@@ -37,7 +37,7 @@ const krill = createKrill(world, scene);
 krill.pixels = innerHeight / Math.tan((28 * Math.PI) / 180) / 2;
 krill.setPrey({ [food]: 1 }, s);
 const singles = krill.singlesOf(food);
-const animal = createAnimal(me, { seed: 1 + me.length * 17, detail: 'high', skin: 1024, parent: scene });
+const animal = createAnimal(me, { seed: spec.seed, detail: 'high', skin: 1024, parent: scene });
 const flight = { boost: 0, speed: 0, velocity: v(0, 0, 0) };
 const feeding = createFeeding({ krill, effects: silent, audio: silent, onFill() {} });
 feeding.take(animal);

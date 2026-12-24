@@ -1,6 +1,6 @@
 // How the body of a calf follows its place: a soft spring in the water of its mother, a nose that points along its way, and never through her or her fins.
 import { Vector3 } from 'three';
-import { clamp, damp, exp, hypot, max, min } from '../../core/math.js';
+import { clamp, damp, exp, max, min } from '../../core/math.js';
 import { clearance, closeness, createMotion, share, spring, steer, trace } from '../steering.js';
 import { SMALLEST_GAP } from './berth.js';
 
@@ -81,6 +81,7 @@ export function createSwimmer(pair) {
       // the nose follows its own way through the water: along with her, plus what it does by itself
       const flow = clamp(mother.speed, 5, 30);
       nose.copy(moved).applyQuaternion(frame).addScaledVector(mother.forward, flow);
+      const pace = min(nose.length(), 2 * flow);
       up.set(0, 1, 0).applyQuaternion(frame);
       pair.tilt = damp(pair.tilt, nod, 2, dt);
       if (nose.lengthSq() < 1) nose.copy(mother.forward);
@@ -88,7 +89,7 @@ export function createSwimmer(pair) {
       motion.most = playing ? 3.4 : 6;
       motion.grip = playing ? 3 : 7;
       steer(body, motion, nose, up, dt);
-      body.speed = playing ? hypot(nose.x, 1) * flow : mother.speed;
+      body.speed = playing ? pace : mother.speed;
 
       const gap = leaveHer();
       leaveFins(dt, playing);

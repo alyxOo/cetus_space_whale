@@ -5,6 +5,8 @@
  * @typedef {object} Species
  * @property {string} name
  * @property {'mammal' | 'fish'} kind
+ * @property {number} seed which of its kind you are. It decides over your skin, your voice, and whether you are a bull or a cow. Your calf swims beside its
+ *   mother, so the orca with this number is a cow. The narwhal has a tusk, as a few of the females do
  * @property {number} length nose to tail in units. One unit is 1.1 metres, and all of them are as large as in the sea. Of the whales up to the notch between
  *   the flukes, of the narwhal without its tusk. A manta is measured from the tips of its head fins to the root of its tail, its wings are 3.6 units wide
  * @property {number} [young] how long a newborn is, as a share of its mother. Fish leave theirs alone
@@ -26,6 +28,7 @@ export const SPECIES = {
   humpback: {
     name: 'Humpback whale',
     kind: 'mammal',
+    seed: 137,
     length: 12.6,
     young: 0.33,
     grown: 0.7,
@@ -39,6 +42,7 @@ export const SPECIES = {
   bluewhale: {
     name: 'Blue whale',
     kind: 'mammal',
+    seed: 154,
     length: 22.5,
     young: 0.29,
     grown: 0.64,
@@ -52,6 +56,7 @@ export const SPECIES = {
   spermwhale: {
     name: 'Sperm whale',
     kind: 'mammal',
+    seed: 171,
     length: 14,
     young: 0.33,
     grown: 0.61,
@@ -65,6 +70,7 @@ export const SPECIES = {
   orca: {
     name: 'Orca',
     kind: 'mammal',
+    seed: 70,
     length: 6.3,
     young: 0.37,
     grown: 0.7,
@@ -78,6 +84,7 @@ export const SPECIES = {
   dolphin: {
     name: 'Bottlenose dolphin',
     kind: 'mammal',
+    seed: 120,
     length: 2.8,
     young: 0.4,
     grown: 0.8,
@@ -91,6 +98,7 @@ export const SPECIES = {
   narwhal: {
     name: 'Narwhal',
     kind: 'mammal',
+    seed: 120,
     length: 4.2,
     young: 0.36,
     grown: 0.62,
@@ -104,6 +112,7 @@ export const SPECIES = {
   whaleshark: {
     name: 'Whale shark',
     kind: 'fish',
+    seed: 171,
     length: 9.5,
     view: 0.64,
     swim: { speed: 0.85, turn: 0.75, stroke: 0.7 },
@@ -115,6 +124,7 @@ export const SPECIES = {
   hammerhead: {
     name: 'Scalloped hammerhead',
     kind: 'fish',
+    seed: 171,
     length: 2.9,
     view: 0.17,
     swim: { speed: 1.1, turn: 1.6, stroke: 1.7 },
@@ -126,6 +136,7 @@ export const SPECIES = {
   manta: {
     name: 'Reef manta ray',
     kind: 'fish',
+    seed: 86,
     length: 2.016,
     view: 0.29,
     swim: { speed: 0.95, turn: 1.3, stroke: 0.8 },

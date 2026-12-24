@@ -154,7 +154,7 @@ More on calves, all from [Edwards 2002][edwards], a NOAA report that collects st
 - **Calf, size and colour.** Mostly 40 to 45 percent of her length in the photos ([Charry 2017][charry]), about 1.6 m and 80 kg at birth, uneven grey or bluish grey ([COSEWIC 2024][cosewicnarwhal]). The FAO guide calls the young evenly grey to brownish grey ([FAO guide][fao]).
 - **Calf, time.** Most are born from mid July to mid August ([Charry 2017][charry]). They drink for 2 to 6 years. Calls of their own may hold mother and calf together ([COSEWIC 2024][cosewicnarwhal]). Rhythm of drinking, helpers, play: not found.
 - **Skin and age.** Grey as a calf, evenly black or bluish black after weaning, then white streaks and patches that spread, and almost white in old age, above all in males. Males reach 5.40 m, females 4.94 m ([COSEWIC 2024][cosewicnarwhal]). An older guide gives 4.7 and 4.2 m ([FAO guide][fao]).
-- **Tusk.** The left upper tooth of the male, up to 3 m long. Males have been seen sparring with their tusks above the water ([FAO guide][fao]).
+- **Tusk.** The left upper tooth of the male, up to 3 m long. A few females have one as well, and one of them had scars of 18 ovulations or pregnancies on her ovaries, so she may well have been a mother. Hers is estimated at 1.5 m ([Garde and Heide-Jorgensen 2022][tusks]). The narwhal that you are in the game is such a female. Males have been seen sparring with their tusks above the water ([FAO guide][fao]).
 - **Belly up.** With the sea floor in view they swam upside down 80 percent of the time. Over whole records it was 13 percent of the time under water, most of it on the way down, never in the top 3 m. They roll left and right equally often. Possible reasons are aiming the sonar down and sparing tusk and jaw ([Dietz 2007][dietz]).
 - **Depths.** 30 percent of the time at the surface, 58 in mid water, 12 at the bottom, in four animals with cameras ([Dietz 2007][dietz]).
 - **Speed.** 5.0 km/h on migration ([COSEWIC 2024][cosewicnarwhal]).
@@ -399,13 +399,14 @@ Opened and used:
 36. [Jellyfish and Comb Jellies, Smithsonian Ocean][smithsonian]
 37. [Bartashevich et al. 2024, how sardines escape marlins, Communications Biology][fountain]
 
-Found by search and read in excerpts only, for the table of food:
+Found by search and read in excerpts only, for the table of food and the tusks:
 
 - [What whales eat, Natural History Museum, London][nhm]
 - [Killer whales: diet and eating habits, SeaWorld][seaworld]
 - [Finley and Gibb 1982, summer diet of the narwhal in Pond Inlet, Canadian Journal of Zoology][finley]
 - [Laidre and Heide-Jorgensen 2005, winter feeding of narwhals][laidre]
 - [Food of the whale shark][whalesharkfood]
+- [Garde and Heide-Jorgensen 2022, tusk anomalies in narwhals from Greenland, Polar Research][tusks]
 - [Sperm whale, NOAA Fisheries][noaasperm]
 - [Common bottlenose dolphin, NOAA Fisheries][noaadolphin]
 - [Torres-Rojas et al. 2010, stomachs of young scalloped hammerheads, Aquatic Ecology][torres]
@@ -460,3 +461,4 @@ Found by search and read in excerpts only, for the table of food:
 [mantafood]: https://pmc.ncbi.nlm.nih.gov/articles/PMC8388554
 [noaasperm]: https://www.fisheries.noaa.gov/species/sperm-whale/science
 [noaadolphin]: https://www.fisheries.noaa.gov/species/common-bottlenose-dolphin/conservation-management
+[tusks]: https://polarresearch.net/index.php/polar/article/download/8343/14642

@@ -64,7 +64,7 @@ if (shots.includes('together')) {
   const all = [];
   for (const [name, x, y, who] of places) {
     await new Promise((go) => setTimeout(go)); // twelve animals in one go take so long that the page would count as stuck
-    const animal = find(name, who, +(options.seed ?? 3));
+    const animal = find(name, who, +(options.seed ?? SPECIES[name].seed));
     // the flat manta leans over, so that its back shows
     animal.heading.setFromEuler(new THREE.Euler(0, -Math.PI / 2, name === 'manta' ? -0.95 : 0, 'YXZ'));
     animal.position.set(x, y, 0);
@@ -91,7 +91,7 @@ if (shots.includes('together')) {
 }
 for (const name of names) {
   const start = performance.now();
-  const animal = createAnimal(name, { seed: +(options.seed ?? 3), skin });
+  const animal = createAnimal(name, { seed: +(options.seed ?? SPECIES[name].seed), skin });
   animal.uniforms.uGlow.value = +(options.glow ?? 0);
   settle(animal);
   const L = animal.length;

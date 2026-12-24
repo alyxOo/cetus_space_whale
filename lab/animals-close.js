@@ -2,7 +2,7 @@
 import { camera, canvas, done, draw, look, options, renderer, shared } from './kit.js';
 import { paintCube } from '../src/render/bake.js';
 import { createAnimal } from '../src/life/animal.js';
-import { SPECIES_IDS } from '../src/data/species.js';
+import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { v3 } from '../src/core/math.js';
 
 camera.near = 0.03;
@@ -18,7 +18,11 @@ sheet.width = 1440;
 sheet.height = 540;
 const pen = sheet.getContext('2d');
 for (const name of names) {
-  const animal = createAnimal(name, { seed: +(options.seed ?? 3), skin: +(options.skin ?? 2048), age: options.age ?? 'adult' });
+  const animal = createAnimal(name, {
+    seed: +(options.seed ?? SPECIES[name].seed),
+    skin: +(options.skin ?? 2048),
+    age: options.age ?? 'adult',
+  });
   animal.look = v3(animal.length * 2, animal.length * 0.3, animal.length * 1.2);
   animal.uniforms.uGlow.value = +(options.glow ?? 0);
   for (let t = 0; t < 60; t++) animal.swim(1 / 30, {});

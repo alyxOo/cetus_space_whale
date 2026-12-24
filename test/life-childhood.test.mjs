@@ -34,6 +34,9 @@ test('every kind that has young says how large they are and what becomes of them
     assert.ok(['all', 'sons', 'none'].includes(calf.leaves), id);
     assert.ok(calf.places.flank, `${id} has no place at its mother's side`);
   }
+  // your calf swims beside its mother, so you are a cow. Only a narwhal may look like a bull, for a few cows have a tusk
+  for (const id of MOTHERS)
+    if (id !== 'narwhal') assert.ok(!createAnimal(id, { seed: SPECIES[id].seed, detail: 'low' }).bull, `${id} is a bull`);
 });
 
 test('a calf grows a little every second and never jumps, and slowly goes on when its childhood is over', () => {
@@ -153,7 +156,7 @@ async function swim(me, childhood) {
   const voices = [];
   const audio = { voice: (species, kind, options) => voices.push({ species, kind, ...options }), blow() {} };
   const life = createLife(world, nothing, audio);
-  const player = createAnimal(me, { seed: 1 + me.length * 17, detail: 'low' });
+  const player = createAnimal(me, { seed: SPECIES[me].seed, detail: 'low' });
   const home = world.bodies.find((body) => body.id === 'tauCeti');
   player.position.copy(home.position);
   player.position.y += home.radius + 160;

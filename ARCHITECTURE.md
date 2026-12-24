@@ -74,9 +74,10 @@ All of it comes from studies, see [research/animals.md](research/animals.md).
   where each of them belongs (`shapes`, `feeding`, `company`, `neighbours`, `track`, `whims`, `touching`) and how it gets there (`swimming`, `avoiding`). No drawing, so tests cover it
 - `steering.js` turns and glides, and measures the distance between two skins with all fins. `createGhost` is an animal without a mesh, for groups far away and for tests. Groups never vanish: out of sight they swim on as ghosts
 - `homes.js`: residents stay around one world, nomads swim from world to world, rest and feed there for a while
-- `calf.js`: a young one and its mother. Its place is a point on a cylinder round her body, so it never swims through her
+- `calf.js`: a young one and its mother. Its place is a point on a cylinder round her body (`calf/berth.js`), so it never swims through her. `mind` and `games` say what it is up to, `growing` how all of that changes with its age
+- `life/family.js`: your own young over time, their birth, their bodies and what becomes of them. `kin.js`: those who are grown. `sight.js`: whether you can see a body right now, for nothing about a calf may change before your eyes
 - `school.js` is how small fish live, `shoals.js` draws them and finds places for them. `escorts.js` is who rides on others, `plankton.js` the sparks in the wake
-- `life.js` tells the rules what happened: `answer`, `join`, `leave`, `meet`, `befriend`
+- `life.js` tells the rules what happened: `answer`, `join`, `leave`, `meet`, `befriend`, `calf`
 
 ## Food
 
@@ -98,8 +99,8 @@ Everything that steers ends in a stick, `{ x, y, fast, rest, sing }`, and `play/
 
 ## The rules
 
-`story.js` says which worlds a voyage is about and how much of a song each needs. `rules.js` puts together `voice`, `waking`, `arrivals`, `friendships`, `course`, `display`, `lessons` and `progress` from its folder.
-`state.js` holds what is going on and the logbook, which outlives the page.
+`story.js` says which worlds a voyage is about and how much of a song each needs. `rules.js` puts together `voice`, `waking`, `arrivals`, `friendships`, `childhood`, `course`, `display`, `lessons` and `progress` from its folder.
+`state.js` holds what is going on, and what outlives the page: the logbook and how old your calves are.
 
 `savefile.js` makes one small JSON file of everything in `core/store.js` and reads it back. Chrome and Edge get one file that is written again and again, other browsers a new download at a good moment, an app writes it by itself, and where nothing works there is a text to copy.
 `check()` takes over only what the game knows, `merge()` unites it with what is here, so nobody loses anything by loading. A new setting has to be added to `CHECKS.prefs` or to `STAYS_HERE`, a test reminds you.

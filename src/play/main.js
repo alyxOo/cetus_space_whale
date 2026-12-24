@@ -134,7 +134,7 @@ function swimAs(id) {
   const { view: size, eats } = SPECIES[species];
   const old = player;
   state.species = species;
-  player = createAnimal(species, { seed: 1 + species.length * 17, detail: 'high', skin: true, parent: scene });
+  player = createAnimal(species, { seed: SPECIES[species].seed, detail: 'high', skin: true, parent: scene });
   player.uniforms.uGlow.value = 1;
   g.flight.take(player);
   g.feeding.take(player);
