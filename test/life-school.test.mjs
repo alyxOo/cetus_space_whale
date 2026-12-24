@@ -19,10 +19,10 @@ const reachOf = ({ spec, long, ring }) => (spec.shape === 'stream' ? Math.max(lo
  */
 function closest(school, gliding = false) {
   const { crowd, spec, late, step } = school;
-  const { n, hx, hy, hz, size, mx, my, mz } = crowd;
+  const { n, mx, my, mz } = crowd;
   const t = gliding ? late - step : 0;
   const [x, y, z] = [crowd.x.map((q, i) => q + mx[i] * t), crowd.y.map((q, i) => q + my[i] * t), crowd.z.map((q, i) => q + mz[i] * t)];
-  const seen = { hx, hy, hz, size };
+  const seen = { ...crowd, x, y, z };
   const wide = spec.size * 1.4;
   const grid = new Map();
   const cell = (i) => [x[i], y[i], z[i]].map((q) => Math.floor(q / wide) + 500);
@@ -33,7 +33,7 @@ function closest(school, gliding = false) {
     const [a, b, c] = cell(i);
     for (let k = 0; k < 27; k++)
       for (const j of grid.get(key(a + (k % 3) - 1, b + (((k / 3) | 0) % 3) - 1, c + ((k / 9) | 0) - 1)) ?? []) {
-        const free = between(seen, spec, j, i, x[i] - x[j], y[i] - y[j], z[i] - z[j]) / spec.size;
+        const free = between(seen, spec, j, i) / spec.size;
         least = Math.min(least, free);
         if (free < -0.005) touching++; // half a hundredth of a body is as exact as they are kept apart
       }
