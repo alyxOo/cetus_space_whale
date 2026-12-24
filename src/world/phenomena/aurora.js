@@ -1,27 +1,11 @@
 // Curtains of light: a whole field of them to swim through, and the ovals around the poles of planets. When you sing, they flare up.
 import * as THREE from 'three';
 import { cos, damp, max, smoothstep, TAU, v3 } from '../../core/math.js';
-import { attribute, GLOW, instanced } from '../../render/material.js';
+import { GLOW, instanced } from '../../render/material.js';
 import { byTier } from '../../render/stage.js';
-import { addPart, createGrains, createGroup, disposeGroup } from './kit.js';
-
-/** a strip with u along and v up, ready for instancing */
-function createStrip(steps, rows) {
-  const corners = [];
-  const index = [];
-  for (let i = 0; i <= steps; i++)
-    for (let j = 0; j <= rows; j++) {
-      corners.push(i / steps, j / rows, 0);
-      if (i < steps && j < rows) {
-        const o = i * (rows + 1) + j;
-        index.push(o, o + 1, o + rows + 1, o + 1, o + rows + 2, o + rows + 1);
-      }
-    }
-  const strip = new THREE.InstancedBufferGeometry();
-  strip.setAttribute('position', attribute(corners, 3));
-  strip.setIndex(index);
-  return strip;
-}
+import { createGrains } from './parts/grains.js';
+import { createSheet } from './parts/sheet.js';
+import { addPart, createGroup, disposeGroup } from './parts/space.js';
 
 // the light of a curtain at k = (along in units, height 0..1, phase), seen from l units away: rays above a bright lower edge.
 // Right beside you they are finer still, and far away, where they would be thinner than a pixel, they melt into one
@@ -30,20 +14,21 @@ const LIGHT = `uniform float uSing;vec4 curtain(vec3 k,float l){float sway=VOL(v
   float h=(k.y-low)/(1.-low),v=smoothstep(0.,.05,h)*pow(max(1.-h,1e-4),1.7+1.6*(1.-ray)),r=smoothstep(.34,.72,ray)*.85+.15;
   float run=pow(.5+.5*cos(k.x*.006-uT*3.2),6.)*uSing;vec3 c=mix(vec3(.05,1.,.42),vec3(.04,.55,.95),smoothstep(.10,.38,h));c=mix(c,vec3(.52,.10,1.),smoothstep(.32,.62,h));c=mix(c,vec3(1.,.06,.45),smoothstep(.58,.95,h));
   return vec4(c*(v*r*smoothstep(.28,.62,wide)*(1.+uSing*.8+run*2.)+exp(-pow((h-.02)/.03,2.))*vec3(.3,1.,.6)*.5*smoothstep(.35,.6,wide)),1.);}`;
+/** near: 0..1, how close you are. player: its voice is what they answer, softly rising and falling */
+const flareUp = ({ uSing }, near, player, dt) => (uSing.value = damp(uSing.value, near * (player?.voice ?? 0), 2.2, dt));
 
 export function auroraField({ position, scale }, { random }) {
   const group = createGroup(position, scale);
   group.rotation.y = random() * TAU;
   const count = byTier(5, 7, 9);
-  const strip = createStrip(byTier(110, 170, 240), 6);
   const looks = [];
   for (let i = 0; i < count; i++)
     looks.push((i - (count - 1) / 2) * 420 + random.span(-70, 70), random() * 9, random.span(2400, 3600), random.span(620, 1150));
-  strip.setAttribute('aLook', instanced(looks, 4));
-  strip.instanceCount = count;
+  const curtains = createSheet(byTier(110, 170, 240), 6, { count });
+  curtains.setAttribute('aLook', instanced(looks, 4));
   const uniforms = { uSing: { value: 0 } };
   addPart(
-    strip,
+    curtains,
     {
       ...GLOW,
       side: THREE.DoubleSide,
@@ -67,29 +52,27 @@ export function auroraField({ position, scale }, { random }) {
   return {
     group,
     update(dt, eye, player) {
-      const near = player ? 1 - smoothstep(1500, 3600, player.position.length()) : 0;
-      uniforms.uSing.value = damp(uniforms.uSing.value, near * (player?.voice ?? 0), 2.2, dt);
+      flareUp(uniforms, player ? 1 - smoothstep(1500, 3600, player.position.length()) : 0, player, dt);
     },
     room: (p) => 570 + max(0, p.length() - 1700),
     dispose: () => disposeGroup(group),
   };
 }
 
-/** the oval around the pole of a planet. pole: 1 north, -1 south */
-export function auroraOval({ near, scale, pole = 1 }, { random, world }) {
-  const body = world.bodies.find((b) => b.id === near);
-  const group = createGroup(body.position, scale);
-  const axis = (body.axis ?? body.ring?.axis ?? v3(0, 1, 0)).clone().normalize().multiplyScalar(pole);
+/** the oval around the pole of a planet. near: its id, pole: 1 north, -1 south */
+export function auroraOval({ near, scale, pole }, { random, world }) {
+  const planet = world.bodies.find((body) => body.id === near);
+  const group = createGroup(planet.position, scale);
+  const axis = planet.axis.clone().normalize().multiplyScalar(pole);
   // the magnetic pole lies a little off the pole the planet turns about
   axis.applyAxisAngle(v3(1, 0, 0), 0.16);
   group.quaternion.setFromUnitVectors(v3(0, 1, 0), axis);
-  const strip = createStrip(byTier(140, 220, 320), 5);
-  strip.setAttribute('aLook', instanced([0, random() * 9, 1, 1, 1, random() * 9, 0.86, 0.8], 4));
-  strip.instanceCount = 2;
+  const curtains = createSheet(byTier(140, 220, 320), 5, { count: 2 });
+  curtains.setAttribute('aLook', instanced([0, random() * 9, 1, 1, 1, random() * 9, 0.86, 0.8], 4));
   const uniforms = { uSing: { value: 0 } };
-  const size = body.radius / scale;
+  const size = planet.radius / scale;
   addPart(
-    strip,
+    curtains,
     {
       ...GLOW,
       side: THREE.DoubleSide,
@@ -108,7 +91,7 @@ export function auroraOval({ near, scale, pole = 1 }, { random, world }) {
     sight: size * 80,
     update(dt, eye, player) {
       const close = player ? 1 - smoothstep(size * 0.5, size * 1.6, player.position.distanceTo(above)) : 0;
-      uniforms.uSing.value = damp(uniforms.uSing.value, close * (player?.voice ?? 0), 2.2, dt);
+      flareUp(uniforms, close, player, dt);
     },
     dispose: () => disposeGroup(group),
   };

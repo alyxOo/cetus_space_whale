@@ -4,11 +4,20 @@ import { GATES } from '../config.js';
 import { now } from '../core/clock.js';
 import { abs, cos, floor, hypot, lerp, PI, sin, TAU, UP, v3 } from '../core/math.js';
 import { add, createMaterial, instanced } from '../render/material.js';
+import { repeat } from './repeat.js';
 
 const DRAWN = 40; // only the closest are drawn
+const REFRESH = 0.4; // seconds until it is looked up again which ones these are
+const AGAIN = 1.5; // seconds before the same gate gives speed once more
 
-/** a triangle with round corners, radius 1 */
+/**
+ * a triangle with round corners, radius 1
+ * @extends {THREE.Curve<THREE.Vector3>}
+ */
 class Outline extends THREE.Curve {
+  constructor() {
+    super(); // only there because three.js keeps its own to itself
+  }
   getPoint(u, out = v3()) {
     const r = 0.254;
     const corner = (j) => {
@@ -51,37 +60,35 @@ function roads(world) {
   return [...pairs.values()];
 }
 
-export function createGates(world, parent) {
-  const list = [];
-  const way = v3();
-  for (const [a, b] of roads(world))
-    for (const [from, to] of [
-      [a, b],
-      [b, a],
-    ]) {
-      way.subVectors(to.position, from.position);
-      const free = way.length() - from.radius - to.radius;
-      way.normalize();
-      let distance = from.radius * 1.12 + (from.ring ? from.ring.outer * 0.35 : 0);
-      let step = GATES.first;
-      let radius = GATES.radius;
-      for (let i = 0; i < GATES.count && distance - from.radius < free * 0.42; i++) {
-        distance += step;
-        const position = from.position.clone().addScaledVector(way, distance);
-        if (world.bodies.every((o) => o.position.distanceTo(position) > o.radius * 1.08))
-          list.push({ position, direction: way.clone(), radius, hit: -99, from, to, step: i });
-        step *= GATES.growth;
-        radius *= GATES.radiusGrowth;
-      }
-    }
+/** the gates on the way out of one world to another. They end before the middle, where those of the other world begin */
+function gatesBetween(from, to, bodies) {
+  const way = v3().subVectors(to.position, from.position);
+  const free = way.length() - from.radius - to.radius;
+  way.normalize();
+  const gates = [];
+  let distance = from.radius * 1.12 + (from.ring ? from.ring.outer * 0.35 : 0);
+  let step = GATES.first;
+  let radius = GATES.radius;
+  for (let i = 0; i < GATES.count && distance - from.radius < free * 0.42; i++) {
+    distance += step;
+    const position = from.position.clone().addScaledVector(way, distance);
+    if (bodies.every((o) => o.position.distanceTo(position) > o.radius * 1.08))
+      gates.push({ position, direction: way.clone(), radius, hit: -99, from, to, step: i });
+    step *= GATES.growth;
+    radius *= GATES.radiusGrowth;
+  }
+  return gates;
+}
 
-  const geometry = new THREE.InstancedBufferGeometry().copy(new THREE.TubeGeometry(new Outline(), 132, 0.0205, 9, true));
+export function createGates(world, parent) {
+  const { bodies } = world;
+  const list = roads(world).flatMap(([a, b]) => [...gatesBetween(a, b, bodies), ...gatesBetween(b, a, bodies)]);
+  const geometry = repeat(new THREE.TubeGeometry(new Outline(), 132, 0.0205, 9, true), 0);
   const matrices = instanced(DRAWN * 16, 16);
   const hits = instanced(DRAWN, 1);
   matrices.setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('aM', matrices);
   geometry.setAttribute('aHit', hits);
-  geometry.instanceCount = 0;
   const mesh = add(
     new THREE.Mesh(
       geometry,
@@ -126,7 +133,7 @@ export function createGates(world, parent) {
     road: (from, to) => list.filter((g) => g.from === from && g.to === to),
     update(dt, eye) {
       if ((wait -= dt) > 0) return;
-      wait = 0.4;
+      wait = REFRESH;
       arrange(eye);
     },
     /** the gate that was crossed on the way from a to b, or null */
@@ -134,7 +141,7 @@ export function createGates(world, parent) {
       for (const gate of shown) {
         const before = through.subVectors(a, gate.position).dot(gate.direction);
         const after = through.subVectors(b, gate.position).dot(gate.direction);
-        if (before * after > 0 || before === after || now() - gate.hit < 1.5) continue;
+        if (before * after > 0 || before === after || now() - gate.hit < AGAIN) continue;
         through.lerpVectors(a, b, before / (before - after)).sub(gate.position);
         if (through.length() > gate.radius * 0.82) continue;
         gate.hit = now();

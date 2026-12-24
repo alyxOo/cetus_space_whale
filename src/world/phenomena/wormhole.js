@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { max, smoothstep, v3 } from '../../core/math.js';
 import { VEIL } from '../../render/material.js';
 import { byTier, renderer, scene } from '../../render/stage.js';
-import { addPart, createGlow, createGroup, createStream, disposeGroup } from './kit.js';
+import { createGlow } from './parts/glow.js';
+import { addPart, createGroup, disposeGroup } from './parts/space.js';
+import { createStream } from './parts/streams.js';
 
 const RADIUS = 330;
 const SIGHT = 150000; // farther away a mouth is smaller than a few pixels

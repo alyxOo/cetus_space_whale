@@ -2,7 +2,8 @@
 import { buildBody, done, look, options, scene, shared, snap } from './kit.js';
 import { v3 } from '../src/core/math.js';
 import { createSky } from '../src/world/sky.js';
-import { createSlicedSun, createStar } from '../src/world/sun.js';
+import { createStar } from '../src/world/star.js';
+import { createSlicedSun } from '../src/world/sun.js';
 import { ringPoint } from '../src/world/rings.js';
 import { SAMPLES } from './worlds-samples.js';
 

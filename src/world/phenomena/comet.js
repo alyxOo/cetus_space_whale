@@ -1,22 +1,56 @@
 // A comet on a long round trip between the worlds. The blue tail of gas points straight away from the sun, the pale one of dust
 // lags behind and curls. Inside the tails you are carried along with the comet.
-import * as THREE from 'three';
+import { CatmullRomCurve3 } from 'three';
 import { max, min, v3 } from '../../core/math.js';
 import { byTier, shared } from '../../render/stage.js';
-import { addPart, createBeam, createGlow, createGroup, disposeGroup } from './kit.js';
-import { createStone, STONE, TURN } from './stones.js';
-import { createTail } from './tail.js';
+import { createStone, TURN } from '../stone.js';
+import { createBeam } from './parts/beam.js';
+import { createGlow } from './parts/glow.js';
+import { addPart, createGroup, disposeGroup } from './parts/space.js';
+import { STONE } from './parts/stones.js';
+import { createTail } from './parts/tail.js';
 
 const SPEED = 165; // units a second
 const CORE = 38;
+const KEEP_OUT = CORE * 2.2; // nobody swims closer to the middle than that
 const GAS = 7200; // how long the tails are
 const DUST = 5200;
+const QUIET = 12; // seconds outside of the tails, before coming back into one counts as another ride
 
+function addCore(parent) {
+  addPart(
+    createStone(byTier(10, 18, 26), 4.2, true),
+    {
+      defines: { ICE: 0 },
+      vs: `${TURN}centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;void main(){vR=turn(normalize(vec3(.3,.9,.2)),uT*.16);vP=position*2.4;vN=vR*normal;vC=vec3(.31,.62,.17);
+        vec4 p=vec4(vR*position*${CORE.toFixed(1)},1.);vW=(modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`,
+      fs: STONE,
+    },
+    0,
+    parent,
+  );
+}
+
+/** Jets of steam on the side that the sun warms. lean: their direction, along the tail, to its side and up */
+const addJets = (parent) =>
+  [v3(-0.8, 0.5, 0.2), v3(-0.7, -0.5, 0.4), v3(-0.9, 0.1, -0.5)].map((lean) => {
+    const axis = v3(1, 0, 0);
+    createBeam({
+      axis,
+      length: 260,
+      wide: [6, 70],
+      parent,
+      shade: `vec4 shade(float x,float t){float n=VOL(vec3(x*.5,t*1.2-uT*.35,.6)).g;return vec4(vec3(.75,.95,1.)*exp(-x*x*4.)*smoothstep(.34,.66,n),.55*smoothstep(.08,.2,t)*pow(max(1.-t,1e-4),1.4));}`,
+    });
+    return { axis, lean };
+  });
+
+/** path: places on its way, as [x, y, z]. start: where on it the comet begins, 0..1 */
 export function comet({ path, start = 0, scale }, { random }) {
   const group = createGroup(v3(), scale);
   const { position } = group; // the group travels
-  const curve = new THREE.CatmullRomCurve3(
-    path.map((p) => v3(...p)),
+  const curve = new CatmullRomCurve3(
+    path.map(([x, y, z]) => v3(x, y, z)),
     true,
     'centripetal',
   );
@@ -29,17 +63,7 @@ export function comet({ path, start = 0, scale }, { random }) {
   const gasAxis = v3(GAS, 0, 0);
   const dustAxis = v3(DUST, 0, 0);
 
-  addPart(
-    createStone(byTier(10, 18, 26), 4.2),
-    {
-      defines: { ICE: 0 },
-      vs: `${TURN}centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;void main(){vR=turn(normalize(vec3(.3,.9,.2)),uT*.16);vP=position*2.4;vN=vR*normal;vC=vec3(.31,.62,.17);
-        vec4 p=vec4(vR*position*${CORE.toFixed(1)},1.);vW=(modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`,
-      fs: STONE,
-    },
-    0,
-    group,
-  );
+  addCore(group);
   const gas = createTail(random, {
     parent: group,
     axis: gasAxis,
@@ -79,18 +103,7 @@ export function comet({ path, start = 0, scale }, { random }) {
     parent: group,
     fall: '(vec3(.45,.95,.85)*(exp(-r*7.)*.85+exp(-r*22.)*1.1)*(.8+.4*VOL(vec3(q*.4,uT*.02)).g)+vec3(.10,.35,.9)*exp(-r*3.2)*.16)*(.16+.84*smoothstep(90.,700.,far))',
   });
-  // jets of steam on the side that the sun warms
-  const jets = [v3(-0.8, 0.5, 0.2), v3(-0.7, -0.5, 0.4), v3(-0.9, 0.1, -0.5)].map((lean) => {
-    const axis = v3(1, 0, 0);
-    createBeam({
-      axis,
-      length: 260,
-      wide: [6, 70],
-      parent: group,
-      shade: `vec4 shade(float x,float t){float n=VOL(vec3(x*.5,t*1.2-uT*.35,.6)).g;return vec4(vec3(.75,.95,1.)*exp(-x*x*4.)*smoothstep(.34,.66,n),.55*smoothstep(.08,.2,t)*pow(max(1.-t,1e-4),1.4));}`,
-    });
-    return { axis, lean };
-  });
+  const jets = addJets(group);
 
   const middle = v3();
   const flow = v3();
@@ -120,7 +133,7 @@ export function comet({ path, start = 0, scale }, { random }) {
       settle();
       since += dt;
       const inTail = player && max(gas.at(player.position).depth, dust.at(player.position).depth) > 0.3;
-      if (inTail && since > 12) tell?.('ride');
+      if (inTail && since > QUIET) tell?.('ride');
       if (inTail) since = 0;
     },
     current(p, out) {
@@ -131,9 +144,8 @@ export function comet({ path, start = 0, scale }, { random }) {
         out.addScaledVector(velocity, min(1, depth * 2)).addScaledVector(away, 28 * blue);
         if (pale.depth > blue) out.addScaledVector(dust.along(pale.t, flow), 24 * pale.depth);
       }
-      // nobody swims through the nucleus
       const d = p.length();
-      if (d < CORE * 2.2) out.addScaledVector(middle.copy(p).divideScalar(max(d, 1)), 160 * (1 - d / (CORE * 2.2)));
+      if (d < KEEP_OUT) out.addScaledVector(middle.copy(p).divideScalar(max(d, 1)), 160 * (1 - d / KEEP_OUT));
       return out;
     },
     room: (p) => 570 + max(0, min(p.length() - 700, gas.at(p).distance, dust.at(p).distance)),

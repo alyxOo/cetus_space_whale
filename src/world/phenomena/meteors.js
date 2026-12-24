@@ -4,7 +4,7 @@ import { abs, log, max, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 import { GLOW, instanced, quad } from '../../render/material.js';
 import { byTier, shared } from '../../render/stage.js';
-import { addPart, createGroup, disposeGroup } from './kit.js';
+import { addPart, createGroup, disposeGroup } from './parts/space.js';
 
 const PAUSE = [70, 170]; // seconds between two showers
 const LASTS = 28;

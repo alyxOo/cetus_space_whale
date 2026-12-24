@@ -1,19 +1,20 @@
 // A long tail of sparks that you can swim in: Mira's, and those of comets. It begins in the middle of its group.
-import { lerp, max, min, PI, sin, smoothstep, TAU, v3 } from '../../core/math.js';
-import { byTier } from '../../render/stage.js';
-import { createGrains, createStream, createTube } from './kit.js';
+import { lerp, max, min, PI, sin, smoothstep, TAU, v3 } from '../../../core/math.js';
+import { byTier } from '../../../render/stage.js';
+import { createGrains } from './grains.js';
+import { createStream, createTube } from './streams.js';
 
 /**
  * axis (whole length), side, up: Vector3, may change every frame. side and up stand at right angles to the axis.
- * bend: { wave, arch, curl } in units, how far the middle swings along side, rises along up, and curls away along side.
+ * bend: in units, how far the middle swings along side (wave), rises along up (arch), and curls away along side (curl).
  * wide: [at the start, at the end] radius. tint: three colours as GLSL vec3, from start to end. flow: units a second that the current carries you.
- * drawn: how far the grains close to you are drawn out along the flow, see createGrains. glow: how strongly the tail shines as a whole
+ * count: how many sparks and puffs for a weak, a normal and a strong machine, sparks and puffs: how large they are.
+ * drawn: how far the grains close to you are drawn out along the flow, see grains.js. glow: how strongly the tail shines as a whole
  */
 export function createTail(
   random,
-  { axis, side, up, bend = {}, wide, tint, flow, count = [1200, 2600, 4200], sparks = 3.2, puffs = 170, drawn = 0, glow = 0.4, parent },
+  { axis, side, up, bend: { wave = 0, arch = 0, curl = 0 } = {}, wide, tint, flow, count, sparks, puffs, drawn = 0, glow = 0.4, parent },
 ) {
-  const { wave = 0, arch = 0, curl = 0 } = bend;
   const uniforms = { uLine: { value: axis }, uSide: { value: side }, uUpward: { value: up }, uStrength: { value: 1 } };
   const curve = `uniform vec3 uLine,uSide,uUpward;
     vec3 middle(float t){return uLine*t+uSide*(sin(t*6.2832)*${wave.toFixed(1)}+t*t*${curl.toFixed(1)})+uUpward*sin(t*3.1416)*${arch.toFixed(1)};}
@@ -51,6 +52,7 @@ export function createTail(
     colour: `vec3 grain(float h){return h<.5?${tint[1]}:h<.8?${tint[0]}:${tint[2]};}`,
   });
   const middle = v3();
+  const before = v3();
   const place = (t, out) =>
     out
       .copy(axis)
@@ -75,7 +77,7 @@ export function createTail(
     },
     /** direction of the flow at t */
     along(t, out) {
-      const before = place(max(0, t - 0.01), v3());
+      place(max(0, t - 0.01), before);
       return place(min(1, t + 0.01), out)
         .sub(before)
         .normalize();

@@ -4,19 +4,22 @@
 import { max, pow, TAU, v3 } from '../../core/math.js';
 import { GLOW, instanced, quad } from '../../render/material.js';
 import { byTier } from '../../render/stage.js';
-import { addPart, createGlow, createGrains, createGroup, disposeGroup, quadGeometry, SPRITE } from './kit.js';
+import { createGlow } from './parts/glow.js';
+import { createGrains } from './parts/grains.js';
+import { addPart, createGroup, disposeGroup } from './parts/space.js';
+import { createCard, SPRITE } from './parts/sprites.js';
 
 const SIGHT = 2600; // half the width of the field in which light is bent visibly
+/** the heavy middles: Abell 370 has two giant galaxies */
+const MASSES = [v3(-230, 40, 60), v3(290, -90, -110), v3(40, 260, 200)];
 
-export function lens({ position, scale }, { random }) {
-  const group = createGroup(position, scale);
-  // the heavy middles: Abell 370 has two giant galaxies
-  const masses = [v3(-230, 40, 60), v3(290, -90, -110), v3(40, 260, 200)];
+/** the far galaxies, seen through the bent space of the cluster */
+function addBentLight(parent) {
   addPart(
-    quadGeometry(),
+    createCard(),
     {
       ...GLOW,
-      uniforms: { uMass: { value: masses } },
+      uniforms: { uMass: { value: MASSES } },
       // a card that faces the camera and stands a little in front of the middle. vE: the way from the eye to the pixel
       vs: `varying vec3 vE;void main(){vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);float d=max(-m.z/UNIT,1.);m.xy+=position.xy*UNIT*(${SIGHT.toFixed(1)}*1.05)*min(1.,.45+d*.0004);
         m.z+=UNIT*min(${(SIGHT * 0.3).toFixed(1)},d*.1);vE=transpose(mat3(viewMatrix))*m.xyz;gl_Position=projectionMatrix*m;}`,
@@ -36,16 +39,18 @@ export function lens({ position, scale }, { random }) {
           float ring=exp(-dot(bent,bent)/(size*size*.0032))*.05;gl_FragColor=vec4(min(light,vec3(5.))*edge+vec3(.45,.55,1.)*ring*edge,smoothstep(40.,500.,D)*.95);}`,
     },
     5,
-    group,
+    parent,
   );
+}
 
-  // the cluster itself: golden elliptical galaxies, the two giants in the middle
+/** the cluster itself: golden elliptical galaxies, the giants in the middle */
+function addCluster(random, parent) {
   const count = byTier(50, 90, 130);
   const places = new Float32Array(count * 4);
   const looks = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
-    const giant = i < 3;
-    const p = giant ? masses[i] : random.ball(v3()).multiplyScalar(260 + 1500 * pow(random(), 1.3));
+    const giant = i < MASSES.length;
+    const p = giant ? MASSES[i] : random.ball(v3()).multiplyScalar(260 + 1500 * pow(random(), 1.3));
     places.set([p.x, p.y, p.z, giant ? 210 - i * 45 : 26 + 80 * pow(random(), 3)], i * 4);
     looks.set([random() * TAU, giant ? 0.62 : random.span(0.35, 1), random(), giant ? 1 : random.span(0.3, 0.9)], i * 4);
   }
@@ -62,8 +67,14 @@ export function lens({ position, scale }, { random }) {
       fs: 'varying vec2 vQ;varying vec3 vC;varying float vA;void main(){float r=length(vQ);if(r>1.)discard;gl_FragColor=vec4(vC*(exp(-r*7.)*.9+exp(-r*r*160.)*2.2)*(1.-smoothstep(.7,1.,r)),vA);}',
     },
     5,
-    group,
+    parent,
   );
+}
+
+export function lens({ position, scale }, { random }) {
+  const group = createGroup(position, scale);
+  addBentLight(group);
+  addCluster(random, group);
   // stars that were torn out of the galaxies and drift between them
   createGrains(byTier(160, 320, 520), random, {
     parent: group,

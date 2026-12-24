@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PI, v3 } from '../../core/math.js';
 import { attribute } from '../../render/material.js';
-import { addPart, createGlow, createGroup, disposeGroup } from './kit.js';
+import { createGlow } from './parts/glow.js';
+import { addPart, createGroup, disposeGroup } from './parts/space.js';
 
 const SIZE = 5; // half as wide as the dish. The real one is 3.7 metres wide, two units. Next to a whale it should still be seen
 
+// what a part is made of, for the shader
 const METAL = 0;
 const DISH = 1;
 const GOLD = 2;
@@ -64,7 +66,7 @@ function buildModel() {
   rod([0.07, -0.27, -0.42], mast[1], 0.006);
   rod([-0.1, -0.3, 0.4], [-1.5, -0.9, 2.6], 0.006);
   rod([-0.1, -0.3, 0.4], [1.1, -1.1, 2.7], 0.006);
-  return mergeGeometries(parts.map((g) => (g.attributes.normal ? g : (g.computeVertexNormals(), g))));
+  return mergeGeometries(parts);
 }
 
 export function voyager({ position, scale }) {

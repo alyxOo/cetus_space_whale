@@ -1,10 +1,15 @@
 // The deep sky: gas and dust painted once into a cube map, and thousands of stars.
 import * as THREE from 'three';
-import { linear, pow, TAU, v3 } from '../core/math.js';
+import { linear, pow, round, TAU, v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 import { paintCube, prepareCube } from '../render/bake.js';
 import { add, attribute, createMaterial, GLOW } from '../render/material.js';
 import { byTier, shared } from '../render/stage.js';
+
+/** the plane in which gas and stars crowd, given by its axis, and the brightest place in it */
+const BAND = v3(0.3, 0.8, -0.52).normalize();
+const CORE = v3(-0.86, 0.02, -0.5);
+CORE.addScaledVector(BAND, -CORE.dot(BAND)).normalize();
 
 // two styles in one: clouds of coloured gas (outrun), or the Milky Way as it is seen from here. uNatural mixes them
 const PAINTED = `
@@ -30,92 +35,88 @@ vec4 paint(vec3 d){
   return vec4(sqrt(clamp(c*.80,0.,1.)),1.);
 }`;
 
-/** builds the shader that paints the sky */
-export const prepareSky = () => prepareCube(PAINTED);
-
-/** look: { cool: [hex, hex], warm: [hex, hex], natural 0..1, stars 0..1, seed } */
-export function createSky(look, parent) {
-  const tones = (list) => ({ value: list.map(linear) });
-  const band = v3(0.3, 0.8, -0.52).normalize();
-  const core = v3(-0.86, 0.02, -0.5);
-  core.addScaledVector(band, -core.dot(band)).normalize();
-  const cube = paintCube(byTier(512, 1024, 1024), PAINTED, {
-    uniforms: {
-      uSeed: { value: v3((look.seed ?? 0) * 13, (look.seed ?? 0) * 7, 0) },
-      uCool: tones(look.cool ?? ['#2a1f62', '#1c6581']),
-      uWarm: tones(look.warm ?? ['#ac2d7a', '#e77249']),
-      uNatural: { value: look.natural ?? 0 },
-      uBand: { value: band },
-      uCore: { value: core },
-    },
-  });
-  shared.uSky.value = cube.texture;
-  const dome = add(
-    new THREE.Mesh(
-      new THREE.SphereGeometry(100, 48, 32),
-      createMaterial({
-        uniforms: { uNatural: { value: look.natural ?? 0 } },
-        side: THREE.BackSide,
-        depthTest: false,
-        depthWrite: false,
-        vs: 'varying vec3 vD;void main(){vD=position;gl_Position=(projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.)).xyww;}',
-        fs: `varying vec3 vD;uniform samplerCube uSky;uniform float uNatural;void main(){
+const DOME = {
+  vs: 'varying vec3 vD;void main(){vD=position;gl_Position=(projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.)).xyww;}',
+  fs: `varying vec3 vD;uniform samplerCube uSky;uniform float uNatural;void main(){
   vec3 d=normalize(vD),s=normalize(uSunP-cameraPosition),t=textureCube(uSky,d).rgb;
   float n=VOL(d*.62+.2).r*.7+VOL(d*1.9).g*.3;
   gl_FragColor=vec4(glow(d,s)*mix(mix(.45,1.55,smoothstep(.34,.68,n)),.35,uNatural)+t*t*(.72+.45*uLife*(1.-uNatural)),500.);
 }`,
-      }),
-    ),
-    -100,
-    parent,
-  );
+};
+// aK: how bright, phase of its twinkling, colour. uPx: how large the picture is compared with one of 1080 lines
+const STARS = {
+  vs: `attribute vec3 aK;uniform float uPx;varying vec4 vC;void main(){
+  gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.);gl_Position.z=gl_Position.w*.99999;
+  float tw=.82+.18*sin(uT*(.7+aK.z*2.)+aK.y);gl_PointSize=(2.6+aK.x*15.)*uPx;
+  vec3 c=aK.z<.30?vec3(.62,.78,1.):aK.z<.62?vec3(1.):aK.z<.84?vec3(1.,.82,.62):vec3(1.,.58,.52);vC=vec4(c*(.20+aK.x*3.2)*tw,aK.x);
+}`,
+  fs: `varying vec4 vC;void main(){
+  vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q),f=exp(-d*mix(5.5,34.,vC.a))+vC.a*.32*(exp(-abs(q.x)*60.)*exp(-abs(q.y)*5.)+exp(-abs(q.y)*60.)*exp(-abs(q.x)*5.));
+  gl_FragColor=vec4(vC.rgb*f*(1.-smoothstep(.7,1.,d)),1.);
+}`,
+};
 
-  const random = createRandom(77 + (look.seed ?? 0));
-  const count = Math.round(byTier(3200, 6500, 9000) * (look.stars ?? 1));
+/** builds the shader that paints the sky */
+export const prepareSky = () => prepareCube(PAINTED);
+
+/** the painted gas */
+const paintGas = ({ seed, cool, warm, natural }) =>
+  paintCube(byTier(512, 1024, 1024), PAINTED, {
+    uniforms: {
+      uSeed: { value: v3(seed * 13, seed * 7, 0) },
+      uCool: { value: cool.map(linear) },
+      uWarm: { value: warm.map(linear) },
+      uNatural: { value: natural },
+      uBand: { value: BAND },
+      uCore: { value: CORE },
+    },
+  });
+
+function createDome(natural) {
+  const material = createMaterial({
+    uniforms: { uNatural: { value: natural } },
+    side: THREE.BackSide,
+    depthTest: false,
+    depthWrite: false,
+    ...DOME,
+  });
+  return new THREE.Mesh(new THREE.SphereGeometry(100, 48, 32), material);
+}
+
+function scatterStars({ seed, stars }, size) {
+  const random = createRandom(77 + seed);
+  const count = round(byTier(3200, 6500, 9000) * stars);
   const places = [];
   const kinds = [];
   const d = v3();
   for (let i = 0; i < count; i++) {
     random.ball(d).normalize();
     // more of them along the band
-    if (random() < 0.45) d.addScaledVector(band, -d.dot(band) * random.span(0.4, 0.95)).normalize();
+    if (random() < 0.45) d.addScaledVector(BAND, -d.dot(BAND) * random.span(0.4, 0.95)).normalize();
     places.push(d.x, d.y, d.z);
     kinds.push(pow(random(), 9), random() * TAU, random());
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', attribute(places, 3));
-  g.setAttribute('aK', attribute(kinds, 3));
-  const size = { value: 1 }; // pixels, set to the height of the picture / 1080 by whoever resizes it
-  const stars = add(
-    new THREE.Points(
-      g,
-      createMaterial({
-        ...GLOW,
-        uniforms: { uPx: size },
-        vs: `attribute vec3 aK;uniform float uPx;varying vec4 vC;void main(){
-  gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.);gl_Position.z=gl_Position.w*.99999;
-  float tw=.82+.18*sin(uT*(.7+aK.z*2.)+aK.y);gl_PointSize=(2.6+aK.x*15.)*uPx;
-  vec3 c=aK.z<.30?vec3(.62,.78,1.):aK.z<.62?vec3(1.):aK.z<.84?vec3(1.,.82,.62):vec3(1.,.58,.52);vC=vec4(c*(.20+aK.x*3.2)*tw,aK.x);
-}`,
-        fs: `varying vec4 vC;void main(){
-  vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q),f=exp(-d*mix(5.5,34.,vC.a))+vC.a*.32*(exp(-abs(q.x)*60.)*exp(-abs(q.y)*5.)+exp(-abs(q.y)*60.)*exp(-abs(q.x)*5.));
-  gl_FragColor=vec4(vC.rgb*f*(1.-smoothstep(.7,1.,d)),1.);
-}`,
-      }),
-    ),
-    -90,
-    parent,
-  );
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', attribute(places, 3));
+  geometry.setAttribute('aK', attribute(kinds, 3));
+  return new THREE.Points(geometry, createMaterial({ ...GLOW, uniforms: { uPx: size }, ...STARS }));
+}
+
+/** cool, warm: two colours each for the gas. natural: 0 clouds of coloured gas, 1 the Milky Way as it is seen from here. stars: how many, 1 is normal */
+export function createSky({ cool = ['#2a1f62', '#1c6581'], warm = ['#ac2d7a', '#e77249'], natural = 0, stars = 1, seed = 0 }, parent) {
+  const gas = paintGas({ seed, cool, warm, natural });
+  shared.uSky.value = gas.texture;
+  const size = { value: 1 };
+  const parts = [add(createDome(natural), -100, parent), add(scatterStars({ seed, stars }, size), -90, parent)];
   return {
-    dome,
-    stars,
+    /** the height of the picture / 1080. Whoever resizes it has to set this, so that stars stay as large as they are */
     size,
     dispose() {
-      cube.dispose();
-      for (const thing of [dome, stars]) {
-        thing.geometry.dispose();
-        thing.material.dispose();
-        parent.remove(thing);
+      gas.dispose();
+      for (const part of parts) {
+        part.geometry.dispose();
+        part.material.dispose();
+        parent.remove(part);
       }
     },
   };
