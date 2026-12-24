@@ -142,7 +142,7 @@ export const menus = {
     now: 'Download now',
     load: 'Load a file',
     // what happens with the file, depending on the switch and on what the browser allows
-    off: 'Your progress stays in this browser. A file keeps it safe and takes it to other devices.',
+    off: 'Your progress stays on this device. A file keeps it safe and takes it to others.',
     forgets: 'This browser forgets your progress when you close the page. A file keeps it.',
     inFile: (name) => `Your progress is always in ${name}.`,
     asks: 'Your browser asks for the file again when you start swimming.',

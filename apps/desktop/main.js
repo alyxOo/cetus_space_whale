@@ -54,7 +54,12 @@ function openWindow() {
     backgroundColor: NIGHT,
     fullscreen: isFullScreen,
     show: false,
-    webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs'), sandbox: true, contextIsolation: true },
+    webPreferences: {
+      preload: path.join(import.meta.dirname, 'preload.cjs'),
+      sandbox: true,
+      contextIsolation: true,
+      spellcheck: false, // it would load a dictionary from the web
+    },
   });
   if (isMaximized) win.maximize();
   win.once('ready-to-show', () => win.show());
@@ -71,6 +76,13 @@ function openWindow() {
   win.loadURL(HOME);
 }
 
+function start() {
+  protocol.handle('cetus', answer);
+  session.defaultSession.setPermissionRequestHandler((contents, permission, decide) => decide(ALLOWED.has(permission)));
+  // only a Mac has a menu outside of the window, and there it is needed for Cmd+Q
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'windowMenu' }]) : null);
+  openWindow();
+}
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
@@ -80,10 +92,6 @@ else {
   });
   app.on('window-all-closed', () => app.quit());
   ipcMain.on('quit', () => app.quit());
-  await app.whenReady();
-  protocol.handle('cetus', answer);
-  session.defaultSession.setPermissionRequestHandler((contents, permission, decide) => decide(ALLOWED.has(permission)));
-  // only a Mac has a menu outside of the window, and there it is needed for Cmd+Q
-  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'windowMenu' }]) : null);
-  openWindow();
+  // never `await` this out here: Electron is only ready once this file has been read to its end
+  app.whenReady().then(start);
 }
