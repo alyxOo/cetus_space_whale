@@ -5,7 +5,7 @@ import { SONG } from '../src/config.js';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { createPilot } from '../src/play/autopilot.js';
 import { createFlight } from '../src/play/flight.js';
-import { songFor } from '../src/play/plans.js';
+import { songFor } from '../src/play/story.js';
 import { isFriend, logbook, noteExchange, state } from '../src/play/state.js';
 import { createWays } from '../src/play/ways.js';
 import { fakeAnimal, fakeKrill, fakeLandmarks, fakeLife, fakeRocks, fakeWorld } from './standins.mjs';

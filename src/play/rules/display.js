@@ -1,0 +1,82 @@
+// What the display shows in every frame: the song, the sign to the next place, who listens to you and who swims with you.
+import { abs, max, v3 } from '../../core/math.js';
+import { texts } from '../../data/texts.js';
+import { feeling, MANNERS } from '../../life/social.js';
+import { camera } from '../../render/stage.js';
+import { isFriend, state, trust } from '../state.js';
+import { isWorld, songFor } from '../story.js';
+import { nameOf } from './names.js';
+
+const TALKS = 420; // units: from this close an animal is shown as somebody to talk to
+const BELOW = 0.45; // radii above the ground: from here on nobody needs a sign to that world
+const COUNT = 20; // frames until it counts again who swims with you
+
+/** course, voice: see course.js and voice.js */
+export function createDisplay({ world, flight, feeding, life, hud, pointing, course, voice }) {
+  const top = v3();
+  const projected = v3();
+  let company = [];
+  let countIn = 0;
+
+  /** where a place stands in the picture: x and y from -1 to 1, or behind you, then they only tell the direction */
+  function onScreen(position) {
+    projected.copy(position).applyMatrix4(camera.matrixWorldInverse);
+    const behind = projected.z > -0.5;
+    const { x, y } = projected;
+    if (behind) return { x, y, behind };
+    projected.applyMatrix4(camera.projectionMatrix);
+    return { x: projected.x, y: projected.y, behind };
+  }
+  /** somebody close by whose kind does not trust you yet */
+  function talkPartner() {
+    const { animal } = flight;
+    const other = life.nearest(animal.position, TALKS);
+    if (!other || other.species === animal.species || isFriend(other.species)) return null;
+    if (!MANNERS[feeling(other.species, animal.species)].answers) return null; // hunters keep silent
+    const { x, y, behind } = onScreen(top.copy(other.position).addScaledVector(camera.up, other.depth * 1.6));
+    if (behind || abs(x) > 0.95 || abs(y) > 0.9) return null;
+    return { name: nameOf(other.species), trust: trust(other.species), x, y };
+  }
+  /** the sign in the picture: what your finger has picked, or else where to go next */
+  function signpost(next) {
+    const picked = pointing.goal;
+    const target = picked ?? next;
+    if (!target) return null;
+    const { position, radius, name } = target;
+    const p = flight.animal.position;
+    const distance = !picked && isWorld(target) ? world.altitude(p, target) : max(0, position.distanceTo(p) - radius);
+    if (!picked && distance < radius * BELOW) return null;
+    return { name, distance, picked: !!picked, ...onScreen(top.copy(position).addScaledVector(camera.up, radius * 1.08)) };
+  }
+  function companions() {
+    if (countIn-- > 0) return company;
+    countIn = COUNT;
+    company = life
+      .with()
+      .filter((animal) => animal !== life.calf)
+      .map(({ species }) => ({ name: nameOf(species), species }));
+    if (life.calf) company.unshift({ name: texts.hud.calf, species: life.calf.species });
+    return company;
+  }
+
+  return {
+    update(dt) {
+      const { hearing, sounds } = voice;
+      const target = course.find();
+      const asleep = hearing ?? target;
+      hud.update(dt, {
+        song: state.song,
+        songNeeded: asleep ? songFor(asleep) : 0,
+        mouth: feeding.mouth,
+        singing: sounds,
+        hearing: hearing && { name: hearing.name, wake: hearing.wake },
+        companions: companions(),
+        // the film runs without signs
+        target: state.alone ? null : signpost(target),
+        talk: state.alone ? null : talkPartner(),
+        position: flight.animal.position,
+        forward: flight.animal.forward,
+      });
+    },
+  };
+}
