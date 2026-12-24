@@ -84,11 +84,16 @@ export function createMenus(handlers) {
       saving.hush();
     },
     onOpen(name, { isFirst, isBack }) {
-      handlers.listen(name === 'volume');
+      listen(name === 'volume');
       if (isFirst) saving.begin();
       else if (!isBack && ['pause', 'title', 'finale'].includes(name)) saving.moment();
     },
   });
+  let isListening = false;
+  function listen(on) {
+    if (on !== isListening) handlers.listen(on);
+    isListening = on;
+  }
   const question = createQuestion(screens);
   const progress = createProgress(handlers.voyages);
   const loading = createLoading();
@@ -160,7 +165,10 @@ export function createMenus(handlers) {
     },
     /** names: loading, title, voyages, animals, logbook, settings, volume, graphics, credits, pause, finale, lost */
     show: screens.show,
-    hide: screens.hide,
+    hide() {
+      listen(false);
+      screens.hide();
+    },
     progress: loading.progress,
     refresh,
     /** the voyage that is loaded, for the logbook and for the count in the corner of the display */

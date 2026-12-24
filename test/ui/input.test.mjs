@@ -28,6 +28,7 @@ const swim = (page) =>
     ui.state.auto = false;
     ui.prefs.invert = false;
     ui.scene('full');
+    ui.input.takeTaps(); // what the test before has left, and not told yet
     ui.taps.length = 0;
   });
 
