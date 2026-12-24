@@ -1,7 +1,8 @@
 # How the game is put together
 
 A whale game in the browser: three.js for WebGL, plain ES modules, WebAudio for every sound, no other library.
-`node build.mjs` bundles `src/` into one `dist/index.html` plus the planet maps in `dist/maps/`.
+`node build.mjs` bundles `src/` into one `index.html` in the project folder, which GitHub Pages shows, plus `sw.js` for playing offline.
+The planet maps stay beside it in `maps/`.
 
 ## Rules for the code
 
@@ -15,7 +16,7 @@ A whale game in the browser: three.js for WebGL, plain ES modules, WebAudio for 
 
 ## Units and scale
 
-1 unit is 1 fathom (1.83 m). A humpback is 12.6 units long. Planets have radii of 700 to 1500 units, giants up to 3300, the Sun 9000.
+1 unit is 1 fathom (1.83 m). A humpback is 12.6 units long. Planets have radii of 700 to 1500 units, giants up to 3300, the Sun 5000.
 Neighbouring planets are 10 000 to 30 000 units apart, everything lies within 55 000 units of the origin. Swimming speed is 40 to 110 units a second
 near things and grows with the free space around you, so a journey takes about half a minute and the planet grows all the way.
 Because numbers get large, animals must use `modelViewMatrix` for `gl_Position`, not `viewMatrix * modelMatrix`.
@@ -24,12 +25,22 @@ Animals look forward along +z of their own space, up is +y, their LEFT side is +
 ## Layers (a module may only import from its own layer or the ones above it)
 
 1. `core/` maths, random, clock, store
-2. `render/` stage (renderer, scene, camera, shared uniforms, device tier), noise, glsl, material, bake, post, quality
-3. `data/` plain data: species, voyages, facts, texts
-4. `world/` gas, surfaces, bodies, rings, sky, sun, world, phenomena, effects, routes, gates, rocks, krill
-5. `life/` anatomy, skins, animal, social, groups, shoals, jellyfish
-6. `audio/` engine, music, voices, sounds
-7. `play/` state, input, flight, feeding, camera, autopilot, rules, hud, menus, main
+2. `render/` stage (renderer, scene, camera, shared uniforms, how strong the machine is), noise, glsl, material, bake, post, quality
+3. `data/` plain data: species, voyages, constellation, phenomena, texts
+4. `world/` gas, surfaces, bodies, rings, stone, sky, sun, world, phenomena, effects, constellation, gates, rocks, krill, prey
+5. `life/` anatomy, skins, motion, animal, social, steering, groups, calf, escorts, shoals, jellyfish, plankton, life
+6. `audio/` engine, synth, calls, voices, sounds, pieces, music, audio
+7. `play/` state, input, flight, feeding, autopilot, camera, rules, ambience, hud, menus, main
+
+## How to add something
+
+- **A world**: one entry in `data/voyages.js`. `surface` picks a recipe from `world/surfaces.js`, `seed` and `ink` (six colours) make it its own.
+- **A kind of ground**: a recipe in `world/surfaces.js`: `paint` gives height, slopes and a mask, `colour` turns them into a surface.
+- **A voyage**: another object of the same shape in `data/voyages.js`, a list in `data/phenomena.js`, its texts in `data/texts.js`, a piece of music in `audio/pieces.js`.
+- **A landmark**: an entry in `data/phenomena.js` and a maker for its `kind` in `world/phenomena/`.
+- **An animal**: the same id in `data/species.js`, `life/anatomy.js` (shape), `life/skins.js`, `life/motion.js` (gait), `life/social.js` (groups, distances, moods),
+  `audio/voices.js`, `play/autopilot.js` (temperament) and `data/texts.js`.
+- **How it feels**: the numbers in `src/config.js`.
 
 ## Contracts between the modules
 
@@ -67,6 +78,13 @@ Positions in Cetus come from `data/constellation.js` (`place(ra, dec, y)`, real 
 ### world/phenomena.js
 
 `createPhenomena(voyage, world)` returns `{ list: [{ id, name, position, radius, facts }], update(dt, eye, player), current(p, out), dispose() }`. `current` writes the extra velocity that a phenomenon gives a swimmer at p.
+
+### world/krill.js, gates.js, rocks.js
+
+- `createKrill(world, parent)`: swarms near worlds and in clouds, re-placed ahead of you. `update(dt, eye, hunter)`, `nearest(p, within)`, `setPrey('krill' | 'fish' | 'squid')`,
+  `inReach` and `herded` say how much is before the mouth. The hunter is written by `play/feeding.js`
+- `createGates(world, parent)`: `list`, `road(from, to)`, `cross(a, b)` gives the gate between two positions
+- `createRocks(world, parent)`: `touch(p, size)`, `push(rock, direction, speed)`
 
 ### world/effects.js
 
@@ -109,6 +127,15 @@ How it is made:
 
 `node test/lab.mjs lab/<name>.js` bundles a small scene, runs it in Chrome and saves `shots/<name>-<shot>.jpg`. See `lab/example.js`.
 
+### play/flight.js, feeding.js, autopilot.js, camera.js, rules.js
+
+- `createFlight({ world, phenomena, gates, rocks, on })`: `take(animal)`, `put(position, lookAt)`, `step(dt, { x, y, fast, rest })`, `toward(direction)` gives the stick for a direction.
+  It holds `speed, boost, yaw, lift, fast, room, near, altitude, level, up, cloud`. Speed grows with the free space, near the ground up means away from it
+- `createFeeding({ krill, effects, audio, onFill })`: one method per way of feeding (`lunge, filter, snap, suction`). Rule: nothing here may ever stop the player from steering, singing or rolling
+- `createPilot({...})`: `step(dt)` returns a stick with `sing`, and `taps` (call, spin, rollLeft, rollRight). `TEMPER` holds the habits of each species
+- `createCamera({ world, flight })`: `update(dt, { mode, auto, singing, touch, waking, other })`, `glide(seconds)`, `jump()`, `shake(strength)`
+- `createRules({...})`: song and waking, arrivals, friendships, news, lessons, what the display shows, the finale
+
 ### play/hud.js and play/menus.js, the only modules that touch the page
 
 Texts stand in `data/texts.js` (`[Space]` in a text becomes a key cap), the look in `src/style.css`, the elements in `src/index.html`, the embedded typefaces in `src/fonts.css`.
@@ -134,3 +161,10 @@ Both read `state` and `logbook` from `play/state.js`.
 - Touch buttons carry `data-hold="fast | sing | rollLeft | rollRight"`, buttons of the display `data-tap="auto | mute | pause"`
 
 `node test/ui/look.mjs title,feeding,logbook phone,laptop` takes pictures of single screens without the game (scenes in `lab/ui.js`), `node --test test/ui/input.test.mjs` presses real keys, buttons and fingers.
+
+## Tests
+
+- `npm test`: steering, travel times, the autopilot of every species, calves and groups, without a browser
+- `node build.mjs --test` and then `node test/game.mjs test/plays/<name>.mjs [width height] [key=value]` plays the whole game in Chrome with its clock in our hands:
+  `keys` real keys, `flow` menus, voyages and finale, `film` and `tour` the autopilot, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs
+- `node test/release.mjs` opens the finished page the way a visitor does

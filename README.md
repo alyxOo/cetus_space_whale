@@ -8,7 +8,7 @@ Swim through an outrun sky as a whale. Eat krill to fill your song, sing dark wo
 
 ## What there is to do
 
-- **Cetus**: 27 worlds at the real positions of the stars in the constellation of the Whale. Six of them tell the story, the others are there to be found.
+- **Cetus**: 28 worlds at the real positions of the stars in the constellation of the Whale. Six of them tell the story, the others are there to be found.
 - **Solar system**: the real planets and moons, painted from maps of space probes.
 - **Endless sky**: a new sky from a number. The same number always leads to the same sky, so you can share it.
 - **Nine animals** with their own bodies, skins, voices, ways of eating and habits: humpback whale, blue whale, sperm whale, orca, bottlenose dolphin, narwhal, whale shark, scalloped hammerhead and giant manta ray. No two of them wear the same pattern.

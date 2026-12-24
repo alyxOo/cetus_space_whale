@@ -1,5 +1,4 @@
 // Lets the game run without a connection. The page itself comes fresh from the net when there is one, the maps of the planets are kept.
-/* global __VERSION__, __FILES__ */
 const STORE = 'cetus-' + __VERSION__;
 const MAPS = 'cetus-maps';
 

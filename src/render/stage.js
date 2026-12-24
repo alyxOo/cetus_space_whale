@@ -13,10 +13,21 @@ export const camera = new PerspectiveCamera(60, 1, 0.6, 400000);
 
 const phone = matchMedia('(pointer:coarse)').matches;
 const memory = navigator.deviceMemory ?? 8;
+const chip = (() => {
+  const gl = renderer.getContext();
+  const names = gl.getExtension('WEBGL_debug_renderer_info');
+  return String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+})();
+// graphics that share the memory and the heat of the processor
+const shared3d =
+  /intel|iris|uhd|hd graphics|mali|adreno|powervr|llvmpipe|swiftshader|software|basic render|radeon(\(tm\))? (vega )?(\d+ )?graphics/i.test(
+    chip,
+  );
 /** what the machine can probably take. Modules pick texture sizes and counts by it */
 export const device = {
   phone,
-  tier: phone || memory < 4 ? 'low' : memory >= 8 && (navigator.hardwareConcurrency ?? 4) >= 8 ? 'high' : 'mid',
+  chip,
+  tier: phone || memory < 4 ? 'low' : !shared3d && memory >= 8 && (navigator.hardwareConcurrency ?? 4) >= 8 ? 'high' : 'mid',
   anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
 };
 export const byTier = (low, mid, high) => ({ low, mid, high })[device.tier];

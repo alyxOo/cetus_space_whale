@@ -178,8 +178,8 @@ export function createPilot({ world, krill, gates, phenomena, life, flight }) {
       near(phenomena?.list ?? [], 17000),
     ];
     // now and then something beside the way
-    const aside = asides[chance() < 0.55 ? 0 : 1] ?? asides[0] ?? asides[1];
-    if (aside && (chance() < 0.42 || !story.length)) return toward(aside);
+    const aside = asides[chance() < 0.45 ? 0 : 1] ?? asides[0] ?? asides[1];
+    if (aside && (chance() < 0.5 || !story.length)) return toward(aside);
     if (story.length) return toward(story.sort((x, y) => x.position.distanceTo(p) - y.position.distanceTo(p))[0]);
     return toward(near(world.bodies, Infinity) ?? chance.pick(world.bodies));
   }
