@@ -209,7 +209,7 @@ export function createEscorts(parent) {
       }
     }
     // the skin bends with every stroke, and the disc stays on it
-    host.mesh.localToWorld(bendPoint(host.uniforms, skin, 'body', skin.x < 0 ? -1 : 1, 1, out));
+    host.mesh.localToWorld(bendPoint(host.uniforms, skin, out));
     up.applyQuaternion(host.mesh.quaternion);
     out.addScaledVector(up, 0.045 * fish.size + lift);
     // along the skin, head to the front, the disc on top of its head toward the host
