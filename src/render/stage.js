@@ -1,10 +1,11 @@
 // The renderer, the scene, the camera, and the values that every shader shares.
 import { ColorManagement, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { time } from '../core/clock.js';
+import { fitTo, graphicsNow } from './graphics.js';
 
 ColorManagement.enabled = false; // all shaders here work in linear light and convert at the very end themselves
 
-export const canvas = document.getElementById('view');
+export const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('view'));
 export const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
 renderer.autoClear = false;
@@ -24,13 +25,16 @@ const shared3d =
   /intel|iris|uhd|hd graphics|mali|adreno|powervr|llvmpipe|swiftshader|software|basic render|radeon(\(tm\))? (vega )?(\d+ )?graphics/i.test(
     chip,
   );
-/** what the machine can probably take. Modules pick texture sizes and counts by it */
+/** what the machine can probably take */
+const power = phone || memory < 4 ? 'low' : !shared3d && memory >= 8 && (navigator.hardwareConcurrency ?? 4) >= 8 ? 'high' : 'mid';
+fitTo(power);
 export const device = {
   phone,
   chip,
-  tier: phone || memory < 4 ? 'low' : !shared3d && memory >= 8 && (navigator.hardwareConcurrency ?? 4) >= 8 ? 'high' : 'mid',
+  tier: graphicsNow().detail, // how fine things are built: low, mid or high. The player may change it, see takeDetail() in quality.js
   anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
 };
+/** Modules pick the sizes of their pictures and their counts with this, at the moment when they build something and never while they are loaded */
 export const byTier = (low, mid, high) => ({ low, mid, high })[device.tier];
 
 /** uniforms that every material gets. See render/glsl.js for what they mean */

@@ -1,6 +1,10 @@
 /** true in the build for tests, see build.mjs */
 declare const __TEST__: boolean;
 
+interface Navigator {
+  /** gigabytes, only Chrome and Edge tell */
+  deviceMemory?: number;
+}
 interface Window {
   /** older Safari */
   webkitAudioContext?: typeof AudioContext;

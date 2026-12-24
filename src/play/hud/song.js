@@ -1,0 +1,49 @@
+// The song and the head beside it that shows what the mouth is doing.
+import { abs, damp, round } from '../../core/math.js';
+import { SPECIES } from '../../data/species.js';
+import { texts } from '../../data/texts.js';
+import { at, createLabel, restart } from '../page/elements.js';
+import { createWave } from '../page/wave.js';
+import { state } from '../state.js';
+
+const HEADS = { bluewhale: 'baleen', humpback: 'baleen', spermwhale: 'toothed', orca: 'toothed', dolphin: 'toothed', narwhal: 'toothed' };
+const CALM = 0.7; // seconds that a note stays at least, even when the mouth is quick
+
+function describe(view, feeding) {
+  const { hud: words } = texts;
+  if (view.singing) return view.hearing ? words.waking(view.hearing.name, round(view.hearing.wake * 100)) : words.singing;
+  if (view.mouth !== 'closed') return words.mouth[feeding][view.mouth];
+  const world = view.hearing ?? view.target;
+  if (view.songNeeded && view.song >= view.songNeeded && world) return words.enough(world.name);
+  if (view.song >= 99.5) return words.full;
+  return view.song < 1 ? words.empty : '';
+}
+
+export function createSong() {
+  const wave = createWave(at('wave'));
+  const mouth = at('mouth');
+  const setNote = createLabel(at('songNote'));
+  const setValue = createLabel(at('songValue'));
+  const meter = at('songMeter');
+  const setHead = (name, value) => mouth.dataset[name] !== value && (mouth.dataset[name] = value);
+  const shown = { song: 0, singing: 0, flow: 0 }; // these follow what is so, softly
+  let noteWait = 0;
+  return {
+    /** the head nods when it has got something */
+    gulp: () => restart(mouth, 'gulp'),
+    /** view: see hud.js. time: seconds */
+    update(dt, view, time) {
+      const { feeding } = SPECIES[state.species];
+      const swallows = view.mouth === 'straining' || (feeding === 'filter' && view.mouth === 'open');
+      shown.song = abs(view.song - shown.song) < 0.05 ? view.song : damp(shown.song, view.song, 9, dt);
+      shown.singing = damp(shown.singing, view.singing ? 1 : 0, 9, dt);
+      shown.flow = damp(shown.flow, swallows && view.song < 99.9 ? 1 : 0, 7, dt);
+      const needed = view.songNeeded ? view.songNeeded / 100 : null;
+      wave.draw(shown.song / 100, { needed, singing: shown.singing, flow: shown.flow, time });
+      setHead('state', view.mouth);
+      setHead('head', HEADS[state.species] ?? 'fish');
+      if ((noteWait -= dt) <= 0 && setNote(describe(view, feeding))) noteWait = CALM;
+      if (setValue(texts.hud.percent(round(view.song)))) meter.setAttribute('aria-valuenow', round(view.song));
+    },
+  };
+}

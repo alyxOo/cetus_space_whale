@@ -1,0 +1,268 @@
+/* Settings, graphics, pause, credits, the finale and questions */
+
+/* ---- settings and controls ---- */
+.settings {
+  margin-bottom: 30px;
+}
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  border-bottom: 1px solid var(--line);
+}
+.setting div {
+  display: flex;
+  margin-left: auto;
+}
+.setting button {
+  min-height: 46px;
+  padding: 0 15px;
+  color: var(--mist);
+}
+.setting button:hover {
+  color: var(--ice);
+}
+.setting button[aria-checked='true'] {
+  font-weight: 700;
+  color: var(--ice);
+  background: linear-gradient(90deg, var(--sun), var(--coral), var(--magenta)) 50% calc(100% - 8px) / calc(100% - 26px) 3px no-repeat;
+}
+/* the save file has a sentence and buttons below its switch */
+.setting .below {
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: center;
+  padding-bottom: 6px;
+}
+.below p {
+  flex: 1 1 17em;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--mist);
+}
+.below textarea {
+  flex: 1 0 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  font-size: 16px; /* with less an iPhone zooms in */
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  resize: none;
+  background: rgb(11 4 36 / 0.7);
+  box-shadow: inset 0 0 0 1.5px rgb(63 233 255 / 0.6);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.controls {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.controls th,
+.controls td {
+  padding: 8px 0;
+  vertical-align: baseline;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.controls th {
+  width: 44%;
+  padding-right: 14px;
+  font-weight: 700;
+}
+.controls td {
+  color: var(--mist);
+}
+
+/* a row that leads to another screen */
+.setting .leads {
+  position: relative;
+  margin-left: auto;
+  padding-right: 34px;
+  font-weight: 700;
+  color: var(--ice);
+}
+.setting .leads::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 17px;
+  width: 8px;
+  height: 8px;
+  margin-top: -5px;
+  border: solid var(--teal);
+  border-width: 2.5px 2.5px 0 0;
+  transform: rotate(45deg);
+}
+
+/* ---- graphics: beside the picture, so that you see what you change ---- */
+.beside {
+  right: auto;
+  width: min(620px, 62vw);
+  background: linear-gradient(90deg, rgb(12 4 38 / 0.94), rgb(20 7 56 / 0.86) 74%, rgb(20 7 56 / 0));
+}
+.beside .inner {
+  padding-right: 74px;
+}
+.beside header {
+  margin: 0 -74px 12px calc(-4px - var(--left));
+  padding-right: 0;
+  padding-left: calc(var(--left) + 4px);
+  background: linear-gradient(rgb(12 4 38) 70%, rgb(12 4 38 / 0));
+  mask: linear-gradient(90deg, #000 74%, transparent);
+}
+.beside .setting {
+  min-height: 50px;
+}
+.beside .setting button {
+  padding: 0 11px;
+}
+.beside .below {
+  margin-top: -6px;
+  padding-bottom: 10px;
+}
+#tasteRows {
+  margin-top: 34px;
+}
+#rate {
+  position: fixed;
+  z-index: 5;
+  top: calc(var(--top) + 52px);
+  left: var(--left);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--teal);
+  text-shadow: var(--rim);
+  pointer-events: none;
+}
+
+/* ---- pause ---- */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) 1fr;
+  gap: 60px;
+  align-items: start;
+}
+.ways {
+  display: grid;
+  gap: 2px;
+}
+.ways .go {
+  margin: 0 6px 14px;
+}
+.ways button:not(.go) {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.ways button:not(.go):hover {
+  background: rgb(63 233 255 / 0.1);
+}
+
+/* ---- credits ---- */
+#creditList {
+  margin: 20px 0;
+}
+#creditList div {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+#creditList dt {
+  font-weight: 700;
+}
+#creditList dd {
+  color: var(--mist);
+}
+
+/* ---- finale, question, lost ---- */
+#finale {
+  display: grid;
+  align-items: end;
+  overflow: auto;
+  pointer-events: none;
+  background: linear-gradient(rgb(11 4 36 / 0) 38%, rgb(11 4 36 / 0.86) 78%);
+}
+#finale .foot {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: var(--top) var(--right) calc(var(--bottom) + 2vh) var(--left);
+  text-align: center;
+  text-shadow: var(--rim);
+  pointer-events: auto;
+}
+#finale h2 {
+  font:
+    400 clamp(46px, 7.5vw, 92px) / 1.15 'Mr Dafoe',
+    'Brush Script MT',
+    cursive;
+  color: #ffe9f6;
+  text-shadow:
+    0 0 3px #ff4fa6,
+    0 0 14px var(--magenta),
+    0 0 40px var(--magenta),
+    0 3px 0 #7c0f58;
+}
+#finale p {
+  max-width: 46ch;
+  text-wrap: balance;
+}
+#finaleStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 38px;
+  justify-content: center;
+}
+#finaleStats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+#finaleStats dt {
+  font-size: 15px;
+  color: var(--mist);
+}
+#finaleStats dd {
+  font-size: 25px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#finale .row {
+  justify-content: center;
+  margin-top: 6px;
+}
+#lost,
+#question {
+  display: grid;
+  align-content: safe center;
+}
+#lost {
+  background: #05020f radial-gradient(110vmax 60vmax at 50% 118%, #ff7a48 0, #c22c80 18%, #5a1470 38%, #170a3c 62%, #05020f 88%);
+}
+#lost .inner,
+#question .inner {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  padding-top: var(--top);
+}
+#question h2 {
+  font-size: clamp(22px, 3.4vw, 30px);
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+#question .row,
+#lost .go {
+  margin-left: 6px;
+}

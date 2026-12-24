@@ -144,7 +144,7 @@ const elsewhere = () => ({
   },
   last: { voyage: 'cetus', seed: 1, species: 'orca' },
   lessons: ['steer', 'roll'],
-  prefs: { sound: false, sharpness: 'low' },
+  prefs: { sound: false, calm: true },
   'voyage-cetus': { awake: ['menkar', 'diphda'], visited: ['menkar', 'diphda'], krill: 900, seconds: 1200, finished: false },
 });
 const problem = (name) => new DOMException('no', name);
@@ -152,7 +152,7 @@ const problem = (name) => new DOMException('no', name);
 beforeEach(() => {
   mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.UTC(2026, 11, 24) });
   loseEverything();
-  Object.assign(prefs, { sound: true, invert: false, sharpness: 'auto', calm: false, saveFile: false });
+  Object.assign(prefs, { sound: true, invert: false, calm: false, saveFile: false });
   loadVoyage('cetus', 1);
   state.species = 'humpback';
   state.mode = 'title';
@@ -1011,7 +1011,7 @@ test('settings only come from the file where nobody has chosen any here', async 
   openPage();
   store.set('prefs', { sound: true });
   await saving.load(pack(elsewhere()));
-  assert.deepEqual(page.changed, [['sharpness', 'low']]);
+  assert.deepEqual(page.changed, [['calm', true]]);
 });
 
 test('lessons from the file stay learned, although the display writes a list of its own', async () => {

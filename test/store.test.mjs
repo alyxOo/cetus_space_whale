@@ -109,9 +109,9 @@ test('only settings that somebody has chosen are kept', async () => {
   first.savePrefs();
   assert.deepEqual(first.store.get('prefs'), { sound: true }, 'choosing the usual again is a choice too');
   const second = await visit(storage);
-  second.prefs.sharpness = 'low';
+  second.prefs.quality = 'low';
   second.savePrefs();
-  assert.deepEqual(second.store.get('prefs'), { sound: true, sharpness: 'low' });
+  assert.deepEqual(second.store.get('prefs'), { sound: true, quality: 'low' });
   const damaged = await visit(createStorage({ 'cetus2-prefs': '7' }));
   damaged.prefs.calm = true;
   damaged.savePrefs();

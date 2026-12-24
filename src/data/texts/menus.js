@@ -1,0 +1,267 @@
+// What stands on the screens around the game.
+
+const onOrOff = (on) => (on ? 'On' : 'Off');
+const LEVELS = { low: 'Low', mid: 'Medium', high: 'High', finest: 'Finest' };
+const count = (n, one, many) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+export const menus = {
+  common: {
+    back: 'Back',
+    close: 'Close',
+    on: 'On',
+    off: 'Off',
+    yes: 'Yes, start over',
+    no: 'No, keep it',
+    share: 'Share',
+  },
+
+  title: {
+    name: 'Cetus, Space whale',
+    start: 'Start swimming',
+    keep: 'Keep swimming',
+    auto: 'Let it swim',
+    autoHint: 'It swims by itself. Steer whenever you like.',
+    voyage: 'Voyage',
+    animal: 'Animal',
+    logbook: 'Logbook',
+    settings: 'Settings',
+    credits: 'Credits',
+    soundOn: 'Sound on',
+    soundOff: 'Sound off',
+  },
+
+  /** the three voyages as the menu describes them. unit: what counts as a world there */
+  voyages: {
+    heading: 'Choose a voyage',
+    cetus: {
+      name: 'Cetus',
+      line: 'The stars of the Whale have gone dark. Eat krill to fill your song, then sing them awake.',
+      done: (n, total) => `${n} of ${total} worlds awake`,
+      count: 'worlds awake',
+      fresh: 'New voyage',
+    },
+    solar: {
+      name: 'Solar system',
+      line: 'Visit the planets of our Sun and their moons. Most of them are painted from real photos of space probes.',
+      done: (n, total) => `${n} of ${total} worlds visited`,
+      count: 'worlds visited',
+      fresh: 'New voyage',
+    },
+    endless: {
+      name: 'Endless sky',
+      line: 'A sky that nobody has seen before. Its number always leads back to it, so you can give it to a friend.',
+      done: (n, total) => `${n} of ${total} worlds awake`,
+      count: 'worlds awake',
+      fresh: 'New sky',
+      number: 'Number of the sky',
+      another: 'Another sky',
+      named: (seed) => `Sky ${seed}`,
+    },
+    chosen: 'Chosen',
+    choose: 'Choose',
+    fresh: 'Start over',
+    freshQuestion: 'Start this voyage over? Its worlds fall asleep again. Your logbook stays.',
+  },
+
+  pause: {
+    heading: 'Paused',
+    resume: 'Keep swimming',
+    animal: 'Swim as another animal',
+    logbook: 'Logbook',
+    restart: 'Start this voyage over',
+    restartQuestion: 'Start this voyage over? Its worlds fall asleep again. Your logbook stays.',
+    leave: 'Back to the title',
+    controls: 'Controls',
+  },
+
+  settings: {
+    heading: 'Settings',
+    auto: 'Autopilot',
+    sound: 'Sound',
+    invert: 'Flip up and down',
+    calm: 'Calm motion',
+    fullscreen: 'Full screen',
+    saveFile: 'Save file',
+  },
+
+  /** the graphics options, see data/graphics.js */
+  graphics: {
+    heading: 'Graphics',
+    quality: 'Quality',
+    resolution: 'Resolution',
+    detail: 'Detail',
+    clouds: 'Gas clouds',
+    edges: 'Smooth edges',
+    glow: 'Glow',
+    shafts: 'Light shafts',
+    film: 'Film look',
+    brightness: 'Brightness',
+    limit: 'Frame limit',
+    rate: 'Show frame rate',
+    /** the values of every option */
+    names: {
+      quality: (name) => ({ auto: 'Automatic', low: 'Low', mid: 'Medium', high: 'High', ultra: 'Ultra', own: 'My own mix' })[name],
+      resolution: (share) => (share === 'auto' ? 'Automatic' : `${share * 100} %`),
+      detail: (level) => LEVELS[level],
+      clouds: (level) => LEVELS[level],
+      edges: (level) => ({ off: 'Off', some: 'Some', full: 'Full' })[level],
+      glow: (level) => ({ off: 'Off', soft: 'Soft', full: 'Full' })[level],
+      shafts: onOrOff,
+      film: onOrOff,
+      brightness: (times) => ({ 0.75: 'Darker', 1: 'Normal', 1.35: 'Brighter', 1.8: 'Brightest' })[times],
+      limit: (rate) => (rate ? `${rate}` : 'Off'),
+      rate: onOrOff,
+    },
+    // a word below some of them
+    fits: (name) => `Takes what fits this device, which is ${name}, and stays smooth by drawing fewer pixels when it has to.`,
+    own: 'You have changed single options. Pick one of these to go back to a ready mix.',
+    pixels: (width, height) => `${width} by ${height} pixels right now`,
+    rebuilds: 'Worlds, skins and how many small animals there are. A change builds the voyage anew, you stay where you are.',
+    perSecond: (n) => `${n} fps`,
+  },
+
+  /** the row about the save file in the settings */
+  save: {
+    kind: 'Save file', // the kind of file, for the dialog of the browser
+    question: 'Do you have a save file from before? Load it first. A new one could replace it.',
+    makeNew: 'No, make a new one',
+    automatic: 'Automatic',
+    now: 'Download now',
+    load: 'Load a file',
+    // what happens with the file, depending on the switch and on what the browser allows
+    off: 'Your progress stays in this browser. A file keeps it safe and takes it to other devices.',
+    forgets: 'This browser forgets your progress when you close the page. A file keeps it.',
+    inFile: (name) => `Your progress is always in ${name}.`,
+    asks: 'Your browser asks for the file again when you start swimming.',
+    inDownloads: 'When you pause after something new, a file lands in your downloads.',
+    lost: 'Your file cannot be reached, so new ones land in your downloads.',
+    cannot: 'Files cannot be saved here. Copy this text to keep it, or paste one to load it.',
+    unsure: 'No file arrived? Copy this text to keep it, or paste one to load it.',
+    // what has just happened
+    saved: 'Saved to your downloads.',
+    noPlace: 'No place was chosen, so it stays off.',
+    notSaved: 'No file was saved.',
+    offNow: 'No file was saved, so the save file is off now.', // also on the title
+    tooSoon: 'That was too quick. Try again in a moment.',
+    loaded: ({ awake, visited, friends }) =>
+      `Loaded: ${
+        [
+          awake && count(awake, 'world awake', 'worlds awake'),
+          visited && count(visited, 'world visited', 'worlds visited'),
+          friends && count(friends, 'friend', 'friends'),
+        ]
+          .filter(Boolean)
+          .join(', ') || 'a voyage that has only just begun'
+      }`,
+    foreign: 'This is not a save of this game. Nothing was changed.',
+    broken: 'This save is damaged. Nothing was changed.',
+    large: 'This is too large for a save of this game. Nothing was changed.',
+    newer: 'This save comes from a newer version of the game. Load the page again and try once more.',
+    text: 'Your save as text',
+    copy: 'Copy the text',
+    copied: 'Copied. Now paste it somewhere safe.',
+    copyYourself: 'The text is marked. Please copy it yourself.',
+  },
+
+  logbook: {
+    heading: 'Logbook',
+    worlds: 'Worlds',
+    animals: 'Animals',
+    phenomena: 'Phenomena',
+    found: (n, total) => `${n} of ${total}`,
+    unknown: 'Not found yet',
+    awake: 'Awake',
+    asleep: 'Asleep',
+    seen: 'Found',
+    friend: 'Trusts you',
+    met: 'Met',
+    course: 'Swim there',
+    list: 'Back to the list',
+    pick: 'Pick an entry to read what you know about it.',
+    chart: 'Chart of this voyage seen from above. The arrow is you.',
+    /** where to look. where: from texts.compass, far: a rounded number of fathoms */
+    lookLater: 'Open the logbook while you swim, and it tells you where to look.',
+    look: (where, far) => `Look ${where}, about ${far.toLocaleString('en-US')} fathoms from here.`,
+    livesUnknown: (where) => `Said to live near a place that you have not found yet, ${where}.`,
+    roams: 'It roams between the worlds. Listen for its voice.',
+    roamsSilent: 'It roams between the worlds, mostly where there is plenty to eat.',
+    awaken: 'Sing here, and the ones that live here come home.',
+  },
+
+  finale: {
+    cetus: { heading: 'The Whale is awake', line: 'From out here its stars draw a whale again. There is more to find on the way back.' },
+    solar: {
+      heading: 'You have seen them all',
+      line: 'Every planet of our Sun, from the hot one to the cold ones. They will be there when you come back.',
+    },
+    endless: { heading: 'This sky is awake', line: 'No one else has swum here, unless you give away its number.' },
+    keep: 'Keep swimming',
+    leave: 'Another voyage',
+    stats: { time: 'on the way', krill: 'krill eaten', worlds: 'worlds', friends: 'species that trust you' },
+    time: (seconds) =>
+      seconds < 3600 ? count(Math.max(1, Math.round(seconds / 60)), 'minute', 'minutes') : `${(seconds / 3600).toFixed(1)} hours`,
+  },
+
+  loading: {
+    start: 'Waking up',
+    facts: [
+      'A humpback holds its breath while it sings.',
+      'Baleen whales have two blowholes, toothed whales have one.',
+      'Only toothed whales find their way by echo. Humpbacks do not.',
+      'Every bottlenose dolphin has a whistle that works like a name.',
+      'Sperm whales sometimes nap standing upright in the water.',
+      'The tusk of a narwhal is a tooth.',
+      'Sound travels more than four times faster in water than in air.',
+      'The constellation Cetus shows the sea monster of a Greek myth. Today it is mostly drawn as a whale.',
+      'Humpbacks sometimes swim for miles to chase orcas away from their prey.',
+      'A humpback calf swims so close to its mother that they almost touch.',
+      'Whale sharks are fish. They breathe through gills and never come up for air.',
+      'Tau Ceti, a star in the Whale, is only about 12 light-years away.',
+    ],
+  },
+
+  lost: {
+    heading: 'The picture is gone',
+    webgl:
+      'This game needs WebGL 2, and this browser does not offer it. A current Firefox, Chrome, Edge or Safari with hardware acceleration switched on should do.',
+    context: 'The graphics card took a break. Your voyage is saved. Load the page again to go on.',
+    other: 'Something went wrong while the sky was being painted. Load the page again to try once more.',
+    reload: 'Load the page again',
+  },
+
+  credits: {
+    heading: 'Credits',
+    line: 'The animals, their voices, the music and the worlds of Cetus are computed by the page itself. These things come from others, with thanks.',
+    /** [what, who, licence, address] */
+    list: [
+      [
+        'Maps of Jupiter, Saturn, Ganymede and Triton',
+        'Celestia: Askaniy Anpilogov, NASA/JPL-Caltech, Björn Jónsson, SwRI/MSSS, Brian Swift, ASI/USGS',
+        'CC BY 3.0',
+        'https://creativecommons.org/licenses/by/3.0/',
+      ],
+      [
+        'Map of Io',
+        'ItzImcool, AstroChara, NASA/JPL/SwRI/MSSS, Gerald Eichstädt, Jason Perry, John Rogers, USGS',
+        'CC BY 4.0',
+        'https://creativecommons.org/licenses/by/4.0/',
+      ],
+      ['Map of Neptune', 'ItzImcool, NASA/JPL', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+      [
+        'Maps of Mercury, Venus, Earth, the Moon and Mars, with their heights',
+        'Solar System Scope',
+        'CC BY 4.0',
+        'https://www.solarsystemscope.com/textures/',
+      ],
+      ['Maps of Europa and Enceladus', 'NASA 3D Resources', 'Free to use', 'https://nasa3d.arc.nasa.gov/'],
+      ['three.js, the 3D library', 'The three.js authors', 'MIT licence', 'https://threejs.org/'],
+      [
+        'The typefaces Exo 2 and Mr Dafoe',
+        'Natanael Gama, Alejandro Paul (Sudtipos)',
+        'SIL Open Font License 1.1',
+        'https://openfontlicense.org/',
+      ],
+    ],
+    changes: 'The maps were scaled, sharpened and lit anew for this game.',
+  },
+};

@@ -66,7 +66,11 @@ export const store = {
 const usual = {
   sound: true,
   invert: false,
-  sharpness: 'auto',
+  quality: 'auto', // how the picture is made, see render/graphics.js. These four and `graphics` stay on this device
+  graphics: null, // a mix of one's own
+  brightness: 1,
+  limit: 0,
+  rate: false,
   calm: !!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches,
   saveFile: false, // a save file is kept up to date by itself
 };

@@ -1,0 +1,36 @@
+// The voyage from above: worlds, phenomena, you, and the entry of the logbook that is open.
+import { atan2, clamp, max, min, PI } from '../../core/math.js';
+import { texts } from '../../data/texts.js';
+import { make } from '../page/elements.js';
+import { here } from '../page/voyage.js';
+import { drawLinks, fit, star } from './skies.js';
+
+const isPlaced = (entry) => entry.position;
+const brightness = (entry) => (entry.bright ? 'bright' : entry.known ? 'known' : 'unknown');
+
+/** width in real pixels, so that the marks stay as large on a phone as on a desk */
+export function drawChart({ width, worlds, phenomena, open }) {
+  const size = { width: max(300, width), height: clamp(min(max(300, width) * 0.48, innerHeight * 0.42), 170, 330) };
+  const [bodies, things] = [worlds.filter(isPlaced), phenomena.filter(isPlaced)];
+  const place = fit([...bodies, ...things].map((e) => e.position).concat(here.position ?? []), size, 24);
+  const svg = make('svg', {
+    class: 'chart',
+    viewBox: `0 0 ${size.width} ${size.height}`,
+    role: 'img',
+    'aria-label': texts.logbook.chart,
+  });
+  if (here.voyage.id === 'cetus') drawLinks(svg, place);
+  const largest = max(...bodies.map((w) => w.radius ?? 1));
+  for (const w of bodies) svg.append(star(place(w.position), (3.4 + (5 * (w.radius ?? 0)) / largest).toFixed(1), brightness(w)));
+  for (const t of things) {
+    const [x, y] = place(t.position);
+    svg.append(make('path', { d: `M${x} ${y - 5}L${x + 5} ${y}L${x} ${y + 5}L${x - 5} ${y}Z`, class: t.known ? 'bright' : 'unknown' }));
+  }
+  if (open?.position) svg.append(star(place(open.position), 13, 'picked'));
+  if (here.position) {
+    const [x, y] = place(here.position);
+    const angle = (atan2(here.forward.z, here.forward.x) * 180) / PI;
+    svg.append(make('path', { d: 'M11 0-7 7-3 0-7-7Z', class: 'me', transform: `translate(${x} ${y}) rotate(${angle})` }));
+  }
+  return svg;
+}

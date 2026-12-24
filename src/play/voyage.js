@@ -1,0 +1,99 @@
+// Builds everything that belongs to one voyage, in the order in which the parts need each other, and takes it away again.
+import { forgetPlans } from '../core/clock.js';
+import { SPECIES } from '../data/species.js';
+import { texts } from '../data/texts.js';
+import { createEndless, VOYAGES } from '../data/voyages.js';
+import { createLife } from '../life/life.js';
+import { prepareSkins } from '../life/skins.js';
+import { appear, hideAway } from '../render/appear.js';
+import { compilePasses } from '../render/bake.js';
+import { pictureMaterials } from '../render/post.js';
+import { scene } from '../render/stage.js';
+import { createConstellation } from '../world/constellation.js';
+import { createGates } from '../world/gates.js';
+import { createKrill } from '../world/krill.js';
+import { createPhenomena } from '../world/phenomena.js';
+import { PREY_OF } from '../world/prey.js';
+import { createRocks } from '../world/rocks.js';
+import { createWorld } from '../world/world.js';
+import { createPilot } from './autopilot.js';
+import { createCamera } from './camera.js';
+import { createFeeding } from './feeding.js';
+import { createFlight } from './flight.js';
+import { createPointing } from './pointing.js';
+import { state } from './state.js';
+import { createWays } from './ways.js';
+
+/** lets the page breathe between two pieces of work */
+export const breathe = () => new Promise((go) => setTimeout(go, 0));
+
+/**
+ * What there is before anybody swims. tell(0..1) hears how far it is, on hears what happens to the swimmer (see play/happenings.js),
+ * onFill(percent) of every bite
+ */
+export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }) {
+  const voyage = id === 'endless' ? createEndless(seed) : VOYAGES[id];
+  const passes = compilePasses(pictureMaterials);
+  const skins = prepareSkins(state.species);
+  const world = await createWorld(voyage, { awake: [...state.awake], onProgress: (share) => tell(0.04 + share * 0.6) });
+  const phenomena = createPhenomena(voyage, world);
+  const gates = createGates(world, world.group);
+  const rocks = createRocks(world, world.group);
+  const krill = createKrill(world, world.group);
+  tell(0.7);
+  await breathe();
+  const life = createLife(world, effects, audio, { phenomena: phenomena.list });
+  const constellation = id === 'cetus' ? createConstellation(world) : null;
+  await skins;
+  tell(0.8);
+
+  const flight = createFlight({ world, phenomena, gates, rocks, krill, on });
+  const view = createCamera({ world, flight });
+  const feeding = createFeeding({ krill, effects, audio, onFill });
+  const ways = createWays({ world, flight, rocks, krill });
+  const pilot = createPilot({ world, krill, gates, phenomena, life, flight, ways });
+  const foodName = () => texts.hud.food[PREY_OF[SPECIES[state.species].feeding]];
+  const pointing = createPointing({ world, krill, gates, phenomena, life, flight, ways, view, foodName });
+  return {
+    voyage,
+    world,
+    phenomena,
+    gates,
+    rocks,
+    krill,
+    life,
+    constellation,
+    flight,
+    view,
+    feeding,
+    pilot,
+    pointing,
+    passes, // resolves when the shaders of the picture are ready
+    dispose() {
+      forgetPlans();
+      for (const part of [life, constellation, phenomena, krill, gates, rocks, world]) part?.dispose?.();
+    },
+  };
+}
+
+/** Shows what the first picture needs and hides everything else, which it returns. first: the things that must be there */
+export async function raiseCurtain(first, passes) {
+  const rest = [];
+  scene.traverse((/** @type {any} */ o) => o.material && o.layers.isEnabled(0) && !first.has(o) && rest.push(o));
+  rest.forEach(hideAway);
+  await Promise.all([passes, ...[...first].filter(Boolean).map(appear)]);
+  return rest;
+}
+/** The rest gets ready in small steps, while the title is on the screen or you swim off already. isOver(): nobody needs it any more */
+export async function finishLoading({ world, life }, rest, isOver) {
+  const steps = async function* () {
+    for (const thing of rest) yield await appear(thing);
+    while (await world.openNext()) yield;
+    yield* life.prepare();
+  };
+  for await (const step of steps()) {
+    if (isOver()) return step;
+    await breathe();
+  }
+  if (__TEST__) console.log('everything is ready');
+}

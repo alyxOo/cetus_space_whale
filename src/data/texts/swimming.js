@@ -1,0 +1,152 @@
+// What you read while you swim: the controls, lessons, the display, news and directions.
+
+const withArticle = (animal) => `${/^[aeio]/i.test(animal) ? 'an' : 'a'} ${animal.toLowerCase()}`;
+
+export const swimming = {
+  /** the controls of each device, [what to press, what it does] */
+  controls: {
+    mouse: (flipped) => [
+      ['Mouse', flipped ? 'Steer. Up swims down, down swims up' : 'Point where you want to swim'],
+      ['[W] [A] [S] [D]', flipped ? 'Or steer with keys. W climbs, S dives' : 'Or steer with keys. W dives, S climbs'],
+      ['Left button or [Space]', 'Tap to call, hold to sing'],
+      ['Right button or [Shift]', 'Swim fast'],
+      ['[Q] [E]', 'Tap for half a roll, hold to keep rolling'],
+      ['[T]', 'Autopilot'],
+      ['[M] [F] [P]', 'Sound, full screen, pause'],
+    ],
+    touch: () => [
+      ['Tap', 'Swim there. Worlds, animals, food and gates close to your finger catch it'],
+      ['Drag', 'Steer as you go'],
+      ['Sing', 'Tap to call, hold to sing'],
+      ['Fast', 'Hold to swim fast'],
+      ['Curved arrows', 'Tap for half a roll, hold to keep rolling'],
+      ['Auto', 'Autopilot'],
+    ],
+    gamepad: (flipped) => [
+      ['Left stick', flipped ? 'Steer. Forward climbs, back dives' : 'Steer. Forward dives, back climbs'],
+      ['[A]', 'Tap to call, hold to sing'],
+      ['Right trigger', 'Swim fast'],
+      ['Shoulder buttons', 'Tap for half a roll, hold to keep rolling'],
+      ['[Y]', 'Autopilot'],
+      ['[Start]', 'Pause'],
+    ],
+  },
+
+  /** shown one after another at the right moment, until they are done. any: the same on every device */
+  lessons: {
+    steer: {
+      mouse: 'Point where you want to swim',
+      keys: '[W] dives, [S] climbs, [A] and [D] turn',
+      touch: 'Tap where you want to swim',
+      gamepad: 'Steer with the left stick',
+    },
+    call: {
+      mouse: 'Click to call',
+      keys: 'Tap [Space] to call',
+      touch: 'Tap Sing to call',
+      gamepad: 'Tap [A] to call',
+    },
+    sing: {
+      mouse: 'Hold the left button to sing',
+      keys: 'Hold [Space] to sing',
+      touch: 'Hold Sing to sing',
+      gamepad: 'Hold [A] to sing',
+    },
+    feed: { any: 'Swim into the krill. Your mouth opens by itself' },
+    fast: {
+      mouse: 'Hold the right button or [Shift] to swim fast',
+      keys: 'Hold [Shift] to swim fast',
+      touch: 'Hold Fast to swim fast',
+      gamepad: 'Hold the right trigger to swim fast',
+    },
+    roll: {
+      mouse: 'Tap [Q] or [E] to roll over',
+      keys: 'Tap [Q] or [E] to roll over',
+      touch: 'Tap a curved arrow to roll over',
+      gamepad: 'Tap a shoulder button to roll over',
+    },
+    autopilot: {
+      mouse: 'Press [T] and it swims by itself',
+      keys: 'Press [T] and it swims by itself',
+      touch: 'Tap Auto and it swims by itself',
+      gamepad: 'Press [Y] and it swims by itself',
+    },
+    talk: { any: 'This one is listening. Call it, then wait for its answer' },
+  },
+
+  hud: {
+    pause: 'Pause',
+    sound: 'Sound',
+    autopilot: 'Autopilot',
+    auto: 'Auto',
+    sing: 'Sing',
+    fast: 'Fast',
+    rollLeft: 'Roll to the left',
+    rollRight: 'Roll to the right',
+    song: 'Song',
+    view: 'Game view: an animal swimming through space',
+    company: 'Swimming with you',
+    calf: 'Your calf',
+    badge: 'Autopilot',
+    badgeHint: 'Steer any time, it goes on afterwards',
+    helm: 'You steer',
+    helmHint: 'Let go and the autopilot goes on',
+    gate: 'Gate',
+    food: { krill: 'Krill', fish: 'Small fish', squid: 'Squid' },
+    fathoms: (n) => `${n.toLocaleString('en-US')} fathoms`,
+    soon: (seconds) => `about ${seconds} s`,
+    percent: (n) => `${n} %`,
+    full: 'Full song',
+    enough: (world) => `Enough to wake ${world}`,
+    waking: (world, percent) => `Waking ${world}, ${percent} %`,
+    singing: 'Singing',
+    empty: 'Krill fills your song',
+    /** what the mouth is doing, by the way a species feeds */
+    mouth: {
+      lunge: { open: 'Mouth wide open', full: 'A mouthful of krill and water', straining: 'Baleen strains out the krill' },
+      filter: { open: 'Straining plankton as you swim', full: 'Swallowing', straining: 'Swallowing' },
+      snap: { open: 'Snapping at prey', full: 'Got it', straining: 'Swallowing' },
+      suction: { open: 'Sucking in prey', full: 'Got it', straining: 'Swallowing' },
+    },
+  },
+
+  /** lines of news for the rules of the game */
+  news: {
+    asleep: (world) => `${world} is asleep. Sing to it`,
+    hungry: (world) => `${world} needs a fuller song. Eat some krill first`,
+    awake: (world) => `${world} is awake`,
+    settle: (animals, world) => `${animals} are coming home to ${world}`,
+    stop: (animals, world) => `${animals} rest at ${world} on their way`,
+    visited: (world) => `${world} is in your logbook`,
+    met: (animal) => `You have met ${withArticle(animal)}`,
+    answer: (animal) => `The ${animal.toLowerCase()} answers`,
+    felt: (animal) => `The ${animal.toLowerCase()} feels your voice and turns to you`,
+    friend: (animal) => `The ${animal.toLowerCase()} trusts you. You can now swim as one`,
+    join: (animals) => `${animals} are swimming with you`,
+    leave: (animals) => `${animals} are off on their own way`,
+    back: (animals) => `${animals} are back`,
+    edge: 'Nothing but the dark out there. A current turns you round',
+    autoOn: 'It swims by itself now',
+    autoOff: 'You are steering again',
+    saved: 'Your voyage is saved',
+    meteors: 'Look up, shooting stars',
+    record: 'The golden record of Voyager 1 is playing. The song of a humpback whale is really on it',
+  },
+
+  /** directions seen from the animal that you are */
+  compass: {
+    here: 'right here',
+    ahead: 'ahead of you',
+    behind: 'behind you',
+    left: 'to your left',
+    right: 'to your right',
+    aheadLeft: 'ahead and to the left',
+    aheadRight: 'ahead and to the right',
+    behindLeft: 'behind you on the left',
+    behindRight: 'behind you on the right',
+    above: 'above you',
+    below: 'below you',
+    andAbove: ', further up',
+    andBelow: ', further down',
+  },
+};

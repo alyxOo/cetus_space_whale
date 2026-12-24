@@ -1,0 +1,781 @@
+/* What you see while you swim, see play/hud.js */
+
+/* ================= the display while you swim ================= */
+#hud {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  text-shadow: var(--rim);
+  transition: opacity 0.6s;
+}
+#hud button {
+  pointer-events: auto;
+}
+#hud.away,
+#hud[inert],
+#hud .away {
+  opacity: 0;
+}
+.shade {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 130px;
+  background: linear-gradient(rgb(11 4 36 / 0.5), rgb(11 4 36 / 0));
+}
+.shade-bottom {
+  inset: auto 0 0;
+  height: 200px;
+  background: linear-gradient(rgb(11 4 36 / 0), rgb(11 4 36 / 0.72));
+}
+
+#tally {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--mist);
+}
+#tally b {
+  color: var(--ice);
+}
+#mainStars {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+#mainStars i {
+  width: 13px;
+  height: 13px;
+  background: rgb(207 192 245 / 0.42);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+}
+#mainStars i.on {
+  background: var(--sun);
+}
+#tally.new b {
+  animation: glad 1.2s;
+}
+
+#corner {
+  position: absolute;
+  top: var(--top);
+  right: calc(var(--right) + 4px);
+  display: flex;
+  gap: 8px;
+}
+#corner .plate {
+  min-height: 46px;
+  padding: 0 14px;
+  font-size: 16px;
+  text-shadow: none;
+}
+#corner .icon {
+  width: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#corner svg {
+  width: 24px;
+  height: 24px;
+}
+#corner svg,
+#pads svg {
+  fill: none;
+  stroke: var(--ice);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#corner .auto[aria-pressed='true'] {
+  color: #23063f;
+  background: var(--sunset);
+}
+#soundButton .cross,
+#soundButton[aria-pressed='false'] .waves {
+  display: none;
+}
+#soundButton[aria-pressed='false'] .cross {
+  display: inline;
+}
+
+#lesson,
+#badge {
+  position: absolute;
+  top: calc(var(--top) + 4px);
+  left: 50%;
+  width: max-content;
+  max-width: min(calc(100vw - 480px), 36em);
+  padding: 6px 20px;
+  transform: translateX(-50%);
+  text-align: center;
+  text-wrap: balance;
+}
+#lesson {
+  font-size: 19px;
+  font-weight: 700;
+  transition:
+    opacity 0.35s,
+    translate 0.35s;
+}
+#lesson::before,
+#news::before,
+.marker p::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--plate);
+  transform: skewX(var(--lean));
+}
+/* a name is on its way: lessons and markers step aside */
+#hud.naming #lesson,
+#hud.naming #talk,
+#hud.naming #badge {
+  opacity: 0;
+}
+#lesson.away {
+  translate: 0 -8px;
+}
+#lesson.done {
+  color: var(--sun);
+}
+#badge {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 16px;
+  opacity: 0.8;
+  transition: opacity 0.6s;
+}
+#badge span {
+  color: var(--mist);
+}
+
+#arrival {
+  position: absolute;
+  top: 17%;
+  left: 50%;
+  width: max-content;
+  max-width: 94vw;
+  text-align: center;
+  transform: translateX(-50%) rotate(-4deg);
+  transition: opacity 0.8s;
+}
+#arrival::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -12% -8% -18%;
+  background: radial-gradient(closest-side, rgb(11 4 36 / 0.62), rgb(11 4 36 / 0));
+}
+#arrival b {
+  display: block;
+  font:
+    400 clamp(54px, 9.5vw, 118px) / 1.12 'Mr Dafoe',
+    'Brush Script MT',
+    cursive;
+  color: #ffe9f6;
+  text-shadow:
+    0 0 3px #ff4fa6,
+    0 0 14px var(--magenta),
+    0 0 40px var(--magenta),
+    0 3px 0 #7c0f58;
+}
+#arrival span {
+  display: block;
+  max-width: 34em;
+  margin: 2px auto 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+#arrival.show b {
+  animation: write 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+#news {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 88px);
+  width: max-content;
+  max-width: min(90vw, 40em);
+  padding: 6px 20px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  transform: translateX(-50%);
+  transition: opacity 0.3s;
+}
+
+/* markers that follow things in space */
+.marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.marker p {
+  position: absolute;
+  width: max-content;
+  padding: 3px 12px 4px;
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--mist);
+}
+.marker b {
+  display: block;
+  font-size: 18px;
+  color: var(--ice);
+}
+#target::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  background: var(--sun);
+  box-shadow: 0 0 0 2px var(--night);
+  transform: rotate(45deg);
+}
+/* four corners around what your finger has picked */
+#target.picked::before {
+  top: -15px;
+  left: -15px;
+  width: 30px;
+  height: 30px;
+  background:
+    linear-gradient(var(--teal) 0 0) 0 0 / 10px 3px,
+    linear-gradient(var(--teal) 0 0) 0 0 / 3px 10px,
+    linear-gradient(var(--teal) 0 0) 100% 0 / 10px 3px,
+    linear-gradient(var(--teal) 0 0) 100% 0 / 3px 10px,
+    linear-gradient(var(--teal) 0 0) 0 100% / 10px 3px,
+    linear-gradient(var(--teal) 0 0) 0 100% / 3px 10px,
+    linear-gradient(var(--teal) 0 0) 100% 100% / 10px 3px,
+    linear-gradient(var(--teal) 0 0) 100% 100% / 3px 10px;
+  background-repeat: no-repeat;
+  box-shadow: none;
+  transform: none;
+  animation: catch 0.35s ease-out;
+}
+#target.picked b {
+  color: var(--teal);
+}
+#target.picked p {
+  top: 22px;
+}
+@keyframes catch {
+  from {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+#target.edge::before,
+#target:not(.edge) .arrow {
+  display: none;
+}
+#target b {
+  color: var(--sun);
+}
+#target p {
+  top: 14px;
+  translate: -50% 0;
+  text-align: center;
+}
+#target[data-side='left'] p {
+  top: -24px;
+  left: 24px;
+  translate: 0 0;
+  text-align: left;
+}
+#target[data-side='right'] p {
+  top: -24px;
+  left: -24px;
+  translate: -100% 0;
+  text-align: right;
+}
+#target[data-side='top'] p {
+  top: 22px;
+}
+#target[data-side='bottom'] p {
+  top: auto;
+  bottom: 22px;
+}
+.arrow {
+  position: absolute;
+  top: -15px;
+  left: -15px;
+  width: 30px;
+  height: 30px;
+  fill: var(--sun);
+  stroke: var(--night);
+  stroke-width: 2;
+  overflow: visible;
+}
+#talk p {
+  bottom: 30px;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+#talk b {
+  display: inline;
+  font-size: 17px;
+}
+#talk svg {
+  width: 21px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.trust {
+  display: flex;
+  gap: 7px;
+}
+.trust i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgb(11 4 36 / 0.7);
+  box-shadow: 0 0 0 2px rgb(63 233 255 / 0.85);
+  transition: background 0.3s;
+}
+.trust i.on {
+  background: var(--teal);
+}
+#talk .trust {
+  position: absolute;
+  bottom: 12px;
+  translate: -50% 0;
+}
+#talk.glad .trust i.on {
+  animation: glad 0.9s;
+}
+
+#company {
+  position: absolute;
+  bottom: var(--bottom);
+  left: var(--left);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--mist);
+}
+#company li {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-top: 3px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ice);
+}
+#company svg {
+  width: 38px;
+  height: 18px;
+  fill: var(--teal);
+  filter: drop-shadow(0 0 3px var(--night));
+}
+
+/* the song, with the head that fills it */
+#song {
+  position: absolute;
+  bottom: var(--bottom);
+  left: 50%;
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 14px;
+  align-items: end;
+  width: min(520px, calc(100vw - 480px));
+  transform: translateX(-50%);
+}
+#song .phrase > p {
+  display: flex;
+  gap: 9px;
+  margin-bottom: 5px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+#songNote {
+  flex: 1;
+  overflow: hidden;
+  color: var(--mist);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#songValue {
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#wave {
+  display: block;
+  width: 100%;
+  height: 34px;
+}
+#mouth {
+  width: 76px;
+  height: 56px;
+  overflow: visible;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px var(--night));
+}
+#mouth > g {
+  display: none;
+}
+#mouth[data-head='baleen'] .baleen,
+#mouth[data-head='toothed'] .toothed,
+#mouth[data-head='fish'] .fish {
+  display: inline;
+}
+#mouth path {
+  fill: rgb(29 11 74 / 0.9);
+  stroke: var(--ice);
+  stroke-width: 2.2;
+}
+#mouth .plates,
+#mouth .gills {
+  fill: none;
+  stroke: var(--mist);
+  stroke-width: 1.8;
+}
+#mouth .plates {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#mouth .eye {
+  fill: var(--teal);
+}
+#mouth .jaw {
+  transition: transform 0.35s cubic-bezier(0.3, 0.9, 0.3, 1);
+  transform-origin: 14px 29px;
+}
+#mouth .toothed .jaw {
+  transform-origin: 20px 32px;
+}
+#mouth .fish .jaw {
+  transform-origin: 36px 30px;
+}
+#mouth .pouch {
+  transition:
+    transform 0.5s,
+    fill 0.5s;
+  transform-origin: 14px 27px;
+}
+#mouth[data-state='open'] .jaw {
+  transform: rotate(24deg);
+}
+#mouth[data-state='open'] .plates,
+#mouth[data-state='straining'] .plates {
+  opacity: 1;
+}
+#mouth[data-state='full'] .pouch {
+  fill: rgb(63 233 255 / 0.5);
+  transform: scaleY(1.75);
+}
+#mouth[data-state='straining'] .pouch {
+  fill: rgb(63 233 255 / 0.2);
+  transition:
+    transform 2.4s linear,
+    fill 2.4s linear;
+}
+#mouth.gulp .skull {
+  animation: gulp 0.35s;
+}
+
+#flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+#flash.gate {
+  background: radial-gradient(closest-side, rgb(63 233 255 / 0) 62%, rgb(63 233 255 / 0.5) 118%);
+  animation: flash 0.7s;
+}
+#flash.friend {
+  background: radial-gradient(closest-side, rgb(255 47 146 / 0) 55%, rgb(255 47 146 / 0.5) 118%);
+  animation: flash 1.4s;
+}
+#flash.wake {
+  background: linear-gradient(rgb(255 122 72 / 0) 45%, rgb(255 122 72 / 0.42) 78%, rgb(255 216 95 / 0.6));
+  animation: flash 1.9s;
+}
+
+/* aim and finger, moved by play/input.js */
+#aim,
+#finger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+#aim {
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  border: 2px solid var(--teal);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgb(11 4 36 / 0.6),
+    0 0 10px rgb(63 233 255 / 0.5);
+  opacity: 0.8;
+}
+#aim.busy {
+  border-color: var(--magenta);
+}
+/* a ring around the finger, wide enough to be seen beside it, and one that spreads from a tap */
+#finger {
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+#finger.down {
+  opacity: 1;
+  transition: none;
+}
+#finger::before,
+#finger i {
+  content: '';
+  position: absolute;
+  inset: -46px;
+  border: 2px solid var(--teal);
+  border-radius: 50%;
+}
+#finger i {
+  opacity: 0;
+}
+#finger.down i {
+  animation: spread 0.55s ease-out;
+}
+@keyframes spread {
+  from {
+    opacity: 0.9;
+    scale: 0.4;
+  }
+  to {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+
+/* buttons for thumbs */
+#pads {
+  position: absolute;
+  right: var(--right);
+  bottom: calc(var(--bottom) + 84px);
+  display: none;
+  grid-template-columns: 72px 96px;
+  gap: 12px;
+  align-items: end;
+  justify-items: end;
+}
+[data-device='touch'] #pads {
+  display: grid;
+}
+#pads button {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  font-size: 17px;
+  font-weight: 700;
+  background: rgb(16 6 48 / 0.62);
+  box-shadow: inset 0 0 0 2px rgb(63 233 255 / 0.6);
+  touch-action: none;
+}
+#pads svg {
+  width: 28px;
+  height: 28px;
+}
+#pads .fast {
+  width: 72px;
+  height: 72px;
+}
+#pads .sing {
+  width: 96px;
+  height: 96px;
+  font-size: 21px;
+  box-shadow: inset 0 0 0 3px var(--magenta);
+}
+#pads button.held {
+  background: rgb(255 47 146 / 0.72);
+}
+
+/* the autopilot is a film: the display steps back until you move */
+#tally,
+#company,
+#song,
+#corner,
+.shade {
+  transition: opacity 0.7s;
+}
+#hud.film #tally,
+#hud.film #company,
+#hud.film #song,
+#hud.film #corner,
+#hud.film .shade-bottom {
+  opacity: 0;
+}
+#hud.film #pads {
+  display: none;
+}
+#hud.film.stirred #corner,
+#hud.film.stirred #tally,
+#hud.film.stirred #song,
+#hud.film.stirred .shade-bottom,
+#hud.film #corner:focus-within {
+  opacity: 1;
+}
+#hud.film:not(.stirred) #badge.told {
+  opacity: 0;
+}
+#hud.film #news {
+  bottom: calc(var(--bottom) + 26px);
+}
+#hud.film.stirred #news {
+  bottom: calc(var(--bottom) + 88px);
+}
+
+@media (max-width: 1000px) {
+  #lesson,
+  #badge {
+    top: calc(var(--top) + 62px);
+    max-width: min(92vw, 34em);
+  }
+  #song {
+    width: min(480px, calc(100vw - 340px));
+  }
+  #company {
+    bottom: calc(var(--bottom) + 88px);
+  }
+  /* no room for both, and the words about the mouth say more */
+  .phrase > p:has(#songNote:not(:empty)) b {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  #song {
+    left: var(--left);
+    right: var(--right);
+    width: auto;
+    grid-template-columns: 64px 1fr;
+    gap: 10px;
+    transform: none;
+  }
+  #mouth {
+    width: 64px;
+    height: 47px;
+  }
+  #song .phrase > p {
+    font-size: 15px;
+  }
+  #company {
+    bottom: calc(var(--bottom) + 82px);
+    max-width: calc(100vw - 236px);
+  }
+  #company li {
+    gap: 7px;
+    font-size: 15px;
+  }
+  #company svg {
+    flex: none;
+    width: 30px;
+    height: 15px;
+  }
+  #company li span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #arrival {
+    top: 21%;
+  }
+  #arrival span {
+    max-width: 80vw;
+    font-size: 17px;
+  }
+  #lesson {
+    font-size: 17px;
+  }
+  #news {
+    font-size: 16px;
+  }
+  .marker b {
+    font-size: 17px;
+  }
+}
+/* thumbs cover the lower part of a phone, so the news moves up */
+[data-device='touch'] #news,
+[data-device='touch'] #hud.film #news {
+  top: calc(var(--top) + 118px);
+  bottom: auto;
+}
+@media (max-width: 380px) {
+  #corner {
+    gap: 6px;
+  }
+  #corner .plate {
+    padding: 0 10px;
+  }
+  #corner .icon {
+    width: 44px;
+    padding: 0;
+  }
+  #tally {
+    font-size: 15px;
+    max-width: 7.5em;
+  }
+  #songValue,
+  #company p,
+  #company li span {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  #arrival {
+    top: 9%;
+  }
+  #arrival b {
+    font-size: 60px;
+  }
+  [data-device='touch'] #pads {
+    bottom: var(--bottom);
+    grid-template-columns: 64px 84px;
+    gap: 10px;
+  }
+  #pads .fast {
+    width: 64px;
+    height: 64px;
+  }
+  #pads .sing {
+    width: 84px;
+    height: 84px;
+  }
+  [data-device='touch'] #song {
+    right: auto;
+    left: 50%;
+    width: min(380px, calc(100vw - 440px));
+    transform: translateX(-50%);
+  }
+  [data-device='touch'] #news,
+  [data-device='touch'] #hud.film #news {
+    top: calc(var(--top) + 104px);
+  }
+  #company p {
+    display: none;
+  }
+}

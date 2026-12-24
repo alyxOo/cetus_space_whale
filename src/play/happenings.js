@@ -1,0 +1,107 @@
+// What happens to the animal on its way, as you see and hear it: bumps, gates, clouds, rolls and breath.
+import { later } from '../core/clock.js';
+import { min, v3 } from '../core/math.js';
+import { chance } from '../core/random.js';
+import { texts } from '../data/texts.js';
+
+const PINK = v3(1.2, 0.05, 0.26);
+const GOLD = v3(1, 0.42, 0.06);
+const TIPS = [0, 1, 2, 3];
+const BREATH = { first: 16, between: [26, 48], wait: 1.5, after: 0.9 }; // seconds. wait: until it tries again, after: up from a cloud
+
+/** trip(): the voyage that is loaded. player(): the animal that you are */
+export function createHappenings({ trip, player, effects, trails, audio, hud }) {
+  let breathIn = BREATH.first;
+
+  function puff(count, push) {
+    const { position, forward, spec } = player();
+    const { clouds } = trip().world;
+    const depth = (c) => c.position.distanceTo(position) / c.radius;
+    const cloud = clouds.reduce((best, c) => (depth(c) < depth(best) ? c : best));
+    const s = spec.view;
+    effects.sparks(count, () => [
+      chance
+        .ball()
+        .multiplyScalar(7 * s)
+        .addScaledVector(forward, -4 * s)
+        .add(position),
+      chance
+        .ball()
+        .multiplyScalar(16 * s)
+        .addScaledVector(forward, trip().flight.speed * push),
+      chance.span(1.2, 2.8),
+      cloud.light,
+      chance.span(4, 11) * s,
+    ]);
+  }
+  return {
+    /** told by play/flight.js */
+    on: {
+      bump(rock, direction) {
+        audio.bump();
+        trip().view.shake(0.3);
+        const from = rock.position.clone().addScaledVector(direction, -rock.radius);
+        const s = player().spec.view;
+        effects.sparks(22, () => [
+          from,
+          chance
+            .ball()
+            .multiplyScalar(30 * s)
+            .addScaledVector(direction, 40 * s),
+          chance.span(0.5, 1.3),
+          chance() < 0.5 ? GOLD : PINK,
+          chance.span(0.2, 0.5) * s,
+        ]);
+      },
+      gate(gate, chain) {
+        audio.gate(min(6, chain));
+        effects.ring(gate.position, gate.direction, gate.radius * 0.7, gate.radius * 2.4, 0.9, GOLD, {
+          width: 0.05,
+          speed: trip().flight.speed * 0.6,
+          power: 1,
+        });
+        hud.flash('gate');
+        trip().view.shake(0.16);
+      },
+      dive() {
+        audio.inCloud(true);
+        audio.splash(0.45, false);
+        puff(16, 0.25);
+      },
+      breach() {
+        audio.inCloud(false);
+        audio.splash(1, true);
+        puff(40, 0.6);
+        trip().view.shake(0.35);
+        breathIn = BREATH.after;
+      },
+      touchGround() {},
+      warp() {
+        audio.gate(6);
+        trip().view.jump();
+        trip().view.shake(0.8);
+        for (const i of TIPS) trails.fill(i, player().position);
+      },
+      edge: () => hud.say(texts.news.edge, 4),
+    },
+    /** halves: half turns. way: 1 to the right, -1 to the left */
+    roll(halves, way) {
+      player().turnOver(halves, way);
+      audio.roll();
+      hud.learned('roll');
+    },
+    /** Mammals come up for air. Out here they blow whenever they have been calm for a while, and right after leaving a cloud */
+    breathe(dt, isSinging) {
+      const animal = player();
+      if (!animal.spec.blowholes || (breathIn -= dt) > 0) return;
+      if (isSinging || trip().flight.under || animal.gape > 0.2) return void (breathIn = BREATH.wait);
+      breathIn = chance.span(...BREATH.between);
+      const blow = (strength) => {
+        effects.blow(player(), strength);
+        audio.blow(player().species);
+      };
+      blow(1);
+      for (let i = 1; i <= 2; i++) later(i * 2.6, () => player().gape < 0.2 && blow(0.7));
+    },
+  };
+}

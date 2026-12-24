@@ -8,8 +8,8 @@
     "build": "node build.mjs",
     "start": "node build.mjs && node serve.mjs",
     "test": "node --test test/*.test.mjs",
-    "check": "eslint . && prettier --check src test lab *.mjs *.js && tsc -p jsconfig.json",
-    "format": "prettier --write src test lab *.mjs *.js"
+    "check": "eslint . && prettier --check src test lab tools *.mjs *.js && tsc -p jsconfig.json",
+    "format": "prettier --write src test lab tools *.mjs *.js"
   },
   "dependencies": {
     "three": "0.180.0"

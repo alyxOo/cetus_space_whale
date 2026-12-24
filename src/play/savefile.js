@@ -57,10 +57,10 @@ const CHECKS = {
     if (voyage === 'endless' ? !isSky : !Object.keys(VOYAGES).includes(voyage)) return null;
     return { voyage, seed: isSky ? seed : 1, species: SPECIES_IDS.includes(species) ? species : 'humpback' };
   },
+  /** The graphics are missing on purpose: they fit one device and would not fit another */
   prefs(prefs) {
     const clean = {};
     for (const key of ['sound', 'invert', 'calm']) if (typeof prefs[key] === 'boolean') clean[key] = prefs[key];
-    if (Object.keys(texts.settings.sharpnessNames).includes(prefs.sharpness)) clean.sharpness = prefs.sharpness;
     return clean;
   },
 };

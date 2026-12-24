@@ -1,0 +1,40 @@
+// The title: go on or begin, and what with.
+import { prefs } from '../../core/store.js';
+import { SPECIES } from '../../data/species.js';
+import { texts } from '../../data/texts.js';
+import { at } from '../page/elements.js';
+import { drawSky } from './skies.js';
+
+/** choice: { voyage, seed, species }, what the start button begins with. news(): what happened to the save file, it comes before everything else */
+export function createTitle({ choice, progress, screens, start, change, news }) {
+  at('start').onclick = () => start({ auto: false });
+  at('watch').onclick = () => start({ auto: true });
+  at('watch').title = texts.title.autoHint;
+  at('pickVoyage').onclick = () => screens.show('voyages');
+  at('pickAnimal').onclick = () => screens.show('animals');
+  at('titleSound').onclick = () => change('sound', !prefs.sound);
+
+  function drawSound() {
+    at('titleSound').textContent = prefs.sound ? texts.title.soundOn : texts.title.soundOff;
+    at('titleSound').setAttribute('aria-pressed', prefs.sound);
+  }
+  return {
+    drawSound,
+    draw() {
+      const { voyage, seed, species } = choice;
+      const saved = progress.saved(voyage, seed);
+      const isBegun = saved && !saved.finished && (saved.awake?.length || saved.visited?.length || saved.seconds > 20);
+      const [first, line] = [at('start').firstElementChild, at('titleLine')];
+      first.textContent = isBegun ? texts.title.keep : texts.title.start;
+      line.textContent = news() || (isBegun ? progress.lineOf(voyage, seed) : texts.voyages[voyage].line);
+      line.classList.toggle('news', !!news());
+      at('pickVoyage').querySelector('b').textContent = progress.nameOf(voyage, seed);
+      drawSky(at('pickVoyage').querySelector('.emblem'), voyage, seed);
+      at('pickAnimal').querySelector('b').textContent = SPECIES[species].name;
+      at('pickAnimal')
+        .querySelector('use')
+        .setAttribute('href', '#shape-' + species);
+      drawSound();
+    },
+  };
+}

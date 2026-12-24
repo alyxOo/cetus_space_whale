@@ -1,0 +1,116 @@
+// One frame of the game: everything moves a little, then the picture is drawn.
+import { Euler, Quaternion } from 'three';
+import { advanceClock, now } from '../core/clock.js';
+import { clamp, cos, damp, exp, sin, v3 } from '../core/math.js';
+import { prefs } from '../core/store.js';
+import { drawPicture } from '../render/post.js';
+import { crispness } from '../render/quality.js';
+import { camera, shared } from '../render/stage.js';
+import { state } from './state.js';
+
+const drift = { angles: new Euler(0, 0, 0, 'YXZ'), turn: new Quaternion() };
+const backward = v3();
+
+/** trip(): the voyage that is loaded. player(): the animal that you are. taps(): handles what was tapped since the last frame */
+export function createFrame({ trip, player, input, effects, trails, audio, happenings, helm, taps }) {
+  function swim(dt) {
+    const { flight, feeding, rules } = trip();
+    const stick = helm.step(dt);
+    flight.step(dt, stick);
+    feeding.step(dt, { animal: player(), flight, singing: stick.sing });
+    rules.step(dt, stick.sing);
+    happenings.breathe(dt, stick.sing);
+  }
+  /** on the title the animal hangs before the sun and swims on the spot */
+  function hang(dt) {
+    const t = now();
+    const { flight, world, view } = trip();
+    const animal = player();
+    flight.speed = damp(flight.speed, 30 * flight.brisk, 1, dt);
+    flight.yaw = cos(t * 0.13) * 0.03;
+    flight.lift = flight.fast = flight.effort = 0;
+    animal.position.copy(world.start.position);
+    animal.position.y += sin(t * 0.5) * 0.7 * animal.spec.view;
+    drift.angles.set(-0.06 * sin(t * 0.4), 1.38 + sin(t * 0.13) * 0.2, 0);
+    view.titleHeading(animal.heading).multiply(drift.turn.setFromEuler(drift.angles));
+    animal.axes();
+    flight.look();
+    flight.velocity.copy(animal.forward).multiplyScalar(24 * flight.brisk);
+    animal.voice = damp(animal.voice, t % 12 > 9 ? 1 : 0, 2, dt);
+  }
+  function leaveTheStage(dt) {
+    const { flight, constellation, view } = trip();
+    flight.step(dt, { x: -0.1, y: 0, fast: false });
+    constellation?.finale(view.finaleSeconds);
+  }
+  const STEPS = { play: swim, finale: leaveTheStage };
+
+  function moveAnimal(dt) {
+    const { flight } = trip();
+    const animal = player();
+    animal.speed = flight.speed;
+    animal.swim(dt, { yaw: flight.yaw, lift: flight.lift, fast: flight.fast, effort: flight.effort });
+    animal.place();
+  }
+  function moveWorld(dt) {
+    const { world, flight, feeding, krill, gates, rocks, phenomena, life, constellation } = trip();
+    const animal = player();
+    const eye = camera.position;
+    krill.update(dt, eye, state.mode === 'play' ? feeding.hunter : null);
+    gates.update(dt, eye);
+    rocks.update(dt, eye, animal.forward);
+    phenomena.update(dt, eye, animal);
+    life.update(dt, animal);
+    world.update(dt, eye);
+    constellation?.update(dt);
+    effects.update(dt, { eye, velocity: flight.velocity });
+    trails.step(dt, animal.tips);
+    if (state.mode === 'title') trails.shift(backward.copy(flight.velocity).multiplyScalar(-dt));
+  }
+  function moveCamera(dt) {
+    const { pilot, rules, view } = trip();
+    const { goal, scene } = pilot;
+    view.update(dt, {
+      mode: state.mode,
+      auto: state.alone && state.mode === 'play',
+      singing: rules?.voice,
+      touch: input.device === 'touch',
+      scene,
+      waking: rules?.hearing ?? (goal?.kind === 'world' && goal.thing.awake ? goal.thing : null),
+      other: goal?.kind === 'animal' ? goal.thing : null,
+    });
+    input.center(view.ahead.x, view.ahead.y);
+  }
+  /** what the ears get: the beat makes some things flash, and places have their own sounds */
+  function listen(dt) {
+    while (audio.kicks.length && audio.kicks[0] <= audio.now) {
+      audio.kicks.shift();
+      shared.uBeat.value = prefs.calm ? 0 : 1;
+    }
+    shared.uBeat.value *= exp(-dt * 6);
+    audio.speed(state.mode === 'title' ? 0 : trip().flight.speed);
+    trip().ambience.update(dt, state.mode);
+  }
+  return {
+    /** dt: seconds since the last frame */
+    tick(dt) {
+      advanceClock(dt);
+      taps();
+      (STEPS[state.mode] ?? hang)(dt);
+      moveAnimal(dt);
+      moveWorld(dt);
+      moveCamera(dt);
+      if (state.mode === 'play') trip().rules.display(dt);
+      listen(dt);
+    },
+    draw() {
+      const { world, flight } = trip();
+      const isRushing = state.mode === 'play' && !prefs.calm;
+      drawPicture({
+        clouds: world.clouds,
+        rush: isRushing ? clamp(flight.fast * 0.5 + flight.boost * 0.5) : 0,
+        crisp: crispness(),
+      });
+    },
+  };
+}

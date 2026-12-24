@@ -1,26 +1,11 @@
 // Puts the page together the way build.mjs does, but with lab/ui.js instead of the game
-import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
+import { makePage } from '../../tools/page.mjs';
 import { launch } from '../chrome.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-
-export async function createPage() {
-  const bundle = await build({
-    entryPoints: [path.join(root, 'lab/ui.js')],
-    bundle: true,
-    write: false,
-    format: 'esm',
-    target: 'es2022',
-    logLevel: 'warning',
-  });
-  return read('src/index.html')
-    .replace('<!--INSTALL-->', '')
-    .replace('<!--STYLE-->', () => `<style>${read('src/fonts.css')}${read('src/style.css')}</style>`)
-    .replace('<!--SCRIPT-->', () => `<script type="module">${bundle.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`);
-}
+export const createPage = () => makePage({ entry: 'lab/ui.js', testing: true });
 
 /** waits for one of the two places on this small machine, see test/lab.mjs */
 export async function takeSlot() {

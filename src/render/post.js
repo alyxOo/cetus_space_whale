@@ -19,6 +19,9 @@ const pass = (fs, uniforms, o = {}) =>
     }),
   tx = () => ({ value: null }),
   px = () => ({ value: new THREE.Vector2() });
+/** what the player can choose without a new size: see dressPicture() */
+const style = { uGlowing: { value: 1 }, uFilm: { value: 1 }, uBright: { value: 1 }, uSmooth: { value: 1 } };
+let hasShafts = true;
 const N = MAX_CLOUDS,
   vecs = () => ({ value: Array.from({ length: N }, () => v3()) });
 // march through the clouds, nearest first, and stop at whatever stands in the way
@@ -71,13 +74,13 @@ const rise = pass(
 );
 const last = pass(
   mixin +
-    `uniform sampler2D uGlow,uRay;uniform vec3 uSunV;uniform vec2 uPx;uniform float uT,uFast,uCrisp;
+    `uniform sampler2D uGlow,uRay;uniform vec3 uSunV;uniform vec2 uPx;uniform float uT,uFast,uCrisp,uGlowing,uFilm,uBright;
     float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-    void main(){vec2 u=vU,d=u-.5;float r=dot(d,d),k=r*(.0016+.010*uFast),n=h(gl_FragCoord.xy+fract(uT)*61.);vec3 c;c.r=texture2D(uTex,u+d*k).r;c.g=texture2D(uTex,u).g;c.b=texture2D(uTex,u-d*k).b;
+    void main(){vec2 u=vU,d=u-.5;float r=dot(d,d),k=r*(.0016+.010*uFast)*uFilm,n=h(gl_FragCoord.xy+fract(uT)*61.);vec3 c;c.r=texture2D(uTex,u+d*k).r;c.g=texture2D(uTex,u).g;c.b=texture2D(uTex,u-d*k).b;
       if(uCrisp>0.){vec3 e=(texture2D(uTex,u+uPx*vec2(1.,0.)).rgb+texture2D(uTex,u-uPx*vec2(1.,0.)).rgb+texture2D(uTex,u+uPx*vec2(0.,1.)).rgb+texture2D(uTex,u-uPx*vec2(0.,1.)).rgb)*.25;c+=clamp(c-e,-.12,.12)*uCrisp;c=max(c,0.);}
-      vec4 f=fog(u);c=c*f.a+f.rgb;c+=texture2D(uGlow,u).rgb*.085;
+      vec4 f=fog(u);c=c*f.a+f.rgb;c+=texture2D(uGlow,u).rgb*.085*uGlowing;
       if(uSunV.z>0.){vec2 e=(uSunV.xy-u)*.060,p=u+e*(n-.5);vec3 y=vec3(0.);float g=1.;for(int i=0;i<13;i++){p+=e;y+=texture2D(uRay,p).rgb*g;g*=.88;}c+=y*vec3(1.,.55,.60)*uSunV.z*.0085;}
-      c*=1.02-r*.58;float l=dot(c,vec3(.25,.60,.15));c=max(mix(vec3(l),c,1.10),0.)*1.06;
+      c*=(1.02-r*.58*uFilm)*uBright;float l=dot(c,vec3(.25,.60,.15));c=max(mix(vec3(l),c,1.10),0.)*1.06;
       c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114)));}`,
   {
     uTex: tx(),
@@ -90,22 +93,23 @@ const last = pass(
     uT: shared.uT,
     uFast: { value: 0 },
     uCrisp: { value: 0 },
+    ...style,
   },
 );
 // last step: smooth the stairs that are left on high-contrast edges (after Timothy Lottes' FXAA), then a breath of grain
 const smooth = pass(
-  `uniform sampler2D uTex;uniform vec2 uPx;uniform float uT;float l(vec2 o){return texture2D(uTex,vU+uPx*o).a;}
+  `uniform sampler2D uTex;uniform vec2 uPx;uniform float uT,uSmooth,uFilm;float l(vec2 o){return texture2D(uTex,vU+uPx*o).a;}
     float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     void main(){float m=l(vec2(0.)),n=l(vec2(0.,1.)),s=l(vec2(0.,-1.)),e=l(vec2(1.,0.)),w=l(vec2(-1.,0.)),hi=max(m,max(max(n,s),max(e,w))),lo=min(m,min(min(n,s),min(e,w))),r=hi-lo;vec2 u=vU;
-      if(r>max(.028,hi*.10)){float ne=l(vec2(1.,1.)),nw=l(vec2(-1.,1.)),se=l(vec2(1.,-1.)),sw=l(vec2(-1.,-1.));
+      if(uSmooth>0.&&r>max(.028,hi*.10)){float ne=l(vec2(1.,1.)),nw=l(vec2(-1.,1.)),se=l(vec2(1.,-1.)),sw=l(vec2(-1.,-1.));
         float H=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*e),V=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*s);bool hz=H>=V;
         float a=hz?s:w,b=hz?n:e,ga=abs(a-m),gb=abs(b-m);vec2 sd=hz?vec2(0.,uPx.y):vec2(uPx.x,0.),al=hz?vec2(uPx.x,0.):vec2(0.,uPx.y);float av=.5*(b+m),g=max(ga,gb)*.25;if(ga>=gb){sd=-sd;av=.5*(a+m);}
         vec2 p=vU+sd*.5,p1=p-al,p2=p+al;float e1=texture2D(uTex,p1).a-av,e2=texture2D(uTex,p2).a-av;bool d1=abs(e1)>=g,d2=abs(e2)>=g;
         for(int i=0;i<9;i++){float k=i<3?1.:i<6?1.6:3.2;if(!d1){p1-=al*k;e1=texture2D(uTex,p1).a-av;d1=abs(e1)>=g;}if(!d2){p2+=al*k;e2=texture2D(uTex,p2).a-av;d2=abs(e2)>=g;}if(d1&&d2)break;}
         float q1=hz?vU.x-p1.x:vU.y-p1.y,q2=hz?p2.x-vU.x:p2.y-vU.y;bool c1=q1<q2;float o=.5-min(q1,q2)/(q1+q2);if(((c1?e1:e2)<0.)==(m-av<0.))o=0.;
         float f=clamp(abs((2.*(n+s+e+w)+ne+nw+se+sw)/12.-m)/r,0.,1.);f=f*f*(3.-2.*f);u+=sd*max(o,f*f*.55);}
-      gl_FragColor=vec4(texture2D(uTex,u).rgb+(h(gl_FragCoord.xy+fract(uT)*61.)-.5)*.011,1.);}`,
-  { uTex: tx(), uPx: px(), uT: shared.uT },
+      gl_FragColor=vec4(texture2D(uTex,u).rgb+(h(gl_FragCoord.xy+fract(uT)*61.)-.5)*.011*uFilm,1.);}`,
+  { uTex: tx(), uPx: px(), uT: shared.uT, ...style },
 );
 
 const options = {
@@ -141,6 +145,15 @@ export function resizePictures({ width, height, samples, gasScale, outWidth, out
     glow.push(new THREE.WebGLRenderTarget(w, h, options));
   }
   gas.uniforms.uSteps.value = steps;
+}
+
+/** smooth: soften edges. glow: 0..1. shafts: light that falls past things. film: grain, coloured fringes and dark corners. brightness: times the light */
+export function dressPicture({ smooth: isSmooth, glow: glowing, shafts, film, brightness }) {
+  style.uSmooth.value = isSmooth ? 1 : 0;
+  style.uGlowing.value = glowing;
+  style.uFilm.value = film ? 1 : 0;
+  style.uBright.value = brightness;
+  hasShafts = shafts;
 }
 
 /**
@@ -201,8 +214,11 @@ export function drawPicture({ clouds, rush, crisp }) {
   u.uGas.value = gasRaw.texture;
   u.uGp.value.set(1 / gasRaw.width, 1 / gasRaw.height);
   drawPass(soft, gasSmooth);
+  // the shafts of light are made from the third size of the glow, so it is drawn that far even without any glow
+  const isGlowing = style.uGlowing.value > 0;
+  const sizes = isGlowing ? glow : hasShafts ? glow.slice(0, 3) : [];
   let source = main;
-  glow.forEach((target, i) => {
+  sizes.forEach((target, i) => {
     const m = i ? down : first;
     u = m.uniforms;
     u.uTex.value = source.texture;
@@ -211,7 +227,7 @@ export function drawPicture({ clouds, rush, crisp }) {
     drawPass(m, target);
     source = target;
   });
-  for (let i = glow.length - 2; i >= 0; i--) {
+  for (let i = isGlowing ? glow.length - 2 : -1; i >= 0; i--) {
     u = rise.uniforms;
     u.uTex.value = glow[i + 1].texture;
     u.uPx.value.set(1 / glow[i + 1].width, 1 / glow[i + 1].height);
@@ -229,7 +245,7 @@ export function drawPicture({ clouds, rush, crisp }) {
   const sun = shared.uSunP.value,
     ahead = scratch.copy(sun).sub(camera.position).normalize().dot(g.uFw.value);
   scratch.copy(sun).project(camera);
-  u.uSunV.value.set(scratch.x * 0.5 + 0.5, scratch.y * 0.5 + 0.5, smoothstep(0.35, 0.85, ahead));
+  u.uSunV.value.set(scratch.x * 0.5 + 0.5, scratch.y * 0.5 + 0.5, hasShafts ? smoothstep(0.35, 0.85, ahead) : 0);
   drawPass(last, finished);
   u = smooth.uniforms;
   u.uTex.value = finished.texture;

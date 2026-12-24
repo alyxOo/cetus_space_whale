@@ -202,6 +202,18 @@
         </div>
       </section>
 
+      <!-- it leaves a part of the picture free, so that you see what you change -->
+      <section id="graphics" class="screen sheet beside" role="dialog" aria-modal="true" aria-labelledby="graphicsHeading" hidden>
+        <div class="inner">
+          <header>
+            <button class="back" data-back data-text="common.back"></button>
+            <h2 id="graphicsHeading" data-text="graphics.heading"></h2>
+          </header>
+          <div id="graphicsRows"></div>
+          <div id="tasteRows"></div>
+        </div>
+      </section>
+
       <section id="credits" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="creditsHeading" hidden>
         <div class="inner narrow">
           <header>
@@ -271,6 +283,9 @@
         </div>
       </section>
     </div>
+
+    <!-- how many pictures a second there are, if somebody wants to know -->
+    <p id="rate" aria-hidden="true" hidden></p>
 
     <!-- "Load a file" in the settings opens this one -->
     <input type="file" id="chooseSave" accept=".json,application/json,text/plain" hidden />

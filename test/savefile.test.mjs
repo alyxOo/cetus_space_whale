@@ -23,7 +23,7 @@ const evenings = () => ({
   },
   last: { voyage: 'endless', seed: 4711, species: 'orca' },
   lessons: ['steer', 'call', 'sing'],
-  prefs: { sound: false, sharpness: 'low' },
+  prefs: { sound: false, calm: true },
   'voyage-cetus': { awake: ['diphda', 'tauCeti'], visited: ['diphda', 'tauCeti', 'mira'], krill: 1210, seconds: 900, finished: false },
   'voyage-solar': { awake: [], visited: ['earth', 'moon'], krill: 80, seconds: 240, finished: false },
   'voyage-endless-4711': { awake: ['e4711-doune'], visited: ['e4711-doune'], krill: 300, seconds: 400, finished: false },
@@ -90,8 +90,8 @@ test('every world, landmark and animal of the game may come back', () => {
 });
 
 test('every setting may come back, except the switch for the save file itself', () => {
-  const { saveFile, ...settings } = prefs;
-  assert.equal(typeof saveFile, 'boolean');
+  const STAY_HERE = ['saveFile', 'quality', 'graphics', 'brightness', 'limit', 'rate']; // graphics fit one device only
+  const settings = Object.fromEntries(Object.entries(prefs).filter(([key]) => !STAY_HERE.includes(key)));
   assert.deepEqual(check({ prefs }).prefs, settings, 'a new setting has to be added to CHECKS in play/savefile.js');
 });
 
@@ -119,7 +119,7 @@ test('unknown things, wrong types and hostile keys stay outside', () => {
     },
     "last": { "voyage": "constructor", "seed": 1, "species": "orca" },
     "lessons": ["steer", "steer", "__proto__", "toString", 7, null, ["call"], "call"],
-    "prefs": { "sound": "no", "invert": 1, "calm": true, "sharpness": "toString", "saveFile": true, "colour": "red" },
+    "prefs": { "sound": "no", "invert": 1, "calm": true, "quality": "high", "saveFile": true, "colour": "red" },
     "voyage-cetus": { "awake": ["diphda", "diphda", "earth", "e4711-doune", 3, null, {}, "__proto__"], "visited": "all", "finished": "yes" },
     "voyage-solar": [1, 2, 3],
     "voyage-endless-4711": { "awake": ["e4711-doune", "e4712-doune", "diphda", "e4711-"], "visited": { "length": 3 } }
@@ -143,7 +143,7 @@ test('unknown things, wrong types and hostile keys stay outside', () => {
 
 test('a list with one good word in it is no word', () => {
   assert.deepEqual(check({ last: { voyage: ['cetus'], seed: 1, species: 'orca' } }), {});
-  assert.deepEqual(check({ prefs: { sharpness: ['low'], sound: [true] } }), { prefs: {} });
+  assert.deepEqual(check({ prefs: { quality: 'low', sound: [true] } }), { prefs: {} });
   assert.deepEqual(check({ last: { voyage: 'solar', seed: [7], species: ['orca'] } }), {
     last: { voyage: 'solar', seed: 1, species: 'humpback' },
   });
