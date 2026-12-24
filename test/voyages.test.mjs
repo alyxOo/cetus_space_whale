@@ -1,10 +1,12 @@
 // The maps of all voyages: nothing touches, nothing is out of reach, and the first world stands free in front of you
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import { EDGE } from '../src/config.js';
 import { PHENOMENA } from '../src/data/phenomena.js';
 import { SPECIES } from '../src/data/species.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
+import { SURFACES } from '../src/world/surfaces.js';
 
 const endless = Array.from({ length: 150 }, (_, i) => createEndless(i * 37 + 1));
 const all = [...Object.values(VOYAGES), ...endless];
@@ -54,4 +56,27 @@ test('ids are unique, and every animal has a home that exists', () => {
     }
     for (const id of voyage.main) assert.ok(places.has(id), `${title(voyage)}: ${id}`);
   }
+});
+
+test('every world is made of a ground that exists, and its photographs are there', () => {
+  const photographs = fs.readdirSync(new URL('../maps', import.meta.url));
+  for (const voyage of all)
+    for (const { id, kind, surface, fallback, ink, map, extraMap, nightMap } of voyage.bodies) {
+      const grounds = kind === 'star' ? [] : [surface, fallback?.surface ?? surface];
+      for (const ground of grounds) assert.ok(SURFACES[ground], `${title(voyage)}: ${id} is made of ${ground}`);
+      for (const name of [map, extraMap, nightMap]) assert.ok(!name || photographs.includes(`${name}.jpg`), `${id}: maps/${name}.jpg`);
+      assert.equal(ink.length, kind === 'star' ? 4 : 6, `${title(voyage)}: the colours of ${id}`);
+    }
+});
+
+test('a number leads to the same sky for ever, because logbooks and save files know its worlds by name', () => {
+  const namesIn = (seed) =>
+    createEndless(seed)
+      .bodies.map((body) => body.name)
+      .join(' ');
+  assert.equal(
+    namesIn(1),
+    'Orath Ulos Ulea Zathera Saruus Thoriora Pedaora Ishmuon Sarieia Favaos Ishkaos Venaim Orloon Samoyx Lunael Thomoim',
+  );
+  assert.equal(namesIn(4711), 'Doune Fael Baos Eiliim Nyloath Zaos Nynais Badayx Tholoune Miis Nyath Zariath Eiriel Thoseos');
 });

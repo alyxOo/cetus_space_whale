@@ -6,7 +6,9 @@ import { prefs } from '../src/core/store.js';
 import { COMPANIONS, PHENOMENA, VISITORS } from '../src/data/phenomena.js';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
-import { check, isFurther, LARGEST, merge, pack, tally, unpack, weight } from '../src/play/savefile.js';
+import { check, STAYS_HERE } from '../src/play/savefile/check.js';
+import { LARGEST, pack, unpack } from '../src/play/savefile/format.js';
+import { isFurther, merge, tally, weight } from '../src/play/savefile/merge.js';
 
 const DAY = new Date('2026-12-24T15:00:00.000Z');
 /** what a browser holds after a few evenings */
@@ -89,10 +91,14 @@ test('every world, landmark and animal of the game may come back', () => {
   for (const key of Object.keys(entries)) assert.deepEqual(clean[key], entries[key], key);
 });
 
-test('every setting may come back, except the switch for the save file itself', () => {
-  const { saveFile, ...settings } = prefs;
-  assert.equal(typeof saveFile, 'boolean');
-  assert.deepEqual(check({ prefs }).prefs, settings, 'a new setting has to be added to CHECKS in play/savefile.js');
+test('every setting may come back, except those that belong to this device', () => {
+  assert.ok('saveFile' in prefs && STAYS_HERE.includes('saveFile'), 'the switch for the save file itself is one of them');
+  const travelling = Object.entries(prefs).filter(([key]) => !STAYS_HERE.includes(key));
+  assert.deepEqual(
+    check({ prefs }).prefs,
+    Object.fromEntries(travelling),
+    'a new setting has to be added to CHECKS or to STAYS_HERE in play/savefile/check.js',
+  );
 });
 
 test('unknown things, wrong types and hostile keys stay outside', () => {
