@@ -116,6 +116,7 @@ test('what the documents name exists', () => {
         return entry.isDirectory() ? `/${name}/` : `/${name}`;
       }),
   );
+  known.push('/shots/', '/apps/web/'); // made while you work, so a fresh copy does not have them
   const isName = (text) => /^[\w.-]+(\/[\w.-]+)*(\.(m?js|cjs|json|html|css|md|java)|\/)$/.test(text);
   const lost = ['README.md', 'ARCHITECTURE.md', 'docs/releasing.md'].flatMap((file) =>
     [
