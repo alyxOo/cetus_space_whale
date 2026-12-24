@@ -248,6 +248,17 @@ test('what becomes of them: whoever leaves calls and swims off, whoever stays is
   }
 });
 
+test('nobody says goodbye while you race through the open', async () => {
+  const s = await swim('humpback', { age: 0.9999, number: 1 });
+  const race = () => s.player.position.addScaledVector(s.player.forward, 2000 * DT);
+  s.run(5, { each: race });
+  assert.equal(s.life.childhood.age, 1);
+  assert.equal(s.told().join(), '');
+  assert.ok(s.life.calf, 'it is still at your side');
+  s.run(1);
+  assert.equal(s.told().join(), 'leaves');
+});
+
 test('nobody is born and no body changes where you can see it', async () => {
   const mustBeHidden = (s, id) => {
     s.look(); // this is where the camera will be when the picture is drawn

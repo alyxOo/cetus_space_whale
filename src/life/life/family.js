@@ -7,6 +7,7 @@ import { byTier } from '../../render/stage.js';
 import { createAnimal } from '../animal.js';
 import { createCalf } from '../calf.js';
 import { bodyAt, shareAt, YOUTH, youthAt } from '../calf/growing.js';
+import { TOO_FAST } from '../groups.js';
 import { BELOW, SOCIAL } from '../social.js';
 import { copyPose, createGhost } from '../steering.js';
 import { createKin } from './kin.js';
@@ -155,10 +156,11 @@ export function createFamily({ scene, groups, parent, voices, chance, emit }) {
     },
     /** call it when you and your calf have moved, and before the groups do */
     update(dt) {
+      const isCalm = scene.carrier.speed < TOO_FAST; // who races through the open would miss a farewell, and no calf is born there
       if (calf) {
-        if (childhood.age === 1) comeOfAge();
+        if (childhood.age === 1 && isCalm) comeOfAge();
         else if (youthAt(childhood.age) !== calf.animal.youth) changeBody();
-      } else if (childhood && waiting < 0 && (lookIn -= dt) < 0) {
+      } else if (childhood && isCalm && waiting < 0 && (lookIn -= dt) < 0) {
         lookIn = LOOKS;
         beBorn();
       }
