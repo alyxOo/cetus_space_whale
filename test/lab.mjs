@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
-import { launch } from './chrome.mjs';
+import { isHarmless, launch } from './chrome.mjs';
 import { claimSlot } from './slots.mjs';
 
 await claimSlot(); // several scenes may run at once on a small machine
@@ -28,9 +28,7 @@ const context = await browser.newContext({ viewport: { width, height } });
 const tab = await context.newPage();
 const problems = [];
 tab.on('console', (m) =>
-  m.type() === 'log'
-    ? console.log(m.text())
-    : /GPU stall|ReadPixels/.test(m.text()) || problems.push(m.type() + ': ' + m.text().slice(0, 2500)),
+  m.type() === 'log' ? console.log(m.text()) : isHarmless(m.text()) || problems.push(m.type() + ': ' + m.text().slice(0, 2500)),
 );
 tab.on('pageerror', (e) => problems.push('PAGE ERROR ' + e.stack.slice(0, 1500)));
 let finish;

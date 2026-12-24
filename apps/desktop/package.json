@@ -15,12 +15,10 @@
   "desktopName": "cetus-space-whale.desktop",
   "scripts": {
     "start": "electron .",
-    "pack": "electron-builder --publish never",
-    "try": "node try.mjs"
+    "pack": "electron-builder --publish never"
   },
   "devDependencies": {
     "electron": "45.8.2",
-    "electron-builder": "26.18.0",
-    "playwright-core": "1.66.1"
+    "electron-builder": "26.18.0"
   }
 }

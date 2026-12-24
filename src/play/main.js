@@ -14,6 +14,7 @@ import { createAmbience } from './ambience.js';
 import { createFrame } from './frame.js';
 import { createHappenings } from './happenings.js';
 import { createHelm } from './helm.js';
+import { onBack } from './host.js';
 import { createHud } from './hud.js';
 import { createRate } from './hud/rate.js';
 import { createInput } from './input.js';
@@ -287,6 +288,11 @@ function taps() {
 const pauseNow = () => state.mode === 'play' && !busy && taps();
 addEventListener('keydown', (e) => (e.code === 'KeyP' || e.code === 'Escape') && pauseNow());
 addEventListener('click', (e) => /** @type {any} */ (e.target).closest?.('[data-tap="pause"]') && pauseNow());
+onBack(() => {
+  if (menus.open) return menus.goBack();
+  if (!busy) pause(true);
+  return true;
+});
 
 let last = 0; // when the last picture was drawn
 function frame(time) {

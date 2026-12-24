@@ -1,0 +1,14 @@
+{
+  "name": "cetus-space-whale-trial",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Starts the finished apps like a user and plays for a while",
+  "scripts": {
+    "desktop": "node desktop.mjs",
+    "android": "node android.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

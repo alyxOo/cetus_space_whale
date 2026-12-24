@@ -104,3 +104,29 @@ test('every module says in its first line what it is for', () => {
   const silent = sources.filter((file) => !/^(\/\/ .{20}|\/\*\*?[\s*]+.{20})/.test(codeOf.get(file)));
   assert.deepEqual(silent, []);
 });
+
+test('what the documents name exists', () => {
+  // names of files and folders stand between back quotes. A name without its folder is enough
+  const known = ['.', 'src', 'test', 'lab', 'apps', 'docs', 'research', 'tools', 'maps', 'icons'].flatMap((folder) =>
+    fs
+      .readdirSync(path.join(root, folder), { recursive: folder !== '.', withFileTypes: true })
+      .filter((entry) => !entry.parentPath.includes('node_modules'))
+      .map((entry) => {
+        const name = path.posix.join(path.relative(root, entry.parentPath).replaceAll('\\', '/'), entry.name);
+        return entry.isDirectory() ? `/${name}/` : `/${name}`;
+      }),
+  );
+  const isName = (text) => /^[\w.-]+(\/[\w.-]+)*(\.(m?js|cjs|json|html|css|md|java)|\/)$/.test(text);
+  const lost = ['README.md', 'ARCHITECTURE.md', 'docs/releasing.md'].flatMap((file) =>
+    [
+      ...fs
+        .readFileSync(path.join(root, file), 'utf8')
+        .replace(/```.*?```/gs, '')
+        .matchAll(/`([^`]+)`/g),
+    ]
+      .flatMap(([, text]) => text.split(/[\s,()]+/))
+      .filter((text) => isName(text) && !known.some((name) => name.endsWith('/' + text)))
+      .map((text) => `${file}: ${text}`),
+  );
+  assert.deepEqual(lost, []);
+});

@@ -169,6 +169,12 @@ export function createMenus(handlers) {
       listen(false);
       screens.hide();
     },
+    /** the same as Escape. false if there is nowhere to go back to */
+    goBack() {
+      if (['loading', 'title', 'lost'].includes(screens.open)) return false;
+      back();
+      return true;
+    },
     progress: loading.progress,
     refresh,
     /** the voyage that is loaded, for the logbook and for the count in the corner of the display */

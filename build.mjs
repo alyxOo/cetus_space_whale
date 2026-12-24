@@ -27,6 +27,7 @@ mkdirSync(here('shots/'), { recursive: true });
 if (forApps) {
   rmSync(here('apps/web/'), { recursive: true, force: true });
   cpSync(here('maps/'), here('apps/web/maps/'), { recursive: true });
+  cpSync(here('icons/maskable.png'), here('apps/android/app/src/main/res/drawable-nodpi/icon_picture.png'));
 }
 writeFileSync(here(target), page);
 if (target === 'index.html') writeServiceWorker();

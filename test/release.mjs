@@ -1,7 +1,7 @@
 // Opens the finished index.html the way a visitor does, with its maps and service worker: node test/release.mjs [file]
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { launch } from './chrome.mjs';
+import { isHarmless, launch } from './chrome.mjs';
 import { claimSlot } from './slots.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -11,10 +11,7 @@ const browser = await launch({ real: true });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 const problems = [];
 const asked = [];
-page.on(
-  'console',
-  (m) => m.type() !== 'log' && !/GPU stall|ReadPixels/.test(m.text()) && problems.push(m.type() + ': ' + m.text().slice(0, 600)),
-);
+page.on('console', (m) => m.type() !== 'log' && !isHarmless(m.text()) && problems.push(m.type() + ': ' + m.text().slice(0, 600)));
 page.on('pageerror', (e) => problems.push('PAGE ERROR ' + e.stack.slice(0, 900)));
 page.on('request', (r) => asked.push(r.url()));
 await page.goto('http://localhost:8080/' + (process.argv[2] ?? ''));
