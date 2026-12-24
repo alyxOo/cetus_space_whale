@@ -12,10 +12,15 @@ const problems = [];
 /** what the game would read right now, and the taps since the last time */
 const read = (page) =>
   page.evaluate(() => {
-    const { steer, sing, fast, roll, device, lead } = ui.input;
-    const finger = ui.input.takeFinger();
-    const at = finger && [Math.round(finger.x * innerWidth), Math.round(finger.y * innerHeight)];
-    return { x: +steer.x.toFixed(2), y: +steer.y.toFixed(2), sing, fast, roll, device, lead, finger: at, taps: ui.taps.splice(0) };
+    const { steer, sing, fast, roll, device, lead, steering } = ui.input;
+    const pixels = (spot) => spot && [Math.round(spot.x * innerWidth), Math.round(spot.y * innerHeight)];
+    return {
+      ...{ x: +steer.x.toFixed(2), y: +steer.y.toFixed(2), sing, fast, roll, device, lead, steering },
+      finger: pixels(ui.input.takeFinger()),
+      click: pixels(ui.input.takeClick()),
+      look: ui.input.takeLook(),
+      taps: ui.taps.splice(0),
+    };
   });
 const wait = (page, ms) => page.waitForTimeout(ms);
 const swim = (page) =>
@@ -86,35 +91,46 @@ test('keys: steer, sing, roll and swim fast at the same time', { skip }, async (
   assert.deepEqual([rest.x, rest.y, rest.sing, rest.fast, rest.roll], [0, 0, false, false, 0]);
 });
 
-test('mouse: both buttons together, while it steers', { skip }, async () => {
+test('the mouse never steers: a click marks a place, dragging turns the camera, the wheel brings it closer', { skip }, async () => {
   const { page } = desk;
   await swim(page);
-  await page.mouse.move(600, 350);
+  await page.mouse.move(300, 200);
   await page.mouse.move(850, 350, { steps: 6 });
-  await page.mouse.down({ button: 'left' });
-  await page.mouse.down({ button: 'right' });
-  await wait(page, 330);
   let now = await read(page);
-  assert.ok(now.x > 0.5 && now.sing && now.fast && now.device === 'mouse', JSON.stringify(now));
-  await page.mouse.up({ button: 'left' });
+  assert.deepEqual([now.x, now.y, now.steering, now.click], [0, 0, false, null], 'moving it does nothing');
+  assert.deepEqual([now.look.x, now.look.y, now.look.zoom], [0, 0, 1]);
+  await page.mouse.click(850, 350);
   now = await read(page);
-  assert.ok(!now.sing && now.fast, JSON.stringify(now));
-  await page.mouse.move(600, 100, { steps: 4 });
-  now = await read(page);
-  assert.ok(now.fast && now.y > 0.5, JSON.stringify(now));
-  await page.mouse.up({ button: 'right' });
-  assert.equal((await read(page)).fast, false);
+  assert.deepEqual(now.click, [850, 350]);
+  assert.deepEqual([now.sing, now.fast, now.taps, now.device], [false, false, [], 'keys']);
+  assert.equal((await read(page)).click, null, 'told once');
+  for (const button of ['left', 'right']) {
+    await page.mouse.down({ button });
+    await page.mouse.move(950, 310, { steps: 5 });
+    now = await read(page);
+    assert.ok(now.look.held && now.look.x > 0.3 && now.look.y < -0.1, `${button} ${JSON.stringify(now.look)}`);
+    await page.mouse.up({ button });
+    now = await read(page);
+    assert.deepEqual([now.look.held, now.click], [false, null], 'a drag is no click');
+    await page.mouse.move(850, 350);
+  }
+  await page.mouse.wheel(0, 300);
+  await wait(page, 60);
+  assert.ok((await read(page)).look.zoom > 1.2, 'away');
+  await page.mouse.wheel(0, -300);
+  await wait(page, 60);
+  assert.ok((await read(page)).look.zoom < 0.8, 'and closer');
 });
 
-test('keys keep steering while the mouse sings', { skip }, async () => {
+test('keys keep steering while the mouse turns the camera', { skip }, async () => {
   const { page } = desk;
   await swim(page);
   await page.mouse.move(1000, 350);
   await page.keyboard.down('KeyA');
   await page.mouse.down();
-  await wait(page, 330);
+  await page.mouse.move(900, 350, { steps: 4 });
   const now = await read(page);
-  assert.ok(now.x === -1 && now.sing, JSON.stringify(now));
+  assert.ok(now.x === -1 && now.steering && now.look.x < -0.3, JSON.stringify(now));
   await page.mouse.up();
   await page.keyboard.up('KeyA');
 });
@@ -122,9 +138,9 @@ test('keys keep steering while the mouse sings', { skip }, async () => {
 test('single keys, and no reaction to browser shortcuts', { skip }, async () => {
   const { page } = desk;
   await swim(page);
-  for (const key of ['KeyT', 'KeyM', 'KeyF', 'KeyQ', 'KeyP']) await page.keyboard.press(key);
+  for (const key of ['KeyT', 'KeyC', 'KeyM', 'KeyF', 'KeyQ', 'KeyP']) await page.keyboard.press(key);
   await wait(page, 60);
-  assert.deepEqual((await read(page)).taps, ['auto', 'mute', 'fullscreen', 'rollLeft', 'pause']);
+  assert.deepEqual((await read(page)).taps, ['auto', 'camera', 'mute', 'fullscreen', 'rollLeft', 'pause']);
   await page.keyboard.press('Control+KeyM');
   await page.keyboard.press('Alt+KeyT');
   await wait(page, 60);
@@ -204,7 +220,7 @@ test('gamepad: everything at once, with the standard layout', { skip }, async ()
     page.evaluate(
       ([axes, down]) => {
         const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 }));
-        navigator.getGamepads = () => [{ connected: true, axes: [...axes, 0, 0], buttons }];
+        navigator.getGamepads = () => [{ connected: true, axes: [...axes, 0, 0].slice(0, 4), buttons }];
       },
       [axes, down],
     );
@@ -212,10 +228,11 @@ test('gamepad: everything at once, with the standard layout', { skip }, async ()
   await wait(page, 380);
   let now = await read(page);
   assert.ok(now.x > 0.5 && now.y < -0.5 && now.sing && now.fast && now.roll === 1 && now.device === 'gamepad', JSON.stringify(now));
-  await pad([0, 0], [3, 9]);
+  await pad([0, 0, 0.8, 0], [3, 9]);
   await wait(page, 80);
   now = await read(page);
   assert.ok(now.taps.includes('auto') && now.taps.includes('pause') && !now.sing && !now.fast, JSON.stringify(now));
+  assert.ok(now.look.x > 0 && now.x === 0, 'the right stick turns the camera');
   await page.evaluate(() => (navigator.getGamepads = () => []));
 });
 
@@ -249,6 +266,7 @@ test('touch: one finger points at a place while others sing, swim fast and roll'
   await swim(page);
   const hand = await createHand(page);
   await hand.down(1, [100, 400]);
+  await wait(page, 130); // in the first moment a second finger could still come
   let now = await read(page);
   assert.deepEqual([now.finger, now.lead, now.device], [[100, 400], 'touch', 'touch']);
   await hand.move(1, [150, 350]);
@@ -284,18 +302,30 @@ test('touch: even the shortest tap on the picture is told, and only once', { ski
   assert.equal((await read(page)).finger, null);
 });
 
-test('touch: a second finger on the picture does not drag the first one away', { skip }, async () => {
+test('touch: two fingers turn the camera and swim nowhere', { skip }, async () => {
   const { page } = phone;
   await swim(page);
+  await page.evaluate(() => (ui.state.auto = true));
   const hand = await createHand(page);
   await hand.down(1, [100, 300]);
   await hand.down(2, [300, 500]);
-  await hand.move(2, [310, 510]);
-  assert.deepEqual((await read(page)).finger, [100, 300]);
+  await wait(page, 130);
+  await hand.move(1, [160, 300]);
+  await hand.move(2, [360, 500]);
+  await wait(page, 60); // Chrome hands over moves with the next picture
+  let now = await read(page);
+  assert.deepEqual([now.finger, now.taps], [null, []], 'the autopilot goes on');
+  assert.ok(now.look.x > 0.3 && Math.abs(now.look.y) < 0.01 && Math.abs(now.look.zoom - 1) < 0.02, JSON.stringify(now.look));
+  await hand.move(2, [210, 350]);
+  await wait(page, 60);
+  now = await read(page);
+  assert.ok(now.look.zoom > 2, 'closer together is farther away');
   await hand.up(2);
-  assert.deepEqual((await read(page)).finger, [100, 300]);
+  await hand.move(1, [170, 310]);
+  assert.equal((await read(page)).finger, null, 'the one that is left does not swim either');
   await hand.up(1);
-  assert.equal((await read(page)).finger, null);
+  await page.touchscreen.tap(200, 300);
+  assert.deepEqual((await read(page)).finger, [200, 300], 'the next one does');
 });
 
 test('touch: a finger takes over from the autopilot, buttons do not', { skip }, async () => {
@@ -317,6 +347,7 @@ test('touch: losing the window lets go of the finger too', { skip }, async () =>
   await swim(page);
   const hand = await createHand(page);
   await hand.down(1, [100, 300]);
+  await wait(page, 130);
   assert.deepEqual((await read(page)).finger, [100, 300]);
   await page.evaluate(() => dispatchEvent(new Event('blur')));
   assert.equal((await read(page)).finger, null);

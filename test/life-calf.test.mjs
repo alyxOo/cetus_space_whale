@@ -82,7 +82,7 @@ test('it hurries back when called and hides from danger', () => {
   const calf = createCalf(mother, createGhost('orca', { age: 'calf' }), { seed: 3 });
   const dt = 1 / 60;
   let played = false;
-  let whispers = 0;
+  const whispers = 0;
   for (let i = 0; i < 60 * 200 && !played; i++) {
     mother.position.z += mother.speed * dt;
     calf.update(dt);

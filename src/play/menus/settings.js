@@ -46,7 +46,7 @@ export function createSettings({ handlers, screens, saveRow, refresh }) {
 
   function drawControls() {
     const { device } = document.body.dataset;
-    const rows = (texts.controls[device] ?? texts.controls.mouse)(prefs.invert);
+    const rows = (texts.controls[device] ?? texts.controls.keys)(prefs.invert);
     for (const table of allOf('.controls'))
       table.replaceChildren(
         ...rows.map(([what, does]) => {

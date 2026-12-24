@@ -4,7 +4,6 @@ import { Quaternion } from 'three';
 import { now } from '../../core/clock.js';
 import { clamp, exp, max, PI, sin, tan, v3 } from '../../core/math.js';
 import { prefs } from '../../core/store.js';
-import { view as screen } from '../../render/quality.js';
 
 const CALMS = 3; // how fast a tremble fades, as a rate per second
 const WIDE = 66; // degrees that the picture shows from side to side
@@ -12,7 +11,8 @@ const TALL = 47; // the same on a phone that is held upright
 
 /** @typedef {ReturnType<typeof createRig>} Rig */
 
-export function createRig({ world, flight }) {
+/** camera: of three.js. screen: { width, height, tall }, see render/quality.js */
+export function createRig({ world, flight, camera, screen }) {
   const heading = new Quaternion();
   const forward = v3(0, 0, 1);
   const above = v3(0, 1, 0);
@@ -23,6 +23,8 @@ export function createRig({ world, flight }) {
   const rig = {
     world,
     flight,
+    camera,
+    screen,
     forward,
     above,
     right,

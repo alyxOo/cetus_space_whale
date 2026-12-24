@@ -8,7 +8,8 @@ import { prepareSkins } from '../life/skins.js';
 import { appear, hideAway } from '../render/appear.js';
 import { compilePasses } from '../render/bake.js';
 import { pictureMaterials } from '../render/post.js';
-import { scene } from '../render/stage.js';
+import { view as screen } from '../render/quality.js';
+import { camera, scene } from '../render/stage.js';
 import { createConstellation } from '../world/constellation.js';
 import { createGates } from '../world/gates.js';
 import { createKrill } from '../world/krill.js';
@@ -48,7 +49,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
   tell(0.8);
 
   const flight = createFlight({ world, phenomena, gates, rocks, krill, on });
-  const view = createCamera({ world, flight });
+  const view = createCamera({ world, flight, camera, screen });
   const feeding = createFeeding({ krill, effects, audio, onFill });
   const ways = createWays({ world, flight, rocks, krill });
   const pilot = createPilot({ world, krill, gates, phenomena, life, flight, ways });
@@ -66,6 +67,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
     flight,
     view,
     feeding,
+    ways,
     pilot,
     pointing,
     passes, // resolves when the shaders of the picture are ready

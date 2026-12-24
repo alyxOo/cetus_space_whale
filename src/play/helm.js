@@ -1,6 +1,7 @@
-// Who steers: your hands, your finger, or the autopilot, which steps aside while you steer and goes on afterwards.
+// Who steers: your hands, your finger, or the autopilot, which steps aside while you steer and goes on afterwards. A mouse never steers: it marks
+// places, and the autopilot swims there.
 import { chance } from '../core/random.js';
-import { v3 } from '../core/math.js';
+import { abs, hypot, v3 } from '../core/math.js';
 import { prefs } from '../core/store.js';
 import { texts } from '../data/texts.js';
 import { keepAwake } from './host.js';
@@ -8,6 +9,9 @@ import { state } from './state.js';
 
 const HANDS_OFF = 4; // seconds without steering until the autopilot goes on
 const FIRST_TURN = 3.5; // seconds in which it still turns toward its first goal by itself
+const FINISHED = ['food', 'gate']; // they are close, and you still reach them yourself before the autopilot goes on
+/** the autopilot finds its own way to worlds, landmarks and animals. It is led by the hand to everything else, and to a place on the ground below */
+const isLed = ({ kind, close }) => close || !['world', 'sight', 'animal'].includes(kind);
 const scratch = v3();
 
 /** trip(): the voyage that is loaded. player(): the animal that you are. roll(halves, way) turns it over */
@@ -18,7 +22,7 @@ export function createHelm({ trip, player, input, hud, roll }) {
   /** the autopilot, on or off. quiet: nobody has to be told */
   function setAuto(on, quiet = false) {
     if (state.auto === on && !state.helm && !quiet) return;
-    const { pilot, pointing, view } = trip();
+    const { pilot, pointing, view, rules } = trip();
     state.auto = on;
     state.helm = false;
     if (on) pilot.start();
@@ -26,9 +30,10 @@ export function createHelm({ trip, player, input, hud, roll }) {
     pointing.stop();
     if (!quiet) {
       view.glide(2);
-      hud.say(on ? texts.news.autoOn : texts.news.autoOff, 3);
       if (on) hud.learned('autopilot');
+      if (!on || !rules.marked) hud.say(on ? texts.news.autoOn : texts.news.autoOff, 3);
     }
+    if (on && rules.marked) setOut(rules.marked);
     keepAwake(on);
   }
 
@@ -52,10 +57,41 @@ export function createHelm({ trip, player, input, hud, roll }) {
   }
   function watch(dt) {
     if (!state.helm) return;
-    const { goal } = trip().pointing;
-    // food and gates are close, those you still reach yourself
-    if (input.steering || goal?.kind === 'food' || goal?.kind === 'gate') letGoIn = HANDS_OFF;
+    if (input.steering || FINISHED.includes(trip().pointing.goal?.kind)) letGoIn = HANDS_OFF;
     else if ((letGoIn -= dt) <= 0) giveBack();
+  }
+
+  /** the autopilot swims to something that was marked. goal: see pointing.js */
+  function setOut(goal) {
+    const { pointing, pilot, view } = trip();
+    if (state.helm) view.glide(2.4);
+    state.helm = false;
+    if (isLed(goal)) {
+      pilot.rest();
+      pointing.take(goal);
+    } else {
+      pointing.stop();
+      pilot.goTo(goal.thing);
+    }
+    hud.say(texts.news.onTheWay(goal), 4);
+  }
+  /** What was marked with the mouse or in the logbook gets a sign, and the autopilot sets out. Null takes the mark away */
+  function goTo(goal) {
+    trip().rules.mark(goal);
+    if (!goal) return;
+    if (state.auto) setOut(goal);
+    else hud.say(texts.news.marked(goal), 5);
+  }
+  /** a click on the picture, x and y from 0 to 1 */
+  function mark(place) {
+    const { pointing } = trip();
+    const goal = pointing.mark(place.x, place.y);
+    pointing.stop();
+    // whoever steers alone has no use for a mark in the open sky
+    const isSky = goal.kind === 'spot' && !state.auto;
+    if (!isSky) input.ring(place);
+    goTo(isSky ? null : goal);
+    hud.learned('mark');
   }
 
   /** what your hands want */
@@ -78,7 +114,14 @@ export function createHelm({ trip, player, input, hud, roll }) {
       const goal = rules.target?.position ?? world.start.lookAt;
       Object.assign(stick, flight.toward(scratch.subVectors(goal, player().position).normalize()));
     }
-    if (Math.hypot(stick.x, stick.y) > 0.4) hud.learned('steer');
+    if (hypot(stick.x, stick.y) > 0.4) hud.learned('steer');
+    return stick;
+  }
+  /** on the way to a mark that the autopilot would not find by itself */
+  function byMark(dt) {
+    const { pointing, pilot, ways } = trip();
+    const stick = ways.past(pointing.step(dt));
+    if (!pointing.busy) pilot.resume(pointing.ahead());
     return stick;
   }
   function byPilot(dt) {
@@ -89,11 +132,19 @@ export function createHelm({ trip, player, input, hud, roll }) {
       else if (tap === 'spin') roll(2, chance() < 0.5 ? 1 : -1);
       else roll(1, tap === 'rollRight' ? 1 : -1);
     }
+    // it has something else in mind by now
+    if (rules.marked && pilot.goal && pilot.goal.thing !== rules.marked.thing) rules.mark(null);
     return stick;
+  }
+  function steer(dt) {
+    if (!state.alone) return byHand(dt);
+    return trip().pointing.busy ? byMark(dt) : byPilot(dt);
   }
   return {
     setAuto,
     take,
+    goTo,
+    mark,
     /** the key for the autopilot: off, on, or on again at once if you were steering for a moment */
     toggle: () => (state.helm ? giveBack() : setAuto(!state.auto)),
     /** a voyage begins: it turns toward its first goal until you steer */
@@ -104,14 +155,16 @@ export function createHelm({ trip, player, input, hud, roll }) {
     /** the stick for this frame, with `sing`. Singing, hurrying and rolling work at any time, also on top of the autopilot */
     step(dt) {
       watch(dt);
+      const click = input.takeClick();
+      if (click) mark(click);
       const sing = input.sing;
-      const stick = state.alone ? byPilot(dt) : byHand(dt);
+      const stick = steer(dt);
       if (input.fast) {
         Object.assign(stick, { fast: true, pace: 0 });
         hud.learned('fast');
       }
       const animal = player();
-      if (input.roll && Math.abs(animal.turnedGoal - animal.turned) < 1) roll(1, input.roll);
+      if (input.roll && abs(animal.turnedGoal - animal.turned) < 1) roll(1, input.roll);
       return { ...stick, sing: sing || !!stick.sing };
     },
   };

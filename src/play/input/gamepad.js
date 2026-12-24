@@ -23,7 +23,8 @@ export function createGamepad(hands, eyes) {
     });
     before = down;
   }
-  function readCamera([, , x = 0, y = 0]) {
+  function readCamera({ axes }) {
+    const [x, y] = [axes[2] ?? 0, axes[3] ?? 0];
     if (hypot(x, y) < LOOSE) return;
     hands.touched();
     eyes.turn(x * TURN, y * TURN);
@@ -44,7 +45,7 @@ export function createGamepad(hands, eyes) {
         hands.touched();
         if (hands.lead !== 'gamepad' || hands.isAlone()) hands.takeOver('gamepad');
       }
-      readCamera(device.axes);
+      readCamera(device);
       readButtons(down);
     },
   };

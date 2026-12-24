@@ -166,9 +166,12 @@ kbd {
 #view.ready {
   opacity: 1;
 }
-#view.playing {
-  cursor: none;
+#view.over {
+  cursor: pointer;
 }
-#view.film {
-  cursor: default;
+#view.dragging {
+  cursor: grabbing;
+}
+#view.still {
+  cursor: none;
 }

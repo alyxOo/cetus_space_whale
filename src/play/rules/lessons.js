@@ -7,6 +7,7 @@ export function createLessons({ flight, krill, hud, voice }) {
   const lessons = {
     steer: () => state.seconds > 1,
     fast: () => state.seconds > 9,
+    look: () => state.seconds > 24,
     feed: () => state.song < 40 && krill.nearest(flight.animal.position, 700),
     sing: () => voice.hearing && state.song > 30,
     call: () => state.seconds > 45,

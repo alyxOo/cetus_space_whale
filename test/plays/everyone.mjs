@@ -30,7 +30,7 @@ export default async ({ game, run, shot, log, options }) => {
       window.news.length = 0;
     }, species);
     const before = await game(() => ({ krill: window.game.state.krill, awake: window.game.state.awake.size }));
-    let mouth = {};
+    const mouth = {};
     let turned = 0;
     let bad = 0;
     for (let t = 0; t < seconds; t += 2) {

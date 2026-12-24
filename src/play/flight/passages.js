@@ -7,7 +7,7 @@ const MOST = 3; // no boost adds up to more than this
 const CHAIN = { seconds: 9, more: 0.12, most: 5 }; // a gate this soon after the last one belongs to the same chain, and each of them pushes harder
 const THICK = 0.22; // so much gas is the inside of a cloud
 const THIN = 0.08; // and so little the outside
-const LEAP = { after: 0.9, boost: 0.9, tell: 0.01 }; // seconds in the cloud that end with a leap, its push, seconds until on.breach() hears of it
+const LEAP = { after: 0.9, boost: 0.9 }; // seconds in the cloud that end with a leap, and its push
 const WARP = 0.8; // the push out of a wormhole
 
 /** on: see createFlight() */
@@ -16,7 +16,6 @@ export function createPassages({ world, gates, phenomena, on }) {
   let chainLeft = 0; // seconds until the next one begins a new chain
   let under = false; // inside a cloud
   let clock = 0; // seconds since it dived in
-  let leaping = null; // seconds since it has left the cloud, until on.breach() was told
 
   function passGate(flight, before, dt) {
     chainLeft -= dt;
@@ -30,24 +29,16 @@ export function createPassages({ world, gates, phenomena, on }) {
 
   function passCloud(flight, dt) {
     flight.cloud = damp(flight.cloud, world.gasAt(flight.animal.position), 7, dt);
+    clock += dt;
     if (!under && flight.cloud > THICK) {
       under = true;
       clock = 0;
-      leaping = null;
       on.dive();
-    } else if (under) {
-      clock += dt;
-      if (flight.cloud < THIN) {
-        under = false;
-        if (clock > LEAP.after) {
-          leaping = 0;
-          flight.boost = min(MOST, flight.boost + LEAP.boost);
-        }
-      }
-    }
-    if (leaping !== null && (leaping += dt) > LEAP.tell) {
-      leaping = null;
-      on.breach();
+    } else if (under && flight.cloud < THIN) {
+      under = false;
+      const isLeap = clock > LEAP.after;
+      if (isLeap) flight.boost = min(MOST, flight.boost + LEAP.boost);
+      on.surface(isLeap);
     }
   }
 

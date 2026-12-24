@@ -143,6 +143,30 @@ test('a place on the ground right below is reached low over the ground', () => {
   assert.ok(world.altitude(flight.animal.position, body) > 5 && seconds < 60);
 });
 
+test('a click marks what lies there, and only that', () => {
+  const { pointing, body, gates, swim } = setUp({ gates: [[420, 60, 1500]] });
+  assert.equal(pointing.look(405, 60).thing, gates[0], 'the gate under the mouse');
+  assert.equal(pointing.busy, false, 'looking is not going');
+  assert.equal(pointing.look(300, 200), null, 'a mouse is exact, so nothing is caught from far beside it');
+  assert.equal(pointing.mark(0, 0).thing, body);
+  const goal = pointing.mark(420, 62);
+  assert.equal(goal.kind, 'gate');
+  pointing.stop();
+  assert.equal(pointing.busy, false);
+  pointing.take(goal);
+  assert.ok(swim(goal.position).closest < goal.radius * 1.3, 'it can set out later, too');
+});
+
+test('a click into the open sky is a place as well', () => {
+  const { pointing, swim, flight } = setUp();
+  const start = flight.animal.position.clone();
+  const goal = pointing.mark(600, 400);
+  assert.deepEqual([goal.kind, goal.name], ['spot', '']);
+  const { closest, seconds } = swim(goal.position);
+  assert.ok(closest < goal.radius + 5 && seconds < 80, `${closest} units, ${seconds} s`);
+  assert.ok(start.distanceTo(flight.animal.position) > 700);
+});
+
 test('beside an animal it swims along at the same speed', () => {
   const { pointing, flight, life } = setUp({ away: 14, animals: [[0, 0, 200]] });
   const friend = life.groups[0].members[0].body;

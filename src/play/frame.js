@@ -12,7 +12,7 @@ const drift = { angles: new Euler(0, 0, 0, 'YXZ'), turn: new Quaternion() };
 const backward = v3();
 
 /** trip(): the voyage that is loaded. player(): the animal that you are. taps(): handles what was tapped since the last frame */
-export function createFrame({ trip, player, input, effects, trails, audio, happenings, helm, taps }) {
+export function createFrame({ trip, player, hud, input, effects, trails, audio, happenings, helm, taps }) {
   function swim(dt) {
     const { flight, feeding, rules } = trip();
     const stick = helm.step(dt);
@@ -43,7 +43,8 @@ export function createFrame({ trip, player, input, effects, trails, audio, happe
     flight.step(dt, { x: -0.1, y: 0, fast: false });
     constellation?.finale(view.finaleSeconds);
   }
-  const STEPS = { play: swim, finale: leaveTheStage };
+  /** what the animal does. Paused it stays where it is, while everything around it finds its place */
+  const STEPS = { play: swim, finale: leaveTheStage, paused: () => {} };
 
   function moveAnimal(dt) {
     const { flight } = trip();
@@ -72,14 +73,21 @@ export function createFrame({ trip, player, input, effects, trails, audio, happe
     const { goal, scene } = pilot;
     view.update(dt, {
       mode: state.mode,
-      auto: state.alone && state.mode === 'play',
+      auto: state.alone,
       singing: rules?.voice,
       touch: input.device === 'touch',
+      steering: input.steering,
+      look: input.takeLook(),
       scene,
       waking: rules?.hearing ?? (goal?.kind === 'world' && goal.thing.awake ? goal.thing : null),
       other: goal?.kind === 'animal' ? goal.thing : null,
     });
-    input.center(view.ahead.x, view.ahead.y);
+  }
+  /** the name of what lies under the mouse, because a click would mark it */
+  function showHover() {
+    const spot = input.hover;
+    const found = spot && trip().pointing.look(spot.x, spot.y);
+    hud.hover(found ? { name: found.name, ...spot } : null);
   }
   /** what the ears get: the beat makes some things flash, and places have their own sounds */
   function listen(dt) {
@@ -100,7 +108,10 @@ export function createFrame({ trip, player, input, effects, trails, audio, happe
       moveAnimal(dt);
       moveWorld(dt);
       moveCamera(dt);
-      if (state.mode === 'play') trip().rules.display(dt);
+      if (state.mode === 'play') {
+        trip().rules.display(dt);
+        showHover();
+      }
       listen(dt);
     },
     draw() {

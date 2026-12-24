@@ -35,7 +35,7 @@ const b = v3();
 /** @typedef {ReturnType<typeof createFlight>} Flight */
 
 /**
- * on: { bump(rock, direction), gate(gate, how many in a row), dive(), breach(), warp(), edge() } hears what happens on the way.
+ * on: { bump(rock, direction), gate(gate, how many in a row), dive(), surface(isLeap), warp(), edge() } hears what happens on the way.
  * Without phenomena, gates, rocks or krill there is simply nothing of that kind in the sky
  */
 export function createFlight({ world, phenomena = null, gates = null, rocks = null, krill = null, on }) {

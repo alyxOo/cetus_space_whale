@@ -2,12 +2,10 @@
 import { now } from '../../core/clock.js';
 import { cos, max, PI, sin, tan, UP, v3 } from '../../core/math.js';
 import { SPREAD } from '../../data/scale.js';
-import { view as screen } from '../../render/quality.js';
-import { camera } from '../../render/stage.js';
 
 /** @param {import('./rig.js').Rig} rig */
 export function createStage(rig) {
-  const { world, flight } = rig;
+  const { world, flight, camera, screen } = rig;
   const a = v3();
   const b = v3();
   const sun = v3();

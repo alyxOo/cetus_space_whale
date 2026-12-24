@@ -3,8 +3,6 @@ import { Quaternion } from 'three';
 import { now } from '../../core/clock.js';
 import { clamp, ease, exp, lerp, max, min, sin, sqrt, UP, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
-import { view as screen } from '../../render/quality.js';
-import { camera } from '../../render/stage.js';
 
 /**
  * place: right, up and forward of the animal, look: the point it looks at, both for a humpback. lens: angle of the view.
@@ -29,7 +27,7 @@ const LOST = 260; // units, for a humpback. A camera that is farther away than t
 
 /** @param {import('./rig.js').Rig} rig @param {(dt: number, how: object) => void} chase the view of the player, one of the shots */
 export function createFilm(rig, chase) {
-  const { world, flight, forward, above } = rig;
+  const { world, flight, camera, screen, forward, above } = rig;
   let shot = SHOTS[0];
   let last = null;
   let seconds = 0;

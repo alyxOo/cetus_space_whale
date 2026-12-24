@@ -68,14 +68,15 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
         audio.splash(0.45, false);
         puff(16, 0.25);
       },
-      breach() {
+      /** out of the cloud. isLeap: it was in there for a while and leaps out */
+      surface(isLeap) {
         audio.inCloud(false);
+        if (!isLeap) return;
         audio.splash(1, true);
         puff(40, 0.6);
         trip().view.shake(0.35);
         breathIn = BREATH.after;
       },
-      touchGround() {},
       warp() {
         audio.gate(6);
         trip().view.jump();

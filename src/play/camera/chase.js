@@ -3,8 +3,6 @@
 import { CAMERA } from '../../config.js';
 import { abs, clamp, damp, PI, tan, v3 } from '../../core/math.js';
 import { prefs } from '../../core/store.js';
-import { view as screen } from '../../render/quality.js';
-import { camera } from '../../render/stage.js';
 
 const LONG = 18; // seconds over the same shoulder
 const TURNING = 0.3; // how hard you have to turn until it changes over
@@ -12,7 +10,7 @@ const AHEAD = 60; // units before the animal that it looks at
 
 /** @param {import('./rig.js').Rig} rig */
 export function createChase(rig) {
-  const { flight, forward, above } = rig;
+  const { flight, camera, screen, forward, above } = rig;
   const shoulder = { now: 1, goal: 1, seconds: 0 };
   const a = v3();
   const b = v3();

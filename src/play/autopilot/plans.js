@@ -45,12 +45,12 @@ export function createPlans({ world, phenomena, life, flight }) {
   }
 
   return {
-    /** The next place. onward: 0..1, how much it wants to go on in the direction it is swimming */
+    /** The next place, and not the one it is at, unless nothing else is left. onward: 0..1, how much it wants to go on in the direction it swims */
     next(onward = 0) {
       const p = flight.animal.position;
       const cost = (place) => seconds(between(p, place)) + (TURN.any + TURN.onward * onward) * turnTo(place);
       const open = story.filter((body) => !isDone(body)).sort((x, y) => cost(x) - cost(y));
-      const [main] = open;
+      const main = open.find((body) => body.id !== lately[0]) ?? open[0];
       let best = main ?? null;
       // the first journey goes to the world before your eyes, whatever else there is
       let most = !main ? 0 : lately.length ? ENOUGH.first + ENOUGH.more * asides : Infinity;

@@ -1,8 +1,7 @@
 // The camera in your hands: turn it round the animal and bring it closer. While you steer it comes back behind the animal by itself. While the animal
 // swims on its own it stays where you put it, until you give it back to the film.
 import { Matrix4, Quaternion } from 'three';
-import { abs, asin, atan2, clamp, cos, damp, exp, sin, v3 } from '../../core/math.js';
-import { camera } from '../../render/stage.js';
+import { abs, asin, atan2, clamp, cos, damp, exp, lerp, sin, v3 } from '../../core/math.js';
 
 const STEEPEST = 1.4; // radians up or down. Right above the animal nobody knows any more where left is
 const ZOOM = [0.42, 5]; // times the usual distance
@@ -11,6 +10,7 @@ const FOLLOWS = 18; // how fast the picture follows the hand, as a rate per seco
 const WAITS = 1.6; // seconds after the last touch until it goes back while you steer
 const RETURNS = 1.5; // how fast it does that
 const LEVELS = 1.2; // how fast it finds a new up on the way round a world
+const TURNS = 5; // how fast it turns to the animal when it has just left the film
 
 /** Angles and distance that follow a hand a little later. yaw: radians to the right, pitch: up, zoom: times the usual distance */
 function createLook() {
@@ -44,10 +44,11 @@ function createLook() {
 
 /** @param {import('./rig.js').Rig} rig */
 export function createFree(rig) {
-  const { flight } = rig;
+  const { flight, camera } = rig;
   const behind = createLook(); // while you steer: how far it is turned away from its place behind the animal
   const around = createLook(); // on autopilot: where it stands, seen from `ground`
   const ground = new Quaternion(); // keeps its direction, however the animal turns. Its y is up
+  const past = { turn: new Quaternion(), lens: 50, left: 0 }; // how the last picture looked past the animal. left: how much of that is still to see
   let isYours = false; // the film has to wait
   let isOrbiting = false;
   let still = 0; // seconds since somebody touched it
@@ -69,7 +70,16 @@ export function createFree(rig) {
     out.normalize();
     ground.setFromRotationMatrix(m.makeBasis(side.crossVectors(up, out).normalize(), up, out));
     around.set(0, pitch, far / (FAR * rig.size));
+    past.turn.copy(camera.quaternion);
+    past.lens = camera.fov;
+    lookAtIt();
+    past.turn.premultiply(q.copy(camera.quaternion).invert());
+    past.left = 1;
     isOrbiting = true;
+  }
+  function lookAtIt() {
+    camera.up.copy(up);
+    camera.lookAt(flight.animal.position);
   }
   /** what is up changes on the way round a world. The picture follows without a jerk */
   function keepLevel(dt) {
@@ -127,9 +137,10 @@ export function createFree(rig) {
       out.set(0, 0, 1).applyQuaternion(ground).applyAxisAngle(up, -yaw).multiplyScalar(cos(pitch)).addScaledVector(up, sin(pitch));
       camera.position.copy(p).addScaledVector(out, zoom * FAR * rig.size);
       rig.outside(camera.position);
-      camera.up.copy(up);
-      camera.lookAt(p);
-      camera.fov = rig.lens;
+      lookAtIt();
+      past.left *= exp(-dt * TURNS);
+      camera.quaternion.multiply(level.identity().slerp(past.turn, past.left));
+      camera.fov = lerp(rig.lens, past.lens, past.left);
     },
     /** back behind the animal, and back to the film */
     giveBack() {

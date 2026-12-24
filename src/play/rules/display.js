@@ -12,7 +12,7 @@ const BELOW = 0.45; // radii above the ground: from here on nobody needs a sign 
 const COUNT = 20; // frames until it counts again who swims with you
 
 /** course, voice: see course.js and voice.js */
-export function createDisplay({ world, flight, feeding, life, hud, pointing, course, voice }) {
+export function createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice }) {
   const top = v3();
   const projected = v3();
   let company = [];
@@ -37,10 +37,10 @@ export function createDisplay({ world, flight, feeding, life, hud, pointing, cou
     if (behind || abs(x) > 0.95 || abs(y) > 0.9) return null;
     return { name: nameOf(other.species), trust: trust(other.species), x, y };
   }
-  /** the sign in the picture: what your finger has picked, or else where to go next */
+  /** The sign in the picture: what your finger has picked or your mouse has marked, or else where to go next. The film only shows a mark */
   function signpost(next) {
-    const picked = pointing.goal;
-    const target = picked ?? next;
+    const picked = pointing.goal ?? course.marked;
+    const target = picked ?? (state.alone ? null : next);
     if (!target) return null;
     const { position, radius, name } = target;
     const p = flight.animal.position;
@@ -71,9 +71,9 @@ export function createDisplay({ world, flight, feeding, life, hud, pointing, cou
         singing: sounds,
         hearing: hearing && { name: hearing.name, wake: hearing.wake },
         companions: companions(),
-        // the film runs without signs
-        target: state.alone ? null : signpost(target),
+        target: signpost(target),
         talk: state.alone ? null : talkPartner(),
+        isYours: view.isYours,
         position: flight.animal.position,
         forward: flight.animal.forward,
       });

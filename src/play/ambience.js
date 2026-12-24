@@ -6,6 +6,8 @@ import { camera } from '../render/stage.js';
 
 /** landmarks with a voice of their own, by their kind in data/phenomena.js */
 const VOICES = { galaxy: 'blackhole', pulsar: 'pulsar' };
+/** and worlds, by their kind or by their ground, see world/surfaces/ */
+const SOUNDS = { star: 'star', giant: 'wind', ice: 'ice', heart: 'ice' };
 
 export function createAmbience({ world, phenomena, flight, audio, hud }) {
   let mood = '';
@@ -39,7 +41,7 @@ export function createAmbience({ world, phenomena, flight, audio, hud }) {
       const { near, altitude } = flight;
       if (near && altitude < near.radius * 1.4) {
         const close = 1 - altitude / (near.radius * 1.4);
-        const voice = near.kind === 'star' ? 'star' : near.kind === 'giant' ? 'wind' : near.icy ? 'ice' : null;
+        const voice = SOUNDS[near.kind] ?? SOUNDS[near.spec.surface];
         if (voice) audio.near(voice, close, pan(near.position));
       }
       const landmark = phenomena.nearest?.(p);

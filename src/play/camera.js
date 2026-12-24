@@ -6,8 +6,6 @@
 //   rig.js     what all of them share
 import { Quaternion } from 'three';
 import { atan2, clamp, ease, lerp, min, PI, smoothstep, tan, UP, v3 } from '../core/math.js';
-import { view as screen } from '../render/quality.js';
-import { camera } from '../render/stage.js';
 import { createChase } from './camera/chase.js';
 import { createFilm } from './camera/film.js';
 import { createFree } from './camera/free.js';
@@ -18,14 +16,16 @@ const NOTHING = { x: 0, y: 0, zoom: 1, held: false }; // nobody touches the came
 
 /** @typedef {ReturnType<typeof createCamera>} View */
 
-export function createCamera({ world, flight }) {
-  const rig = createRig({ world, flight });
+/** camera: the one of three.js that is moved. screen: { width, height, tall }, see render/quality.js */
+export function createCamera({ world, flight, camera, screen }) {
+  const rig = createRig({ world, flight, camera, screen });
   const chase = createChase(rig);
   const film = createFilm(rig, chase);
   const free = createFree(rig);
   const stage = createStage(rig);
   const cut = { mix: 1, seconds: 2.8, from: v3(), turn: new Quaternion(), lens: 60 }; // the picture from which it glides
   let moment = 0; // seconds in the finale
+  const place = v3(); // where the animal was when the last picture was taken
   const a = v3();
   const q = new Quaternion();
 
@@ -65,7 +65,7 @@ export function createCamera({ world, flight }) {
     camera.fov = lerp(cut.lens, camera.fov, t);
   }
   function swim(dt, how) {
-    if (free.take(how.look ?? NOTHING, how.auto, dt)) glide(0.5);
+    if (free.take(how.look ?? NOTHING, how.auto, dt)) cut.mix = 1; // it goes on from the picture as it is
     if (!how.auto) {
       chase(dt, how);
       free.turnRound(dt, how.steering);
@@ -121,6 +121,9 @@ export function createCamera({ world, flight }) {
      */
     update(dt, how) {
       rig.settle(dt);
+      // the camera has swum along, so whatever goes on from the last picture stays beside the animal, however fast that is
+      camera.position.add(a.subVectors(flight.animal.position, place));
+      place.copy(flight.animal.position);
       if (how.mode === 'title') stage.title();
       else if (how.mode === 'finale') finale(dt);
       else swim(dt, how);

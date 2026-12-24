@@ -48,7 +48,7 @@ export default async ({ page, game, run, shot, log }) => {
   now = await press('Space', 1);
   check('Space sings', now.voice === true);
   check('and stops', (await read()).voice === false);
-  let before = await read();
+  const before = await read();
   await page.keyboard.press('KeyE');
   await run(0.2);
   now = await read();
