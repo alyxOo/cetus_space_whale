@@ -157,6 +157,7 @@ const SCENES = {
     menus.show('finale');
   },
   steer: () => (play({ song: 0 }), hud.teach('steer')),
+  hungry: () => ((state.species = 'narwhal'), play({ song: 0, songNeeded: 34 }), hud.teach('feed', { way: 'suction', food: 'halibut' })),
   feeding: () => play({ mouth: 'straining', song: 63, companions: company }),
   full: () => play({ mouth: 'full', song: 34, companions: company.slice(0, 1) }),
   arrival: () => (play({ target: null }), hud.arrive('Kaffaljidhma', 'A world of cracked ice, and something glows in the cracks')),

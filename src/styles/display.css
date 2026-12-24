@@ -662,6 +662,11 @@
     top: calc(var(--top) + 62px);
     max-width: min(92vw, 34em);
   }
+  #badge {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 10px;
+  }
   #song {
     width: min(480px, calc(100vw - 340px));
   }

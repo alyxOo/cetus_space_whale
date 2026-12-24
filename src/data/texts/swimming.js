@@ -132,7 +132,7 @@ export const swimming = {
     badge: 'Autopilot',
     badgeHint: {
       keys: 'Click where it shall swim, drag to look around',
-      touch: 'Tap where it shall swim, two fingers look around',
+      touch: 'Tap where it shall swim', // on a phone there is no room for more
       gamepad: 'Steer any time, it goes on afterwards',
     },
     film: 'Film camera', // gives the camera back
@@ -146,7 +146,8 @@ export const swimming = {
     enough: (world) => `Enough to wake ${world}`,
     waking: (world, percent) => `Waking ${world}, ${percent} %`,
     singing: 'Singing',
-    empty: (kinds) => `Eat ${oneOf(kinds)} to fill your song`,
+    /** there is little room beside the song */
+    empty: (kinds) => `Eat ${oneOf(kinds).replace('Arctic ', '')}`,
     /** what the mouth is doing, by the way a species feeds */
     mouth: {
       lunge: { open: 'Mouth wide open', full: 'A mouthful of food and water', straining: 'Baleen lets only the water out' },

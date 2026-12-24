@@ -4,32 +4,43 @@
 
 ![A humpback whale before the sun](docs/title.jpg)
 
-Swim through an outrun sky as a whale. Eat krill to fill your song, sing dark worlds awake, talk to the animals you meet and swim as one of them when they trust you. It runs in the browser on computers, tablets and phones, needs no account and can be installed from the browser menu to play offline.
+Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fill your song, sing dark worlds awake, talk to the animals you meet and swim as one of them when they trust you. It runs in the browser on computers, tablets and phones, needs no account and can be installed from the browser menu to play offline.
 
 ## What there is to do
 
 - **Cetus**: 28 worlds at the real positions of the stars in the constellation of the Whale. Six of them tell the story, the others are there to be found.
-- **Solar system**: the real planets and moons, painted from maps of space probes.
+- **Solar system**: the planets and moons where they really are today, painted from maps of space probes. Come back in a month, and they have moved on.
 - **Endless sky**: a new sky from a number. The same number always leads to the same sky, so you can share it.
-- **Nine animals** with their own bodies, skins, voices, ways of eating and habits: humpback whale, blue whale, sperm whale, orca, bottlenose dolphin, narwhal, whale shark, scalloped hammerhead and reef manta ray. No two of them wear the same pattern.
-- **Autopilot**: the animal swims by itself. It plans its way, eats in time, wakes worlds, makes friends and does what its kind does in the sea.
+- **Nine animals** with their own bodies, skins, voices and habits: humpback whale, blue whale, sperm whale, orca, bottlenose dolphin, narwhal, whale shark, scalloped hammerhead and reef manta ray. No two of them wear the same pattern.
+- **What they eat** is what they eat in the sea: krill for the blue whale, squid for the sperm whale, salmon and herring for the orca, Arctic cod and halibut for the narwhal, plankton for the manta.
+- **Your calf** grows up beside you. At first it drinks and hardly leaves you, later it plays, learns to eat by itself, and in the end it goes its own way or stays with the family, whatever its kind does. Then another one is born.
+- **Autopilot**: the animal swims by itself. It plans its way, eats in time, wakes worlds, makes friends and does what its kind does in the sea. Meanwhile you can look around and tell it where to go.
 
 ## Controls
 
-|                           | Keyboard and mouse                     | Touch                            | Gamepad          |
-| ------------------------- | -------------------------------------- | -------------------------------- | ---------------- |
-| Steer                     | mouse or W A S D, W dives and S climbs | tap or hold where you want to go | left stick       |
-| Call, sing                | tap or hold Space or the left button   | tap or hold Sing                 | tap or hold A    |
-| Swim fast                 | Shift or right button                  | Fast                             | right trigger    |
-| Roll                      | Q and E, hold to keep turning          | curved arrows                    | shoulder buttons |
-| Autopilot                 | T                                      | wheel                            | Y                |
-| Pause, sound, full screen | P, M, F                                | pause button                     | Start            |
+|                           | Keyboard and mouse                 | Touch                            | Gamepad               |
+| ------------------------- | ---------------------------------- | -------------------------------- | --------------------- |
+| Steer                     | W A S D, W dives and S climbs      | tap or hold where you want to go | left stick            |
+| Look around               | drag with the mouse, wheel to zoom | two fingers                      | right stick           |
+| Send the autopilot there  | click on it                        | tap it                           |                       |
+| Camera back to its place  | C                                  | Film camera                      | press the right stick |
+| Call, sing                | tap or hold Space                  | tap or hold Sing                 | tap or hold A         |
+| Swim fast                 | Shift                              | Fast                             | right trigger         |
+| Roll                      | Q and E, hold to keep turning      | curved arrows                    | shoulder buttons      |
+| Autopilot                 | T                                  | Auto                             | Y                     |
+| Pause, sound, full screen | P, M, F                            | pause button                     | Start                 |
 
-A finger catches on to what is close to it: animals, food, gates, landmarks and worlds. You can steer at any time while the autopilot is on. It steps aside and goes on four seconds after you let go.
+A finger or a click catches on to what is close to it: animals, food, gates, landmarks and worlds. You can steer at any time while the autopilot is on. It steps aside and goes on four seconds after you let go.
+
+The settings hold a volume each for music, animals and sounds, and everything about the picture: ready mixes from weak to strong machines, or your own mix of sharpness, detail, clouds, edges, glow and more. On its own the game takes what runs smoothly.
 
 ## Your progress
 
-It stays in the browser by itself. In the settings you can also keep it as a file: switched to automatic, Chrome and Edge write into one file of your choice, other browsers save a new one when you pause after something new. Load the file on another device, and both states are united.
+It stays on your device by itself. In the settings you can also keep it as a file: switched to automatic, Chrome and Edge write into one file of your choice, other browsers save a new one when you pause after something new. Load the file on another device, and both states are united.
+
+## Apps
+
+Besides the web version there are apps for Linux, Windows, macOS and Android that hold the whole game and never go online. As soon as a version is released they are listed under [Releases](https://github.com/alyxOo/cetus_space_whale/releases). How they are made stands in [docs/releasing.md](docs/releasing.md).
 
 ## Work on it
 
@@ -38,8 +49,8 @@ You need [Node.js](https://nodejs.org) 22 or newer.
 ```bash
 npm install
 npm start        # builds and serves the game at http://localhost:8080
-npm test         # tests of steering, autopilot and animal behaviour
-npm run check    # style and common mistakes
+npm test         # steering, autopilot, animal behaviour, the sky and much more
+npm run check    # style, types and common mistakes
 npm run format   # tidies up the code
 ```
 
