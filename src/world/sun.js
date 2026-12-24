@@ -13,7 +13,7 @@ export function setLight({ position, light, tint, haze }) {
 }
 
 const discVertex =
-  'varying vec3 vP,vW;void main(){vP=normalize(position);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
+  'varying vec3 vP,vW;void main(){vP=normalize(position);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 /** front: the side that you see, or the glowing inside of the far wall */
 const discFragment = (front) => `varying vec3 vP,vW;uniform vec3 uTones[3];void main(){
   vec3 P=normalize(vP),V=normalize(cameraPosition-vW);float y=P.y,nv=abs(dot(P,V));

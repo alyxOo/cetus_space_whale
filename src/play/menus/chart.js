@@ -1,9 +1,12 @@
-// The voyage from above: worlds, phenomena, you, and the entry of the logbook that is open.
+// The voyage from above: worlds, phenomena, you, and the entry of the logbook that is open. In the solar system also the orbits of the planets.
 import { atan2, clamp, max, min, PI } from '../../core/math.js';
 import { texts } from '../../data/texts.js';
 import { make } from '../page/elements.js';
 import { here } from '../page/voyage.js';
 import { drawLinks, fit, star } from './skies.js';
+
+const EDGE = 24; // pixels that stay free around everything
+const RIM = 9; // whatever lies farther out than the picture reaches stands this close to its rim
 
 const isPlaced = (entry) => entry.position;
 const brightness = (entry) => (entry.bright ? 'bright' : entry.known ? 'known' : 'unknown');
@@ -12,7 +15,18 @@ const brightness = (entry) => (entry.bright ? 'bright' : entry.known ? 'known' :
 export function drawChart({ width, worlds, phenomena, open }) {
   const size = { width: max(300, width), height: clamp(min(max(300, width) * 0.48, innerHeight * 0.42), 170, 330) };
   const [bodies, things] = [worlds.filter(isPlaced), phenomena.filter(isPlaced)];
-  const place = fit([...bodies, ...things].map((e) => e.position).concat(here.position ?? []), size, 24);
+  const { ways = [] } = here.voyage;
+  // among planets the picture reaches as far as they do. A probe beyond them all would make everything else tiny
+  const reach = ways.length ? bodies : [...bodies, ...things, ...(here.position ? [here] : [])];
+  const onMap = fit(
+    reach.map((e) => e.position),
+    size,
+    EDGE,
+  );
+  const place = (position) => {
+    const [x, y] = onMap(position);
+    return [clamp(x, RIM, size.width - RIM), clamp(y, RIM, size.height - RIM)];
+  };
   const svg = make('svg', {
     class: 'chart',
     viewBox: `0 0 ${size.width} ${size.height}`,
@@ -20,6 +34,8 @@ export function drawChart({ width, worlds, phenomena, open }) {
     'aria-label': texts.logbook.chart,
   });
   if (here.voyage.id === 'cetus') drawLinks(svg, place);
+  for (const way of ways)
+    svg.append(make('polygon', { points: way.map((p) => onMap(p).map((n) => n.toFixed(1))).join(' '), class: 'way' }));
   const largest = max(...bodies.map((w) => w.radius ?? 1));
   for (const w of bodies) svg.append(star(place(w.position), (3.4 + (5 * (w.radius ?? 0)) / largest).toFixed(1), brightness(w)));
   for (const t of things) {

@@ -6,7 +6,6 @@ import { createGroup, disposeGroup } from './parts/space.js';
 import { createStream, createTube } from './parts/streams.js';
 
 const STREAMS = 4;
-const END = 46000; // how far out they reach
 const WIND = 1.15; // how strongly the spiral is wound
 const SPIN = 0.0022; // radians a second
 const FLOW = 480; // units a second
@@ -20,17 +19,18 @@ const spiralFrom = (start) =>
 const liftOf = (r, k) => sin(k * 2.4 + r * 0.00016) * r * 0.075;
 const girthOf = (r) => 420 + r * 0.045;
 
-export function solarWind({ scale }, { random, world }) {
+/** reach: how far from the Sun it is felt */
+export function solarWind({ reach, scale }, { random, world }) {
   const { sun } = world;
   const group = createGroup(sun.position, scale);
   const START = (sun.radius / scale) * 1.15;
   const spiral = spiralFrom(START);
   createStream(byTier(1800, 3800, 6400), random, {
     parent: group,
-    speed: FLOW / (END - START),
+    speed: FLOW / (reach - START),
     small: 4.4,
     share: 0,
-    path: `${spiral}vec3 path(float t,float a,float s){float r=mix(${START.toFixed(1)},${END.toFixed(1)},t),k=floor(fract(a*7.31)*${STREAMS.toFixed(1)}),b=bearing(r,k),g=girth(r)*s;
+    path: `${spiral}vec3 path(float t,float a,float s){float r=mix(${START.toFixed(1)},${reach.toFixed(1)},t),k=floor(fract(a*7.31)*${STREAMS.toFixed(1)}),b=bearing(r,k),g=girth(r)*s;
       return vec3(cos(b)*r-sin(b)*cos(a)*g,lift(r,k)+sin(a)*g,sin(b)*r+cos(b)*cos(a)*g);}`,
     colour:
       'vec4 tone(float t,float s){return vec4(mix(vec3(1.,.62,.24),mix(vec3(1.,.16,.42),vec3(.28,.30,1.),smoothstep(.3,.9,t)),smoothstep(0.,.35,t)),(1.-.6*s)*smoothstep(0.,.04,t)*(1.-smoothstep(.8,1.,t)));}',
@@ -39,10 +39,10 @@ export function solarWind({ scale }, { random, world }) {
   createTube({
     parent: group,
     number: STREAMS,
-    whole: END - START,
+    whole: reach - START,
     long: 34000,
     flow: FLOW,
-    path: `${spiral}float far(float t){return mix(${START.toFixed(1)},${END.toFixed(1)},t);}float wide(float t){return girth(far(t));}
+    path: `${spiral}float far(float t){return mix(${START.toFixed(1)},${reach.toFixed(1)},t);}float wide(float t){return girth(far(t));}
       vec3 middle(float t){float r=far(t),b=bearing(r,stream);return vec3(cos(b)*r,lift(r,stream),sin(b)*r);}`,
     colour:
       'vec4 tone(float t){return vec4(mix(vec3(1.,.55,.20),mix(vec3(1.,.14,.40),vec3(.26,.28,1.),smoothstep(.3,.9,t)),smoothstep(0.,.35,t)),.22*smoothstep(0.,.08,t)*pow(max(1.-t,1e-4),1.2));}',
@@ -61,7 +61,7 @@ export function solarWind({ scale }, { random, world }) {
   const position = v3();
   /** the stream next to p: r and at are the distance and the angle of its middle, y its height, distance how far away it is, wide how far it reaches */
   const nearest = (p) => {
-    const r = min(END, max(START, hypot(p.x, p.z)));
+    const r = min(reach, max(START, hypot(p.x, p.z)));
     const b = atan2(p.z, p.x);
     const turn = -WIND * log(r / START) + shared.uT.value * SPIN;
     const k = round(((b - turn) / TAU) * STREAMS);

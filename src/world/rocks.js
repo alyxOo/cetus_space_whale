@@ -14,9 +14,10 @@ const ALONE = 0.72; // how often nothing comes when it is the turn of a rock out
 const PER_FRAME = 2; // so many rocks are looked at to see whether they are still of use
 const GROWING = 0.8; // how much of its size a rock gets in a second, so that none of them pops up
 const DRAG = 0.45; // how fast a rock that was pushed loses its speed
+const BASE = 3000; // the point that all places are counted from moves on with the eye when it is farther away than this
 
 const TUMBLING = `${TURN}attribute vec4 aA,aS;centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;void main(){vR=turn(normalize(aS.xyz+.01),uT*aS.w+aS.x*9.);vP=position*(1.+aA.w*.12);vN=vR*normal;vC=aS.xyz;
-              vW=vR*position*aA.w+aA.xyz;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vW-cameraPosition),1.);}`;
+              vec4 p=vec4(vR*position*aA.w+aA.xyz,1.);vW=(modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`;
 
 /** rocks of one shape in one mesh. They read where they are from `at`: position and radius */
 function createRockMesh(count, shape) {
@@ -62,11 +63,17 @@ export function createRocks(world, parent) {
   }
   const place = createFinder(world);
   const way = v3();
+  const base = v3(); // far out in space the numbers of a graphics card are too rough to count from the origin
   /** writes a rock down for the graphics card */
   const show = ({ at, i, position }, radius) => {
-    at.setXYZW(i, position.x, position.y, position.z, radius);
+    at.setXYZW(i, position.x - base.x, position.y - base.y, position.z - base.z, radius);
     at.needsUpdate = true;
   };
+  function moveBase(eye) {
+    base.copy(eye);
+    for (const mesh of meshes) mesh.position.copy(base);
+    for (const rock of list) if (rock.radius) show(rock, max(0.001, rock.radius * rock.grown));
+  }
   /** a rock without a size is not seen */
   const hide = ({ at, i }) => {
     at.setW(i, 0);
@@ -103,6 +110,7 @@ export function createRocks(world, parent) {
       rock.loose = true;
     },
     update(dt, eye, forward) {
+      if (base.distanceToSquared(eye) > BASE ** 2) moveBase(eye);
       for (let n = 0; n < PER_FRAME; n++) use(list[(next = (next + 1) % list.length)], eye, forward);
       for (const rock of list) move(rock, dt);
     },

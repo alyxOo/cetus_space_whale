@@ -1,6 +1,8 @@
-// The landmarks of the voyage through the solar system. All of them are real.
-import { grownLandmark, spot } from '../map.js';
+// The landmarks of the voyage through the solar system. All of them are real, and they stand where they really are.
+import { grownLandmark } from '../map.js';
 import { GROWTH, SPREAD } from '../scale.js';
+import { farFromSun, placed, wayRound } from '../voyages/solar.js';
+import { direction } from '../voyages/solar/moons.js';
 import { BESIDE_YOU, KINDS } from './kinds.js';
 
 /** @type {import('../phenomena.js').Landmark[]} */
@@ -9,8 +11,8 @@ const LANDMARKS = [
     id: 'belt',
     kind: 'belt',
     name: 'The asteroid belt',
-    from: 'mars',
-    to: 'jupiter',
+    distance: farFromSun(2.7),
+    wide: farFromSun(3.3) - farFromSun(2.7),
     scale: SPREAD,
     radius: 1200,
     todo: 'Slalom between the rocks',
@@ -24,23 +26,19 @@ const LANDMARKS = [
     ...KINDS.comet,
     id: 'halley',
     name: "Halley's Comet",
-    path: [
-      spot(9000, 1500, 5000),
-      spot(11500, 3200, -7500),
-      spot(1500, 5200, -14500),
-      spot(-14500, 7200, -17500),
-      spot(-31500, 9500, -12500),
-      spot(-39500, 10800, 3500),
-      spot(-30500, 8600, 17500),
-      spot(-13500, 4600, 18500),
-      spot(2000, 1800, 13500),
-    ].map((p) => p.toArray()),
-    facts: ['It comes back every 75 to 79 years. The next time is 2061.', ...KINDS.comet.facts],
+    // its real orbit, against the direction of the planets. In truth it is far out right now, here it is on its way in
+    path: wayRound({ size: 17.834, round: 0.96714, lean: 162.26, closest: 169.75, node: 58.42 }, 30, 4).map((p) => p.toArray()),
+    facts: [
+      'It comes back every 75 to 79 years. The next time is 2061.',
+      'It circles the Sun the other way round than all the planets.',
+      ...KINDS.comet.facts,
+    ],
   },
   {
     id: 'solarWind',
     kind: 'solarWind',
     name: 'The solar wind',
+    reach: farFromSun(5),
     scale: SPREAD,
     radius: 900,
     todo: 'Turn your back to the Sun and let it push you',
@@ -103,20 +101,21 @@ const LANDMARKS = [
     id: 'voyager',
     kind: 'voyager',
     name: 'Voyager 1',
-    position: spot(-24500, 28500, 32500),
+    position: placed(direction(258.9, 12.2).multiplyScalar(173)),
     scale: BESIDE_YOU,
     radius: 220,
     todo: 'Listen to its golden record. A humpback whale sings on it',
     facts: [
       'Launched in 1977, and nothing made by people is farther away.',
       'It carries a golden record with sounds of the Earth. The song of humpback whales is one of them.',
-      'Its radio signals need about a day to reach us.',
+      'Since 18 November 2026 it is more than a day away, even for its radio signals.',
     ],
   },
   {
     id: 'heliopause',
     kind: 'heliopause',
     name: 'The edge of the solar wind',
+    distance: farFromSun(121.6), // where Voyager 1 has crossed it
     scale: SPREAD,
     radius: 1600,
     todo: 'Touch the skin of the bubble',

@@ -55,7 +55,7 @@ export function createPlans({ world, phenomena, life, flight }) {
       // the first journey goes to the world before your eyes, whatever else there is
       let most = !main ? 0 : lately.length ? ENOUGH.first + ENOUGH.more * asides : Infinity;
       for (const place of places) {
-        if (open.includes(place) || lately.includes(place.id) || place.position.length() > EDGE) continue;
+        if (open.includes(place) || lately.includes(place.id) || place.position.length() > (world.voyage.edge ?? EDGE)) continue;
         const direct = main ? cost(main) : 0;
         const onFromThere = main ? seconds(between(place.position, main) - place.radius) : 0;
         const detour = max(0, cost(place) + onFromThere - direct);

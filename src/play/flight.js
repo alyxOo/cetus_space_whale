@@ -40,6 +40,7 @@ const b = v3();
  */
 export function createFlight({ world, phenomena = null, gates = null, rocks = null, krill = null, on }) {
   const passages = createPassages({ world, gates, phenomena, on });
+  const { edge = EDGE } = world.voyage; // how far it is to the end of the sky
   const before = v3(); // where it was one step ago
   let warnIn = 0; // seconds until the end of the sky is worth a word again
 
@@ -137,7 +138,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
   /** beyond the end of the sky a current turns it round: the stick for that, or null inside */
   function turnBack(dt) {
     const p = flight.animal.position;
-    if (p.length() <= EDGE) {
+    if (p.length() <= edge) {
       warnIn -= dt;
       return null;
     }

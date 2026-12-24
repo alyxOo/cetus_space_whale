@@ -125,10 +125,10 @@ void main(){
   // uPatch: radius and angle of the camera in the ring, width of the belt in units, angle of the belt
   float wide=uPatch.z,r=uPatch.x+(mod(aA.x-uPatch.x/(2.*wide),1.)-.5)*2.*wide,a=uPatch.y+(mod(aA.y+uT*1.6/uPatch.x/uPatch.w-uPatch.y/uPatch.w,1.)-.5)*uPatch.w;
   float k=(r/uR-uRingSize.x)/(uRingSize.y-uRingSize.x),there=k>0.&&k<1.?step(.12+.75*fract(aS.x*7.31),textureLod(uRing,vec2(k,.5),0.).r*1.15):0.;
-  vec3 at=(modelMatrix*vec4(cos(a)*r,aA.z,sin(a)*r,1.)).xyz;
-  float show=there*(1.-smoothstep(wide*.72,wide*.98,distance(at,cameraPosition)));
+  vec4 at=vec4(cos(a)*r,aA.z,sin(a)*r,1.),seen=modelViewMatrix*at;
+  float show=there*(1.-smoothstep(wide*.72,wide*.98,length(seen.xyz)));
   vR=turn(normalize(aS.xyz+.01),uT*aS.w+aS.x*9.);vP=position*2.2;vN=vR*normal;vC=aS.xyz;vec3 p=vR*position*aA.w*show;
-  vW=p+at;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vW-cameraPosition),1.);
+  vW=p+(modelMatrix*at).xyz;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*p+seen.xyz,1.);
 }`;
 /** Boulders on their own orbits. Only those near you are drawn, so one belt of them wanders with you around the ring. patch: which part of it, see the shader */
 function createBoulders(seed, uniforms, patch) {

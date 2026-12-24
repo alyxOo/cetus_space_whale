@@ -26,7 +26,7 @@ const VERTEX = `
     return k<.35?sin(k/.35*1.5708):.5+.5*cos((k-.35)/.65*3.14159);
   }
   void main(){
-    float R=aA.w,t=uT*uBeat2*(1.15-.3*aB.y)+aB.x,q=pulse(t),late=pulse(t-.12),far=distance(aA.xyz,cameraPosition),part=aK.x,u=aK.y;
+    float R=aA.w,t=uT*uBeat2*(1.15-.3*aB.y)+aB.x,q=pulse(t),late=pulse(t-.12),far=distance(aA.xyz,uEye),part=aK.x,u=aK.y;
     vec3 A=normalize(aD.xyz),X=normalize(cross(A,vec3(.31,.2,.93))),Z=cross(X,A);
     mat3 B=mat3(X,A,Z);
     vec3 C=aA.xyz+A*R*.14*q;
@@ -42,7 +42,7 @@ const VERTEX = `
         at[i]=vec3(cos(v)*root,position.y+.10*q,sin(v)*root)*(1.-.12*k)+vec3(0.,-s*(1.+.06*late),0.)
           +vec3(sin(uT*.9-k*4.6+v*2.+aB.x*3.),0.,cos(uT*.8-k*4.1+v*3.+aB.x*5.))*g*k+vec3(cos(v),0.,sin(v))*.35*late*k*(1.-k);
       }
-      vec3 a=C+B*(at[0]*R),b=C+B*(at[1]*R),d=normalize(b-a),e=normalize(cross(d,a-cameraPosition)+1e-5);
+      vec3 a=C+B*(at[0]*R),b=C+B*(at[1]*R),d=normalize(b-a),e=normalize(cross(d,a-uEye)+1e-5);
       float wide=part<1.5?.085+.035*sin(u*13.+v*9.+uT*.7)-.05*u:uThin*(1.-.5*u);
       w=a+e*aK.w*max(wide*R,far*.00045);
       vN=e;
@@ -59,11 +59,11 @@ const VERTEX = `
       w=C+B*(p*R);
       vN=B*n;
     }
-    vW=w;
+    vW=(modelMatrix*vec4(w,1.)).xyz;
     vK=vec4(part,u,aK.z,aK.w);
-    vH=vec2(aB.y,clamp(aB.w+answer(aA.xyz),0.,1.));
-    vFar=exp(-far*.0011)*smoothstep(1.5,10.,distance(w,cameraPosition));
-    gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(w-cameraPosition),1.);
+    vH=vec2(aB.y,clamp(aB.w+answer((modelMatrix*vec4(aA.xyz,1.)).xyz),0.,1.));
+    vFar=exp(-far*.0011)*smoothstep(1.5,10.,distance(w,uEye));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
   }`;
 
 const p = v3();
@@ -105,7 +105,7 @@ function createShoal(name, kind, random, call, parent) {
     uSway: { value: kind.sway },
     uThin: { value: kind.thin },
   };
-  const mesh = add(new THREE.Mesh(geometry, createLight({ vs: VERTEX, glow: kind.glow, uniforms })), 6, parent);
+  const mesh = add(createLight(geometry, { vs: VERTEX, glow: kind.glow, uniforms }), 6, parent);
   mesh.visible = false;
   const list = Array.from({ length: count }, (_, i) => createDrifter(name, kind, i, random));
   return { list, mesh, geometry, places, lives, axes };
@@ -154,13 +154,14 @@ export function createDrifters(random, call, parent) {
     update(dt, eye, bodies) {
       for (const shoal of shoals) {
         const { mesh, geometry, places, lives, axes } = shoal;
+        mesh.position.copy(eye);
         let n = 0;
         for (const jelly of shoal.list) {
           if (!jelly.home || jelly.position.distanceTo(eye) > SEEN) continue;
           swim(jelly, dt);
           for (const body of bodies) makeWay(jelly, body, dt);
           const { position, axis } = jelly;
-          places.setXYZW(n, position.x, position.y, position.z, jelly.radius);
+          places.setXYZW(n, position.x - eye.x, position.y - eye.y, position.z - eye.z, jelly.radius);
           lives.setXYZW(n, jelly.phase, jelly.hue, 0, jelly.wake);
           axes.setXYZW(n, axis.x, axis.y, axis.z, 0);
           n++;

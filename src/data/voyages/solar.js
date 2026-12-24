@@ -1,438 +1,86 @@
-// The voyage through the solar system: the real planets and moons, most of them painted from photographs in maps/, only closer together than they really are.
-import { cos, PI, sin, v3 } from '../../core/math.js';
-import { beside, between, cloud, grownWorld, spot } from '../map.js';
+// The voyage through the solar system. The planets and the moons stand where they really stand on the day you swim, in their true directions and in their
+// true order, only closer together: distances from the Sun are drawn as their square roots. So Neptune, which is thirty times as far away as Earth,
+// is five and a half times as far away here, and the giants still have more room between them than the small planets by the Sun.
+import { sqrt, UP, v3 } from '../../core/math.js';
+import { beside, cloud, grownWorld, spot } from '../map.js';
 import { GROWTH, SPREAD } from '../scale.js';
+import { axisOf, placeOfMoon, planetOf } from './solar/moons.js';
+import { placeOfPlanet, placeOnOrbit, PLANETS, wayOfPlanet } from './solar/planets.js';
+import { WORLDS } from './solar/worlds.js';
 
-/** distance from the Sun, angle around it in degrees, height above the plane */
-const orbit = (distance, degrees, height) => {
-  const angle = (degrees * PI) / 180;
-  return spot(cos(angle) * distance, height, -sin(angle) * distance);
-};
-/** where the planets stand. Their moons are counted from here */
-const PLANETS = {
-  mercury: orbit(14500, 4, 600),
-  venus: orbit(20000, 54, -900),
-  earth: orbit(26000, 98, 700),
-  mars: orbit(32000, 138, -700),
-  jupiter: orbit(39500, 180, 1500),
-  saturn: orbit(45500, 222, -1600),
-  uranus: orbit(49000, 256, 1800),
-  neptune: orbit(51500, 288, -2000),
-  pluto: orbit(53000, 316, 3600),
-};
-const SUN_RADIUS = 5000;
+const UNIT = 34000; // on the map: how far Earth is from the Sun, which is one astronomical unit
+const START = { sunward: 4100, aside: 2300, above: 900 }; // on the map of a world: where you begin, seen from Earth
+const STEPS = 120; // points of an orbit on the chart
+
+/** how far from the Sun something is on the map that is so many astronomical units away */
+export const farFromSun = (units) => UNIT * sqrt(units);
+/** from a place in astronomical units to the space you swim through */
+export function placed(place) {
+  const units = place.length();
+  const k = units ? farFromSun(units) / units : 0;
+  return spot(place.x * k, place.y * k, place.z * k);
+}
+/** the way of something that circles the Sun, see placeOnOrbit(). Begins `from` units away from the Sun, on its way in */
+export function wayRound(orbit, count, from) {
+  const begin = -Math.acos((1 - from / orbit.size) / orbit.round);
+  return Array.from({ length: count }, (_, i) => placed(placeOnOrbit(orbit, begin + (i / count) * 2 * Math.PI)));
+}
 
 /**
- * What all worlds here have in common: nobody has to wake them, the sunlight on their ground is nearly white, and without clouds there are none.
- * If the real tilt of an axis is given, it leans to no other side
+ * What all worlds here have in common: nobody has to wake them, the sunlight on their ground is nearly white, and without clouds there are none
  */
-const real = (world) =>
-  grownWorld({ sleeps: false, light: [2.05, 1.95, 1.8], clouds: null, ...(world.tilt !== undefined && { lean: 0 }), ...world });
+const real = (world) => grownWorld({ sleeps: false, light: [2.05, 1.95, 1.8], clouds: null, ...world });
 
-/** @type {import('../voyages.js').World[]} */
-const WORLDS = [
-  {
-    id: 'sun',
-    name: 'The Sun',
-    at: v3(),
-    radius: SUN_RADIUS,
-    kind: 'star',
-    ink: ['#c04a08', '#ffa028', '#ffe8a0', '#fffbe8'],
-    grain: 1.9,
-    calm: 0.85,
-    seed: 7,
-    tilt: 7.25,
-    line: 'Everything here circles it, you included.',
-    facts: [
-      'The Sun is 1.39 million kilometres wide. More than a million Earths would fit inside.',
-      'Its surface has a temperature of about 5500 degrees Celsius.',
-      'Its light needs a little over eight minutes to reach Earth.',
-    ],
-  },
-  {
-    id: 'mercury',
-    name: 'Mercury',
-    at: PLANETS.mercury,
-    radius: 650,
-    surface: 'mapRock',
-    map: 'mercury',
-    mix: [1, 0.7, 0.15, 1.1],
-    ink: ['#f0e4d8', '#606060'],
-    tilt: 0.03,
-    fallback: { surface: 'craters', ink: ['#4a4440', '#8a8078', '#a89c90', '#c8bcae', '#f0e8de'] },
-    line: 'Small, grey and very, very fast.',
-    facts: [
-      'Mercury is the smallest planet, 4879 kilometres wide.',
-      'From one noon to the next 176 Earth days pass, twice as long as its year.',
-      'It has no moon and almost no air.',
-    ],
-  },
-  {
-    id: 'venus',
-    name: 'Venus',
-    at: PLANETS.venus,
-    radius: 1150,
-    surface: 'mapRock',
-    map: 'venus',
-    mix: [0.7, 0.12, 0.35, 1],
-    known: [
-      [65, 3, 9, 0.03],
-      [-5, 105, 22, 0.012],
-      [25, -77, 11, 0.013],
-      [0, -160, 12, 0.012],
-    ],
-    ink: ['#ffe2b0', '#808080', '#ff5a10'],
-    air: { colour: '#ffcf80', height: 0.028, thick: 2.4 },
-    clouds: { colour: '#f4dca8', cover: 0.42, kind: 1, height: 0.02 },
-    tilt: 177.4,
-    fallback: { surface: 'dunes', ink: ['#c88040', '#e0a860', '#8a4c24', '#c07a40', '#e8c890'] },
-    line: 'Under the clouds it glows like an oven.',
-    facts: [
-      'Venus is the hottest planet, about 465 degrees Celsius on the ground.',
-      'It is almost as large as Earth, 12104 kilometres wide.',
-      'It turns backwards, so the Sun rises in the west.',
-    ],
-  },
-  {
-    id: 'earth',
-    name: 'Earth',
-    at: PLANETS.earth,
-    radius: 1200,
-    surface: 'mapEarth',
-    map: 'earth',
-    extraMap: 'earth-clouds',
-    nightMap: 'earth-night',
-    ink: ['#2a8a9c', '#061c4a'],
-    air: { colour: '#6cb4ff', height: 0.016, thick: 0.8 },
-    clouds: { colour: '#ffffff', height: 0.012 },
-    tilt: 23.4,
-    show: [20, -25],
-    fallback: { surface: 'ocean', ink: ['#2a8a9c', '#061c4a', '#4c6c30', '#8a7a48', '#6a5c4c', '#f0f2f6'] },
-    line: 'Home. The only place where anybody has heard a whale.',
-    facts: [
-      'Earth is 12756 kilometres wide, and seven tenths of it are covered by sea.',
-      'It is the only world on which life is known.',
-      'Humpback whales swim up to 8000 kilometres from their feeding grounds to their nurseries.',
-    ],
-  },
-  {
-    id: 'moon',
-    name: 'The Moon',
-    at: beside(PLANETS.earth, 3300, 700, 2500),
-    radius: 520,
-    kind: 'moon',
-    surface: 'mapRock',
-    map: 'moon',
-    mix: [1, 0.55, 0.1, 1],
-    known: [[-53, -169, 20, -0.012]],
-    ink: ['#f4f0ea', '#606060'],
-    tilt: 6.7,
-    show: [10, 5],
-    fallback: { surface: 'craters', ink: ['#3c3c40', '#8c8a88', '#a8a4a0', '#c4c0b8', '#f0ece4'] },
-    line: 'It pulls at every sea on Earth.',
-    facts: [
-      'The Moon is 3475 kilometres wide and always shows Earth the same side.',
-      'The dark patches are plains of old lava. People once took them for seas.',
-      'Twelve people have walked on it so far, all between 1969 and 1972.',
-    ],
-  },
-  {
-    id: 'mars',
-    name: 'Mars',
-    at: PLANETS.mars,
-    radius: 820,
-    surface: 'mapRock',
-    map: 'mars',
-    mix: [0.45, 0.35, 0.35, 1],
-    // the great volcanoes, basins and canyons where they really are
-    known: [
-      [18.65, -133.8, 6, 0.05],
-      [18.65, -133.8, 0.9, -0.008],
-      [11.9, -104.1, 4.6, 0.032],
-      [1.5, -112.9, 3.8, 0.026],
-      [-8.4, -120.1, 4.6, 0.03],
-      [40.5, -109.6, 10, 0.012],
-      [25, 147.2, 5.4, 0.026],
-      [0, -105, 32, 0.012],
-      [-42.4, 70.5, 17, -0.022],
-      [-49.7, -43, 11, -0.014],
-      [12.9, 87, 9, -0.012],
-      [-7.5, -87, 4.4, -0.02],
-      [-10, -78, 5, -0.024],
-      [-12, -69, 5, -0.026],
-      [-13.5, -60, 5, -0.022],
-      [-12, -50, 5, -0.016],
-    ],
-    ink: ['#f8dccc', '#606060'],
-    show: [2, -92],
-    photo: [1.25, 0.72],
-    air: { colour: '#ffb48c', height: 0.014, thick: 0.35 },
-    clouds: { colour: '#f8e4d8', cover: 0.02, kind: 1 },
-    tilt: 25.2,
-    fallback: { surface: 'dunes', ink: ['#b0502c', '#d07848', '#7c3018', '#a84c2c', '#d8a07c'] },
-    line: 'Red with rust, and full of places to swim through.',
-    facts: [
-      'Mars is 6792 kilometres wide, about half as wide as Earth.',
-      'Olympus Mons is the highest volcano we know, about 22 kilometres high.',
-      'A day on Mars lasts 24.7 hours. Two small moons circle it, Phobos and Deimos.',
-    ],
-  },
-  {
-    id: 'jupiter',
-    name: 'Jupiter',
-    at: PLANETS.jupiter,
-    radius: 3300,
-    kind: 'giant',
-    surface: 'mapGas',
-    map: 'jupiter',
-    ink: ['#dccfc0', '#808080'],
-    air: { colour: '#ffd8b0', height: 0.009, thick: 0.6 },
-    tilt: 3.1,
-    show: [-22, -58],
-    fallback: { surface: 'bands', ink: ['#8a5a3c', '#c08a60', '#d8b48c', '#f0e2cc', '#c8603c', '#e8b090'], mix: [0.012, 1, 0.12, 0.8] },
-    line: 'You could drop every other planet in and it would still have room.',
-    facts: [
-      'Jupiter is the largest planet, 142984 kilometres wide.',
-      'It spins once in less than ten hours, faster than any other planet.',
-      'The Great Red Spot is a storm wider than Earth.',
-      'It has 95 known moons in the count of 2024.',
-    ],
-  },
-  {
-    id: 'io',
-    name: 'Io',
-    at: beside(PLANETS.jupiter, 4600, 900, 5600),
-    radius: 540,
-    kind: 'moon',
-    surface: 'mapRock',
-    map: 'io',
-    photo: [1.4, 0.8],
-    mix: [0.5, 0, 0.3, 0.9],
-    ink: ['#ffeeb0', '#808080', '#ff5a10'],
-    air: { colour: '#c8d8a0', height: 0.03, thick: 0.12 },
-    fallback: { surface: 'lava', ink: ['#4c4420', '#a89840', '#e0d078', '#ff5a10', '#ff9a30', '#ffe080'] },
-    line: 'It smells of sulphur, if you ask a whale.',
-    facts: [
-      'Io has more active volcanoes than any other world we know, over 400.',
-      'Jupiter kneads it like dough, and that keeps it hot inside.',
-      'It is 3643 kilometres wide.',
-    ],
-  },
-  {
-    id: 'europa',
-    name: 'Europa',
-    at: beside(PLANETS.jupiter, -7600, 1600, 4200),
-    radius: 490,
-    kind: 'moon',
-    surface: 'mapRock',
-    map: 'europa',
-    mix: [-0.5, 0.05, 0.12, 0.8],
-    ink: ['#ece0d0', '#ffffff', '#000000', '#7c4c34'],
-    fallback: { surface: 'ice', ink: ['#a89c8c', '#e8e4dc', '#8a5a40', '#000000', '#000000', '#6079ad'], mix: [1.2, 0.1, 0, 1.2] },
-    line: 'There is a sea under the ice. Listen closely.',
-    facts: [
-      'Under its shell of ice Europa hides a salty ocean.',
-      'It probably holds twice as much water as all the seas on Earth.',
-      'The spacecraft Europa Clipper is on its way and arrives in 2030.',
-    ],
-  },
-  {
-    id: 'ganymede',
-    name: 'Ganymede',
-    at: beside(PLANETS.jupiter, -5200, -2600, -9600),
-    radius: 680,
-    kind: 'moon',
-    surface: 'mapRock',
-    map: 'ganymede',
-    mix: [0.8, 0.35, 0.15, 1],
-    ink: ['#d8d0c4', '#808080'],
-    fallback: { surface: 'craters', ink: ['#4c4640', '#8c847a', '#aca49a', '#c8c0b4', '#f4f0e8'] },
-    line: 'The biggest moon of all, and it knows.',
-    facts: [
-      'Ganymede is the largest moon in the solar system, wider than the planet Mercury.',
-      'It is the only moon with a magnetic field of its own.',
-    ],
-  },
-  {
-    id: 'callisto',
-    name: 'Callisto',
-    at: beside(PLANETS.jupiter, 9800, -1900, -8400),
-    radius: 640,
-    kind: 'moon',
-    surface: 'craters',
-    seed: 61,
-    mix: [0.85, 1.2, 1.3, -0.45],
-    ink: ['#3c3630', '#5c544a', '#7a7064', '#a49a8c', '#e4dccc'],
-    line: 'Hit by everything that ever came past.',
-    facts: [
-      'Callisto has one of the oldest and most cratered surfaces in the solar system.',
-      'It is 4821 kilometres wide, almost as wide as Mercury.',
-    ],
-  },
-  {
-    id: 'saturn',
-    name: 'Saturn',
-    at: PLANETS.saturn,
-    radius: 2950,
-    kind: 'giant',
-    surface: 'mapGas',
-    map: 'saturn',
-    ink: ['#fff4e0', '#808080'],
-    air: { colour: '#ffe0a8', height: 0.01, thick: 0.6 },
-    tilt: 26.7,
-    ring: { profile: 'saturn', seed: 9, inner: 1.24, outer: 2.27, ink: ['#a89478', '#f0dfc0', '#d0c4b0'] },
-    fallback: { surface: 'bands', ink: ['#a88c5c', '#c8ac78', '#dcc698', '#f0e4c4', '#e0c490', '#f0e4c4'], mix: [0.006, 0.8, 0.03, 0.6] },
-    line: 'Swim through the rings. They are mostly snowballs.',
-    facts: [
-      'The rings of Saturn are bits of ice, from grains of dust to blocks as large as houses.',
-      'They are hundreds of thousands of kilometres wide, but in most places only about ten metres thick.',
-      'Saturn has 274 known moons, more than any other planet.',
-      'It is 120536 kilometres wide and lighter than water.',
-    ],
-  },
-  {
-    id: 'titan',
-    name: 'Titan',
-    at: beside(PLANETS.saturn, 8300, 3300, 4400),
-    radius: 670,
-    kind: 'moon',
-    surface: 'haze',
-    seed: 62,
-    mix: [0.13, 0.9, 0, 0],
-    ink: ['#241812', '#0a0806', '#6c4420', '#a87840', '#c89c60'],
-    air: { colour: '#ffb050', height: 0.04, thick: 2.6 },
-    clouds: { colour: '#d8a058', cover: 0.3, kind: 1 },
-    line: 'Rain, rivers and lakes, but nothing here is water.',
-    facts: [
-      'Titan is the only moon with thick air. It is denser than the air on Earth.',
-      'Rain, rivers and lakes on Titan are made of liquid methane and ethane.',
-      'It is 5150 kilometres wide.',
-    ],
-  },
-  {
-    id: 'enceladus',
-    name: 'Enceladus',
-    at: beside(PLANETS.saturn, -6800, 2600, 4400),
-    radius: 200,
-    kind: 'moon',
-    surface: 'mapRock',
-    map: 'enceladus',
-    blank: [0.97, 0.97, 0.97],
-    mix: [0.35, 0.25, 0.5, 0.7],
-    ink: ['#e8f0f8', '#ffffff'],
-    fallback: { surface: 'ice', ink: ['#b8c8d8', '#f0f6fc', '#60a0b8', '#000000', '#000000', '#6079ad'], mix: [1, 0.4, 0, 1] },
-    line: 'White as milk, with fountains at the south pole.',
-    facts: [
-      'Enceladus is only 504 kilometres wide, but a warm ocean lies under its ice.',
-      'Fountains of water shoot out of cracks near its south pole and feed one of the rings of Saturn.',
-      'No other world in the solar system reflects as much light.',
-    ],
-  },
-  {
-    id: 'uranus',
-    name: 'Uranus',
-    at: PLANETS.uranus,
-    radius: 2000,
-    kind: 'giant',
-    surface: 'bands',
-    seed: 63,
-    mix: [0.004, 0.22, 0.05, 0.35],
-    ink: ['#6fb4bc', '#8ccad0', '#a4dce0', '#c4ecee', '#b4e4e8', '#d8f4f4'],
-    air: { colour: '#a8f0f8', height: 0.014, thick: 0.9 },
-    tilt: 97.8,
-    ring: { profile: 'uranus', seed: 11, inner: 1.6, outer: 2.02, ink: ['#5c6470', '#a0a8b0', '#8088a0'] },
-    line: 'It lies on its side and rolls along.',
-    facts: [
-      'Uranus is tipped over by 98 degrees and rolls around the Sun on its side.',
-      'Its rings are thin and dark. They were discovered in 1977.',
-      'It is 51118 kilometres wide, about four times as wide as Earth.',
-    ],
-  },
-  {
-    id: 'neptune',
-    name: 'Neptune',
-    at: PLANETS.neptune,
-    radius: 1950,
-    kind: 'giant',
-    surface: 'mapGas',
-    map: 'neptune',
-    mix: [1, 0.7, 1, 1],
-    ink: ['#b4c0ff', '#808080'],
-    air: { colour: '#80c0ff', height: 0.013, thick: 1 },
-    tilt: 28.3,
-    fallback: { surface: 'bands', ink: ['#3c70a8', '#5890c4', '#78acd8', '#a8d0ec', '#486c9c', '#d0e8f8'], mix: [0.008, 0.6, 0.08, 0.4] },
-    line: 'The last giant before the dark. Mind the wind.',
-    facts: [
-      'The fastest winds in the solar system blow on Neptune, up to about 2000 kilometres an hour.',
-      'It needs 165 years to go around the Sun once.',
-      'Its place was calculated before anybody saw it, in 1846.',
-    ],
-  },
-  {
-    id: 'triton',
-    name: 'Triton',
-    at: beside(PLANETS.neptune, 3600, 1800, 3500),
-    radius: 440,
-    kind: 'moon',
-    surface: 'mapRock',
-    map: 'triton',
-    blank: [0.565, 0.545, 0.515],
-    mix: [0.6, 0.2, 0.2, 0.9],
-    ink: ['#f4e4dc', '#c0c0c0'],
-    air: { colour: '#c0d0ff', height: 0.02, thick: 0.1 },
-    tilt: 157,
-    fallback: { surface: 'ice', ink: ['#a89c98', '#e8dcd4', '#7c6c6c', '#000000', '#000000', '#6079ad'], mix: [0.7, 0.2, 0, 1] },
-    line: 'It goes around the wrong way and does not care.',
-    facts: [
-      'Triton is the only large moon that circles its planet backwards.',
-      'It was probably caught by Neptune long ago.',
-      'Geysers of nitrogen rise from its ice. The ground is colder than minus 230 degrees Celsius.',
-    ],
-  },
-  {
-    id: 'pluto',
-    name: 'Pluto',
-    at: PLANETS.pluto,
-    radius: 400,
-    surface: 'heart',
-    seed: 64,
-    ink: ['#6c4430', '#a88468', '#dcd0c0', '#3c241c', '#c8ac90'],
-    air: { colour: '#90b8ff', height: 0.03, thick: 0.14 },
-    tilt: 122.5,
-    show: [20, -96],
-    line: 'Far out, very cold, and it has a heart.',
-    facts: [
-      'Pluto carries a bright plain in the shape of a heart. It is made of frozen nitrogen.',
-      'It is about 2377 kilometres wide, smaller than our Moon.',
-      'Next to the heart lies a dark region that was first nicknamed the Whale.',
-      'Since 2006 it counts as a dwarf planet. The spacecraft New Horizons flew past in 2015.',
-    ],
-  },
-];
+/** in the open between Earth and the Sun, and on the side where our moon is not */
+function findStart(earth, moon) {
+  const sunward = earth.clone().negate().normalize();
+  const aside = v3().crossVectors(sunward, UP).normalize();
+  if (moon.clone().sub(earth).dot(aside) > 0) aside.negate();
+  const { x, y, z } = sunward.multiplyScalar(START.sunward).addScaledVector(aside, START.aside).addScaledVector(UP, START.above);
+  return beside(earth, x, y, z);
+}
 
-/** @type {import('../voyages.js').Voyage} */
-export const SOLAR = {
-  id: 'solar',
-  name: 'The Solar System',
-  sky: { natural: 1, stars: 1.25, seed: 0, tint: [0.22, 0.9, 0.16], haze: 0.000004 / SPREAD },
-  sun: { style: 'body', position: v3(), radius: SUN_RADIUS * GROWTH, light: v3(2.5, 2.38, 2.2) },
-  start: { position: beside(PLANETS.earth, 2300, 900, 4100), lookAt: PLANETS.earth },
-  bodies: WORLDS.map(real),
-  clouds: [
-    // dust between Mars and Jupiter, and far out beyond Neptune
-    cloud(between(PLANETS.mars, PLANETS.jupiter, 0.45, [0, 900, 600]), 2400, [1.3, 0.6, 1.1], ['#e8c090', '#3c2c34']),
-    cloud(between(PLANETS.neptune, PLANETS.pluto, 0.5, [900, 600, -900]), 2100, [1.1, 0.8, 1], ['#90b8f0', '#28304c']),
-  ],
-  homes: {
-    dolphin: 'earth',
-    manta: 'earth',
-    hammerhead: 'mars', // round the highest mountains of all
-    spermwhale: 'jupiter',
-    narwhal: 'europa',
-    orca: 'neptune',
-    humpback: ['earth', 'europa', 'titan', 'enceladus'],
-    bluewhale: ['earth', 'jupiter', 'saturn', 'uranus', 'neptune'],
-    whaleshark: ['earth', 'jupiter', 'saturn', 'titan'],
-  },
-  main: ['earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'mercury', 'venus'],
-};
+/**
+ * The voyage on a day
+ * @param {Date} date
+ * @returns {import('../voyages.js').Voyage}
+ */
+export function createSolar(date) {
+  const places = { sun: v3() };
+  for (const id of PLANETS) places[id] = placed(placeOfPlanet(id, date));
+  const radiusOf = (id) => WORLDS.find((world) => world.id === id).radius;
+  for (const { id } of WORLDS)
+    places[id] ??= placeOfMoon(id, date)
+      .multiplyScalar(radiusOf(planetOf(id)) * GROWTH)
+      .add(places[planetOf(id)]);
+  /** opposite of a planet, so many astronomical units from the Sun */
+  const across = (planet, units) => places[planet].clone().setLength(-farFromSun(units) * SPREAD);
+
+  return {
+    id: 'solar',
+    name: 'The Solar System',
+    sky: { natural: 1, stars: 1.25, seed: 0, tint: [0.22, 0.9, 0.16], haze: 0.0000012 / SPREAD },
+    sun: { style: 'body', position: v3(), radius: radiusOf('sun') * GROWTH, light: v3(2.5, 2.38, 2.2) },
+    start: { position: findStart(places.earth, places.moon), lookAt: places.earth },
+    edge: farFromSun(215) * SPREAD,
+    bodies: WORLDS.map((world) => real({ ...world, at: places[world.id], ...axisOf(world.id) })),
+    clouds: [
+      // dust outside the belt of asteroids, and far out beyond Neptune
+      cloud(across('jupiter', 3.7), 2400, [1.3, 0.6, 1.1], ['#e8c090', '#3c2c34']),
+      cloud(across('pluto', 41), 2100, [1.1, 0.8, 1], ['#90b8f0', '#28304c']),
+    ],
+    ways: PLANETS.map((id) => wayOfPlanet(id, date, STEPS).map(placed)),
+    homes: {
+      dolphin: 'earth',
+      manta: 'earth',
+      hammerhead: 'mars', // round the highest mountains of all
+      spermwhale: 'jupiter',
+      narwhal: 'europa',
+      orca: 'neptune',
+      humpback: ['earth', 'europa', 'titan', 'enceladus'],
+      bluewhale: ['earth', 'jupiter', 'saturn', 'uranus', 'neptune'],
+      whaleshark: ['earth', 'jupiter', 'saturn', 'titan'],
+    },
+    main: ['earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'mercury', 'venus'],
+  };
+}

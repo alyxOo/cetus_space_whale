@@ -1,10 +1,10 @@
 // Where you can travel: the constellation of the whale, our own solar system, and endless invented skies. Each of the three has a file in voyages/.
 // Here stands what can be said about a voyage and about a world. A new world is one more entry in the table of its voyage.
 import { CETUS } from './voyages/cetus.js';
-import { SOLAR } from './voyages/solar.js';
+import { createSolar } from './voyages/solar.js';
 
 export { createEndless } from './voyages/endless.js';
-export const VOYAGES = { cetus: CETUS, solar: SOLAR };
+export const VOYAGES = { cetus: CETUS, solar: createSolar(new Date()) };
 
 /** @typedef {import('three').Vector3} Vector3 */
 
@@ -26,6 +26,8 @@ export const VOYAGES = { cetus: CETUS, solar: SOLAR };
  *   A star has four: dark, middle, bright, white hot
  * @property {number} [tilt] degrees by which its axis leans forward, 14 if nothing else is said
  * @property {number} [lean] and to the side, 8 if nothing else is said
+ * @property {Vector3} [axis] the direction of its north pole, if that is known. Then it needs neither tilt nor lean
+ * @property {boolean} [isBackwards] seen from above that pole it turns clockwise
  *
  * what it is made of
  * @property {string} [surface] a recipe from world/surfaces.js
@@ -76,6 +78,8 @@ export const VOYAGES = { cetus: CETUS, solar: SOLAR };
  * @property {{ style: 'sliced' | 'body', position: Vector3, radius: number, light: Vector3, ink?: string[] }} sun
  *   sliced: the great one behind the sky, with three colours. body: it is one of the worlds
  * @property {{ position: Vector3, lookAt: Vector3 }} start
+ * @property {number} [edge] so far from the middle a current turns you round, EDGE in config.js if nothing else is said
+ * @property {Vector3[][]} [ways] the orbits of the planets, for the chart
  * @property {World[]} bodies
  * @property {Cloud[]} clouds at most eight
  * @property {Object<string, string | string[]>} homes where a species lives: the id of a world or of a landmark, for a nomad the worlds on its way.

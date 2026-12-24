@@ -33,9 +33,22 @@ const fragment = (glow) => `
   }`;
 
 /**
- * The material of something that glows.
- * vs: a vertex shader that can call answer(place). It has to set vK, the mark of the point, vW and vN, its place and normal in the world,
+ * The material of something that glows. Its places are counted from the middle of its mesh, because far out in space the numbers of a graphics card are
+ * too rough to count from the origin.
+ * vs: a vertex shader that can call answer(place) and knows uEye, the eye seen from the middle. It has to set vK, the mark of the point, vW and vN, its place and
+ * normal in the world,
  * vH, its hue and how excited it is, and vFar, how much of its light still arrives. glow: see Kind in kinds.js
  */
-export const createLight = ({ vs, glow, uniforms }) =>
-  createMaterial({ ...GLOW, side: THREE.DoubleSide, uniforms, vs: ANSWER + vs, fs: fragment(glow) });
+export function createLight(geometry, { vs, glow, uniforms }) {
+  const uEye = { value: new THREE.Vector3() };
+  const material = createMaterial({
+    ...GLOW,
+    side: THREE.DoubleSide,
+    uniforms: { ...uniforms, uEye },
+    vs: `uniform vec3 uEye;${ANSWER}${vs}`,
+    fs: fragment(glow),
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.onBeforeRender = (renderer, scene, camera) => uEye.value.setFromMatrixPosition(camera.matrixWorld).sub(mesh.position);
+  return mesh;
+}

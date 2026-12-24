@@ -32,9 +32,9 @@ export function createBreath() {
       // the push is spent after a moment, then the mist only drifts and swells
       vec3 p=aPlace.xyz+aSpeed.xyz*(1.-exp(-t*${fades}))/${fades};
       p+=(vec3(VOL(p*.03+aShape.z).r,VOL(p*.03+.4).r,VOL(p*.03+.7+aShape.z).r)-.5)*k*aShape.y*1.6;
-      vec4 m=vec4(mat3(viewMatrix)*(p-cameraPosition),1.);
+      vec4 m=modelViewMatrix*vec4(p,1.);vec3 w=(modelMatrix*vec4(p,1.)).xyz;
       float r=mix(aShape.x,aShape.y,1.-exp(-t*2.2))*on,c=cos(aShape.z*6.+t*.3),s=sin(aShape.z*6.+t*.3);vQ=position.xy;m.xy+=mat2(c,s,-s,c)*vQ*r;
-      gl_Position=projectionMatrix*m;vec3 L=normalize(uSunP-p),V=normalize(p-cameraPosition);
+      gl_Position=projectionMatrix*m;vec3 L=normalize(uSunP-w),V=normalize(w-cameraPosition);
       vK=vec3(aShape.z,k,pow(clamp(dot(V,L),0.,1.),4.));
       vA=aShape.w*on*smoothstep(0.,.05,t)*pow(1.-k,1.6)*smoothstep(uSize,8.*uSize,-m.z);}`,
     fs: `varying vec2 vQ;varying vec3 vK;varying float vA;
@@ -42,12 +42,12 @@ export function createBreath() {
       float n=VOL(vec3(vQ*.22,vK.x*3.+uT*.03)).r*.6+VOL(vec3(vQ*.7,vK.x*5.)).g*.4,d=smoothstep(.30,.72,n*(1.15-r*.55));
       vec3 c=mix(vec3(.42,.66,1.),vec3(1.,.62,.55),.35+.65*vK.z)*(.55+1.6*vK.z);gl_FragColor=vec4(c*d*(1.-r)*(1.-r),vA);}`,
   });
-  const { aPlace, aSpeed, aShape } = pool.slots;
+  const { aSpeed, aShape } = pool.slots;
   const push = v3();
   /** small, large: its radius at the beginning and in the end */
   function puff(from, { seconds, small, large, power }) {
     const i = pool.next();
-    aPlace.setXYZW(i, from.x, from.y, from.z, shared.uT.value + chance() * 0.25);
+    pool.place(i, from, shared.uT.value + chance() * 0.25);
     aSpeed.setXYZW(i, push.x, push.y, push.z, seconds);
     aShape.setXYZW(i, small, large, chance(), power);
   }

@@ -28,10 +28,17 @@ function turnToDay(place, tilt, toSun) {
 const turned = new THREE.Quaternion();
 const back = new THREE.Quaternion();
 
-/** spec: { radius, tilt, lean, show: [latitude, longitude] of a place that starts in the sun }. toSun: direction. still: it does not turn */
-export function createSpin({ radius, tilt = 14, lean = 8, show = null }, { position, toSun, still = false }) {
-  const stand = new THREE.Quaternion().setFromEuler(new THREE.Euler((tilt * PI) / 180, 0, (lean * PI) / 180));
-  const speed = still ? 0 : min(FASTEST, GROUND_SPEED / radius);
+/** how a world stands: with its axis in a known direction, or tilted by so many degrees forward and to the side */
+const standOf = ({ axis, tilt = 14, lean = 8 }) =>
+  axis
+    ? new THREE.Quaternion().setFromUnitVectors(NORTH, axis)
+    : new THREE.Quaternion().setFromEuler(new THREE.Euler((tilt * PI) / 180, 0, (lean * PI) / 180));
+
+/** spec: see World in data/voyages.js, show: [latitude, longitude] of a place that starts in the sun. toSun: direction. still: it does not turn */
+export function createSpin(spec, { position, toSun, still = false }) {
+  const { radius, show = null, isBackwards = false } = spec;
+  const stand = standOf(spec);
+  const speed = still ? 0 : min(FASTEST, GROUND_SPEED / radius) * (isBackwards ? -1 : 1);
   let angle = show ? turnToDay(globe(show[0], show[1]), stand, toSun) : 0;
   const group = new THREE.Group();
   group.position.copy(position);

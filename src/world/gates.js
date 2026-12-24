@@ -94,7 +94,7 @@ export function createGates(world, parent) {
       geometry,
       createMaterial({
         vs: `attribute mat4 aM;attribute float aHit;varying float vK,vH;varying vec3 vW,vN;void main(){vK=uv.x;vH=exp(-(uT-aHit)*1.5);
-          vec4 w=aM*vec4(position*(1.+.30*vH*sin(min((uT-aHit)*7.,3.1416))),1.);vW=w.xyz;vN=mat3(aM)*normal;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vW-cameraPosition),1.);}`,
+          vec4 w=aM*vec4(position*(1.+.30*vH*sin(min((uT-aHit)*7.,3.1416))),1.);vW=(modelMatrix*w).xyz;vN=mat3(aM)*normal;gl_Position=projectionMatrix*modelViewMatrix*w;}`,
         fs: `varying float vK,vH;varying vec3 vW,vN;void main(){float nv=clamp(dot(normalize(vN),normalize(cameraPosition-vW)),0.,1.);
           vec3 c=mix(vec3(1.,.035,.30),vec3(.03,.62,1.),.5+.5*cos(vK*6.2832));c=mix(c,vec3(1.,.42,.05),pow(fract(vK*3.-uT*.45),6.));
           c=c*2.7+mix(c,vec3(1.),.55)*pow(nv,3.)*1.5;SOLID(deep(c*(1.+.25*uBeat+vH*2.2),vW));}`,
@@ -111,6 +111,7 @@ export function createGates(world, parent) {
   let wait = 0;
   let shown = [];
   function arrange(eye) {
+    mesh.position.copy(eye); // far out in space the numbers of a graphics card are too rough to count from the origin
     shown = list
       .map((gate) => ({ gate, far: gate.position.distanceToSquared(eye) }))
       .sort((a, b) => a.far - b.far)
@@ -119,7 +120,7 @@ export function createGates(world, parent) {
     shown.forEach((gate, i) => {
       x.crossVectors(abs(gate.direction.y) > 0.95 ? x.set(1, 0, 0) : UP, gate.direction).normalize();
       y.crossVectors(gate.direction, x);
-      m.makeBasis(x, y, gate.direction).scale(through.setScalar(gate.radius)).setPosition(gate.position);
+      m.makeBasis(x, y, gate.direction).scale(through.setScalar(gate.radius)).setPosition(through.subVectors(gate.position, eye));
       m.toArray(matrices.array, i * 16);
       hits.setX(i, gate.hit);
     });
