@@ -2,7 +2,7 @@
 import { at } from '../page/elements.js';
 
 /** these belong to another screen and lead back to it. Whoever opens one of the others begins a new trail */
-const BELOW = new Set(['voyages', 'animals', 'logbook', 'settings', 'graphics', 'credits', 'question']);
+const BELOW = new Set(['voyages', 'animals', 'logbook', 'settings', 'volume', 'graphics', 'credits', 'question']);
 const SCREENS = ['loading', 'title', ...BELOW, 'pause', 'finale', 'lost'];
 
 /**

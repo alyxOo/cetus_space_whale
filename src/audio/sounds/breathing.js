@@ -73,8 +73,11 @@ export function createBreathing({ context, gain, filter, panner, hiss, out }) {
       const loud = (level * strength) / (1 + distance / 60);
       if (loud < 0.01) return;
       const at = context.currentTime;
-      const place = panner(clamp(pan, -0.9, 0.9), distance ? out.voices : out.effects);
-      const to = [filter('lowpass', 900 + 15000 * exp(-distance / 300), 0.5, place), gain(0.4, out.reverb)];
+      const place = panner(clamp(pan, -0.9, 0.9), distance ? out.voices.water : out.effects.clear);
+      const to = [
+        filter('lowpass', 900 + 15000 * exp(-distance / 300), 0.5, place),
+        gain(0.4, distance ? out.voices.reverb : out.effects.reverb),
+      ];
       breatheOut(at, breath, loud, to);
       breatheIn(at + seconds + 0.14, breath, loud, to);
     },

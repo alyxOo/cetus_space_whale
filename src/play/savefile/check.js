@@ -68,7 +68,7 @@ const CHECKS = {
   },
 };
 /** settings that go into no file, because they belong to this device */
-export const STAYS_HERE = ['saveFile', 'quality', 'graphics', 'brightness', 'limit', 'rate']; // graphics fit one device and would not fit another
+export const STAYS_HERE = ['saveFile', 'volumes', 'quality', 'graphics', 'brightness', 'limit', 'rate']; // what fits one device would not fit another
 
 function checkVoyage(slot, { awake, visited, krill, seconds, finished }) {
   const worlds = (ids) => listOf(ids, (id) => worldOf(id)?.slot === slot).slice(0, MOST.worlds);

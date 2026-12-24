@@ -15,9 +15,9 @@ export function createFanfares({ context, gain, filter, swing, hiss, thud, out }
     loud.gain.linearRampToValueAtTime(level, at + 0.05);
     loud.gain.setTargetAtTime(level * 0.6, at + 0.05, 0.4);
     loud.gain.setTargetAtTime(0, at + seconds, 0.3);
-    loud.connect(out.effects);
-    loud.connect(gain(0.6, out.reverb));
-    loud.connect(gain(0.25, out.echo));
+    loud.connect(out.effects.clear);
+    loud.connect(gain(0.6, out.effects.reverb));
+    loud.connect(gain(0.25, out.effects.echo));
     const color = filter('lowpass', 700, 0.8, loud);
     color.frequency.setValueAtTime(600, at);
     color.frequency.linearRampToValueAtTime(3400, at + 0.18);

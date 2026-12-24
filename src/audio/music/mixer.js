@@ -22,7 +22,7 @@ function createChorus({ gain, panner, delay, swing }, target) {
 /** @param {import('../engine.js').Engine} engine */
 export function createMixer(engine) {
   const { context, gain, filter, out } = engine;
-  const stage = gain(0, out.music);
+  const stage = gain(0, out.music.water);
   stage.gain.setTargetAtTime(1, context.currentTime, 0.5);
   const pump = gain(1, stage);
   const chorus = createChorus(engine, pump);
@@ -34,8 +34,8 @@ export function createMixer(engine) {
   for (const [name, { way, reverb, echo }] of Object.entries(PLAYERS)) {
     goals[name] = 0;
     faders[name] = gain(0, ways[way]);
-    if (reverb) faders[name].connect(gain(reverb, out.reverb));
-    if (echo) faders[name].connect(gain(echo, out.echo));
+    if (reverb) faders[name].connect(gain(reverb, out.music.reverb));
+    if (echo) faders[name].connect(gain(echo, out.music.echo));
   }
 
   return {

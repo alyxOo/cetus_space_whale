@@ -131,6 +131,55 @@ function createDesk({ light = false } = {}) {
   };
 }
 
+test('music, animals and all other sounds have a fader each, and no sound finds a way round it', () => {
+  const card = createSoundCard();
+  const engine = createEngine(card);
+  const isHeard = (node, closed, seen = new Set()) => {
+    if (node === card.destination) return true;
+    if (seen.has(node) || closed.has(node)) return false;
+    seen.add(node);
+    return node.targets.some((target) => isHeard(target, closed, seen));
+  };
+  /** the nodes that let nothing through */
+  const closedOnes = () => new Set(card.gains.filter((node) => node.gain.goal === 0));
+  const played = {};
+  const listenTo = (part, play) => {
+    const before = card.sources.length;
+    play();
+    played[part] = card.sources.slice(before);
+    assert.ok(played[part].length > 0, part);
+  };
+  const music = createMusic(engine, 'cetus');
+  listenTo('music', () => {
+    music.layers(6, true);
+    for (let t = 0; t < 8; t += 0.2) music.schedule((card.currentTime = t) + 0.22);
+  });
+  const sounds = createSounds(engine, () => music);
+  listenTo('effects', () => {
+    for (const name of ['gulp', 'snap', 'suck', 'roll', 'bump', 'discover']) sounds[name]();
+    sounds.gate(3);
+    sounds.splash(1, true);
+    sounds.blow('orca');
+    for (const place of PLACES) sounds.near(place, 1, 0);
+  });
+  const voices = createVoices(engine);
+  listenTo('voices', () => {
+    for (const species of SPECIES_IDS) voices.voice(species, 'call', { distance: 60 });
+    sounds.blow('orca', { distance: 60 });
+  });
+  for (const off of ['music', 'voices', 'effects', 'all']) {
+    const before = closedOnes(); // sounds that are over have closed theirs already
+    engine.setVolume(off, 0);
+    const closed = closedOnes().difference(before);
+    for (const [part, list] of Object.entries(played)) {
+      const heard = list.filter((source) => isHeard(source, closed)).length;
+      if (off === part || off === 'all') assert.equal(heard, 0, `${part} is heard although ${off} is silent`);
+      else assert.ok(heard > 0, `${part} falls silent together with ${off}`);
+    }
+    engine.setVolume(off, 1);
+  }
+});
+
 test('every sound ends by itself', () => {
   const { sounds, sounding, wait } = createDesk();
   const list = [
@@ -274,7 +323,7 @@ test('audio.js takes everything at any time: before the first click, while it pl
     }
   };
   const functions = Object.keys(audio).filter((name) => typeof Object.getOwnPropertyDescriptor(audio, name).value === 'function');
-  assert.deepEqual(functions.filter((name) => !['start', 'sleep', 'mute'].includes(name)).sort(), Object.keys(REQUESTS).sort());
+  assert.deepEqual(functions.filter((name) => !['start', 'sleep', 'mute', 'follow'].includes(name)).sort(), Object.keys(REQUESTS).sort());
 
   audio.start(); // a browser without sound
   askForEverything();
@@ -293,6 +342,7 @@ test('audio.js takes everything at any time: before the first click, while it pl
     wait(3);
   }
   assert.ok(audio.kicks.length > 0, 'no drums');
+  for (const part of ['all', 'music', 'animals', 'sounds']) audio.follow(part);
   audio.mute(true);
   audio.sleep();
   askForEverything();

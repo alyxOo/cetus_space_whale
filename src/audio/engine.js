@@ -40,6 +40,23 @@ function createEcho({ gain, filter, panner, delay }, water, reverb) {
 }
 
 /**
+ * A part of the sound that has a fader of its own: the music, the voices of the animals or everything else. Its ways lead through the water, clear
+ * through your own body, into the reverb and into the echo, and the fader is on all of them
+ * @template {string} Way
+ * @param {{ context: BaseAudioContext, gain: (value: number, target: AudioNode) => GainNode }} tools
+ * @param {Record<Way, AudioNode>} ways
+ */
+function createPart({ context, gain }, ways) {
+  const faders = /** @type {Record<Way, GainNode>} */ ({});
+  for (const way of /** @type {Way[]} */ (Object.keys(ways))) faders[way] = gain(1, ways[way]);
+  const all = /** @type {GainNode[]} */ (Object.values(faders));
+  return Object.assign(faders, {
+    /** value: 0 silent, 1 as loud as it should be */
+    fade: (value, seconds) => all.forEach((fader) => fader.gain.setTargetAtTime(value, context.currentTime, seconds / 3)),
+  });
+}
+
+/**
  * light: fewer voices and a shorter reverb, for phones
  * @param {BaseAudioContext} context
  */
@@ -53,10 +70,8 @@ export function createEngine(context, { light = false } = {}) {
   const glue = press(context, { threshold: -15, knee: 12, ratio: 2.5, attack: 0.012, release: 0.25 }, limiter);
   const master = gain(1, glue);
   const water = filter('lowpass', OPEN, 0.7, master); // closes when you swim inside a cloud of gas
-  const effects = gain(0.9, master); // what you do yourself is heard through your own body and stays clear
-  const voices = gain(1, water);
+  const clear = gain(0.9, master); // what you do yourself is heard through your own body and stays clear
   const aside = gain(1, water); // the music steps aside while an animal speaks
-  const music = gain(0.5, aside);
 
   const noise = createNoise(context, random);
   const room = context.createConvolver();
@@ -64,6 +79,12 @@ export function createEngine(context, { light = false } = {}) {
   room.connect(gain(0.9, water));
   const reverb = gain(1, room);
   const { echo, follow } = createEcho(nodes, water, reverb);
+  const desk = { context, gain };
+  const out = {
+    music: createPart(desk, { water: gain(0.5, aside), reverb, echo }),
+    voices: createPart(desk, { water, clear, reverb, echo }),
+    effects: createPart(desk, { water, clear, reverb, echo }),
+  };
 
   let presence = 0; // how strongly an animal is speaking right now, 0..1
   return {
@@ -73,12 +94,13 @@ export function createEngine(context, { light = false } = {}) {
     noise,
     ...nodes,
     ...createBursts(context, nodes, { noise, random }),
-    out: { music, voices, effects, reverb, echo, water },
+    out,
     /** the echo follows the beat of the music */
     setEcho: follow,
-    /** 0 silent, 1 as loud as it should be */
-    setVolume(value, seconds = 0.12) {
-      master.gain.setTargetAtTime(value, context.currentTime, seconds / 3);
+    /** part: one of `out`, or 'all'. value: 0 silent, 1 as loud as it should be */
+    setVolume(part, value, seconds = 0.12) {
+      if (part === 'all') master.gain.setTargetAtTime(value, context.currentTime, seconds / 3);
+      else out[part].fade(value, seconds);
     },
     /** the muffled world inside a cloud of gas */
     muffle(on) {

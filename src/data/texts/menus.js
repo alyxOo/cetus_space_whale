@@ -84,6 +84,18 @@ export const menus = {
     saveFile: 'Save file',
   },
 
+  volume: {
+    heading: 'Volume',
+    all: 'Everything',
+    music: 'Music',
+    animals: 'Animals',
+    sounds: 'Sounds',
+    // a word below some of them
+    about: { animals: 'Calls and songs, yours as well', sounds: 'Water, breath, food and gates' },
+    percent: (share) => `${Math.round(share * 100)} %`,
+    off: 'The sound is off.',
+  },
+
   /** the graphics options, see data/graphics.js */
   graphics: {
     heading: 'Graphics',

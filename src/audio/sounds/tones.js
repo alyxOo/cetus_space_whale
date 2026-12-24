@@ -4,9 +4,9 @@ import { hertz } from '../music/notation.js';
 /** @param {import('../engine.js').Engine} engine */
 export function createTones({ context, random, gain, filter, out }) {
   /** where the sounds of your own body go: straight to the ear, and a little into the deep water */
-  const wet = [out.effects, gain(0.45, out.reverb)];
+  const wet = [out.effects.clear, gain(0.45, out.effects.reverb)];
   /** the same with an echo in time with the music */
-  const echoing = [...wet, out.echo];
+  const echoing = [...wet, out.effects.echo];
 
   /**
    * bright: the highest pitch that passes, in Hz. slide: how many half tones lower it begins, bend: about how many seconds it takes to get up there

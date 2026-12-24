@@ -18,6 +18,7 @@ import { createHelm } from './helm.js';
 import { createHud } from './hud.js';
 import { createRate } from './hud/rate.js';
 import { createInput } from './input.js';
+import { listening } from './listening.js';
 import { createMenus } from './menus.js';
 import { createRules } from './rules.js';
 import { isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
@@ -58,6 +59,7 @@ const menus = createMenus({
     saveVoyage();
   },
   fullscreen,
+  ...listening,
   setAuto: helm.setAuto,
   voyages: VOYAGES,
   restored: () => g?.rules.restore(),

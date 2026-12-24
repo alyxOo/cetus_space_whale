@@ -36,6 +36,13 @@ export function createSettings({ handlers, screens, saveRow, refresh }) {
     };
     return optionRow({ key, label: words[key], options: YES_NO, now: now(), choose });
   }
+  const volumeRow = () =>
+    linkRow({
+      key: 'volume',
+      label: texts.volume.heading,
+      now: texts.volume.percent(prefs.volumes.all),
+      open: () => screens.show('volume'),
+    });
   const graphicsRow = () =>
     linkRow({
       key: 'graphics',
@@ -60,7 +67,7 @@ export function createSettings({ handlers, screens, saveRow, refresh }) {
     draw() {
       for (const box of allOf('.settings')) {
         const [auto, sound, ...rest] = Object.keys(SWITCHES).map((key) => switchRow(key, box));
-        redrawRows(box, [auto, sound, graphicsRow(), ...rest, saveRow()].filter(Boolean));
+        redrawRows(box, [auto, sound, volumeRow(), graphicsRow(), ...rest, saveRow()].filter(Boolean));
       }
       drawControls();
     },
