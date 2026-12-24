@@ -1,0 +1,55 @@
+// What the rest of the game knows about a world, and what the rules set on it. The same for planets, moons and stars.
+import { v3 } from '../../core/math.js';
+
+/**
+ * @typedef {import('three').Vector3} Vector3
+ *
+ * @typedef {object} Body
+ * @property {string} id
+ * @property {string} name
+ * @property {number} index its place in the list of worlds
+ * @property {Vector3} position
+ * @property {number} radius
+ * @property {'planet' | 'giant' | 'moon' | 'star'} kind
+ * @property {Vector3} air the colour of its air, linear light. What else glows for this world takes it as well
+ * @property {string} gloss one line about it
+ * @property {string[]} facts
+ * @property {boolean} main belongs to the story
+ * @property {boolean} sleeps has to be woken. The worlds of our solar system are awake from the start
+ * @property {boolean} awake set by the rules, as the next three
+ * @property {number} wake 0..1, how far the wave of colour has come
+ * @property {number} hum 0..1, how strongly it answers while you sing to it
+ * @property {Vector3} wakeFrom the direction from which it was woken, in space
+ * @property {number} highest the highest peak in units above the radius
+ * @property {{ inner: number, outer: number, axis: Vector3 } | null} ring in units
+ * @property {Vector3} [axis] toward its north pole
+ * @property {any} spec its description in data/voyages.js
+ * @property {(p: Vector3) => number} ground how high the ground is under the place p, in units above the radius
+ * @property {() => Promise<void>} paint gives it its ground. Until then it is smooth
+ * @property {(altitude: number, allowed: boolean) => void} stream tells it how far away you are, in radii above the ground, and whether it may have a sharp surface
+ * @property {(faces?: number[]) => Promise<void>} finish paints everything at once, for tests and pictures. faces: only some sides of the cube
+ * @property {(dt: number, eye: Vector3, time: number) => void} update
+ * @property {() => void} dispose
+ */
+
+/** the part that comes from the description */
+export const createRecord = (spec, { air, awake }) => ({
+  id: spec.id,
+  name: spec.name,
+  index: 0,
+  position: v3().copy(spec.at),
+  radius: spec.radius,
+  kind: spec.kind ?? 'planet',
+  air,
+  gloss: spec.line ?? '',
+  facts: spec.facts ?? [],
+  main: !!spec.main,
+  sleeps: spec.sleeps !== false,
+  awake,
+  wake: awake ? 1 : 0,
+  hum: 0,
+  wakeFrom: v3(0, 1, 0),
+  highest: 0,
+  ring: null,
+  spec,
+});

@@ -4,77 +4,88 @@ import { clamp, floor, lerp } from '../core/math.js';
 import { random } from '../core/random.js';
 import { shared } from './stage.js';
 
-const VN = 64,
-  volume = new Uint8Array(VN ** 3 * 2);
-{
-  const layer = (P, out, amp) => {
-    // gradient noise with period P
-    const G = new Float32Array(P * P * P * 3);
-    for (let i = 0; i < G.length; i += 3) {
-      const v = random.ball().normalize();
-      G[i] = v.x;
-      G[i + 1] = v.y;
-      G[i + 2] = v.z;
-    }
-    const I = [],
-      J = [],
-      F = [],
-      E = [];
-    for (let i = 0; i < VN; i++) {
-      const x = (i / VN) * P,
-        k = floor(x),
-        f = x - k;
-      I.push(k % P);
-      J.push((k + 1) % P);
-      F.push(f);
-      E.push(f * f * f * (f * (f * 6 - 15) + 10));
-    }
-    const d = (i, j, k, x, y, z) => {
-      const o = (i + j * P + k * P * P) * 3;
-      return G[o] * x + G[o + 1] * y + G[o + 2] * z;
-    };
-    for (let z = 0, n = 0; z < VN; z++)
-      for (let y = 0; y < VN; y++)
-        for (let x = 0; x < VN; x++, n++) {
-          const a = I[x],
-            A = J[x],
-            b = I[y],
-            B = J[y],
-            c = I[z],
-            C = J[z],
-            f = F[x],
-            g = F[y],
-            h = F[z],
-            u = E[x],
-            v = E[y],
-            w = E[z];
-          const p = lerp(
-              lerp(d(a, b, c, f, g, h), d(A, b, c, f - 1, g, h), u),
-              lerp(d(a, B, c, f, g - 1, h), d(A, B, c, f - 1, g - 1, h), u),
-              v,
-            ),
-            q = lerp(
-              lerp(d(a, b, C, f, g, h - 1), d(A, b, C, f - 1, g, h - 1), u),
-              lerp(d(a, B, C, f, g - 1, h - 1), d(A, B, C, f - 1, g - 1, h - 1), u),
-              v,
-            );
-          out[n] += amp * lerp(p, q, w);
-        }
-  };
-  const a = new Float32Array(VN ** 3),
-    b = new Float32Array(VN ** 3);
-  layer(4, a, 1);
-  layer(8, a, 0.5);
-  layer(16, a, 0.25);
-  layer(10, b, 1);
-  layer(20, b, 0.55);
-  for (let i = 0; i < a.length; i++) {
-    volume[i * 2] = clamp(0.5 + a[i] * 0.62) * 255;
-    volume[i * 2 + 1] = clamp(0.5 + b[i] * 0.68) * 255;
+const SIZE = 64; // points along each edge of the block
+// layers: how many cells one of them has along an edge, and how strong it is
+const COARSE = {
+  contrast: 0.62,
+  layers: [
+    [4, 1],
+    [8, 0.5],
+    [16, 0.25],
+  ],
+};
+const FINE = {
+  contrast: 0.68,
+  layers: [
+    [10, 1],
+    [20, 0.55],
+  ],
+};
+
+/** what the points of the block find along one axis of a grid: the corners on both sides, the way from the first one, and that with soft ends */
+function measureCells(cells) {
+  const low = new Uint32Array(SIZE);
+  const high = new Uint32Array(SIZE);
+  const way = new Float64Array(SIZE);
+  const soft = new Float64Array(SIZE);
+  for (let i = 0; i < SIZE; i++) {
+    const at = (i / SIZE) * cells;
+    const t = at - floor(at);
+    low[i] = floor(at) % cells;
+    high[i] = (floor(at) + 1) % cells;
+    way[i] = t;
+    soft[i] = t * t * t * (t * (t * 6 - 15) + 10);
   }
+  return { low, high, way, soft };
 }
-export const noiseTexture = new THREE.Data3DTexture(volume, VN, VN, VN);
-Object.assign(noiseTexture, {
+
+/** adds gradient noise: every corner of a grid has a direction, and each point in between listens to the eight corners around it */
+function addLayer(sum, cells, strength) {
+  const directions = new Float32Array(cells ** 3 * 3);
+  for (let i = 0; i < directions.length; i += 3) random.ball().normalize().toArray(directions, i);
+  const { low, high, way, soft } = measureCells(cells);
+  /** what the two corners say that lie beside point i in one row of the grid. y and z: the way from that row */
+  const listen = (row, i, y, z) => {
+    const a = (row + low[i]) * 3;
+    const b = (row + high[i]) * 3;
+    return lerp(
+      directions[a] * way[i] + directions[a + 1] * y + directions[a + 2] * z,
+      directions[b] * (way[i] - 1) + directions[b + 1] * y + directions[b + 2] * z,
+      soft[i],
+    );
+  };
+  let n = 0;
+  for (let k = 0; k < SIZE; k++)
+    for (let j = 0; j < SIZE; j++) {
+      const [y, z] = [way[j], way[k]];
+      const [near, far] = [low[k] * cells * cells, high[k] * cells * cells];
+      const [below, above] = [low[j] * cells, high[j] * cells];
+      for (let i = 0; i < SIZE; i++)
+        sum[n++] +=
+          strength *
+          lerp(
+            lerp(listen(near + below, i, y, z), listen(near + above, i, y - 1, z), soft[j]),
+            lerp(listen(far + below, i, y, z - 1), listen(far + above, i, y - 1, z - 1), soft[j]),
+            soft[k],
+          );
+    }
+}
+
+function createBlock() {
+  const points = new Uint8Array(SIZE ** 3 * 2);
+  for (const [channel, { contrast, layers }] of [COARSE, FINE].entries()) {
+    const sum = new Float32Array(SIZE ** 3);
+    for (const [cells, strength] of layers) addLayer(sum, cells, strength);
+    for (let i = 0; i < sum.length; i++) points[i * 2 + channel] = clamp(0.5 + sum[i] * contrast) * 255;
+  }
+  return points;
+}
+
+// Made while the files load, because it takes the first numbers out of `random`: whoever draws from it later relies on that
+const block = createBlock();
+
+const texture = new THREE.Data3DTexture(block, SIZE, SIZE, SIZE);
+Object.assign(texture, {
   internalFormat: 'RG8',
   format: THREE.RGFormat,
   type: THREE.UnsignedByteType,
@@ -84,26 +95,26 @@ Object.assign(noiseTexture, {
   wrapT: THREE.RepeatWrapping,
   wrapR: THREE.RepeatWrapping,
   unpackAlignment: 1,
+  needsUpdate: true,
 });
-noiseTexture.needsUpdate = true;
-/** the same noise on the processor side. channel 0 is coarse, 1 is fine */
-export const noiseAt = (x, y, z, ch = 0) => {
-  const w = (t) => {
-      t = (t - floor(t)) * VN - 0.5;
-      const i = floor(t);
-      return [(i + VN) % VN, (i + 1) % VN, t - i];
-    },
-    [a, A, u] = w(x),
-    [b, B, v] = w(y),
-    [c, C, k] = w(z),
-    g = (i, j, l) => volume[(i + j * VN + l * VN * VN) * 2 + ch];
-  return (
-    lerp(
-      lerp(lerp(g(a, b, c), g(A, b, c), u), lerp(g(a, B, c), g(A, B, c), u), v),
-      lerp(lerp(g(a, b, C), g(A, b, C), u), lerp(g(a, B, C), g(A, B, C), u), v),
-      k,
-    ) / 255
-  );
-};
+shared.uVol.value = texture;
 
-shared.uVol.value = noiseTexture;
+/** where a place lies on the block, which repeats, counted in points */
+const onBlock = (t) => (t - floor(t)) * SIZE - 0.5;
+/** the point beside the last one is the first one again */
+const around = (i) => (i + SIZE) % SIZE;
+const point = (i, j, k, channel) => block[(around(i) + around(j) * SIZE + around(k) * SIZE * SIZE) * 2 + channel];
+const inRow = (x, j, k, channel) => {
+  const i = floor(x);
+  return lerp(point(i, j, k, channel), point(i + 1, j, k, channel), x - i);
+};
+const inSheet = (x, y, k, channel) => {
+  const j = floor(y);
+  return lerp(inRow(x, j, k, channel), inRow(x, j + 1, k, channel), y - j);
+};
+/** the same noise on the processor side. channel 0 is coarse, 1 is fine */
+export function noiseAt(x, y, z, channel = 0) {
+  const at = onBlock(z);
+  const k = floor(at);
+  return lerp(inSheet(onBlock(x), onBlock(y), k, channel), inSheet(onBlock(x), onBlock(y), k + 1, channel), at - k) / 255;
+}
