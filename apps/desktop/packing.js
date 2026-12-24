@@ -1,4 +1,5 @@
-// How the installers are made. The version comes from the package.json of the game, so there is only one place to change it.
+// What electron-builder needs to know to make the installers. The version comes from the package.json of the game, so there is only one place to change it.
+// This file must not be called electron-builder.js, for Windows would take it for the program itself.
 import { readFileSync } from 'node:fs';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
