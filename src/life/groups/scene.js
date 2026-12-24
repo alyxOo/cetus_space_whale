@@ -25,15 +25,17 @@ const FOLLOWS = 1.7; // how briskly your frame follows your turns, per second
  * @property {(member: Member, group: Group, kind: string) => void} chat  kind: call, song or click
  * @property {(body: Body) => void} breathe
  * @property {(member: Member, group: Group, sign: string) => void} sign  sign: bubbles or buzz
- *
- * how you move, and the water around you
+ */
+/**
+ * How you move, and the water around you
  * @typedef {object} Carrier
  * @property {Vector3} shift     your way in this frame
  * @property {Vector3} velocity
  * @property {Vector3} forward
  * @property {number} speed
- *
- * your body as others have to reckon with it, in units
+ */
+/**
+ * Your body as others have to reckon with it, in units
  * @typedef {object} You
  * @property {string} species
  * @property {number} length
@@ -44,9 +46,8 @@ const FOLLOWS = 1.7; // how briskly your frame follows your turns, per second
  * @property {number} room       how far your side reaches, calf included
  * @property {Track} track       the way you have come
  * @property {Frame} frame
- *
- * @typedef {ReturnType<typeof createScene>} Scene
  */
+/** @typedef {ReturnType<typeof createScene>} Scene */
 
 /**
  * Call follow(dt, player, calf) first in every frame, with your animal after it has moved
@@ -67,7 +68,7 @@ export function createScene(world, events) {
   /** @type {Carrier} */
   const carrier = { shift: new Vector3(), velocity: new Vector3(), forward: new Vector3(0, 0, 1), speed: 0 };
   /** @type {You} */
-  const company = { species: '', length: 12, girth: 1.4, depth: 1.4, fins: 5, top: 1.4, room: 1.4, track: createTrack(1.5), frame };
+  const you = { species: '', length: 12, girth: 1.4, depth: 1.4, fins: 5, top: 1.4, room: 1.4, track: createTrack(1.5), frame };
 
   const scene = {
     time: 0,
@@ -81,7 +82,7 @@ export function createScene(world, events) {
     calf: null,
     carrier,
     frame,
-    company,
+    you,
     /** @type {{ you: Outline | null, young: Outline | null }} yours and that of your calf */
     outlines: { you: null, young: null },
     /** @type {any} the planet that you are close to */
@@ -113,7 +114,7 @@ export function createScene(world, events) {
       scene.calf = calf;
       moveCarrier(dt, player);
       turnFrame(dt, player);
-      company.track.move(player.position, player.forward);
+      you.track.move(player.position, player.forward);
       scene.outlines.you = retrace(scene.outlines.you, player, dt);
       scene.outlines.young = calf ? retrace(scene.outlines.young, calf, dt) : null;
       takeSize(player, calf);
@@ -139,19 +140,19 @@ export function createScene(world, events) {
     before.copy(heading);
     heading.slerp(player.heading, share(FOLLOWS, dt));
     turn.copy(before).invert().multiply(heading);
-    const rate = (turn.w < 0 ? -2 : 2) / max(dt, 1e-4);
+    const rate = 2 / max(dt, 1e-4); // the numbers of a small turn are half of its angles
     frame.rates.set(turn.x * rate, turn.y * rate, turn.z * rate);
     frame.centre.copy(player.position);
     up.set(0, 1, 0).applyQuaternion(heading);
   }
   function takeSize({ species, length, girth, depth }, calf) {
-    Object.assign(company, { species, length, girth, depth, fins: 0, top: 0 });
+    Object.assign(you, { species, length, girth, depth, fins: 0, top: 0 });
     const { rest } = scene.outlines.you;
     for (let i = 0; i < rest.length; i += PART) {
-      company.fins = max(company.fins, rest[i + 3]);
-      company.top = max(company.top, rest[i + 1] + rest[i + 4]);
+      you.fins = max(you.fins, rest[i + 3]);
+      you.top = max(you.top, rest[i + 1] + rest[i + 4]);
     }
-    company.room = girth + (calf ? 2 * calf.girth + 0.07 * length : 0);
+    you.room = girth + (calf ? 2 * calf.girth + 0.07 * length : 0);
   }
   return scene;
 }

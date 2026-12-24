@@ -1,4 +1,5 @@
-// What happens when two wild groups meet: kin join, hunters are chased off, whoever is hunted flees. And how a group that has grown too large goes two ways.
+// What happens when two wild groups meet: kin join, hunters are chased off, whoever is hunted flees. And how a group that has grown too large goes
+// two ways.
 import { ceil, max } from '../../core/math.js';
 import { feeling } from '../social.js';
 import { centreOn } from './frame.js';

@@ -1,5 +1,6 @@
-// How they keep clear of each other, of you and of other groups. Bodies, fins, flukes and wings have their free water. Two that would come too close within
-// the next seconds swerve early and softly, each its share. Whoever is too close already is moved apart, a little more firmly but never with a jump.
+// How they keep clear of each other, of you and of other groups. Bodies, fins, flukes and wings have their free water. Two that would come too close
+// within the next seconds swerve early and softly, each its share. Whoever is too close already is moved apart, a little more firmly but never with a
+// jump.
 import { Vector3 } from 'three';
 import { abs, max, min, sqrt } from '../../core/math.js';
 import { lookAhead, PART, retrace, share } from '../steering.js';
@@ -17,7 +18,12 @@ import { lookAhead, PART, retrace, share } from '../steering.js';
 const LOOK = 2.4; // seconds they look ahead, and strangers farther than those who know each other
 const LOOK_FAR = 3.6;
 const CALM = 0.22; // seconds until two that are not in each other's way look at each other again
-const FIRM = 0.015; // free water for fins and tails, in body lengths. How much the bodies want depends on whom they meet
+/** free water that two bodies want between them, in body lengths. Neighbours want a share of the gap they like, but no less and no more than this */
+const SOFT = { gap: 0.45, least: 0.06, most: 0.6, you: 0.15, yourCalf: 0.08, calf: 0.12, calves: 0.1, touching: 0.01 };
+/** the same for fins and tails. Whoever touches looks after its fins itself, see touching.js */
+const FIRM = { usual: 0.015, calves: 0.05, touching: -1 };
+/** and when two groups meet, in lengths of the smaller animals */
+const STRANGERS = { soft: 0.3, firm: 0.05, calf: 0.2, calves: { soft: 0.1, firm: 0.03 } };
 
 /* ---------------------------------------------------------------- two of them */
 /** what two of them have to do: the way from the first to the second one, and how fast they have to part, early and softly or almost too late */
@@ -140,24 +146,25 @@ function clearOfNeighbours(group, i, time) {
   const n = members.length;
   if (group.rests.length < n * n) group.rests = new Float32Array(n * n);
   const { rests } = group;
-  const soft = max(0.06 * L, min(gap * 0.45, 0.6 * L));
+  const soft = max(SOFT.least * L, min(gap * SOFT.gap, SOFT.most * L));
   const a = members[i];
   for (let j = i + 1; j < n; j++) {
     const pair = i * n + j;
     if (time < rests[pair]) continue;
     const b = members[j];
-    // whoever touches looks after its fins itself, see touching.js
-    const touching = contact && ((contact.a === a && contact.b === b) || (contact.a === b && contact.b === a));
-    rests[pair] = time + giveWay(foresee(a.outline, b.outline, touching ? 0.01 * L : soft, touching ? -L : FIRM * L), a, b, 0.5);
+    const touch = contact && ((contact.a === a && contact.b === b) || (contact.a === b && contact.b === a));
+    const firm = touch ? FIRM.touching : FIRM.usual;
+    rests[pair] = time + giveWay(foresee(a.outline, b.outline, touch ? SOFT.touching * L : soft, firm * L), a, b, 0.5);
   }
 }
 
 function clearOfYou(member, { you, young }) {
   const { contact, L } = member.group;
-  const touching = contact && contact.b === member && !contact.a;
-  const soft = touching ? 0.01 * L : max(0.15 * L, 0.08 * you.L);
-  const calm = giveWay(foresee(you, member.outline, soft, touching ? -L : FIRM * L), null, member, 0);
-  return young ? min(calm, giveWay(foresee(young, member.outline, 0.08 * L, FIRM * L), null, member, 0)) : calm;
+  const touch = contact && contact.b === member && !contact.a;
+  const soft = touch ? SOFT.touching * L : max(SOFT.you * L, 0.08 * you.L);
+  const firm = touch ? FIRM.touching : FIRM.usual;
+  const calm = giveWay(foresee(you, member.outline, soft, firm * L), null, member, 0);
+  return young ? min(calm, giveWay(foresee(young, member.outline, SOFT.yourCalf * L, FIRM.usual * L), null, member, 0)) : calm;
 }
 
 /**
@@ -168,18 +175,18 @@ function clearOfYou(member, { you, young }) {
 function clearOfCalf(mother, outlines) {
   const { group, calf, young } = mother;
   const { L } = group;
+  const [softYoung, firmYoung] = [SOFT.calves * young.L, FIRM.calves * young.L]; // between two of them
   // whoever plays has to look out as well
   const give = calf.mode === 'beside' ? 0.25 : 0.55;
   for (const other of group.members) {
     if (other === mother) continue;
     const known = other === mother.former && group.clock < mother.formerUntil;
-    giveWay(foresee(young, other.outline, (known ? 0.01 : 0.12) * L, FIRM * L), calf, other, give);
-    if (other.index > mother.index && other.calf)
-      giveWay(foresee(young, other.young, 0.1 * young.L, 0.05 * young.L), calf, other.calf, 0.5);
+    giveWay(foresee(young, other.outline, (known ? SOFT.touching : SOFT.calf) * L, FIRM.usual * L), calf, other, give);
+    if (other.index > mother.index && other.calf) giveWay(foresee(young, other.young, softYoung, firmYoung), calf, other.calf, 0.5);
   }
   if (!outlines) return;
-  giveWay(foresee(outlines.you, young, 0.1 * L, FIRM * L), null, calf, 0);
-  if (outlines.young) giveWay(foresee(outlines.young, young, 0.1 * young.L, 0.05 * young.L), null, calf, 0);
+  giveWay(foresee(outlines.you, young, SOFT.calves * L, FIRM.usual * L), null, calf, 0);
+  if (outlines.young) giveWay(foresee(outlines.young, young, softYoung, firmYoung), null, calf, 0);
 }
 
 /**
@@ -196,13 +203,15 @@ function meetGroup(group, other, time) {
   let calm = CALM;
   const small = min(group.L, other.L);
   const give = other.L / (group.L + other.L);
-  const firm = min(FIRM * group.L, 0.05 * small);
+  const firm = STRANGERS.firm * small;
+  const { calves } = STRANGERS;
   for (const a of group.members)
     for (const b of other.members) {
-      calm = min(calm, giveWay(foresee(a.outline, b.outline, 0.3 * small, firm, LOOK_FAR), a, b, give));
-      if (a.calf) calm = min(calm, giveWay(foresee(a.young, b.outline, 0.2 * small, 0.05 * small, LOOK_FAR), a.calf, b, 0.2));
-      if (b.calf) calm = min(calm, giveWay(foresee(a.outline, b.young, 0.2 * small, 0.05 * small, LOOK_FAR), a, b.calf, 0.8));
-      if (a.calf && b.calf) giveWay(foresee(a.young, b.young, 0.1 * small, 0.03 * small), a.calf, b.calf, 0.5);
+      const bodies = foresee(a.outline, b.outline, STRANGERS.soft * small, min(FIRM.usual * group.L, firm), LOOK_FAR);
+      calm = min(calm, giveWay(bodies, a, b, give));
+      if (a.calf) calm = min(calm, giveWay(foresee(a.young, b.outline, STRANGERS.calf * small, firm, LOOK_FAR), a.calf, b, 0.2));
+      if (b.calf) calm = min(calm, giveWay(foresee(a.outline, b.young, STRANGERS.calf * small, firm, LOOK_FAR), a, b.calf, 0.8));
+      if (a.calf && b.calf) giveWay(foresee(a.young, b.young, calves.soft * small, calves.firm * small), a.calf, b.calf, 0.5);
     }
   group.passAt.set(other, time + calm);
 }

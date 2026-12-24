@@ -1,5 +1,5 @@
-// Wild groups: what happens to one of them in every frame, one thing after the other. What each of these things looks like stands in groups/, and for the
-// rest of the game this is the way in. Nothing here draws, so the whole social life runs in node too (test/life-groups.test.mjs, life-distance.test.mjs).
+// Wild groups: what happens to one of them in every frame, one thing after the other. What each of these things looks like stands in groups/, and
+// this is the way in for the rest of the game. Nothing here draws, so the whole social life runs in node too (test/life-groups.test.mjs).
 import { clamp } from '../core/math.js';
 import { feeling, MANNERS } from './social.js';
 import { join, listen, sayGoodbye } from './groups/answering.js';
@@ -28,7 +28,9 @@ export { attend, begin, isBound } from './groups/moods.js';
 export { createScene, TOO_FAST } from './groups/scene.js';
 
 const NEAR = [1650, 1900]; // units from your eye: closer than this they swim one by one, farther than that they keep their places
-const RETURNS = { chance: 0.5, looks: 12, joins: 7 }; // how often friends come to see you again, for how many seconds, and after how many they swim along
+const AWAY = { seconds: 25, units: 600 }; // whoever has said goodbye leaves you alone for that long and swims off so far at least
+/** friends that come to see you again. chance: how often, looks: for how many seconds, joins: after how many they swim along, within: units */
+const RETURNS = { chance: 0.5, looks: 12, joins: 7, within: 900 };
 
 /**
  * One step of a group. The scene has to know already where you are, see createScene()
@@ -54,8 +56,8 @@ export function updateGroup(group, dt, scene) {
     guide(group, dt, scene);
     if (group.reframe) return; // it has just turned to you
   }
-  if (near) swim(group, dt, scene);
-  else rest(group, scene);
+  if (near) swimOneByOne(group, dt, scene);
+  else moveTogether(group, scene);
 }
 
 /** they stay with you until the time is up, or until you are too fast for them */
@@ -68,11 +70,11 @@ function stayWithYou(group, scene) {
 function liveOn(group, scene) {
   if (group.mood === 'leave') {
     // it stays a while where it went, until you call again or it comes back by itself
-    if (group.since > 25 && group.far > 600) begin(group, pickMood(group));
+    if (group.since > AWAY.seconds && group.far > AWAY.units) begin(group, pickMood(group));
     return;
   }
   if (group.since <= group.lasts) return;
-  const mayVisit = group.friend && group.restless <= 0 && group.far < 900 && scene.carrier.speed < TOO_FAST;
+  const mayVisit = group.friend && group.restless <= 0 && group.far < RETURNS.within && scene.carrier.speed < TOO_FAST;
   if (mayVisit && group.random() < RETURNS.chance) attend(group, 'curious', RETURNS.looks);
   else begin(group, pickMood(group));
   chooseGoal(group, scene);
@@ -91,8 +93,8 @@ function rideAlong(group, dt, { planet, world, carrier }) {
   group.carried = clamp(group.carried + (bound ? 0.75 + carrier.speed / 300 : -0.3 - carrier.speed / 900) * dt);
 }
 
-/** out of sight they only move all together */
-function rest(group, scene) {
+/** out of sight everybody keeps its place */
+function moveTogether(group, scene) {
   const at = scene.near.indexOf(group);
   if (at >= 0) {
     scene.near.splice(at, 1);
@@ -101,8 +103,7 @@ function rest(group, scene) {
   carry(group);
 }
 
-/** every animal by itself */
-function swim(group, dt, scene) {
+function swimOneByOne(group, dt, scene) {
   const { members } = group;
   const bound = isBound(group);
   const frame = bound ? scene.frame : group.frame;

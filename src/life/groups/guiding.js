@@ -11,6 +11,8 @@ import { shapeOf } from './shapes.js';
 /** @import { Group } from './group.js' */
 /** @import { Scene } from './scene.js' */
 
+const PACES = { wary: 1.8, leave: 1.4, rest: 0.4, longWay: 1.3 }; // compared with cruising
+const LONG_WAY = 700; // units: whoever has to go farther does not dawdle
 const RESTLESS = [60, 120]; // seconds until they want to see you again after they have been close
 const LOOKS = [13, 22]; // seconds that they look at you when they have come over
 
@@ -61,11 +63,11 @@ function usualPace(group, left) {
   const { mood, cruise, dash } = group;
   const { pace, still } = shapeOf(group);
   if (mood === 'flee') return dash;
-  if (mood === 'wary') return cruise * 1.8;
-  if (mood === 'leave') return lerp(cruise * 1.4, dash * 0.8, smoothstep(0, 5, group.since));
+  if (mood === 'wary') return cruise * PACES.wary;
+  if (mood === 'leave') return lerp(cruise * PACES.leave, dash * 0.8, smoothstep(0, 5, group.since));
   if (still) return cruise * pace;
-  const calm = cruise * pace * (mood === 'rest' ? 0.4 : 1);
-  return left > 700 ? max(calm, cruise * 1.3) : calm;
+  const calm = cruise * pace * (mood === 'rest' ? PACES.rest : 1);
+  return left > LONG_WAY ? max(calm, cruise * PACES.longWay) : calm;
 }
 /** out of sight they travel between the worlds much faster, and slow down before they arrive */
 function outOfSight({ far, cruise }, left, pace) {

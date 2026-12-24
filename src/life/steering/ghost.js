@@ -1,4 +1,5 @@
-// An animal without a mesh. It has the same pose as a drawn one (life/animal.js), so groups far away, tests and drawn animals all swim with the same code.
+// An animal without a mesh. It has the same pose as a drawn one (life/animal.js), so groups far away, tests and drawn animals all swim with the same
+// code.
 import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, PI } from '../../core/math.js';
 import { SPECIES } from '../../data/species.js';
@@ -17,11 +18,12 @@ const BUILD = {
   manta: [0.893, 0.086],
 };
 
+/** @typedef {typeof SPECIES.humpback} Spec  what data/species.js says about a species */
 /**
  * What swims: a ghost or a drawn animal. Whoever moves it sets the pose, ARCHITECTURE.md tells what it is made of
  * @typedef {object} Body
  * @property {string} species
- * @property {object} spec      see data/species.js
+ * @property {Spec} spec
  * @property {number} seed
  * @property {string} age       adult or calf
  * @property {boolean} [ghost]  it is not drawn

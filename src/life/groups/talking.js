@@ -10,7 +10,7 @@ import { inStep } from './whims.js';
 /** @import { Scene } from './scene.js' */
 
 const AUDIBLE = 900; // units: farther away nobody notices them
-/** a lone male. calls: how many phrases, pause: seconds from the beginning of one to the next, every: seconds of silence. The others: see talk in social.js */
+/** a lone male. calls: how many phrases, pause: seconds from the beginning of one to the next, every: seconds of silence. For others see social.js */
 const SINGER = { calls: [1, 2], pause: [9.5, 12], every: [45, 90] };
 const WAITS = [5, 20]; // seconds until they try again while others are heard
 

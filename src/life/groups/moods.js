@@ -7,7 +7,8 @@ import { relax, shapeOf, SHAPES } from './shapes.js';
 
 /**
  * @typedef {object} Mood
- * @property {string} [shape]     the shape that belongs to it, unless the species has one of its own in social.js. Otherwise they swim as when they travel
+ * @property {string} [shape]     the shape that belongs to it, unless the species has one of its own in social.js. Without either they swim as when
+ *   they travel
  * @property {boolean} [withYou]  they swim in your frame instead of their own
  * @property {boolean} [hasty]    everybody hurries to its place
  * @property {boolean} [gentle]   two of them may touch

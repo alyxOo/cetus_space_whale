@@ -381,3 +381,10 @@ export const SOCIAL = {
     ],
   },
 };
+
+/**
+ * What the table says about one species. Not all of them have everything
+ * @typedef {typeof SOCIAL.humpback & {
+ *   likes?: 'peak' | 'shore', gesture?: 'roll' | 'tilt' | 'loop', breathesInTurn?: boolean, calf: { side?: number, minded?: boolean },
+ * }} Habits
+ */

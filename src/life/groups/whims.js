@@ -30,7 +30,7 @@ import { shapeOf } from './shapes.js';
  * halves           how far it lies over meanwhile, 1 is on its back
  * over             it rolls all the way round
  */
-const WHIMS = {
+export const WHIMS = {
   sprint: { ahead: [1.2, 2.2], side: [0, 0.4], up: [-0.2, 0.2], lasts: [5, 8], early: 0.6 },
   lag: { ahead: [-2.2, -1.2], side: [0, 0.3], up: [-0.2, 0.2], lasts: [9, 15], early: 1.5 },
   aside: { ahead: [-0.4, 0.4], side: [0.8, 1.5], up: [-0.2, 0.3], lasts: [8, 13], early: 1 },
@@ -38,9 +38,11 @@ const WHIMS = {
   soar: { ahead: [0, 0.6], side: [0.2, 0.7], up: [0.8, 1.6], lasts: [7, 11], early: 1, halves: 0.2 },
   tilt: { ahead: [-0.3, 0.3], side: [0, 0.3], up: [0, 0], lasts: [7, 14], early: 1, halves: 0.32 },
   roll: { ahead: [0, 0.3], side: [0, 0], up: [0, 0.2], lasts: [4, 5], early: 1, over: true },
+  // two neighbours change places: one goes ahead and above, the other behind and below
+  swap: { lasts: [8, 11], one: { ahead: 0.8, side: 0, up: 0.3 }, other: { ahead: -0.6, side: 0, up: -0.3 } },
 };
-const SWAP = 'swap'; // one more: it changes places with a neighbour
-const SWAP_EVERY = 14; // seconds until the same one may do so again
+const KEEPS = 14; // seconds until the same one may change its place again
+const BUSY = { rest: 0.45, play: 2 }; // how often they have ideas in these moods, compared with others
 
 const way = new Vector3();
 const between = new Vector3();
@@ -65,7 +67,7 @@ export function stray(member, place, dt, scene) {
   if (member.whim.lasts > 0) followWhim(member, place, dt);
   else if (free > 0.35 * group.L && !group.contact && group.near && (isBound(group) || !shapeOf(group).turns)) {
     const { mood, random, social } = group;
-    member.whimAt -= dt * (mood === 'rest' ? 0.45 : mood === 'play' ? 2 : 1);
+    member.whimAt -= dt * (BUSY[mood] ?? 1);
     if (member.whimAt >= 0) return;
     member.whimAt = random.span(...social.own.every);
     haveIdea(member, scene);
@@ -104,7 +106,7 @@ function haveIdea(member, scene) {
   const kind = random.pick(group.social.own.whims);
   // a mother stays calm, for her young swims close beside her
   if (member.calf && kind !== 'lag') return;
-  if (kind === SWAP) return swapWithNeighbour(member);
+  if (kind === 'swap') return swapWithNeighbour(member);
   const { halves, over } = WHIMS[kind];
   if (halves || over) {
     if (!hasRoomToRoll(member)) return;
@@ -148,7 +150,7 @@ function isFree(member, scene) {
   const { group, home, whim } = member;
   const { L } = group;
   way.set(whim.side * L, whim.up * L, whim.ahead * L);
-  if (isBound(group) && leadsThroughYou(member, scene.company)) return false;
+  if (isBound(group) && leadsThroughYou(member, scene.you)) return false;
   const long = way.length();
   for (const other of group.members) {
     if (other === member) continue;
@@ -169,23 +171,23 @@ function leadsThroughYou({ group: { fins, L }, home }, you) {
 }
 
 /* ---------------------------------------------------------------- changing places */
-/** two neighbours change places: one goes ahead and above, the other behind and below */
 function swapWithNeighbour(member) {
   const { group } = member;
   // where they lie flank to flank nobody gets past
   if (group.gap < 0.3 * group.L && !isBound(group)) return;
   let mate = null;
   let least = 2.5 * spacing(group);
-  for (const other of group.members) {
-    if (other === member || other.keep || other.whim.lasts || !mayTrade(member, other)) continue;
-    const d = other.home.distanceTo(member.home);
-    if (d < least) [mate, least] = [other, d];
+  for (const neighbour of group.members) {
+    if (neighbour === member || neighbour.keep || neighbour.whim.lasts || !mayTrade(member, neighbour)) continue;
+    const d = neighbour.home.distanceTo(member.home);
+    if (d < least) [mate, least] = [neighbour, d];
   }
   if (!mate) return;
-  member.keep = mate.keep = SWAP_EVERY;
-  const lasts = group.random.span(8, 11);
-  setOut(member, { lasts, ahead: 0.8, side: 0, up: 0.3, mate });
-  setOut(mate, { lasts, ahead: -0.6, side: 0, up: -0.3 });
+  member.keep = mate.keep = KEEPS;
+  const { lasts, one, other } = WHIMS.swap;
+  const seconds = group.random.span(...lasts);
+  setOut(member, { ...one, lasts: seconds, mate });
+  setOut(mate, { ...other, lasts: seconds });
 }
 /** in some shapes the first place is not for everybody */
 const mayTrade = (a, b) => !shapeOf(a.group).led || (a.slot > 0 && b.slot > 0);

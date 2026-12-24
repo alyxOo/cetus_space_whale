@@ -1,5 +1,5 @@
-// What a group does when it hears somebody. It flees, closes ranks or comes closer, and one of them answers. After some answers they swim along with you
-// for a while, until they say goodbye. How close they come and how readily they answer stands in social/pairs.js.
+// What a group does when it hears somebody. It flees, closes ranks or comes closer, and one of them answers. After some answers they swim along with
+// you for a while, until they say goodbye. How close they come and how readily they answer stands in social/pairs.js.
 import { max, TAU } from '../../core/math.js';
 import { feeling, MANNERS } from '../social.js';
 import { chooseGoal } from './goals.js';
@@ -29,6 +29,7 @@ import { TOO_FAST } from './scene.js';
 const LASTS = { flee: [9, 14], guard: [18, 28], wary: [9, 14], drive: [16, 24], hunt: [14, 22], curious: [12, 20] };
 const SONG = { stays: 1.5, listens: 14, deaf: 6, looks: 8 }; // seconds: what a long song adds to each of these, see listenTo() and react()
 const CALLED = 25; // seconds that they stay with you at least after you have called
+const CLOSEST = 0.75; // how often whoever is closest answers. Now and then it is somebody else
 const GOODBYE = 30; // seconds that they take to swim off
 const RESTLESS = [80, 150]; // seconds until they come by again after that
 
@@ -54,7 +55,8 @@ export function hear(group, { from, species, kind, at, answers, late = 0 }) {
 
 /* ---------------------------------------------------------------- who answers */
 /**
- * One call, one answer. Returns the group that gives it and the one that may join in later: those you are talking with already, then whoever is closest
+ * One call, one answer. Returns the group that gives it and the one that may join in later: those you are talking with already, then whoever is
+ * closest
  * @param {Group[]} groups
  * @param {Vector3} from
  * @param {string} species
@@ -129,10 +131,9 @@ function isNews(group, scene) {
   return true;
 }
 
-/** whoever is closest answers, now and then somebody else */
 function planReply(group, scene, late) {
   const { random, social } = group;
-  group.replier = random() < 0.75 ? closest(group, group.from) : random.pick(group.members);
+  group.replier = random() < CLOSEST ? closest(group, group.from) : random.pick(group.members);
   group.replyAt = scene.time + random.span(...social.answer) + late;
 }
 function reply(group, scene) {

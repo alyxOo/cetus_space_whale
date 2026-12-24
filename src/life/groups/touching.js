@@ -13,9 +13,9 @@ import { shapeOf } from './shapes.js';
 /** @import { Scene } from './scene.js' */
 
 /**
- * Two that touch without a fin that sinks into the other. b comes to the side of a, or to yours when a is null: flank to flank, one half a fin farther
- * ahead, so that each lays the tip of a fin under the belly of the other. Or it rubs: b lies on the upper flank of a, a little farther ahead and rolled
- * over, and slides along it with its belly.
+ * Two that touch without a fin that sinks into the other. b comes to the side of a, or to yours when a is null: flank to flank, one half a fin
+ * farther ahead, so that each lays the tip of a fin under the belly of the other. Or it rubs: b lies on the upper flank of a, a little farther ahead
+ * and rolled over, and slides along it with its belly.
  * @typedef {object} Contact
  * @property {Member | null} a
  * @property {Member} b

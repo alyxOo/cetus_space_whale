@@ -13,7 +13,8 @@ import { begin, pickMood } from './moods.js';
 import { measure } from './neighbours.js';
 import { createTrack } from './track.js';
 
-/** @import { Body } from '../steering/ghost.js' */
+/** @import { Habits } from '../social.js' */
+/** @import { Body, Spec } from '../steering/ghost.js' */
 /** @import { Motion } from '../steering/turning.js' */
 /** @import { Heard } from './answering.js' */
 /** @import { Frame } from './frame.js' */
@@ -21,12 +22,13 @@ import { createTrack } from './track.js';
 /** @import { Contact } from './touching.js' */
 /** @import { Track } from './track.js' */
 
+/** @typedef {{ position: Vector3, radius: number }} Planet  see world/world.js */
 /**
  * A place in the world where a group can live
  * @typedef {object} Place
  * @property {Vector3} position
  * @property {number} radius
- * @property {object | null} [body]  the planet, if there is one
+ * @property {Planet | null} [body]   the planet, if there is one
  * @property {boolean | null} [cold]  nomads eat in the cold and rest in the warmth, see homes.js
  */
 
@@ -34,8 +36,8 @@ import { createTrack } from './track.js';
  * @typedef {object} Group
  * @property {string} id
  * @property {string} species
- * @property {object} spec      see data/species.js
- * @property {any} social       its habits, see social.js
+ * @property {Spec} spec
+ * @property {Habits} social    its habits
  * @property {number} seed
  * @property {ReturnType<typeof createRandom>} random
  * @property {Member[]} members
@@ -74,8 +76,8 @@ import { createTrack } from './track.js';
  *
  * where it lives
  * @property {Place} home
- * @property {any} own          the home of a resident, set by life.js
- * @property {any} body         the planet it swims around right now
+ * @property {{ place: Place, body?: Planet } | null} own  the home of a resident, set by life.js
+ * @property {Planet | null} body  the planet it swims around right now
  * @property {Place[] | null} route  for a nomad: the worlds on its way, see homes.js
  * @property {number} leg       the one it is at or going to
  * @property {number} way       which way round, 1 or -1

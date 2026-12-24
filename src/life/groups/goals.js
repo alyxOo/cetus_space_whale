@@ -17,6 +17,7 @@ const TASTES = {
 const ANYWHERE = { bend: 0.9, looks: 1 };
 const CHOOSY = { bend: 2.2, looks: 7 };
 const LEG = [160, 420]; // units from one goal to the next
+const LOW = [14, 26]; // units above the ground for those who feed there. How high they like it otherwise stands in social.js
 
 const outward = new Vector3();
 const side = new Vector3();
@@ -68,7 +69,7 @@ function goOnRound(group, planet, world) {
   const taste = group.own?.body === planet ? TASTES[social.likes] : undefined;
   const { bend, looks } = taste ? CHOOSY : ANYWHERE;
   // no lower than you can swim there yourself, see FLIGHT.minAltitude
-  const height = (shapeOf(group).low ? random.span(14, 26) + group.depth : random.span(...social.height)) + 0.003 * planet.radius;
+  const height = (shapeOf(group).low ? random.span(...LOW) + group.depth : random.span(...social.height)) + 0.003 * planet.radius;
   outward.copy(centre).sub(planet.position).normalize();
   side.copy(forward).addScaledVector(outward, -forward.dot(outward));
   if (side.lengthSq() < 1e-4) side.set(outward.y, -outward.x, 0.01);

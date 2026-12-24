@@ -1,5 +1,5 @@
-// How one animal swims to its place: where that place is right now, how fast it has to be to get there, where its nose points, and the stroke that takes
-// it along. It never slides sideways and never swims backward.
+// How one animal swims to its place: where that place is right now, how fast it has to be to get there, where its nose points, and the stroke that
+// takes it along. It never slides sideways and never swims backward.
 import { Quaternion, Vector3 } from 'three';
 import { abs, clamp, damp, hypot, lerp, max, min, PI, sin, smoothstep } from '../../core/math.js';
 import { NOSE, share, steer, TAIL, taper } from '../steering.js';
@@ -14,6 +14,11 @@ import { stray, wave } from './whims.js';
 /** @import { Carrier, Scene } from './scene.js' */
 
 const FLOW = 34; // units a second: no faster does the water stream past those who swim with you, however fast you are
+const GRIP = { usual: 1.3, flees: 2, loops: 3 }; // how briskly the nose follows, per second
+const TURNS = { usual: 1.1, loops: 1.6 }; // how fast it turns at most, compared with its kind in data/species.js
+const LIES = { side: 0.2, up: 0.08 }; // how far the nose points past the way of the group while it hardly moves, in rad
+const WANDERS = { side: 0.085, up: 0.045 }; // the same while it swims
+const LEAN = { share: 0.55, most: 0.85 }; // how far it leans into a turn, for each rad/s and at most, in rad
 
 const wanted = new Vector3(); // where it should be, in the frame
 const step = new Vector3();
@@ -51,7 +56,7 @@ export function swimMember(member, dt, scene, frame) {
 /** where the shape, its own ideas and a touch want it to be */
 function findPlace(member, dt, scene, frame) {
   const { group } = member;
-  if (isBound(group)) placeInCompany(group, member, scene.company, wanted);
+  if (isBound(group)) placeInCompany(group, member, scene.you, wanted);
   else placeInShape(group, member, wanted);
   member.home.copy(wanted);
   stray(member, wanted, dt, scene);
@@ -76,7 +81,7 @@ function glidePlace(member, dt, scene, frame) {
     step.copy(member.dodge).applyQuaternion(undo.copy(frame.heading).invert());
     place.addScaledVector(step, 0.8 * dt);
   }
-  if (bound) passAround(place, scene.company, body);
+  if (bound) passAround(place, scene.you, body);
   member.pace.copy(place).sub(last).divideScalar(dt);
 }
 /** units a second. In quiet moods nobody is in a hurry */
@@ -158,15 +163,15 @@ function pointNose(member, dt, frame, off, through) {
   nose.normalize();
   if (hold > 0 || loops || member.outward) above.copy(member.back).applyQuaternion(frame.heading).normalize();
   else above.copy(frame.ceiling);
-  motion.grip = loops ? 3 : group.mood === 'flee' ? 2 : 1.3;
-  motion.most = group.spec.swim.turn * (loops ? 1.6 : 1.1);
+  motion.grip = loops ? GRIP.loops : group.mood === 'flee' ? GRIP.flees : GRIP.usual;
+  motion.most = group.spec.swim.turn * (loops ? TURNS.loops : TURNS.usual);
   steer(body, motion, nose, above, dt);
 }
 /** nobody lies exactly parallel to its neighbour */
 function lookAbout({ group, tempo, u, v, w }, frame) {
   const t = group.clock * 0.21 * tempo;
   nose
-    .set(0.2 * wave(t, w, v), 0.08 * wave(t * 1.3, v, u), 1)
+    .set(LIES.side * wave(t, w, v), LIES.up * wave(t * 1.3, v, u), 1)
     .applyQuaternion(frame.course)
     .normalize();
 }
@@ -174,7 +179,7 @@ function lookAbout({ group, tempo, u, v, w }, frame) {
 function wander({ group, body, tempo, close, u, v, w }, goes) {
   const t = (group.clock * tempo * 9) / group.social.own.slow;
   const far = goes * (1 - close) * (group.mood === 'flee' ? 0.4 : 1);
-  nose.addScaledVector(body.right, 0.085 * far * wave(t, v, w)).addScaledVector(body.up, 0.045 * far * wave(t * 0.8, w, u));
+  nose.addScaledVector(body.right, WANDERS.side * far * wave(t, v, w)).addScaledVector(body.up, WANDERS.up * far * wave(t * 0.8, w, u));
 }
 
 /* ---------------------------------------------------------------- the stroke */
@@ -221,7 +226,7 @@ function pose(member, dt, through) {
     body.turnedGoal += (halves - member.turnedBy) * PI;
     member.turnedBy = halves;
   }
-  body.lean = damp(body.lean, clamp(-motion.yaw * 0.55, -0.85, 0.85), 2.6, dt);
+  body.lean = damp(body.lean, clamp(-motion.yaw * LEAN.share, -LEAN.most, LEAN.most), 2.6, dt);
   body.gape = damp(body.gape, bite, 6, dt);
   body.pouch = bite > 0.9 ? damp(body.pouch, 1, 1.6, dt) : max(0, body.pouch - dt * 0.17);
   member.sounding = max(0, member.sounding - dt);

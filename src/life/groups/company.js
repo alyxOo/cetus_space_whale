@@ -1,5 +1,5 @@
-// The places around you while a group swims in your frame: at your side when they travel with you, round you when they look at you, before you when they
-// chase you away, below and behind you when they hunt. x is to your left, y up, z ahead.
+// The places around you while a group swims in your frame: at your side when they travel with you, round you when they look at you, before you when
+// they chase you away, below and behind you when they hunt. x is to your left, y up, z ahead.
 import { cos, floor, max, min, PI, sin, sqrt, TAU } from '../../core/math.js';
 import { feeling, MANNERS } from '../social.js';
 import { NOSE } from '../steering.js';
@@ -14,8 +14,9 @@ import { relax } from './shapes.js';
 /* ---------------------------------------------------------------- they travel with you */
 /**
  * Whoever swims at your flanks, half of them on each side.
- * gap    free water between you and the first one, and from each to the next, in body lengths of theirs. kin: the same if you are one of them
- * back   how far behind your middle, in your own lengths
+ * gap    free water between you and the first one and from each to the next, in lengths of theirs
+ * kin    the same if you are one of them
+ * back   how far behind your middle, in lengths of yours
  * up     how much higher than you, in lengths of theirs
  */
 const FLANKS = {
