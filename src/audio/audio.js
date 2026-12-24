@@ -135,7 +135,7 @@ export const audio = {
   singMove: voice('singMove'),
   singStop: voice('singStop'),
 
-  /* ---------- everything else, see sounds.js ---------- */
+  /* ---------- everything else, see sounds/ ---------- */
   gulp: sound('gulp'),
   strain: sound('strain'),
   snap: sound('snap'),

@@ -32,65 +32,71 @@ export function createArrangement(band, { plays, dip }, sixteenth) {
   const wholeBar = sixteenth * 16;
   const kicks = []; // when they will be heard
 
-  /** @type {((moment: Moment) => void)[]} */
-  const players = [
-    function chords({ at, bar, beat, open, passage }) {
-      if (beat) return;
-      const { bass, notes } = passage.chords[bar];
-      band.pad(at, wholeBar * 0.98, notes, open);
-      band.deep(at, wholeBar * 0.95, bass);
-      if (plays('choir') && bar % 2 === 0) band.choir(at, wholeBar * 1.95, notes);
-    },
-    function bass({ at, bar, beat, open, passage }) {
-      const root = passage.chords[bar].bass + 12;
-      const stroke = passage.bass[beat];
-      if (plays('pulse') && beat % 2 === 0) band.pulse(at, sixteenth * 1.1, root, open);
-      if (plays('bass') && stroke !== '.' && !(bar === LAST && beat >= 14)) band.bass(at, sixteenth * 1.3, root + BASS[stroke], open);
-    },
-    function kick({ at, bar, beat, mood, passage }) {
-      const rhythm = mood === 'near' ? HALF_TIME.kick[bar % 2] : passage.kick;
-      if (!plays('kick') || rhythm[beat] !== 'x') return;
-      band.drums.kick(at, beat % 4 ? 0.85 : 1);
-      dip(at, min(0.3, sixteenth * 3));
-      kicks.push(at);
-      if (kicks.length > MOST_KICKS) kicks.shift();
-    },
-    function cymbals({ at, bar, beat, mood, passage }) {
-      if (!plays('hat')) return;
-      const mark = passage.hat[beat];
-      if (mark === 'x') band.drums.hat(at, 1, bar % 4 === 3 && beat === 14);
-      else if (mark === 'o') band.drums.hat(at, 0.4, false);
-      if (beat) return;
-      if (bar === 0 && passage.crash && plays('snare')) band.drums.crash(at);
-      if (bar === LAST && mood === 'travel') band.drums.riser(at, wholeBar);
-    },
-    function snare({ at, bar, beat, mood, passage }) {
-      if (!plays('snare')) return;
-      const half = mood === 'near';
-      const mark = (half ? HALF_TIME.snare : passage.snare)[beat];
-      if (bar === LAST && beat >= 10 && passage.crash && !half) band.drums.tom(at, TOMS[beat - 10]);
-      else if (mark !== '.') band.drums.snare(at, mark === 'x' ? 1 : 0.4);
-    },
-    function arpeggio({ at, bar, beat, open, mood, passage }) {
-      const slow = mood === 'drift';
-      if (!plays('arp') || (slow && beat % 2)) return;
-      const { index, lift } = passage.arp[bar >> 2][slow ? beat >> 1 : beat % 8];
-      band.arp(at, sixteenth * 0.75, passage.chords[bar].notes[index] + lift + 12, open, beat % 4 ? 0.75 : 1);
-    },
-    function melody({ at, bar, beat, mood, passage }) {
-      const tone = passage.melody[bar].find(({ step }) => step === beat);
-      if (!tone) return;
-      const { note } = tone;
-      const seconds = sixteenth * tone.length * 0.94;
-      if (plays('lead') && (passage.sings || mood === 'finale')) {
-        band.lead(at, seconds, note, note - (beat ? 1 : 2));
-        if (!plays('harmony')) return;
-        const third = thirdBelow(note, passage.chords[bar].notes);
-        band.harmony(at, seconds, third, third);
-      } else if (plays('bell') && (passage.chimes || passage.calm) && !(mood === 'travel' && plays('lead')))
-        band.bell(at, seconds * 1.3, note, 0.8);
-    },
-  ];
+  /** @param {Moment} moment */
+  function playChord({ at, bar, beat, open, passage }) {
+    if (beat) return;
+    const { bass, notes } = passage.chords[bar];
+    band.pad(at, wholeBar * 0.98, notes, open);
+    band.deep(at, wholeBar * 0.95, bass);
+    if (plays('choir') && bar % 2 === 0) band.choir(at, wholeBar * 1.95, notes);
+  }
+  /** @param {Moment} moment */
+  function playBass({ at, bar, beat, open, passage }) {
+    const root = passage.chords[bar].bass + 12;
+    const stroke = passage.bass[beat];
+    if (plays('pulse') && beat % 2 === 0) band.pulse(at, sixteenth * 1.1, root, open);
+    if (plays('bass') && stroke !== '.' && !(bar === LAST && beat >= 14)) band.bass(at, sixteenth * 1.3, root + BASS[stroke], open);
+  }
+  /** @param {Moment} moment */
+  function playKick({ at, bar, beat, mood, passage }) {
+    const rhythm = mood === 'near' ? HALF_TIME.kick[bar % 2] : passage.kick;
+    if (!plays('kick') || rhythm[beat] !== 'x') return;
+    band.drums.kick(at, beat % 4 ? 0.85 : 1);
+    dip(at, min(0.3, sixteenth * 3));
+    kicks.push(at);
+    if (kicks.length > MOST_KICKS) kicks.shift();
+  }
+  /** @param {Moment} moment */
+  function playCymbals({ at, bar, beat, mood, passage }) {
+    if (!plays('hat')) return;
+    const mark = passage.hat[beat];
+    if (mark === 'x') band.drums.hat(at, 1, bar % 4 === 3 && beat === 14);
+    else if (mark === 'o') band.drums.hat(at, 0.4, false);
+    if (beat) return;
+    if (bar === 0 && passage.crash && plays('snare')) band.drums.crash(at);
+    if (bar === LAST && mood === 'travel') band.drums.riser(at, wholeBar);
+  }
+  /** @param {Moment} moment */
+  function playSnare({ at, bar, beat, mood, passage }) {
+    if (!plays('snare')) return;
+    const half = mood === 'near';
+    const mark = (half ? HALF_TIME.snare : passage.snare)[beat];
+    if (bar === LAST && beat >= 10 && passage.crash && !half) band.drums.tom(at, TOMS[beat - 10]);
+    else if (mark !== '.') band.drums.snare(at, mark === 'x' ? 1 : 0.4);
+  }
+  /** @param {Moment} moment */
+  function playArpeggio({ at, bar, beat, open, mood, passage }) {
+    const slow = mood === 'drift';
+    if (!plays('arp') || (slow && beat % 2)) return;
+    const { index, lift } = passage.arp[bar >> 2][slow ? beat >> 1 : beat % 8];
+    band.arp(at, sixteenth * 0.75, passage.chords[bar].notes[index] + lift + 12, open, beat % 4 ? 0.75 : 1);
+  }
+  /** @param {Moment} moment */
+  function playMelody({ at, bar, beat, mood, passage }) {
+    const tone = passage.melody[bar].find(({ step }) => step === beat);
+    if (!tone) return;
+    const { note } = tone;
+    const seconds = sixteenth * tone.length * 0.94;
+    if (plays('lead') && (passage.sings || mood === 'finale')) {
+      band.lead(at, seconds, note, note - (beat ? 1 : 2));
+      if (!plays('harmony')) return;
+      const third = thirdBelow(note, passage.chords[bar].notes);
+      band.harmony(at, seconds, third, third);
+    } else if (plays('bell') && (passage.chimes || passage.calm) && !(mood === 'travel' && plays('lead')))
+      band.bell(at, seconds * 1.3, note, 0.8);
+  }
+
+  const players = [playChord, playBass, playKick, playCymbals, playSnare, playArpeggio, playMelody];
   return {
     kicks,
     /** @param {Moment} moment */

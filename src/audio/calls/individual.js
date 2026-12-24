@@ -11,7 +11,7 @@ export const mixSeed = (...parts) => parts.reduce((a, b) => (Math.imul(a ^ floor
  * @property {boolean} calf
  * @property {number} pod family of an orca
  * @property {number} size of the hollow spaces in the body, 1 is an average adult. Larger numbers mean a smaller animal
- * @property {number} pitch 1 is an average adult
+ * @property {number} pitch of the voice, 1 is an average adult
  * @property {number} haste calves speak faster
  * @property {number} gap seconds between the echoes in the head of a sperm whale
  * @property {(turn: number) => import('../synth.js').Random} random the same numbers for the same turn

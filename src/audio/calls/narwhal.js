@@ -62,12 +62,8 @@ export const narwhal = {
     call: creak,
     answer: (who, turn) => (who.random(turn + 900)() < 0.5 ? knocks(who, turn) : creak(who, turn)),
     song: (who, turn) => (turn % 3 === 1 ? knocks(who, turn) : creak(who, turn)),
-    click: (who, turn) => ({
-      strip: clickRow(who, turn, { seconds: 0.8, from: 8, to: 15, body: oneClick(who, 1.3) }),
-      pause: 0.6,
-      byPeak: true,
-    }),
-    buzz: (who, turn) => ({ strip: clickRow(who, turn, { seconds: 1.1, from: 22, to: 240, body: oneClick(who, 1.5) }), pause: 0.6 }),
+    click: (who, turn) => clickRow(who, turn, { seconds: 0.8, from: 8, to: 15, body: oneClick(who, 1.3), pause: 0.6, byPeak: true }),
+    buzz: (who, turn) => clickRow(who, turn, { seconds: 1.1, from: 22, to: 240, body: oneClick(who, 1.5), pause: 0.6 }),
     whisper: (who, turn) => ({ ...knocks(who, turn), loud: 0.35 }),
   },
 };

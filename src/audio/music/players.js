@@ -3,8 +3,8 @@
 /**
  * joins, leaves: at how many awake worlds this player comes in, and at how many it goes again
  * loud: how loud it is when it plays out
- * way: 'strings' run through a chorus. Soft players dip a little with every kick drum, which makes the music breathe, and so do the strings.
- *   Steady ones stay as they are
+ * way: steady players are always as loud as they play. Soft ones dip a little with every kick drum, which makes the music breathe.
+ *   Strings do the same and run through a chorus
  * reverb, echo: how much of it goes there
  * @typedef {{ joins: number, leaves?: number, loud: number, way: 'strings' | 'soft' | 'steady', reverb?: number, echo?: number }} Player
  */

@@ -10,12 +10,14 @@ export const smallClick = (who, pitch) => [
 ];
 
 /**
- * A row of clicks that speeds up or slows down. from, to: clicks a second. power: 1 changes evenly, more changes late
+ * A row of clicks that speeds up or slows down. from, to: clicks a second. power: 1 changes evenly, more changes late. body: how one click rings.
+ * pause, byPeak: see Utterance in calls.js
  * @param {import('./individual.js').Individual} who
  * @param {number} turn
- * @param {{ seconds: number, from: number, to: number, body: import('../synth.js').Ring[], level?: import('../synth.js').Curve, power?: number }} row
+ * @param {{ seconds: number, from: number, to: number, power?: number, body: import('../synth.js').Ring[], level?: import('../synth.js').Curve,
+ *   pause: number, byPeak?: boolean }} row
  */
-export function clickRow(who, turn, { seconds, from, to, body, level = swell(0.1, 0.12), power = 1.6 }) {
+export function clickRow(who, turn, { seconds, from, to, power = 1.6, body, level = swell(0.1, 0.12), pause, byPeak }) {
   const strip = createStrip(seconds + 0.03, BRIGHT);
   pulses(strip, {
     seconds,
@@ -26,5 +28,5 @@ export function clickRow(who, turn, { seconds, from, to, body, level = swell(0.1
     shimmer: 0.15,
     random: who.random(turn),
   });
-  return strip;
+  return { strip, pause, byPeak };
 }

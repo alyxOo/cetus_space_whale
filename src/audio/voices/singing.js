@@ -15,6 +15,8 @@ export function createSinging(engine, painted) {
   const parts = new Map();
   const partOf = (species, seed) => parts.get(species + seed) ?? 0;
 
+  // Two ways to sing. Both bend with move(speed, strong, now), where speed is 1 for the usual pitch, and end with stop(at)
+
   /** water that swells with every stroke of the tail */
   function hum(to) {
     const swell = gain(0.55, to);
@@ -32,6 +34,7 @@ export function createSinging(engine, painted) {
     };
   }
 
+  /** one part of the song after the other, each of them painted a moment before it is needed */
   function song(species, seed, to) {
     let turn = partOf(species, seed);
     let sources = [];

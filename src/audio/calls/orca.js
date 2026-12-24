@@ -106,12 +106,8 @@ export const orca = {
     // it answers with the same call that it has just heard
     answer: (who, turn, { to = who.seed }) => podCall(who, turn + 1, to + turn),
     song: (who, turn) => (turn % 4 === 3 ? whistle(who, turn) : podCall(who, turn, who.seed + (turn >> 1))),
-    click: (who, turn) => ({
-      strip: clickRow(who, turn, { seconds: 0.75, from: 14, to: 24, body: smallClick(who, 3600) }),
-      pause: 0.6,
-      byPeak: true,
-    }),
-    buzz: (who, turn) => ({ strip: clickRow(who, turn, { seconds: 1.0, from: 28, to: 230, body: smallClick(who, 3900) }), pause: 0.6 }),
+    click: (who, turn) => clickRow(who, turn, { seconds: 0.75, from: 14, to: 24, body: smallClick(who, 3600), pause: 0.6, byPeak: true }),
+    buzz: (who, turn) => clickRow(who, turn, { seconds: 1.0, from: 28, to: 230, body: smallClick(who, 3900), pause: 0.6 }),
     whisper: whistle,
   },
 };

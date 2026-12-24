@@ -7,12 +7,12 @@ import { readArpeggio, readChords, readMelody, readNote, readTune } from './nota
  * @property {number} bpm beats a minute
  * @property {string} tonic the note on which the scale begins
  * @property {number[]} scale its seven steps, in half tones above the tonic
- * @property {number[]} sweet five of them that fit to every chord
+ * @property {number[]} sweet five of them that fit every chord
  * @property {Record<string, { chords: string, melody: string }>} parts calm for drifting, a verse, b chorus, c the quiet bridge.
  *   chords: one for each bar, separated by |. The first note is the bass, the others are held by the pads.
  *   melody: note*length in sixteenths, 16 to a bar, - is a rest
  * @property {string} form in which order the parts follow each other while you travel
- * @property {number[]} shifts how many half tones higher it is played, another one each time the form begins again
+ * @property {number[]} shifts how many half tones higher it is played. Each time the form begins again it is the turn of the next one
  * @property {string[]} bass rhythms of 16 steps, one is chosen for each part. r root, o octave, f fifth, . is a rest
  * @property {string[]} kick x loud, o soft
  * @property {string[]} snare

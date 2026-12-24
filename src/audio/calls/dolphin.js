@@ -8,19 +8,18 @@ import { mixSeed } from './individual.js';
 
 const MOST_NAMES = 200; // more are not remembered at a time
 
-/** what a whistle can look like between its lowest and its highest note */
-const shapes = (low, high, middle = sqrt(low * high)) => [
-  [low, high], // sweep up
-  [low, high, low * 1.1], // hill
-  [high * 0.9, low, high], // valley
-  [middle, high, low, middle], // wave
-  [low, middle, middle * 1.02, high], // step
-  [high, middle, low * 1.05], // sweep down
-];
 function inventWhistle(r) {
   const low = r.span(3900, 5600);
   const high = low * r.span(1.65, 2.25);
-  const shape = r.pick(shapes(low, high));
+  const middle = sqrt(low * high);
+  const shape = r.pick([
+    [low, high], // sweep up
+    [low, high, low * 1.1], // hill
+    [high * 0.9, low, high], // valley
+    [middle, high, low, middle], // wave
+    [low, middle, middle * 1.02, high], // step
+    [high, middle, low * 1.05], // sweep down
+  ]);
   const loops = r.pick([1, 1, 2, 2, 3]);
   const points = Array.from({ length: loops }, () => shape.map((x) => x * r.span(0.98, 1.02))).flat();
   return {
@@ -78,11 +77,8 @@ function squawk(who, turn) {
   }
   return { strip, pause: 0.8, loud: 0.7 };
 }
-const click = (who, turn) => ({
-  strip: clickRow(who, turn, { seconds: 0.55, from: 20, to: 42, body: smallClick(who, 5200) }),
-  pause: 0.4,
-  byPeak: true,
-});
+const click = (who, turn) =>
+  clickRow(who, turn, { seconds: 0.55, from: 20, to: 42, body: smallClick(who, 5200), pause: 0.4, byPeak: true });
 
 /** @type {import('../calls.js').SpeciesVoice} */
 export const dolphin = {
@@ -95,10 +91,7 @@ export const dolphin = {
     answer: (who, turn, { to = who.seed }) => whistle(who, turn, to),
     song: (who, turn) => (turn % 5 === 1 ? squawk(who, turn) : turn % 5 === 3 ? click(who, turn) : whistle(who, turn, who.seed)),
     click,
-    buzz: (who, turn) => ({
-      strip: clickRow(who, turn, { seconds: 0.85, from: 45, to: 380, body: smallClick(who, 5600), power: 1.3 }),
-      pause: 0.5,
-    }),
+    buzz: (who, turn) => clickRow(who, turn, { seconds: 0.85, from: 45, to: 380, power: 1.3, body: smallClick(who, 5600), pause: 0.5 }),
     whisper: (who, turn) => ({ ...squawk(who, turn), loud: 0.3 }),
   },
 };

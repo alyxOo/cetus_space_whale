@@ -47,63 +47,76 @@ function paintTick(strip) {
   );
 }
 
-/** the lowest, slowest sound of all, with a voice in it that is none */
-function blackhole({ random, noise, gain, filter, swing, play }, to) {
-  for (const [pitch, level] of [
-    [36.7, 0.7],
-    [37.1, 0.7],
-    [55.2, 0.42],
-    [73.6, 0.3],
-    [110.3, 0.14],
-  ]) {
-    const { frequency } = swing(pitch, gain(level, to), { type: 'triangle' });
-    swing(0.05 + random() * 0.09, gain(pitch * 0.018, frequency));
-  }
-  const moan = filter('bandpass', 190, 9, gain(2.2, to));
-  swing(0.07, gain(60, moan.frequency));
-  play(noise, { to: moan, loop: true, speed: 0.5 });
-}
-/** gas racing round a giant */
-function wind({ noise, gain, filter, swing, play }, to) {
-  for (const [pitch, q, level, speed] of [
-    [260, 1.2, 1, 0.11],
-    [640, 6, 0.7, 0.17],
-    [1240, 11, 0.4, 0.07],
-  ]) {
-    const color = filter('bandpass', pitch, q, gain(level, to));
-    swing(speed, gain(pitch * 0.42, color.frequency));
-    play(noise, { to: color, loop: true, speed: 0.7 });
-  }
-}
-function ice({ random, gain, play }, to, painted) {
-  const cracks = painted('ice', { seconds: 9, rate: DEEP }, (strip) => paintIce(strip, random));
-  play(cracks, { to: gain(1.4, to), loop: true });
-}
-/** a star boils */
-function star({ random, noise, gain, filter, play }, to, painted) {
-  play(noise, { to: filter('lowpass', 150, 0.8, gain(2.4, to)), loop: true, speed: 0.4 });
-  const crackle = painted('crackle', { seconds: 5, rate: DEEP }, (strip) => paintCrackle(strip, random));
-  play(crackle, { to: gain(0.5, to), loop: true });
-}
-/** the thin singing of a spinning magnet */
-function pulsar({ gain, swing }, to) {
-  for (const [pitch, beat] of [
-    [523, 0.71],
-    [784, 1.07],
-    [1046, 1.43],
-  ]) {
-    const level = gain(0.12, to);
-    swing(beat, gain(0.11, level.gain));
-    swing(pitch, level);
-  }
-}
-/** every place that hums, and how loud it is when you are right there */
+/**
+ * The places that hum. level: how loud it is when you are right there. build: puts the sound together and sends it to a node, `painted` is the shelf
+ * @type {Record<string, { level: number, build: (engine: Engine, to: AudioNode, painted: ReturnType<typeof import('./shelf.js').createShelf>) => void }>}
+ */
 const HUMS = {
-  blackhole: { level: 0.3, build: blackhole },
-  wind: { level: 0.34, build: wind },
-  ice: { level: 0.3, build: ice },
-  star: { level: 0.3, build: star },
-  pulsar: { level: 0.1, build: pulsar },
+  /** the lowest, slowest sound of all, with a voice in it that is none */
+  blackhole: {
+    level: 0.3,
+    build({ random, noise, gain, filter, swing, play }, to) {
+      for (const [pitch, level] of [
+        [36.7, 0.7],
+        [37.1, 0.7],
+        [55.2, 0.42],
+        [73.6, 0.3],
+        [110.3, 0.14],
+      ]) {
+        const { frequency } = swing(pitch, gain(level, to), { type: 'triangle' });
+        swing(0.05 + random() * 0.09, gain(pitch * 0.018, frequency));
+      }
+      const moan = filter('bandpass', 190, 9, gain(2.2, to));
+      swing(0.07, gain(60, moan.frequency));
+      play(noise, { to: moan, loop: true, speed: 0.5 });
+    },
+  },
+  /** gas racing round a giant */
+  wind: {
+    level: 0.34,
+    build({ noise, gain, filter, swing, play }, to) {
+      for (const [pitch, q, level, speed] of [
+        [260, 1.2, 1, 0.11],
+        [640, 6, 0.7, 0.17],
+        [1240, 11, 0.4, 0.07],
+      ]) {
+        const color = filter('bandpass', pitch, q, gain(level, to));
+        swing(speed, gain(pitch * 0.42, color.frequency));
+        play(noise, { to: color, loop: true, speed: 0.7 });
+      }
+    },
+  },
+  ice: {
+    level: 0.3,
+    build({ random, gain, play }, to, painted) {
+      const cracks = painted('ice', { seconds: 9, rate: DEEP }, (strip) => paintIce(strip, random));
+      play(cracks, { to: gain(1.4, to), loop: true });
+    },
+  },
+  /** a star boils */
+  star: {
+    level: 0.3,
+    build({ random, noise, gain, filter, play }, to, painted) {
+      play(noise, { to: filter('lowpass', 150, 0.8, gain(2.4, to)), loop: true, speed: 0.4 });
+      const crackle = painted('crackle', { seconds: 5, rate: DEEP }, (strip) => paintCrackle(strip, random));
+      play(crackle, { to: gain(0.5, to), loop: true });
+    },
+  },
+  /** the thin singing of a spinning magnet */
+  pulsar: {
+    level: 0.1,
+    build({ gain, swing }, to) {
+      for (const [pitch, beat] of [
+        [523, 0.71],
+        [784, 1.07],
+        [1046, 1.43],
+      ]) {
+        const level = gain(0.12, to);
+        swing(beat, gain(0.11, level.gain));
+        swing(pitch, level);
+      }
+    },
+  },
 };
 
 /**

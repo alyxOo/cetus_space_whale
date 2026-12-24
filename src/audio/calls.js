@@ -15,7 +15,7 @@ import { spermwhale } from './calls/spermwhale.js';
 import { finish } from './synth.js';
 
 /**
- * @typedef {'call' | 'answer' | 'song' | 'click' | 'buzz' | 'whisper'} Kind of sound. A song is painted part by part
+ * @typedef {'call' | 'answer' | 'song' | 'click' | 'buzz' | 'whisper'} Kind what an animal wants to say. A song is painted part by part
  *
  * @typedef {object} Utterance one sound, painted but not yet as loud as it should be
  * @property {import('./synth.js').Strip} strip
@@ -24,6 +24,7 @@ import { finish } from './synth.js';
  * @property {boolean} [byPeak] clicks are nearly all silence, so they are measured by their peak, not by their strength
  *
  * @typedef {(who: import('./calls/individual.js').Individual, turn: number, about: { to?: number, sea: number }) => Utterance} Painter
+ *   turn: counts the parts of a song or a talk. to: seed of the animal that is being answered. sea: which song the humpbacks here sing
  *
  * @typedef {object} SpeciesVoice what a file in calls/ gives away
  * @property {number} level how strong the loud parts are painted, so that all animals sound equally near
@@ -36,9 +37,7 @@ import { finish } from './synth.js';
 export const CALLS = { humpback, bluewhale, spermwhale, orca, dolphin, narwhal, whaleshark, hammerhead, manta };
 
 /**
- * Paints one sound.
- * turn: counts the parts of a song or a talk. calf: a young one. to: seed of the animal that is being answered. sea: which song the humpbacks here sing.
- * pod: family of an orca
+ * Paints one sound. calf: a young one. pod: family of an orca. For turn, to and sea see Painter
  * @param {string} species
  * @param {string} kind see Kind
  * @param {{ seed?: number, turn?: number, calf?: boolean, to?: number, sea?: number, pod?: number }} [options]

@@ -26,7 +26,8 @@ const CODAS = [
   [0, 0.15, 0.3, 0.45, 0.6, 0.75],
   [0, 0.12, 0.25, 0.4, 0.58, 0.8, 1.06],
 ];
-const codaOf = (seed) => CODAS[floor(createRandom(mixSeed(seed, 5))() * 3.4) % CODAS.length];
+/** the first three are common, the fourth is rare, the last two are never chosen */
+const codaOf = (seed) => CODAS[floor(createRandom(mixSeed(seed, 5))() * 3.4)];
 
 function coda(who, turn, beat, tempo = 1) {
   const random = who.random(turn);
@@ -51,7 +52,7 @@ function slowClicks(who, turn, count, every) {
 function buzz(who, turn) {
   const ends = swell(0.05, 0.06);
   const level = (u) => ends(u) * (1 - 0.55 * u);
-  return { strip: clickRow(who, turn, { seconds: 1.7, from: 9, to: 85, body: oneClick(who, 1.25), level }), pause: 1, byPeak: true };
+  return clickRow(who, turn, { seconds: 1.7, from: 9, to: 85, body: oneClick(who, 1.25), level, pause: 1, byPeak: true });
 }
 
 /** @type {import('../calls.js').SpeciesVoice} */
