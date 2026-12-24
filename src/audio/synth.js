@@ -1,10 +1,23 @@
 // Paints sound sample by sample, for what oscillators and filters alone cannot do: folds that creak, clicks that bounce inside a head.
-// Needs no browser, so test/audio-voices.mjs can check every call. Curves such as pitch and level take 0..1, from the start to the end of the sound.
-import { abs, ceil, cos, exp, floor, max, min, PI, sin, TAU, tan } from '../core/math.js';
+// Needs no browser, so test/audio.test.mjs can check every call.
+import { abs, ceil, cos, exp, floor, max, min, PI, sin, sqrt, TAU, tan } from '../core/math.js';
+
+/**
+ * @typedef {{ rate: number, samples: Float32Array }} Strip a sound that is being painted. rate: samples a second
+ * @typedef {(u: number) => number} Curve something that changes during a sound. u runs from 0 at its start to 1 at its end
+ * @typedef {{ pitch: number, decay: number, level: number }} Ring one tone of a body that was struck, in Hz, and the seconds it takes to fade
+ * @typedef {ReturnType<typeof import('../core/random.js').createRandom>} Random
+ */
+
+/** samples a second. Enough for folds of skin, breath and water, less work than the other one */
+export const DEEP = 24000;
+/** samples a second. What whistles and clicks need */
+export const BRIGHT = 44100;
 
 const STEP = 32; // curves are read every so many samples and joined by straight lines
 const PERIOD = 2048;
 
+/** @returns {Strip} */
 export const createStrip = (seconds, rate) => ({ rate, samples: new Float32Array(ceil(seconds * rate)) });
 
 const periods = new Map();
@@ -26,7 +39,11 @@ function periodOf(overtones) {
 /** overtones that fall off like 1 / k^slope. A small slope buzzes, a large one hums */
 export const falling = (count, slope) => Array.from({ length: count }, (_, k) => (k + 1) ** -slope);
 
-/** a line that wanders between -1 and 1 and turns so many times a second. Nothing alive holds a perfectly steady note */
+/**
+ * a line that wanders between -1 and 1 and turns so many times a second. Nothing alive holds a perfectly steady note
+ * @param {Random} random
+ * @returns {Curve}
+ */
 export function wander(random, seconds, turns) {
   const points = Array.from({ length: ceil(seconds * turns) + 2 }, () => random.span(-1, 1));
   return (u) => {
@@ -42,8 +59,12 @@ const span = (strip, at, seconds) => {
   return { from, count: min(floor(seconds * strip.rate), strip.samples.length - from) };
 };
 
-/** a voiced tone. pitch in Hz */
-export function tone(strip, { at = 0, seconds, pitch, level, overtones = [1] }) {
+/**
+ * a voiced tone. pitch in Hz
+ * @param {Strip} strip
+ * @param {{ at?: number, seconds: number, pitch: Curve, level: Curve, overtones: number[] }} sound
+ */
+export function tone(strip, { at = 0, seconds, pitch, level, overtones }) {
   const { samples, rate } = strip;
   const { from, count } = span(strip, at, seconds);
   let highest = 0;
@@ -69,7 +90,10 @@ export function tone(strip, { at = 0, seconds, pitch, level, overtones = [1] }) 
   }
 }
 
-/** how one pulse rings: a sum of damped tones. body: [{ pitch, decay (seconds), level }] */
+/**
+ * how one pulse rings: a sum of damped tones
+ * @param {Ring[]} body
+ */
 function ringing(body, rate) {
   const longest = body.reduce((a, b) => max(a, b.decay), 0);
   const shape = new Float32Array(ceil(min(longest * 6, 0.25) * rate) + 2);
@@ -97,7 +121,10 @@ function stamp(samples, shape, position, loud) {
 
 /**
  * A train of pulses, each ringing through the body: folds of skin at low rates, clicks at any rate.
- * pulseRate per second and level are curves. body is a list of resonances, or a function of 0..1 that returns one.
+ * pulseRate: pulses a second. body: may change while it sounds. jitter: how uneven the pulses come, shimmer: how unequal their loudness is
+ * @param {Strip} strip
+ * @param {{ at?: number, seconds: number, pulseRate: Curve, level: Curve, body: Ring[] | ((u: number) => Ring[]), jitter?: number, shimmer?: number,
+ *   random: Random }} sound
  */
 export function pulses(strip, { at = 0, seconds, pulseRate, level, body, jitter = 0.02, shimmer = 0.12, random }) {
   const { samples, rate } = strip;
@@ -113,13 +140,22 @@ export function pulses(strip, { at = 0, seconds, pulseRate, level, body, jitter 
   }
 }
 
-/** single clicks at given times: [{ at, level }] */
+/**
+ * single clicks at given times
+ * @param {Strip} strip
+ * @param {Ring[]} body
+ * @param {{ at: number, level: number }[]} list
+ */
 export function clicks(strip, body, list) {
   const shape = ringing(body, strip.rate);
   for (const { at, level } of list) stamp(strip.samples, shape, at * strip.rate, level);
 }
 
-/** air or water rushing. low and high are the edges of the band in Hz, numbers or curves */
+/**
+ * air or water rushing. low and high are the edges of the band in Hz
+ * @param {Strip} strip
+ * @param {{ at?: number, seconds: number, level: Curve, low: number | Curve, high: number | Curve, random: Random }} sound
+ */
 export function rush(strip, { at = 0, seconds, level, low, high, random }) {
   const { samples, rate } = strip;
   const { from, count } = span(strip, at, seconds);
@@ -141,22 +177,21 @@ export function rush(strip, { at = 0, seconds, level, low, high, random }) {
   }
 }
 
-/** sends the sound through the hollow spaces of a body. rooms: [{ pitch (number or curve), q, level }], dry: how much passes unchanged */
-export function resonate(strip, rooms, dry = 0) {
+/**
+ * sends the sound through the hollow spaces of a body. dry: how much passes unchanged
+ * @param {Strip} strip
+ * @param {{ pitch: number, q: number, level: number }[]} rooms
+ */
+export function resonate(strip, rooms, dry) {
   const { samples, rate } = strip;
   const count = samples.length;
   const sum = new Float32Array(count);
   for (const { pitch, q, level } of rooms) {
-    const read = typeof pitch === 'function' ? pitch : () => pitch;
+    const g = tan((PI * min(pitch, rate * 0.42)) / rate);
+    const scale = 1 / (1 + g / q + g * g);
     let low = 0;
     let band = 0;
-    let g = 0;
-    let scale = 0;
     for (let i = 0; i < count; i++) {
-      if (i % 64 === 0) {
-        g = tan((PI * min(read(i / count), rate * 0.42)) / rate);
-        scale = 1 / (1 + g / q + g * g);
-      }
       const high = (samples[i] - (1 / q + g) * band - low) * scale;
       const middle = band + g * high;
       band = middle + g * high;
@@ -168,13 +203,10 @@ export function resonate(strip, rooms, dry = 0) {
   for (let i = 0; i < count; i++) samples[i] = samples[i] * dry + sum[i];
 }
 
-/** presses the sound into a softer limit, which adds growl */
-export function growl(strip, amount) {
-  const { samples } = strip;
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.tanh(samples[i] * amount);
-}
-
-/** takes away what lies below low and above high */
+/**
+ * takes away what lies below low and above high
+ * @param {Strip} strip
+ */
 export function trim(strip, low, high) {
   const { samples, rate } = strip;
   const lowK = 1 - exp((-TAU * low) / rate);
@@ -190,8 +222,11 @@ export function trim(strip, low, high) {
   }
 }
 
-/** soft ends, and always the same strength: the loud parts reach level on average, single peaks never pass 0.98 */
-export function finish(strip, level = 0.2, fade = 0.006) {
+/**
+ * soft ends, and always the same strength: the loud parts reach level on average, single peaks never pass 0.98. fade: seconds
+ * @param {Strip} strip
+ */
+export function finish(strip, level, fade) {
   const { samples, rate } = strip;
   const count = samples.length;
   // whatever lies below 18 Hz only moves the loudspeaker
@@ -218,8 +253,7 @@ export function finish(strip, level = 0.2, fade = 0.006) {
   }
   blocks.sort((a, b) => b - a);
   const half = blocks.slice(0, max(1, blocks.length >> 1));
-  const strength = Math.sqrt(half.reduce((a, b) => a + b, 0) / half.length) + 1e-6;
+  const strength = sqrt(half.reduce((a, b) => a + b, 0) / half.length) + 1e-6;
   const scale = min(level / strength, 0.98 / peak);
   for (let i = 0; i < count; i++) samples[i] *= scale;
-  return strip;
 }

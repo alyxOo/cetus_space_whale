@@ -28,16 +28,19 @@ const tick = () => {
   engine.tick(Math.min(0.2, now - lastTick));
   lastTick = now;
 };
+const startMusic = () => {
+  music = createMusic(engine, wish.piece, { seed: wish.seed });
+  music.layers(wish.layers, true);
+  music.mood(wish.mood);
+  engine.setEcho(music.sixteenth * 3);
+};
 const build = () => {
   const Context = window.AudioContext ?? window.webkitAudioContext;
   if (!Context) return false;
   context = new Context({ latencyHint: 'interactive' });
   engine = createEngine(context, { light: device.tier === 'low' });
   engine.setVolume(wish.muted ? 0 : 1, 0.02);
-  music = createMusic(engine, wish.piece, { seed: wish.seed });
-  music.layers(wish.layers, true);
-  music.mood(wish.mood);
-  engine.setEcho(music.sixteenth * 3);
+  startMusic();
   voices = createVoices(engine);
   voices.setSea(seaOf(wish));
   sounds = createSounds(engine, () => music);
@@ -100,10 +103,7 @@ export const audio = {
     Object.assign(wish, { piece: id, seed });
     if (!music) return;
     music.stop();
-    music = createMusic(engine, id, { seed });
-    music.layers(wish.layers, true);
-    music.mood(wish.mood);
-    engine.setEcho(music.sixteenth * 3);
+    startMusic();
     voices.setSea(seaOf(wish));
   },
   /** how many worlds are awake: each of the first six brings another player. now: without a fade */

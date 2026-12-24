@@ -1,32 +1,28 @@
-// The music, written down. Three pieces, one for each kind of voyage.
-//
-// chords: one bar each, separated by |. The first note is the bass, the others are held by the pads.
-// melody: note*length in sixteenths, - is a rest, 16 to a bar.
-// rhythms: 16 steps. Bass: r root, o octave, f fifth. Drums: x loud, o soft. Arpeggio: numbers pick notes of the chord, ' lifts them an octave.
-// parts: calm for drifting, a verse, b chorus, c the quiet bridge. form: in which order they follow each other while you travel.
+// The music, written down. Three pieces, one for each kind of voyage, and a little tune for every world.
+import { readArpeggio, readChords, readMelody, readNote, readTune } from './notation.js';
 
-const LETTERS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-/** 'A4' is 69 */
-export const noteNumber = (name) => {
-  const [, letter, sharp, octave] = /^([A-G])(#?)(\d)$/.exec(name);
-  return 12 * (Number(octave) + 1) + LETTERS[letter] + (sharp ? 1 : 0);
-};
-const bars = (text) => text.split('|').map((bar) => bar.trim().split(/\s+/));
-const readChords = (text) => bars(text).map(([bass, ...notes]) => ({ bass: noteNumber(bass), notes: notes.map(noteNumber) }));
-const readMelody = (text) =>
-  bars(text).map((bar) => {
-    let step = 0;
-    return bar.flatMap((word) => {
-      const [name, length] = word.split('*');
-      const start = step;
-      step += Number(length);
-      return name === '-' ? [] : [{ step: start, note: noteNumber(name), length: Number(length) }];
-    });
-  });
-
+/**
+ * How a piece is written:
+ * @typedef {object} Score
+ * @property {number} bpm beats a minute
+ * @property {string} tonic the note on which the scale begins
+ * @property {number[]} scale its seven steps, in half tones above the tonic
+ * @property {number[]} sweet five of them that fit to every chord
+ * @property {Record<string, { chords: string, melody: string }>} parts calm for drifting, a verse, b chorus, c the quiet bridge.
+ *   chords: one for each bar, separated by |. The first note is the bass, the others are held by the pads.
+ *   melody: note*length in sixteenths, 16 to a bar, - is a rest
+ * @property {string} form in which order the parts follow each other while you travel
+ * @property {number[]} shifts how many half tones higher it is played, another one each time the form begins again
+ * @property {string[]} bass rhythms of 16 steps, one is chosen for each part. r root, o octave, f fifth, . is a rest
+ * @property {string[]} kick x loud, o soft
+ * @property {string[]} snare
+ * @property {string[]} hat
+ * @property {string[]} arp patterns of 8 steps. Numbers pick notes of the chord, ' lifts them an octave
+ */
+/** @type {Record<string, Score>} by the ids of data/voyages.js */
 const SCORES = {
+  // Belly of the Whale
   cetus: {
-    name: 'Belly of the Whale',
     bpm: 92,
     tonic: 'A4',
     scale: [0, 2, 3, 5, 7, 8, 10], // A minor
@@ -63,8 +59,8 @@ const SCORES = {
     hat: ['..x...x...x...x.', 'o.x.o.x.o.x.o.x.', 'oox.oox.oox.ooxo'],
     arp: ['0 1 2 3 2 1 3 2', "0 2 1' 3 2 0' 3 1", "3 2 1 0 3' 2' 1' 0'", "0 0' 1 1' 2 2' 3 3'"],
   },
+  // Family of the Sun
   solar: {
-    name: 'Family of the Sun',
     bpm: 84,
     tonic: 'D5',
     scale: [0, 2, 4, 5, 7, 9, 11], // D major
@@ -101,8 +97,8 @@ const SCORES = {
     hat: ['..x...x...x...x.', 'x.oox.oox.oox.oo', 'o.x.o.x.o.x.o.xx'],
     arp: ["0 2 3 1' 3 2 0 2", "0 1 2 3 0' 3 2 1", "2 3 0' 1' 2' 1' 0' 3", "0 3 1 3 2 3 0' 3"],
   },
+  // No Shore
   endless: {
-    name: 'No Shore',
     bpm: 104,
     tonic: 'E5',
     scale: [0, 2, 3, 5, 7, 8, 10], // E minor
@@ -142,21 +138,18 @@ const SCORES = {
   },
 };
 
-export const PIECES = Object.fromEntries(
-  Object.entries(SCORES).map(([id, score]) => [
-    id,
-    {
-      ...score,
-      id,
-      tonic: noteNumber(score.tonic),
-      form: score.form.split(' '),
-      arp: score.arp.map((row) => row.split(' ').map((word) => ({ index: parseInt(word, 10), lift: word.endsWith("'") ? 12 : 0 }))),
-      parts: Object.fromEntries(
-        Object.entries(score.parts).map(([name, part]) => [name, { chords: readChords(part.chords), melody: readMelody(part.melody) }]),
-      ),
-    },
-  ]),
-);
+/** @typedef {ReturnType<typeof readScore>} Piece the same with numbers instead of words */
+/** @param {Score} score */
+const readScore = ({ tonic, form, arp, parts, ...rest }) => ({
+  ...rest,
+  tonic: readNote(tonic),
+  form: form.split(' '),
+  arp: arp.map(readArpeggio),
+  parts: Object.fromEntries(
+    Object.entries(parts).map(([name, { chords, melody }]) => [name, { chords: readChords(chords), melody: readMelody(melody) }]),
+  ),
+});
+export const PIECES = Object.fromEntries(Object.entries(SCORES).map(([id, score]) => [id, readScore(score)]));
 
 /** little tunes for the worlds: steps of the scale and their length in sixteenths. Every world keeps its own */
 export const MOTIFS = [
@@ -174,12 +167,4 @@ export const MOTIFS = [
   '0*4 4*4 2*4 7*8',
   '6*2 7*2 9*4 7*8',
   '4*2 2*2 4*2 7*2 11*8',
-].map((row) => {
-  let step = 0;
-  return row.split(' ').map((word) => {
-    const [degree, length] = word.split('*').map(Number);
-    const start = step;
-    step += length;
-    return { degree, length, step: start };
-  });
-});
+].map(readTune);

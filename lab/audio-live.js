@@ -12,7 +12,7 @@ audio.singMove(0, 1);
 audio.singStop();
 console.log('silent before start:', audio.voice('dolphin', 'call', { seed: 1 }), audio.now, audio.kicks.length, audio.running);
 
-let began = performance.now();
+const began = performance.now();
 audio.start();
 console.log('start took', (performance.now() - began).toFixed(0), 'ms');
 await wait(600);
