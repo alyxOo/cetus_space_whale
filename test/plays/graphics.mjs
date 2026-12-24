@@ -1,0 +1,93 @@
+// Every graphics option in the real game: a picture of each, what it costs, and a change of detail in the middle of a voyage.
+// options: quick=1 leaves out the single options
+const SINGLE = [
+  'resolution0.5',
+  'resolution1.5',
+  'cloudslow',
+  'cloudsfinest',
+  'edgesoff',
+  'glowoff',
+  'shaftsfalse',
+  'filmfalse',
+  'brightness1.8',
+];
+
+export default async ({ page, game, complete, run, shot, log, options }) => {
+  await complete();
+  /** presses a button of the page while the game is free to answer, and waits until everything is built */
+  const press = (selector) =>
+    game(async (button) => {
+      window.game.hold(false);
+      document.querySelector(button).click();
+      await new Promise((go) => setTimeout(go, 100));
+      while (window.game.menus.open === 'loading') await new Promise((go) => setTimeout(go, 100));
+      await window.game.complete;
+      window.game.hold(true);
+    }, selector);
+  const choose = (id) => press(`#graphics [data-id="${id}"]`);
+  /** milliseconds for one picture, until the graphics card is really through */
+  const cost = () =>
+    game(() => {
+      const gl = window.game.renderer.getContext();
+      const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      window.game.draw();
+      wait();
+      const began = performance.now();
+      for (let i = 0; i < 3; i++) window.game.draw();
+      wait();
+      return Math.round((performance.now() - began) / 3);
+    });
+  const look = async (name) => {
+    const notes = await page.locator('#graphicsRows .below').allInnerTexts();
+    log(`${name.padEnd(14)} ${String(await cost()).padStart(6)} ms  ${notes.filter((note) => /pixels right|mix/.test(note)).join(' / ')}`);
+    await shot(name);
+  };
+  await press('[data-show="settings"]');
+  await press('#settings [data-id="graphics"]');
+  await look('title');
+  for (const id of options.quick ? [] : SINGLE) {
+    await choose('qualityauto');
+    await choose('brightness1');
+    await choose(id);
+    await look(id);
+  }
+  await choose('brightness1');
+  await choose('qualityauto');
+
+  // on the way, far from the start
+  await press('#graphics [data-back]');
+  await press('#settings [data-back]');
+  await press('#watch');
+  await run(40);
+  const where = () =>
+    game(() => {
+      const { player, state, parts, renderer } = window.game;
+      const { textures, geometries } = renderer.info.memory;
+      const [at, forward] = [player.position.toArray(), player.forward.toArray()];
+      const { song, auto, mode, awake } = state;
+      return { at, forward, song, auto, mode, awake: awake.size, near: parts.flight.near.name, textures, geometries };
+    });
+  const before = await where();
+  await game(() => (window.game.hold(false), window.game.pause(true), window.game.hold(true)));
+  await press('#pause [data-id="graphics"]');
+  for (const level of ['high', 'low', 'mid', 'low', 'mid']) {
+    await choose('detail' + level);
+    const now = await where();
+    const far = Math.hypot(...now.at.map((x, i) => x - before.at[i]));
+    const turned = Math.acos(
+      Math.min(
+        1,
+        now.forward.reduce((sum, x, i) => sum + x * before.forward[i], 0),
+      ),
+    );
+    const { mode, auto, song, near, textures, geometries } = now;
+    log(`detail ${level}: ${far.toFixed(0)} units away, turned ${((turned * 180) / Math.PI).toFixed(0)} degrees, near ${near}, ${mode}`);
+    log(`    song ${before.song.toFixed(0)} -> ${song.toFixed(0)}, autopilot ${auto}, ${textures} textures, ${geometries} shapes`);
+    await look('detail-' + level);
+  }
+  await press('#graphics [data-back]');
+  await press('#pause [data-do="resume"]');
+  await run(5);
+  log('goes on:', JSON.stringify(await where()));
+  await shot('goes-on');
+};

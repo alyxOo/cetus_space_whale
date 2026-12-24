@@ -347,7 +347,7 @@ canvas.addEventListener('webglcontextlost', (event) => {
 })();
 
 // on its own page the game can be installed and played offline
-if (!__TEST__ && self === top && location.protocol === 'https:') navigator.serviceWorker?.register('sw.js').catch(() => {});
+if (!__TEST__ && self === top && document.querySelector('link[rel=manifest]')) navigator.serviceWorker?.register('sw.js').catch(() => {});
 
 if (__TEST__)
   Object.assign(globalThis, {

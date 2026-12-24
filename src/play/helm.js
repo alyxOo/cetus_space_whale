@@ -3,6 +3,7 @@ import { chance } from '../core/random.js';
 import { v3 } from '../core/math.js';
 import { prefs } from '../core/store.js';
 import { texts } from '../data/texts.js';
+import { keepAwake } from './host.js';
 import { state } from './state.js';
 
 const HANDS_OFF = 4; // seconds without steering until the autopilot goes on
@@ -13,22 +14,7 @@ const scratch = v3();
 export function createHelm({ trip, player, input, hud, roll }) {
   let turnIn = 0;
   let letGoIn = 0;
-  let lock = null; // keeps the screen on while it swims by itself
 
-  function keepScreenOn(on) {
-    const release = () => {
-      lock?.release();
-      lock = null;
-    };
-    if (!on) return release();
-    navigator.wakeLock?.request('screen').then(
-      (next) => {
-        release();
-        lock = next;
-      },
-      () => {},
-    );
-  }
   /** the autopilot, on or off. quiet: nobody has to be told */
   function setAuto(on, quiet = false) {
     if (state.auto === on && !state.helm && !quiet) return;
@@ -43,7 +29,7 @@ export function createHelm({ trip, player, input, hud, roll }) {
       hud.say(on ? texts.news.autoOn : texts.news.autoOff, 3);
       if (on) hud.learned('autopilot');
     }
-    keepScreenOn(on);
+    keepAwake(on);
   }
 
   /** you steer while the autopilot is on: it lets go, and goes on a few seconds after your hands are off */

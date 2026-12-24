@@ -21,6 +21,7 @@
   min-height: 46px;
   padding: 0 15px;
   color: var(--mist);
+  white-space: nowrap;
 }
 .setting button:hover {
   color: var(--ice);
@@ -128,6 +129,32 @@
 }
 #tasteRows {
   margin-top: 34px;
+}
+/* on a phone it stands below the picture */
+@media (max-width: 700px) {
+  .beside {
+    top: 34%;
+    right: 0;
+    width: auto;
+    background: linear-gradient(rgb(12 4 38 / 0.9), rgb(24 8 66 / 0.94) 30%);
+  }
+  .beside .inner {
+    padding-right: calc(var(--right) + 4px);
+  }
+  .beside header {
+    margin-right: calc(-4px - var(--right));
+    padding-top: 6px;
+    background: linear-gradient(rgb(12 4 38 / 0.96) 80%, rgb(12 4 38 / 0));
+    mask: none;
+  }
+  .beside .setting button {
+    padding: 0 9px;
+  }
+}
+@media (max-width: 360px) {
+  .beside .setting button {
+    padding: 0 6px;
+  }
 }
 #rate {
   position: fixed;

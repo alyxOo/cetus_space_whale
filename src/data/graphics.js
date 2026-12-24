@@ -1,14 +1,14 @@
 // What the player can choose for the picture, and what the ready mixes are made of. The words for all this stand in data/texts.js.
 
-/** the options that a mix sets, each from the fastest to the finest. auto: as sharp as it still runs smoothly */
+/** the options that a mix sets, in the order in which the menu shows them. auto: as sharp as it still runs smoothly */
 export const CHOICES = {
   resolution: ['auto', 0.5, 0.75, 1, 1.5], // times the pixels of the screen, along each edge
   detail: ['low', 'mid', 'high'], // how fine worlds, skins and landmarks are, and how many small animals there are
   clouds: ['low', 'mid', 'high', 'finest'],
   edges: ['off', 'some', 'full'], // how much is done against stairs along edges
   glow: ['off', 'soft', 'full'],
-  shafts: [false, true], // light that falls past things in front of the sun
-  film: [false, true], // grain, coloured fringes and darker corners
+  shafts: [true, false], // light that falls past things in front of the sun
+  film: [true, false], // grain, coloured fringes and darker corners
 };
 export const MIXES = {
   low: { resolution: 'auto', detail: 'low', clouds: 'low', edges: 'some', glow: 'full', shafts: false, film: true },
@@ -23,7 +23,7 @@ export const QUALITIES = ['auto', ...Object.keys(MIXES), 'own'];
 export const TASTES = {
   brightness: [0.75, 1, 1.35, 1.8], // times the light, before the bright parts are rolled off
   limit: [0, 60, 30], // pictures a second at most, 0 for as many as the screen shows
-  rate: [false, true], // shows how many there are
+  rate: [true, false], // shows how many there are
 };
 
 /** what the choices mean for the renderer */

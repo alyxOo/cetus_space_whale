@@ -1,0 +1,43 @@
+// How the installers are made. The version comes from the package.json of the game, so there is only one place to change it.
+import { readFileSync } from 'node:fs';
+
+const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+const artifactName = 'cetus-space-whale-${version}-${os}-${arch}.${ext}';
+
+export default {
+  appId: 'io.github.alyxoo.cetus',
+  extraMetadata: { version },
+  directories: { output: 'dist' },
+  publish: null, // nothing is published from here, .github/workflows/release.yml collects the files
+  icon: '../../icons/512.png',
+  files: ['main.js', 'preload.cjs'],
+  extraResources: [{ from: '../web', to: 'web' }], // made by `npm run build:apps` in the main folder
+  electronLanguages: ['en-US'], // the app has no menus of its own that would need others
+  electronFuses: {
+    // nobody can use the app to run other code
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    enableEmbeddedAsarIntegrityValidation: true,
+    onlyLoadAppFromAsar: true,
+    grantFileProtocolExtraPrivileges: false,
+  },
+  linux: {
+    target: ['AppImage', 'deb'],
+    category: 'Game',
+    synopsis: 'A space whale game in an outrun look',
+    syncDesktopName: true,
+    artifactName,
+  },
+  win: { target: ['nsis', 'portable'], artifactName },
+  nsis: { artifactName: 'cetus-space-whale-${version}-win-setup.${ext}' },
+  portable: { artifactName: 'cetus-space-whale-${version}-win-portable.${ext}' },
+  mac: {
+    target: [{ target: 'dmg', arch: ['arm64', 'x64'] }],
+    category: 'public.app-category.games',
+    // Without a certificate from Apple the app gets a signature that is made here. A Mac needs at least that, and asks before it opens the app the first time.
+    // With a certificate in CSC_LINK it is signed properly, see docs/releasing.md
+    ...(process.env.CSC_LINK ? {} : { identity: '-', hardenedRuntime: false }),
+    artifactName,
+  },
+};

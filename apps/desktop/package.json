@@ -1,0 +1,26 @@
+{
+  "name": "cetus-space-whale",
+  "productName": "Cetus Space Whale",
+  "description": "Swim through space as a whale, wake worlds with your song and travel with the animals of the sea",
+  "homepage": "https://alyxoo.github.io/cetus_space_whale/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alyxOo/cetus_space_whale.git"
+  },
+  "author": "alyxOo <alyxOo@users.noreply.github.com>",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "desktopName": "cetus-space-whale.desktop",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --publish never",
+    "try": "node try.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  }
+}

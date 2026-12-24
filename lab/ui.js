@@ -8,6 +8,7 @@ import { createHud } from '../src/play/hud.js';
 import { createInput } from '../src/play/input.js';
 import { createMenus } from '../src/play/menus.js';
 import { isFriend, state } from '../src/play/state.js';
+import { chooseGraphics, isGraphics, picture } from '../src/render/graphics.js';
 
 const NAMES = {
   diphda: 'Diphda',
@@ -76,7 +77,8 @@ const note =
   (name) =>
   (...values) => {
     events.push([name, ...values]);
-    if (name === 'change') prefs[values[0]] = values[1];
+    if (name === 'change' && isGraphics(values[0])) chooseGraphics(values[0], values[1]);
+    else if (name === 'change') prefs[values[0]] = values[1];
     if (name === 'swimAs') state.species = values[0];
     if (name === 'setAuto') state.auto = values[0];
     if (name === 'resume') ((state.mode = 'play'), menus.hide());
@@ -124,6 +126,8 @@ const SCENES = {
   voyages: () => (menus.show('title'), menus.show('voyages')),
   animals: () => (menus.show('title'), menus.show('animals')),
   settings: () => (menus.show('title'), menus.show('settings')),
+  graphics: () => (menus.show('title'), menus.show('settings'), menus.show('graphics')),
+  mix: () => (SCENES.pause(), menus.show('graphics'), chooseGraphics('clouds', 'finest'), menus.refresh()),
   credits: () => (menus.show('title'), menus.show('credits')),
   lost: () => menus.show('lost'),
   pause: () => (play(), (state.mode = 'paused'), menus.show('pause')),
@@ -162,6 +166,7 @@ const SCENES = {
   film: () => (play({ companions: company, target: null }), (state.auto = true), hud.say(texts.news.autoOn, 30)),
 };
 
+Object.assign(picture, { width: 1536, height: 864 });
 const canvas = document.getElementById('view');
 async function paintBackground(address) {
   const picture = new Image();

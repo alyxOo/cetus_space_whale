@@ -113,10 +113,10 @@ export const menus = {
       rate: onOrOff,
     },
     // a word below some of them
-    fits: (name) => `Takes what fits this device, which is ${name}, and stays smooth by drawing fewer pixels when it has to.`,
-    own: 'You have changed single options. Pick one of these to go back to a ready mix.',
+    fits: (name) => `Fits this device, which is ${name}, and draws fewer pixels when it has to stay smooth.`,
+    own: 'This is your own mix. Pick one of these to go back to a ready one.',
     pixels: (width, height) => `${width} by ${height} pixels right now`,
-    rebuilds: 'Worlds, skins and how many small animals there are. A change builds the voyage anew, you stay where you are.',
+    rebuilds: 'Worlds, skins and small animals. A change takes a few seconds.',
     perSecond: (n) => `${n} fps`,
   },
 
