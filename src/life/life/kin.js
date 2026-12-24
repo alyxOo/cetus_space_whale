@@ -5,6 +5,7 @@ import { abs, min, v3 } from '../../core/math.js';
 import { growTo, shareAt } from '../calf/growing.js';
 import { attend, createGroup, measure, merge } from '../groups.js';
 import { waysOf } from './herds.js';
+import { turnHeads } from './reactions.js';
 
 const FAREWELL = { lasts: 16, calls: [1.5, 6, 11] }; // seconds: so long it still swims with you, and then it calls
 const LOOKS = 0.5; // seconds from one look after those who stay to the next
@@ -51,9 +52,11 @@ export function createKin({ scene, groups, voices, yearsOf }) {
     attend(group, 'follow', Infinity);
     Object.assign(group, { until: Infinity, near: true, carried: 1 });
   }
+  /** and you look after it */
   function call(group) {
     const [member] = group.members;
     member.sounding = 1.3;
+    turnHeads(scene, member.body, 3);
     voices.ring(member.body, 0.6);
     voices.sound(member.body, group, 'call');
   }
