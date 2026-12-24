@@ -3,7 +3,7 @@
 import { Vector3 } from 'three';
 import { abs, clamp, floor, hypot, max, min, PI, sin, TAU } from '../../core/math.js';
 import { clearance } from '../steering.js';
-import { isBound, moodOf } from './moods.js';
+import { isBound } from './moods.js';
 import { spacing } from './neighbours.js';
 import { shapeOf } from './shapes.js';
 

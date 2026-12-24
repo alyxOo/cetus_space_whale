@@ -127,3 +127,18 @@ export function trace(outline, vx = 0, vy = 0, vz = 0) {
   }
   return outline;
 }
+
+/**
+ * The outline of a body that swims by itself, up to date and with its speed. A new body gets a new one
+ * @param {Outline | null} outline  the last one
+ * @param {Body} body
+ */
+export function retrace(outline, body, dt) {
+  if (outline?.body !== body) return trace(createOutline(body));
+  const x = body.position.x - outline.x;
+  const y = body.position.y - outline.y;
+  const z = body.position.z - outline.z;
+  // a jump is no swimming
+  const rate = abs(x) + abs(y) + abs(z) > (60 * outline.L + 6200) * dt ? 0 : 1 / dt;
+  return trace(outline, x * rate, y * rate, z * rate);
+}
