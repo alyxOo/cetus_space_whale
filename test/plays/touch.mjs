@@ -27,7 +27,19 @@ export default async ({ page, game, run, shot, log }) => {
         world: parts.world.bodies.map((b) => ({ p: b.position, r: b.radius, id: b.id })),
         food: parts.swarms.list.filter((s) => s.left > 20).map((s) => ({ p: s.center, r: s.radius, id: 'food' })),
       };
+      /** is a world in between? Nobody could mean what stands behind it */
+      const isHidden = (p) => {
+        const way = p.clone().sub(camera.position);
+        const far = way.length();
+        way.divideScalar(far);
+        return parts.world.bodies.some((b) => {
+          const middle = b.position.clone().sub(camera.position);
+          const along = middle.dot(way);
+          return along > 0 && along < far && middle.addScaledVector(way, -along).length() < b.radius;
+        });
+      };
       const seen = lists[what]
+        .filter(({ p, id }) => id !== 'food' || !isHidden(p))
         .map(({ p, r, id }) => {
           const q = p.clone().project(camera);
           const front = p.clone().sub(camera.position).dot(player.forward) > 0;
