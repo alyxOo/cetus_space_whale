@@ -1,5 +1,6 @@
 // The renderer, the scene, the camera, and the values that every shader shares.
 import { ColorManagement, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { time } from '../core/clock.js';
 
 ColorManagement.enabled = false; // all shaders here work in linear light and convert at the very end themselves
 
@@ -34,7 +35,7 @@ export const byTier = (low, mid, high) => ({ low, mid, high })[device.tier];
 
 /** uniforms that every material gets. See render/glsl.js for what they mean */
 export const shared = {
-  uT: { value: 0 }, // game time in seconds
+  uT: time, // game time in seconds
   uSunP: { value: new Vector3(-100000, 40000, -60000) }, // where the sun is
   uSunlight: { value: new Vector3(3.4, 1.52, 1.58) }, // its light
   uLife: { value: 0 }, // 0..1, how much of the world is awake

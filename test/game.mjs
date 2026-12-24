@@ -1,5 +1,6 @@
 // Runs the whole game in Chrome with its clock in our hands: node test/game.mjs test/plays/name.mjs [width height] [key=value ...]
 // page=shots/other.html plays another build than shots/test.html
+// steady=1 takes chance and real time out of it, so that two runs are the same down to the last number
 // The play gets { page, complete(), run(seconds, step), shot(name), game(fn, ...args), log } and can press real keys through page.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,11 +40,13 @@ if (options.saved)
     (saved) => Object.entries(JSON.parse(saved)).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v))),
     options.saved,
   );
+if (options.steady) await page.addInitScript(steady);
 const began = Date.now();
 await page.goto('http://game.test/' + (options.hash ?? ''));
 const ready = await page
   .waitForFunction(() => window.game?.state.mode === 'title' && document.querySelector('canvas').classList.contains('on'), null, {
     timeout: 240000,
+    polling: 200,
   })
   .then(() => true)
   .catch(() => false);
@@ -92,3 +95,25 @@ console.log([...new Set(problems)].join('\n') || 'console clean');
 await browser.close();
 release();
 process.exit(problems.length ? 1 : 0);
+
+/** Runs in the page before the game. Chance numbers and dates start the same every time, there is no sound card and no picture that nobody asked for */
+function steady() {
+  const real = performance.now.bind(performance);
+  let time = null; // milliseconds, or null while the game loads
+  let seed = 1;
+  performance.now = () => time ?? real();
+  Date.now = () => 1.79e12 + Math.floor(time ?? 0);
+  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  delete window.AudioContext;
+  delete window.webkitAudioContext;
+  window.requestAnimationFrame = () => 0;
+  let kept = 1e6;
+  window.steady = {
+    /** on: time only goes on with step(). Off: real time, for loading */
+    run(on) {
+      if (on) time = kept;
+      else [kept, time] = [time ?? kept, null];
+    },
+    step: (ms) => (time += ms),
+  };
+}

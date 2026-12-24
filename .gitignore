@@ -1,4 +1,4 @@
-node_modules/
-shots/
+node_modules
+shots
 .DS_Store
 *.log

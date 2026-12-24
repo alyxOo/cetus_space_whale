@@ -1,8 +1,8 @@
-// The clouds of gas. The shader marches through GAS (render/post.js), gasAt() answers the same question on the processor side.
+// The clouds of gas. The shader marches through GAS (post.js), gasAt() answers the same question on the processor side.
 // q is the position inside the cloud, -1..1 from edge to edge. kind 0: a full cloud, 1: a hollow shell like a planetary nebula.
 import { clamp, exp, max, smoothstep, sqrt } from '../core/math.js';
 import { SPREAD } from '../data/scale.js';
-import { noiseAt } from '../render/noise.js';
+import { noiseAt } from './noise.js';
 
 export const MAX_CLOUDS = 8;
 const GRAIN = 0.00034 / SPREAD; // size of the billows, one tile of noise per 1 / GRAIN units

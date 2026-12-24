@@ -2,8 +2,8 @@
 // a soft glow in seven sizes, shafts of light from the sun, colours, and smooth edges at the end.
 import * as THREE from 'three';
 import { max, min, PI, round, smoothstep, tan, v3 } from '../core/math.js';
-import { GAS, MAX_CLOUDS } from '../world/gas.js';
 import { drawPass, FLAT } from './bake.js';
+import { GAS, MAX_CLOUDS } from './gas.js';
 import { COMMON } from './glsl.js';
 import { camera, renderer, scene, shared } from './stage.js';
 

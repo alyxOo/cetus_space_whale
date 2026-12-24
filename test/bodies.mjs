@@ -7,11 +7,12 @@ import { SPECIES } from '../src/data/species.js';
 // two modules need a picture. These take their place, everything else is the code of the game
 const STANDINS = {
   '/src/render/stage.js': `import { PerspectiveCamera, Scene, Vector3 } from 'three';
+    import { time } from '../core/clock.js';
     export const scene = new Scene(), camera = new PerspectiveCamera(60, 16 / 9, 0.6, 400000), canvas = null, renderer = {};
     export const device = { phone: false, chip: '', tier: 'mid', anisotropy: 1 };
     export const byTier = (low, mid, high) => mid;
-    export const shared = Object.fromEntries(['uT', 'uLife', 'uBeat', 'uHaze', 'uOnce'].map((k) => [k, { value: 0 }]));
-    Object.assign(shared, { uSunP: { value: new Vector3() }, uSunlight: { value: new Vector3() }, uTint: { value: new Vector3() }, uVol: { value: null }, uSky: { value: null } });`,
+    export const shared = Object.fromEntries(['uLife', 'uBeat', 'uHaze', 'uOnce'].map((k) => [k, { value: 0 }]));
+    Object.assign(shared, { uT: time, uSunP: { value: new Vector3() }, uSunlight: { value: new Vector3() }, uTint: { value: new Vector3() }, uVol: { value: null }, uSky: { value: null } });`,
   '/src/life/skins.js': `export const LARGEST = 1, skinSizes = { high: { relief: 1, colour: 1 }, low: { relief: 1, colour: 1 } };
     export const paintSkin = () => ({ texture: null, dispose() {} }), reliefOf = () => null;
     export async function prepareSkins() {}`,
