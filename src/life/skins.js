@@ -19,12 +19,12 @@ const WIDTHS = {
 /**
  * How wide the two pictures of an animal are to be
  * @param {'high' | 'low'} detail
- * @param {boolean} young  small animals need fewer pixels
+ * @param {number} young  1 for a newborn .. 0 for a grown one. Small animals need fewer pixels
  * @param {number | true} [wish]  a width for both, or true for the largest
  */
 export function skinWidths(detail, young, wish) {
   const { relief, colour } = wish === true ? WIDTHS.largest() : wish ? { relief: wish, colour: wish } : WIDTHS[detail]();
-  const share = young ? 0.5 : 1;
+  const share = young > 0.5 ? 0.5 : 1;
   return { relief: relief * share, colour: colour * share };
 }
 
@@ -36,7 +36,7 @@ const reliefs = new Map();
  * The relief of a species: xy slope, a how open the place is to the light. It is kept for each width, and so for each quality
  * @param {string} species
  * @param {Shape} shape
- * @param {boolean} young
+ * @param {number} young
  * @param {number} width
  */
 export function reliefOf(species, shape, young, width) {
@@ -62,7 +62,7 @@ function paintRelief(species, shape, young, width) {
  * @param {string} species
  * @param {Shape} shape
  * @param {number} seed
- * @param {boolean} young
+ * @param {number} young
  * @param {number} width
  */
 export function paintSkin(species, shape, seed, young, width) {

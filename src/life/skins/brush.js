@@ -131,7 +131,8 @@ function factsOf(form) {
  * A brush, dipped into the numbers of one animal
  * @param {string} species
  * @param {Stroke} stroke
- * @param {{ shape: Shape, seed: number, young: boolean, height: number }} animal  height: that of the picture, in pixels
+ * @param {{ shape: Shape, seed: number, young: number, height: number }} animal  young: 1 for a newborn .. 0 for a grown one.
+ *   height: that of the picture, in pixels
  */
 export function dip(species, stroke, { shape, seed, young, height }) {
   const brush = brushOf(species, stroke);
@@ -141,7 +142,7 @@ export function dip(species, stroke, { shape, seed, young, height }) {
   const random = createRandom(seed * 7919 + 13);
   u.uSeed.value.set(seed % 251, (seed * 7) % 241, (seed * 13) % 239);
   u.uVar.value.set(random(), random(), random(), random());
-  u.uBody.value.set(form.nose, form.tube, form.length, young ? 1 : 0);
+  u.uBody.value.set(form.nose, form.tube, form.length, young);
   u.uGills.value.set(gills.from, gills.to, gills.count, 0);
   u.uEyeAt.value.fromArray(eyeAt);
   u.uEyeSize.value = form.eye.size;

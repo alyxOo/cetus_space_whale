@@ -32,7 +32,7 @@ export const { advanceClock } = await import('../src/core/clock.js');
 const outlines = new Map();
 /** pieces of an animal in its own space: { part, core, points: [x, y, z, u, side], ... }. core: belongs to the body, not to a fin */
 function outlineOf(animal) {
-  const young = animal.age === 'calf';
+  const young = animal.youth;
   const key = [animal.species, animal.bull, young].join();
   if (outlines.has(key)) return outlines.get(key);
   const { form, scale } = buildAnimal(animal.species, SPECIES[animal.species].length, 'low', { bull: animal.bull, young });

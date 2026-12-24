@@ -10,7 +10,7 @@
  *   u, v         from root to tip and from the front to the rear edge of a fin, 0 to 1
  *   side         1 left, -1 right
  *   under        1 on the underside of fins, fading out toward the front edge
- *   young        1 for a calf
+ *   young        1 for a newborn, 0 for everybody who is grown
  *   n1, n2       slow and fast noise, n2 only in `colour`
  *   uVar         four numbers from 0 to 1 that differ from animal to animal, in `colour`
  *   uHole        how far a blowhole lies from the middle, and its place on the z axis
