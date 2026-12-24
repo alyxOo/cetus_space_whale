@@ -143,6 +143,7 @@ export function fakeLandmarks(world) {
       if (from.length() < radius) out.add(v(-from.z, 0, from.x).normalize().multiplyScalar(260));
       return out;
     },
+    portal: () => null,
   };
 }
 /** rocks that turn up ahead near the worlds, as in world/rocks.js */
