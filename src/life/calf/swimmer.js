@@ -11,7 +11,7 @@ const up = new Vector3();
 /** @param {import('./pair.js').Pair} pair */
 export function createSwimmer(pair) {
   const { L } = pair;
-  const motion = createMotion();
+  const motion = createMotion({ level: 1.6 });
   const local = new Vector3(); // from the mother's middle to the calf, in her water
   const drift = new Vector3(); // how fast that changes
   const away = new Vector3(); // how far it has given way to somebody else, in her water
@@ -82,7 +82,9 @@ export function createSwimmer(pair) {
       pair.tilt = damp(pair.tilt, nod, 2, dt);
       if (nose.lengthSq() < 1) nose.copy(mother.forward);
       nose.normalize().addScaledVector(up, pair.tilt).normalize();
-      steer(body, motion, nose, up, dt, playing ? 3.4 : 6, playing ? 3 : 7, 1.6);
+      motion.most = playing ? 3.4 : 6;
+      motion.grip = playing ? 3 : 7;
+      steer(body, motion, nose, up, dt);
       body.speed = playing ? hypot(nose.x, 1) * flow : mother.speed;
 
       const gap = leaveHer();
