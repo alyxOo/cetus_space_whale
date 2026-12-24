@@ -123,6 +123,9 @@ let main = null,
   finished = null,
   glow = [];
 
+/** everything drawPicture() uses, to compile it early */
+export const pictureMaterials = [gas, soft, first, down, rise, last, smooth];
+
 /** width, height: size of the 3D picture. outWidth, outHeight: size of the canvas. gasScale: resolution of the gas compared with the picture */
 export function resizePictures({ width, height, samples, gasScale, outWidth, outHeight, steps }) {
   for (const t of [main, gasRaw, gasSmooth, finished, ...glow]) t?.dispose();

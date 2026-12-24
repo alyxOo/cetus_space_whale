@@ -39,22 +39,48 @@ const FACES = [
   [-1, 0, 0, 0, -1, 0, 0, 0, -1],
 ].map((columns) => new THREE.Matrix3().fromArray(columns));
 
-/**
- * Paints a cube map. code must define vec4 paint(vec3 direction).
- * Returns { target, texture, step(tiles), done, dispose() }. Call step() until done, one or more tiles at a time. faces: paint only some sides, for tests
- */
-export function startCube(size, code, { uniforms = {}, tiles = 1, faces = [0, 1, 2, 3, 4, 5] } = {}) {
-  const target = createCube(size);
-  const face = { value: null };
-  const material = createMaterial({
+const cubeMaterial = (code, uniforms = {}) =>
+  createMaterial({
     paint: true,
-    uniforms: { ...uniforms, uFace: face },
+    uniforms: { ...uniforms, uFace: { value: FACES[0] } },
     depthTest: false,
     depthWrite: false,
     blending: THREE.NoBlending,
     vs: FLAT,
     fs: `varying vec2 vU;uniform mat3 uFace;${code}\nvoid main(){gl_FragColor=paint(normalize(uFace*vec3(vU*2.-1.,1.)));}`,
   });
+
+const somewhere = new THREE.WebGLRenderTarget(1, 1);
+/**
+ * Compiles all shaders of a scene side by side, as far as the browser can, instead of one after another when they are first drawn.
+ * three.js builds different programs for the screen and for pictures, and here nearly everything draws into a picture
+ */
+export function compile(scene, camera = eye) {
+  renderer.setRenderTarget(somewhere);
+  const ready = renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(null);
+  return ready;
+}
+/** the same for materials that go through drawPass() */
+export function compilePasses(materials) {
+  const all = new THREE.Scene();
+  for (const material of materials) all.add(new THREE.Mesh(triangle.geometry, material));
+  return compile(all);
+}
+/** the same for the code of cube maps that are painted soon. Returns a function that lets go of them, call it when the cubes are painted */
+export async function compileCubes(codes) {
+  const materials = codes.map((code) => cubeMaterial(code));
+  await compilePasses(materials);
+  return () => materials.forEach((m) => m.dispose());
+}
+
+/**
+ * Paints a cube map. code must define vec4 paint(vec3 direction).
+ * Returns { target, texture, step(tiles), done, dispose() }. Call step() until done, one or more tiles at a time. faces: paint only some sides, for tests
+ */
+export function startCube(size, code, { uniforms = {}, tiles = 1, faces = [0, 1, 2, 3, 4, 5] } = {}) {
+  const target = createCube(size);
+  const material = cubeMaterial(code, uniforms);
   const total = faces.length * tiles * tiles;
   let next = 0;
   const job = {
@@ -68,7 +94,7 @@ export function startCube(size, code, { uniforms = {}, tiles = 1, faces = [0, 1,
         const side = faces[(next / (tiles * tiles)) | 0];
         const tile = next % (tiles * tiles);
         const width = size / tiles;
-        face.value = FACES[side];
+        material.uniforms.uFace.value = FACES[side];
         target.scissorTest = true;
         target.scissor.set((tile % tiles) * width, ((tile / tiles) | 0) * width, width, width);
         target.viewport.set(0, 0, size, size);

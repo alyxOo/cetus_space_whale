@@ -24,7 +24,7 @@ export const FEEDING = {
   lungeSeconds: 1.5,
   strainSeconds: 2.6,
 };
-export const CAMERA = { back: 22, backTall: 28, height: 5.2, tilt: 0.115, side: 0.3 };
+export const CAMERA = { back: 22, backTall: 28, height: 5.2, tilt: 0.165, side: 0.3 };
 export const PACE = { slowFrame: 18.8, goodFrame: 17.8, lowest: 0.42 };
 export const EDGE = 64000; // beyond this distance from the origin a current turns you round
 export const GATES = { first: 380, growth: 1.62, count: 6, radius: 24, radiusGrowth: 1.28 };

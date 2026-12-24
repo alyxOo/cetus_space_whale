@@ -268,7 +268,8 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
         'wake' in target
           ? world.altitude(flight.animal.position, target)
           : target.position.distanceTo(flight.animal.position) - target.radius;
-      marker = { name: target.name, distance: max(0, far), ...at };
+      // no sign is needed for the ground right below you
+      if (far > target.radius * 0.45) marker = { name: target.name, distance: far, ...at };
     }
     hud.update(dt, {
       speed: flight.speed,
@@ -319,6 +320,10 @@ export function createRules({ world, phenomena, flight, krill, feeding, effects,
     story,
     get hearing() {
       return hearing;
+    },
+    /** where the marker points */
+    get target() {
+      return targetBody ?? pickTarget();
     },
     get voice() {
       return voice;

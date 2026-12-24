@@ -10,7 +10,8 @@ import { texts } from '../data/texts.js';
 import { createEndless, VOYAGES } from '../data/voyages.js';
 import { createAnimal } from '../life/animal.js';
 import { createLife } from '../life/life.js';
-import { drawPicture } from '../render/post.js';
+import { compile, compilePasses } from '../render/bake.js';
+import { drawPicture, pictureMaterials } from '../render/post.js';
 import { crispness, keepPace, resetPace, resize, view as screen } from '../render/quality.js';
 import { camera, canvas, renderer, scene, shared } from '../render/stage.js';
 import { createConstellation } from '../world/constellation.js';
@@ -46,6 +47,7 @@ let player = null;
 let busy = true;
 let lost = false;
 let breathIn = 16;
+let turnIn = 0; // seconds in which it still turns toward its first goal by itself
 const drift = { heading: new Quaternion(), angles: new Euler(0, 0, 0, 'YXZ'), turn: new Quaternion() };
 const a = v3();
 
@@ -77,7 +79,11 @@ const menus = createMenus({
 async function load(id, seed) {
   busy = true;
   menus.show('loading');
-  const tell = (share, text) => menus.progress(share, text);
+  const began = performance.now();
+  const tell = (share) => {
+    menus.progress(share);
+    if (__TEST__) console.log(`load ${share.toFixed(2)} at ${((performance.now() - began) / 1000).toFixed(2)} s`);
+  };
   tell(0.02);
   await breathe();
   if (g) {
@@ -118,11 +124,14 @@ async function load(id, seed) {
     world.sky.size.value = height / 1080;
   };
   resize();
+  await compilePasses(pictureMaterials);
+  await compile(scene, camera);
+  tell(0.95);
   view.jump();
   state.mode = 'title';
   for (let i = 0; i < 30; i++) tick(1 / 30);
-  trails.fill && [0, 1, 2, 3].forEach((i) => trails.fill(i, player.tips[i]));
-  tell(0.96);
+  [0, 1, 2, 3].forEach((i) => trails.fill(i, player.tips[i]));
+  tell(0.97);
   await breathe();
   // draw everything once, also what is still hidden, so that nothing has to be prepared while you swim
   const shy = [];
@@ -131,7 +140,6 @@ async function load(id, seed) {
     shy.push(o);
     o.visible = true;
   });
-  await renderer.compileAsync(scene, camera);
   draw();
   for (const o of shy) o.visible = false;
   draw();
@@ -255,6 +263,7 @@ function begin(auto) {
   hud.show(true);
   g.flight.boost = 0.3;
   input.pointer.inside = false; // the mouse still lies on the button. It steers once it moves
+  turnIn = 3.5;
   setAuto(auto, true);
   canvas.focus({ preventScroll: true });
   saveVoyage();
@@ -383,6 +392,11 @@ function swimStep(dt) {
     }
   } else {
     stick = { x: input.steer.x, y: input.steer.y, fast: input.fast };
+    if (stick.x || stick.y) turnIn = 0;
+    if (turnIn > 0) {
+      turnIn -= dt;
+      Object.assign(stick, g.flight.toward(a.subVectors(g.rules.target?.position ?? g.world.start.lookAt, player.position).normalize()));
+    }
     sing = input.sing;
     if (input.roll && Math.abs(player.turnedGoal - player.turned) < 1) roll(1, input.roll);
     if (stick.fast) hud.learned('fast');

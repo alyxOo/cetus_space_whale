@@ -1,11 +1,13 @@
 // Builds everything you can see from far away for one voyage, and answers where the ground, the clouds and the free space are.
 import * as THREE from 'three';
 import { max, min, v3 } from '../core/math.js';
-import { scene, camera, renderer, shared } from '../render/stage.js';
+import { compile, compileCubes } from '../render/bake.js';
+import { scene, camera, shared } from '../render/stage.js';
 import '../render/noise.js';
 import { createBody } from './bodies.js';
 import { gasAt } from './gas.js';
 import { createSky } from './sky.js';
+import { paintCode } from './surfaces.js';
 import { createSlicedSun, createStar, setLight } from './sun.js';
 
 const scratch = v3();
@@ -24,6 +26,10 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
   await breathe();
   const slicedSun = sun.style === 'sliced' ? createSlicedSun(sun, group) : null;
 
+  // the ground of every world is painted by a shader of its own
+  const recipes = new Set(voyage.bodies.filter((b) => b.kind !== 'star').map((b) => b.surface));
+  const forget = await compileCubes([...recipes].map(paintCode));
+  onProgress(0.2);
   const awakeIds = new Set(awake);
   const bodies = [];
   for (const [i, spec] of voyage.bodies.entries()) {
@@ -31,10 +37,11 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     const body = spec.kind === 'star' ? createStar(spec, options) : await createBody(spec, options);
     body.index = i;
     bodies.push(body);
-    onProgress(0.05 + (0.8 * (i + 1)) / voyage.bodies.length);
+    onProgress(0.2 + (0.5 * (i + 1)) / voyage.bodies.length);
     await breathe();
   }
-  await renderer.compileAsync(group, camera, scene);
+  forget();
+  await compile(group, camera);
   onProgress(1);
 
   const { clouds } = voyage;
