@@ -21,7 +21,7 @@ import { createInput } from './input.js';
 import { listening } from './listening.js';
 import { createMenus } from './menus.js';
 import { createRules } from './rules.js';
-import { isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
+import { calves, isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
 import { isWorld } from './story.js';
 import { breathe, buildVoyage, finishLoading, raiseCurtain } from './voyage.js';
 
@@ -142,7 +142,7 @@ function swimAs(id) {
   shared.uSize.value = size;
   old?.dispose();
   player.place();
-  g.life.setPlayer(player);
+  g.life.setPlayer(player, calves[species]);
   audio.prepare(species, player.seed);
   TIPS.forEach((colour, i) => {
     trails.set(i, colour, 0.22 * size);

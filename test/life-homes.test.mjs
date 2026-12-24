@@ -5,6 +5,7 @@ import { advanceClock } from './bodies.mjs';
 import { v3 } from '../src/core/math.js';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
+import { worldOf } from './standins.mjs';
 
 const { createLife } = await import('../src/life/life.js');
 const { homesIn, suits } = await import('../src/life/homes.js');
@@ -13,24 +14,6 @@ const { createGhost } = await import('../src/life/steering.js');
 const { camera } = await import('../src/render/stage.js');
 
 const DT = 1 / 20;
-/** the worlds of a voyage as plain balls, all of them awake */
-function worldOf(voyage, awake = true) {
-  const bodies = voyage.bodies.map((spec) => ({
-    id: spec.id,
-    name: spec.name,
-    kind: spec.kind ?? 'planet',
-    position: spec.at,
-    radius: spec.radius,
-    spec,
-    sleeps: true,
-    awake,
-    wake: awake ? 1 : 0,
-  }));
-  const nearest = (p) =>
-    bodies.reduce((most, b) => (b.position.distanceTo(p) - b.radius < most.position.distanceTo(p) - most.radius ? b : most));
-  const altitude = (p, b) => p.distanceTo(b.position) - b.radius;
-  return { voyage: { ...voyage, homes: { ...voyage.homes } }, bodies, clouds: voyage.clouds, nearest, altitude };
-}
 const nothing = new Proxy({}, { get: () => () => 0 });
 /** you hover over a world and look along the ground */
 function visit(voyage, id, { me = 'humpback', awake = true } = {}) {

@@ -6,7 +6,7 @@ const EARSHOT = 3000; // units: farther away from you than this nobody needs to 
 const TOGETHER = 100; // seconds until two groups part again
 
 /** where a group belongs: its home, or its way from world to world */
-const waysOf = ({ own, home, route, leg, way, stay, underway }) => ({ own, home, route, leg, way, stay, underway });
+export const waysOf = ({ own, home, route, leg, way, stay, underway }) => ({ own, home, route, leg, way, stay, underway });
 
 /** Call it about once a second. groups: those that become one leave this list, those that part join it */
 export function mingle(groups, scene) {

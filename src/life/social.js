@@ -42,7 +42,8 @@ export const ABOVE = PI / 2;
  * pairs     share of the time in which two neighbours rise, dive and breathe at the same moment
  * breath    seconds between two blows of one adult. Fish have none. breathesInTurn: at rest one comes up right after the other
  *
- * calf: where a young one swims. All lengths are shares of the length of its mother.
+ * calf: where a young one swims. All lengths are shares of the length of its mother. How all of this changes while it grows up stands in calf/growing.js
+ * leaves    who goes its own way when it is grown: 'all', 'sons' or 'none'. The others stay with their mother all their life
  * places    angle: round her body, from beside (0) to below (-90 degrees) or above. along: how far ahead of her middle. gap: free water between
  *           the two. share: of its time there. tilt: how far it points its nose up at her
  * side      1: always on her right, otherwise it changes
@@ -81,6 +82,7 @@ export const SOCIAL = {
     breath: [28, 60],
     own: { stray: [0.5, 0.28, 0.2], slow: 24, late: 1.6, every: [26, 60], whims: ['lag', 'aside', 'roll', 'tilt'], pairs: 0.15 },
     calf: {
+      leaves: 'all',
       places: {
         // over her shoulder, clear of her side fins, which are a third as long as she is
         flank: { angle: 0.95, along: -0.1, gap: 0.03, share: 0.7 },
@@ -119,6 +121,7 @@ export const SOCIAL = {
     breath: [30, 65],
     own: { stray: [0.4, 0.22, 0.12], slow: 32, late: 2.4, every: [40, 90], whims: ['lag', 'aside', 'tilt'], pairs: 0.1 },
     calf: {
+      leaves: 'all',
       // on her right, a quarter of her length away, now and then under her belly
       places: {
         flank: { angle: -0.12, along: -0.05, gap: 0.2, share: 0.85 },
@@ -157,6 +160,7 @@ export const SOCIAL = {
     breath: [40, 85],
     own: { stray: [0.45, 0.22, 0.18], slow: 26, late: 2, every: [26, 60], whims: ['lag', 'swap', 'aside', 'roll'], pairs: 0.2 },
     calf: {
+      leaves: 'sons',
       // under her belly and her tail, skin to skin, and with every female of the group
       places: {
         tail: { angle: BELOW, along: -0.24, gap: 0.012, share: 0.55, tilt: 0.22 },
@@ -204,6 +208,7 @@ export const SOCIAL = {
       pairs: 0.35,
     },
     calf: {
+      leaves: 'none',
       places: {
         // right beside the back fin, where her wave carries it
         flank: { angle: 0.16, along: -0.1, gap: 0.025, share: 0.72 },
@@ -249,6 +254,7 @@ export const SOCIAL = {
       pairs: 0.35,
     },
     calf: {
+      leaves: 'all',
       places: {
         // echelon: its back fin level with hers, a hand's breadth from her widest part
         flank: { angle: 0.04, along: -0.07, gap: 0.04, share: 0.7 },
@@ -286,6 +292,7 @@ export const SOCIAL = {
     breath: [30, 65],
     own: { stray: [0.5, 0.22, 0.16], slow: 16, late: 1.1, every: [16, 42], whims: ['lag', 'swap', 'roll', 'sprint'], pairs: 0.1 },
     calf: {
+      leaves: 'all',
       places: {
         tail: { angle: -0.1, along: -0.4, gap: 0.07, share: 0.58 },
         flank: { angle: 0.05, along: -0.08, gap: 0.09, share: 0.3 },

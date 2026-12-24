@@ -2,8 +2,8 @@
 import { bump, exp, smoothstep as step } from '../../core/math.js';
 
 /**
- * bull: a grown male, for those that look different. young: a calf
- * @typedef {{ bull: boolean, young: boolean }} Variant
+ * bull: a grown male, for those that look different. young: 1 for a newborn, and less and less until it is 0 for everybody who is grown
+ * @typedef {{ bull: boolean, young: number }} Variant
  */
 /**
  * Every drawing has a scale of its own, `length` says how long the animal is in it. It looks forward along +z, up is +y, its left side is +x.
@@ -93,25 +93,26 @@ export const END = 0.985;
  * The drawing as it is built
  * @template {Drawing} T
  * @param {T} drawing
+ * @param {number} young see Variant
  * @returns {T}
  */
 export function finishDrawing(drawing, young) {
   if ('disc' in drawing) return drawing;
-  return closed(young ? asCalf(drawing) : drawing);
+  return closed(young ? asCalf(drawing, young) : drawing);
 }
 
 /** A calf is no small adult: its head takes more of the length, the body is plump in front and slender behind, and the eyes are larger */
-function asCalf(form) {
+function asCalf(form, young) {
   const { top, low, wide, middle, eye } = form;
-  const back = (s) => s - 0.022 * (s / 0.24) * exp(1 - s / 0.24); // stretches the head by a tenth
-  const plump = (s) => 1 + 0.09 * bump(s, 0.12, 0.13) - 0.06 * bump(s, 0.62, 0.2);
+  const back = (s) => s - 0.022 * young * (s / 0.24) * exp(1 - s / 0.24); // stretches the head by a tenth
+  const plump = (s) => 1 + young * (0.09 * bump(s, 0.12, 0.13) - 0.06 * bump(s, 0.62, 0.2));
   return {
     ...form,
     top: (s) => top(back(s)) * plump(s),
     low: (s) => low(back(s)) * plump(s),
     wide: (s) => wide(back(s)) * plump(s),
     middle: (s) => middle(back(s)),
-    eye: { ...eye, size: eye.size * 1.5 },
+    eye: { ...eye, size: eye.size * (1 + 0.5 * young) },
   };
 }
 

@@ -36,17 +36,18 @@ const local = v3();
  * @param {number} [options.seed]  decides over its skin, its sex and its habits
  * @param {'high' | 'low'} [options.detail]
  * @param {'adult' | 'calf'} [options.age]
+ * @param {number} [options.youth]  of a calf: 1 is built and coloured like a newborn, 0 like a grown one
  * @param {number} [options.scale]
  * @param {THREE.Object3D} [options.parent]
  * @param {number | true} [options.skin]  how wide the picture of its skin is, true for the largest. Without it the detail decides
  */
-export function createAnimal(species, { seed = 1, detail = 'high', age = 'adult', scale = 1, parent = scene, skin } = {}) {
+export function createAnimal(species, { seed = 1, detail = 'high', age = 'adult', youth = 1, scale = 1, parent = scene, skin } = {}) {
   const spec = SPECIES[species];
   const { flesh, gait } = BODIES[species];
-  const young = age === 'calf';
-  const grown = young ? (spec.young ?? 0.4) : 1;
-  const size = scale * grown;
-  const variant = { bull: !young && isBull(species, seed), young }; // the tall fin and the tusk come later in life
+  const isCalf = age === 'calf';
+  const young = isCalf ? youth : 0;
+  const size = scale * (isCalf ? (spec.young ?? 0.4) : 1);
+  const variant = { bull: !isCalf && isBull(species, seed), young }; // the tall fin and the tusk come later in life
   const shape = shapeOf(species, detail, variant);
   const widths = skinWidths(detail, young, skin);
   const paint = paintSkin(species, shape, seed, young, widths.colour);
@@ -57,7 +58,7 @@ export function createAnimal(species, { seed = 1, detail = 'high', age = 'adult'
   mesh.scale.setScalar(size);
   mesh.matrixAutoUpdate = false;
   const random = createRandom(seed * 101 + 3);
-  const move = createMotion(pose, gait, size / scale, seed);
+  const move = createMotion(pose, gait, isCalf ? size : 1, seed);
   const watch = createEyes(random);
   let breathing = random() * 9;
 
@@ -83,6 +84,7 @@ export function createAnimal(species, { seed = 1, detail = 'high', age = 'adult'
     spec,
     seed,
     age,
+    youth: young,
     bull: variant.bull,
     length: spec.length * size,
     girth: shape.girth * size,

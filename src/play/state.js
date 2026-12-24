@@ -59,6 +59,19 @@ export function noteExchange(species) {
   save();
   return before + 1 === EXCHANGES_FOR_FRIENDSHIP ? 'friend' : 'heard';
 }
+
+/**
+ * The calf of every species that you have been, see rules/childhood.js. age: 0 just born .. 1 grown. number: which of your young it is
+ * @typedef {Record<string, { age: number, number: number }>} Calves
+ */
+/** @type {Calves} */
+export const calves = store.get('calves') ?? {};
+const DIGITS = 1e4; // so finely the age of a calf is kept
+function saveCalves() {
+  const list = Object.entries(calves).map(([species, { age, number }]) => [species, { age: Math.round(age * DIGITS) / DIGITS, number }]);
+  if (list.length) store.set('calves', Object.fromEntries(list));
+}
+
 export const isFriend = (species) => species === 'humpback' || (logbook.animals[species] ?? 0) >= EXCHANGES_FOR_FRIENDSHIP;
 /** how close a species is to trusting you, 0..1 */
 export const trust = (species) => (isFriend(species) ? 1 : (logbook.animals[species] ?? 0) / EXCHANGES_FOR_FRIENDSHIP);
@@ -81,6 +94,7 @@ export function saveVoyage() {
     finished: state.finished,
   });
   store.set('last', { voyage: state.voyage, seed: state.seed, species: state.species });
+  saveCalves();
 }
 function readVoyage() {
   const old = store.get(slot());
@@ -91,10 +105,11 @@ export function loadVoyage(voyage, seed = 1) {
   Object.assign(state, { voyage, seed, song: 0, krill: 0, awake: new Set(), visited: new Set(), seconds: 0, finished: false });
   return readVoyage();
 }
-/** a save file has brought more into the store: the logbook and the voyage in memory follow */
+/** a save file has brought more into the store: the logbook, the calves and the voyage in memory follow */
 export function takeIn() {
   const found = store.get('logbook') ?? {};
   for (const part of Object.keys(logbook)) Object.assign(logbook[part], found[part]);
+  Object.assign(calves, store.get('calves'));
   readVoyage();
 }
 export function resetVoyage() {

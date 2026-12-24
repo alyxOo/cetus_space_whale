@@ -34,7 +34,7 @@ export function createReactions({ scene, groups, voices, effects, chance, emit }
       // no crowd grows larger than in nature: whoever came first says goodbye
       const { species } = group;
       const following = groups.filter((g) => g.mood === 'follow');
-      const others = following.filter((g) => g !== group).sort((a, b) => a.until - b.until);
+      const others = following.filter((g) => g !== group && !g.kin).sort((a, b) => a.until - b.until);
       let count = scene.player.species === species ? 1 : 0;
       for (const g of following) if (g.species === species) count += g.members.length;
       for (const g of others)
@@ -46,10 +46,13 @@ export function createReactions({ scene, groups, voices, effects, chance, emit }
       emit('join', { group });
     },
     leave({ body }, group) {
+      if (group.until === Infinity) return; // your own young that stay with you, see kin.js. They will be back in a moment
       ring(body, 0.6);
       if (hasVoice(body)) sound(body, group, 'call');
       turnHeads(scene, body, 2.5);
-      emit('leave', { group });
+      // one of yours that is grown is one of the wild ones from now on, and its goodbye has been told already
+      if (group.kin) group.kin = false;
+      else emit('leave', { group });
     },
     chat({ body }, group, kind) {
       sound(body, group, kind, { strength: 0.5 });

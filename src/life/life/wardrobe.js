@@ -3,6 +3,7 @@ import { max, min } from '../../core/math.js';
 import { SPECIES } from '../../data/species.js';
 import { byTier } from '../../render/stage.js';
 import { createAnimal } from '../animal.js';
+import { bodyAt, youthAt } from '../calf/growing.js';
 import { prepareSkins } from '../skins.js';
 import { copyPose, createGhost } from '../steering.js';
 
@@ -40,7 +41,8 @@ export function createWardrobe(groups, parent) {
       }
       if (m.calf?.animal.ghost) {
         const old = m.calf.animal;
-        m.calf.dress(m.body, copyPose(old, createAnimal(group.species, { seed: old.seed, detail: 'low', age: 'calf', parent })));
+        const body = createAnimal(group.species, { seed: old.seed, detail: 'low', parent, ...bodyAt(group.species, m.calf.age) });
+        m.calf.dress(m.body, copyPose(old, body));
         m.calf.animal.place();
         return true;
       }
@@ -60,7 +62,7 @@ export function createWardrobe(groups, parent) {
       }
       if (!m.calf) continue;
       const old = m.calf.animal;
-      m.calf.dress(m.body, old.ghost ? old : copyPose(old, createGhost(species, { seed: old.seed, age: 'calf' })));
+      m.calf.dress(m.body, old.ghost ? old : copyPose(old, createGhost(species, { seed: old.seed, ...bodyAt(species, m.calf.age) })));
       if (!old.ghost) old.dispose();
     }
     group.dressed = false;
@@ -91,9 +93,10 @@ export function createWardrobe(groups, parent) {
           animal.dispose();
           yield;
         }
-        if (m.calf && !known.has('calf')) {
-          known.add('calf');
-          createAnimal(species, { seed: 1, detail: 'low', age: 'calf', skin: 64, parent }).dispose();
+        const stage = m.calf && 'calf' + youthAt(m.calf.age);
+        if (stage && !known.has(stage)) {
+          known.add(stage);
+          createAnimal(species, { seed: 1, detail: 'low', skin: 64, parent, ...bodyAt(species, m.calf.age) }).dispose();
           yield;
         }
       }

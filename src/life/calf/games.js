@@ -1,6 +1,6 @@
 // The games of a calf: it leaves its place for a while, swims loops, darts ahead, leaps, circles its mother or chases something, and comes back.
 import { Vector3 } from 'three';
-import { abs, clamp, cos, max, min, PI, sin, smoothstep, TAU } from '../../core/math.js';
+import { abs, clamp, cos, max, min, PI, round, sin, smoothstep, TAU } from '../../core/math.js';
 import { SOCIAL } from '../social.js';
 
 /**
@@ -25,9 +25,11 @@ const ALONE = ['loops', 'ahead', 'leaps', 'orbit']; // those that need nothing t
 
 const moment = { u: 0, turn: 0, once: 0, out: 1, prey: new Vector3() };
 
+const LASTS = [3.5, 16]; // seconds, the shortest and the longest one
+
 /** @param {import('./pair.js').Pair} pair */
 export function createGames(pair, berth, random) {
-  const { L } = pair;
+  const { L, temper } = pair;
   const prey = new Vector3(); // seen from the mother, or zero
   let name = 'loops';
   let lasts = 1; // seconds
@@ -53,9 +55,9 @@ export function createGames(pair, berth, random) {
     begin(clock) {
       const { body } = pair;
       name = random() < 0.25 && prey.lengthSq() > 0 ? 'chase' : random.pick(ALONE);
-      rounds = name === 'leaps' ? 3 : random() < 0.4 ? 2 : 1;
+      rounds = max(1, round((name === 'leaps' ? 3 : random() < 0.4 ? 2 : 1) * temper.game));
       const long = GAMES[name].long(rounds) * games.dares;
-      lasts = clamp(long / (body.length * SOCIAL[body.species].dash * 0.55), 3.5, 16);
+      lasts = clamp(long / (body.length * SOCIAL[body.species].dash * 0.55), LASTS[0], LASTS[1] * max(1, temper.game));
       start = clock;
       games.nerve = 1;
       const eitherWay = () => (random() < 0.5 ? 1 : -1);

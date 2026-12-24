@@ -109,7 +109,7 @@ const view = {
 };
 const target = view.target;
 const company = [
-  { name: 'Your calf', species: 'humpback' },
+  { name: 'Your calf, newborn', species: 'humpback' },
   ...Array(3).fill({ name: 'Orca', species: 'orca' }),
   { name: 'Giant manta ray', species: 'manta' },
 ];

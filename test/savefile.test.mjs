@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import { prefs } from '../src/core/store.js';
 import { COMPANIONS, PHENOMENA, VISITORS } from '../src/data/phenomena.js';
-import { SPECIES_IDS } from '../src/data/species.js';
+import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
 import { check, STAYS_HERE } from '../src/play/savefile/check.js';
 import { LARGEST, pack, unpack } from '../src/play/savefile/format.js';
@@ -23,6 +23,7 @@ const evenings = () => ({
     animals: { orca: 4, dolphin: 2, manta: 0 },
     phenomena: { m77: true, 'pulsar-4711': true, 'comet-4711': true },
   },
+  calves: { humpback: { age: 0.3142, number: 1 }, orca: { age: 1, number: 2 } },
   last: { voyage: 'endless', seed: 4711, species: 'orca' },
   lessons: ['steer', 'call', 'sing'],
   prefs: { sound: false, calm: true },
@@ -147,6 +148,33 @@ test('unknown things, wrong types and hostile keys stay outside', () => {
       assert.doesNotThrow(() => merge(evenings(), check({ [part]: nonsense })), part + ' ' + JSON.stringify(nonsense));
 });
 
+test('a calf comes in only for an animal that looks after its young, and with an age that makes sense', () => {
+  const good = Object.fromEntries(SPECIES_IDS.filter((id) => SPECIES[id].young).map((id, i) => [id, { age: i / 5, number: i + 1 }]));
+  assert.equal(Object.keys(good).length, 6);
+  assert.deepEqual(check({ calves: { ...good, manta: { age: 0.5, number: 1 }, unicorn: { age: 0.5, number: 1 } } }), { calves: good });
+  assert.deepEqual(
+    check(JSON.parse('{ "calves": { "__proto__": { "age": 1, "number": 1 }, "orca": { "age": 0, "number": 3, "more": "<b>x</b>" } } }')),
+    {
+      calves: { orca: { age: 0, number: 3 } },
+    },
+  );
+  const oldest = { age: 1, number: 1 };
+  for (const nonsense of [
+    { age: 1.01 },
+    { age: -0.1 },
+    { age: '0.5' },
+    { age: null },
+    { age: [0.5] },
+    { number: 0 },
+    { number: 1.5 },
+    { number: 1e9 },
+    { number: '1' },
+    { number: undefined },
+  ])
+    assert.deepEqual(check({ calves: { orca: { ...oldest, ...nonsense } } }), { calves: {} }, JSON.stringify(nonsense));
+  for (const nonsense of [null, 7, 'orca', [], [oldest]]) assert.deepEqual(check({ calves: { orca: nonsense } }), { calves: {} });
+});
+
 test('a list with one good word in it is no word', () => {
   assert.deepEqual(check({ last: { voyage: ['cetus'], seed: 1, species: 'orca' } }), {});
   assert.deepEqual(check({ prefs: { quality: 'low', sound: [true] } }), { prefs: {} });
@@ -202,6 +230,16 @@ test('both sides keep every world, place, animal and friend', () => {
   assert.deepEqual(merge(both, evenings()), both, 'loading the same file twice changes nothing');
 });
 
+test('of two calves the one that has come further stays: the later one, or the older one', () => {
+  const phone = { calves: { humpback: { age: 0.9, number: 1 }, orca: { age: 0.1, number: 3 }, dolphin: { age: 0, number: 1 } } };
+  const both = { humpback: { age: 0.9, number: 1 }, orca: { age: 0.1, number: 3 }, dolphin: { age: 0, number: 1 } };
+  assert.deepEqual(merge(phone, evenings()).calves, both);
+  assert.deepEqual(merge(evenings(), phone).calves, both);
+  assert.deepEqual(merge({}, evenings()).calves, evenings().calves);
+  const equal = { age: 0.3142, number: 1 };
+  assert.deepEqual(merge({ calves: { humpback: equal } }, evenings()).calves.humpback, equal);
+});
+
 test('time, krill and the finale of a voyage come from the side that is further', () => {
   const rest = ({ krill, seconds, finished }) => [krill, seconds, finished];
   const far = { 'voyage-cetus': voyage(['diphda', 'mira'], ['diphda', 'mira'], 600, 700) };
@@ -255,6 +293,22 @@ test('merging leaves both sides as they were', () => {
   const before = structuredClone([here, there]);
   merge(here, there);
   assert.deepEqual([here, there], before);
+});
+
+test('a calf that has grown by a quarter would be missed, and so would the next one', () => {
+  const now = (age, number = 1) => ({ humpback: { age, number } });
+  for (const [after, before, weighs] of [
+    [now(0.2), undefined, 0],
+    [now(0.25), undefined, 1],
+    [now(0.49), now(0.26), 0],
+    [now(0.51), now(0.49), 1],
+    [now(1), now(0.99), 1],
+    [now(0, 2), now(1), 0],
+    [now(0, 2), now(0.9), 1],
+    [now(0.3), now(0.9), 0],
+    [{ ...now(0.3), orca: { age: 0, number: 2 } }, now(0.3), 1],
+  ])
+    assert.equal(weight('calves', after, before), weighs, JSON.stringify([after, before]));
 });
 
 test('waking a world, winning a friend and finishing weigh more than a find, and time weighs nothing', () => {

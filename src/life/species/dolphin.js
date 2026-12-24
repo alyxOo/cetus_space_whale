@@ -9,7 +9,7 @@ export const dolphin = {
 
   draw: ({ young }) => ({
     length: 10,
-    nose: young ? 4.15 : 4.3,
+    nose: 4.3 - 0.15 * young,
     tube: 10,
     top: curve(
       [

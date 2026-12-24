@@ -25,6 +25,7 @@ export { settle } from './groups/frame.js';
 export { createGroup } from './groups/group.js';
 export { meet, merge, split } from './groups/meeting.js';
 export { attend, begin, isBound } from './groups/moods.js';
+export { measure } from './groups/neighbours.js';
 export { createScene, TOO_FAST } from './groups/scene.js';
 
 const NEAR = [1650, 1900]; // units from your eye: closer than this they swim one by one, farther than that they keep their places
@@ -62,8 +63,9 @@ export function updateGroup(group, dt, scene) {
 
 /** they stay with you until the time is up, or until you are too fast for them */
 function stayWithYou(group, scene) {
-  const { mood, near } = group;
-  if (!near || (mood === 'follow' && scene.time > group.until)) sayGoodbye(group, scene);
+  const { mood, near, until } = group;
+  if (mood === 'follow' && until === Infinity) return; // your grown young, who find you by themselves after a jump, see life/kin.js
+  if (!near || (mood === 'follow' && scene.time > until)) sayGoodbye(group, scene);
   else if (mood !== 'follow' && (group.since > group.lasts || scene.carrier.speed > 2 * TOO_FAST)) begin(group, 'travel');
 }
 /** their own day: when one mood is over the next one begins */

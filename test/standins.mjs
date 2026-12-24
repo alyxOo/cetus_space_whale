@@ -65,6 +65,24 @@ export function fakeWorld() {
   };
   return world;
 }
+/** the worlds of a real voyage as plain balls, all of them awake or all of them asleep */
+export function worldOf(voyage, awake = true) {
+  const bodies = voyage.bodies.map((spec) => ({
+    id: spec.id,
+    name: spec.name,
+    kind: spec.kind ?? 'planet',
+    position: spec.at,
+    radius: spec.radius,
+    spec,
+    sleeps: true,
+    awake,
+    wake: awake ? 1 : 0,
+  }));
+  const nearest = (p) =>
+    bodies.reduce((most, b) => (b.position.distanceTo(p) - b.radius < most.position.distanceTo(p) - most.radius ? b : most));
+  const altitude = (p, b) => p.distanceTo(b.position) - b.radius;
+  return { voyage: { ...voyage, homes: { ...voyage.homes } }, bodies, clouds: voyage.clouds, nearest, altitude };
+}
 /** swarms that turn up near the next world, as in world/krill.js */
 export function fakeKrill(world, eye) {
   const swarms = Array.from({ length: 16 }, () => ({ center: v(1e9), radius: 18, left: 0, food: { kind: 'krill' } }));
