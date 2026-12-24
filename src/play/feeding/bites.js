@@ -1,0 +1,65 @@
+// Snapping and sucking: these hunters catch one after the other. Orcas, dolphins and hammerheads snap with their jaws, sperm whales and narwhals pull their
+// prey in with the tongue. Toothed whales make their sounds in the nose, so they click and eat at the same time, faster and faster as they close in.
+import { clamp, max, pow } from '../../core/math.js';
+import { chance } from '../../core/random.js';
+
+/**
+ * pause, hold  seconds between two bites, and for which the mouth stays open
+ * wide         how far it opens, 0..1
+ * count        how many portions it may go for in one bite
+ */
+const BITES = {
+  snap: { pause: 0.24, hold: 0.16, wide: 1, count: 4, sound: (audio, species) => audio.snap(species) },
+  suction: { pause: 0.5, hold: 0.3, wide: 0.5, count: 7, sound: (audio) => audio.suck() },
+};
+const HEARS = 220; // units to the middle of the swarm that a toothed whale clicks at
+const CALM = 0.9; // seconds from click to click far away from it. Close by they come 0.55 seconds sooner
+
+/** krill: the swarms, hunter: what they react to, mouth: what is in it, see play/feeding.js */
+export function createBites({ krill, hunter, mouth, audio }) {
+  let biteIn = 0; // seconds until the next bite, the pause and the open mouth before it included
+  let clickIn = 0;
+
+  /** open and shut, again and again, as long as something is there */
+  function bite(dt, animal) {
+    const { pause, hold, wide, count, sound } = BITES[animal.spec.feeding];
+    biteIn -= dt;
+    if (biteIn <= 0 && krill.inReach > 0) {
+      biteIn = pause * chance.span(0.85, 1.3) + hold;
+      mouth.portions = 0;
+      hunter.grab = count;
+      sound(audio, animal.species);
+    }
+    // a ball that was called is swallowed in one go
+    if (biteIn > pause && krill.drawn > count) biteIn = max(biteIn, pause + 0.05);
+    const isOpen = biteIn > pause;
+    if (!isOpen) hunter.grab = 0;
+    animal.gape = isOpen ? wide : 0;
+    mouth.state = isOpen ? 'open' : mouth.portions && biteIn > 0 ? 'full' : 'closed';
+  }
+
+  function click(dt, animal) {
+    const swarm = krill.nearest(animal.position, HEARS);
+    if (!swarm) {
+      clickIn = 0.4;
+      return;
+    }
+    if ((clickIn -= dt) > 0) return;
+    const far = max(1, swarm.center.distanceTo(animal.position) - swarm.radius);
+    const close = clamp(1 - far / 200);
+    clickIn = CALM - 0.55 * pow(close, 0.6);
+    audio.voice(animal.species, close > 0.8 ? 'buzz' : 'click', {
+      seed: animal.seed,
+      distance: 0,
+      pan: 0,
+      strength: 0.25 + 0.25 * close,
+    });
+  }
+
+  return {
+    step(dt, { animal, singing }) {
+      bite(dt, animal);
+      if (animal.spec.voice === 'nose' && !singing) click(dt, animal);
+    },
+  };
+}
