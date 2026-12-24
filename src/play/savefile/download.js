@@ -1,0 +1,24 @@
+// A new file among the downloads of the player, in every browser that has no better way.
+import { FILE_NAME } from './format.js';
+
+/** A frame can be forbidden to download, and then a file vanishes without a word. null: there is no way to know */
+export function mayDownload() {
+  if (self === top) return true;
+  const frame = /** @type {HTMLIFrameElement | null} */ (frameElement);
+  if (frame) return !frame.hasAttribute('sandbox') || frame.sandbox.contains('allow-downloads');
+  // a page without an origin sits in a sandbox, and one with window.claude in an artifact, which swallows every download
+  return origin === 'null' || globalThis.claude ? false : null;
+}
+/** Returns whether it certainly arrives, and throws where it certainly does not */
+export function handOver(text) {
+  const isSure = mayDownload();
+  if (isSure === false) throw new Error('downloads are forbidden here');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  link.download = FILE_NAME;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  return !!isSure;
+}

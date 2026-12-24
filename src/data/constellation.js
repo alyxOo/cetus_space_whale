@@ -7,7 +7,10 @@ const PER_DEGREE = 1700;
 /** right ascension and declination in degrees, y in units of the map */
 export const place = (ra, dec, y = 0) => v3((26 - ra) * PER_DEGREE, y, -(dec + 5) * PER_DEGREE).multiplyScalar(SPREAD);
 
-/** the stars at the corners of the figure. main: the six that tell the story, in the order of the journey */
+/**
+ * The stars at the corners of the figure. main: the six that tell the story, in the order of the journey. Their worlds stand in voyages/cetus.js
+ * @type {Record<string, { at: import('three').Vector3, main?: boolean }>}
+ */
 export const STARS = {
   diphda: { at: place(10.9, -17.99, 0), main: true },
   tauCeti: { at: place(26.02, -15.94, 3200), main: true },

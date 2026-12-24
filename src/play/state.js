@@ -23,8 +23,12 @@ export const state = {
 };
 
 export const EXCHANGES_FOR_FRIENDSHIP = 3;
+/**
+ * Everything ever found, by its id. animals: how many calls were exchanged with each species
+ * @typedef {{ worlds: Record<string, { name: string, voyage: string }>, animals: Record<string, number>, phenomena: Record<string, true> }} Logbook
+ */
 const saved = store.get('logbook') ?? {};
-/** everything ever found. worlds: id -> { name, voyage }, animals: id -> exchanges of calls, phenomena: id -> true */
+/** @type {Logbook} */
 export const logbook = { worlds: saved.worlds ?? {}, animals: saved.animals ?? {}, phenomena: saved.phenomena ?? {} };
 const save = () => store.set('logbook', logbook);
 
@@ -59,6 +63,11 @@ export const isFriend = (species) => species === 'humpback' || (logbook.animals[
 /** how close a species is to trusting you, 0..1 */
 export const trust = (species) => (isFriend(species) ? 1 : (logbook.animals[species] ?? 0) / EXCHANGES_FOR_FRIENDSHIP);
 export const friends = () => SPECIES_IDS.filter(isFriend);
+
+/**
+ * What is saved of a voyage. awake, visited: ids of worlds
+ * @typedef {{ awake: string[], visited: string[], krill: number, seconds: number, finished: boolean }} SavedVoyage
+ */
 
 /** each voyage is saved on its own, so you can switch and come back */
 export const slotOf = (voyage, seed) => 'voyage-' + voyage + (voyage === 'endless' ? '-' + seed : '');

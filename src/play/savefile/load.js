@@ -1,0 +1,36 @@
+// Loading a save: it is united with what is here, in the store, in memory and in the settings.
+import { store } from '../../core/store.js';
+import { saveVoyage, state, takeIn } from '../state.js';
+import { itemsOf, partsOf } from './check.js';
+import { collect, owe } from './kept.js';
+import { hasMore, merge, union } from './merge.js';
+
+/**
+ * Returns a function that takes over the entries of a save
+ * @param {object} game
+ * @param {(key: string, value: any) => void} game.change sets one of the prefs
+ * @param {() => void} game.restored a save was taken over
+ */
+export function createLoader({ change, restored }) {
+  // The display writes a list of its own when a lesson is learned, and that one knows nothing of the lessons from a file
+  let learned = [];
+  store.watch((key, now) => {
+    if (key !== 'lessons') return;
+    if (!now) learned = [];
+    if (learned.some((id) => !itemsOf(now).includes(id))) store.set(key, union(now, learned));
+  });
+
+  /** @param {import('./check.js').Entries} entries */
+  return (entries) => {
+    if (state.mode !== 'title' && state.mode !== 'loading') saveVoyage(); // what happened since the last time counts too
+    const chosen = store.get('prefs') ?? {};
+    const both = merge(collect(), entries);
+    learned = entries.lessons ?? [];
+    for (const [key, value] of Object.entries(both)) if (key !== 'prefs') store.set(key, value);
+    takeIn();
+    owe(hasMore(both, entries));
+    // what somebody has chosen here stays
+    for (const [key, value] of partsOf(entries.prefs)) if (!Object.hasOwn(chosen, key)) change(key, value);
+    restored();
+  };
+}
