@@ -67,13 +67,18 @@ export function createRocks(world, parent) {
     at.setXYZW(i, position.x, position.y, position.z, radius);
     at.needsUpdate = true;
   };
+  /** a rock without a size is not seen */
+  const hide = ({ at, i }) => {
+    at.setW(i, 0);
+    at.needsUpdate = true;
+  };
   let next = 0;
   /** takes a rock that is far away or behind you and puts it somewhere ahead */
   function use(rock, eye, forward) {
     const far = rock.position.distanceTo(eye);
     const isBehind = way.subVectors(rock.position, eye).dot(forward) < 0;
     if (!rock.radius || far > ROCKS.far * 1.15 || (isBehind && far > 700)) if (!place(rock, eye, forward)) rock.radius = 0;
-    if (!rock.radius) show(rock, 0);
+    if (!rock.radius) hide(rock);
   }
   function move(rock, dt) {
     if (!rock.radius || (rock.grown >= 1 && !rock.loose)) return;
