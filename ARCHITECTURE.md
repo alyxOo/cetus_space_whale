@@ -88,6 +88,10 @@ that live the way `swarms/habits.js` says. `play/feeding.js` holds one way of ea
 
 Everything that steers ends in a stick, `{ x, y, fast, rest, sing }`, and `play/flight.js` turns it into movement: always forward, near a world down is toward the ground, and faster the more free space there is. `flight/contact.js` is what the animal touches, `flight/passages.js` what it swims through.
 
+Whoever touches the ground asks under its whole body and a little ahead, so that nose, tail and fins stay out of a wall and it is lifted before the wall is there. There are two readings of the ground, both from the painted maps, see `world/bodies/heights.js`.
+`world.altitude()` is for everybody who asks for one place only: food, fish, groups, the autopilot. It comes from the coarse map, and beside a steep wall it is as high as the wall. `world.exactAltitude()` is the ground as you see it, for your animal and the camera.
+Around the eye it is read back from the sharp map, a few tiles at a time. Where no tile is there it is the same as the other.
+
 - `helm.js` decides who has the stick. Hands and fingers always win, the autopilot steps aside and goes on four seconds later, with the place in mind that you were heading for
 - `input.js` only knows what is pressed. Keys and the left stick steer like an aeroplane: W dives, S climbs, the setting "invert" turns that round. A mouse never steers. Dragging turns the camera, and a click marks a place
 - `pointing.js` finds what is meant by a finger or a click, also a little beside it: animals and food first, then gates, landmarks and worlds. It leads a finger there. A click hands the place to `rules/course.js`, and the autopilot swims there

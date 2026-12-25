@@ -43,7 +43,7 @@ export function createRig({ world, flight, camera, screen }) {
       const body = world.nearest(p);
       if (!body) return p;
       const least = body.kind === 'star' ? body.radius * 0.06 : max(1.4, 7 * rig.size);
-      const height = world.altitude(p, body);
+      const height = world.exactAltitude(p, body);
       if (height < least) p.addScaledVector(a.subVectors(p, body.position).normalize(), least - height);
       return p;
     },
