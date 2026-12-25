@@ -16,6 +16,7 @@ import { worldOf } from './standins.mjs';
 const { createLife } = await import('../src/life/life.js');
 const { createCalf } = await import('../src/life/calf.js');
 const { shareAt, temperAt, WEANED } = await import('../src/life/calf/growing.js');
+const { attend } = await import('../src/life/groups.js');
 const { SOCIAL } = await import('../src/life/social.js');
 const { createGhost, spinBody } = await import('../src/life/steering.js');
 const { camera } = await import('../src/render/stage.js');
@@ -251,15 +252,36 @@ test('what becomes of them: whoever leaves calls and swims off, whoever stays is
   }
 });
 
+/** the open makes you faster and faster. This is about as fast as you get between the outer planets */
+const FASTEST = 20000;
+const raceAt = (s, speed) => () => s.player.position.addScaledVector(s.player.forward, speed * DT);
 test('nobody says goodbye while you race through the open', async () => {
-  const s = await swim('humpback', { age: 0.9999, number: 1 });
-  const race = () => s.player.position.addScaledVector(s.player.forward, 2000 * DT);
-  s.run(5, { each: race });
-  assert.equal(s.life.childhood.age, 1);
-  assert.equal(s.told().join(), '');
-  assert.ok(s.life.calf, 'it is still at your side');
-  s.run(1);
-  assert.equal(s.told().join(), 'leaves');
+  for (const speed of [2000, FASTEST]) {
+    const s = await swim('humpback', { age: 0.9999, number: 1 });
+    s.run(5, { each: raceAt(s, speed) });
+    assert.equal(s.life.childhood.age, 1);
+    assert.equal(s.told().join(), '', `at ${speed} units a second`);
+    assert.ok(s.life.calf, 'it is still at your side');
+    s.run(1);
+    assert.equal(s.told().join(), 'leaves');
+    s.life.dispose();
+  }
+});
+
+test('friends come along on the longest journey, also on a slow machine', async () => {
+  const s = await swim('humpback', { age: 0.5, number: 1 });
+  const friends = s.life.groups.find(({ species }) => species === 'dolphin');
+  friends.centre.copy(s.player.position);
+  friends.members.forEach(({ body }, i) => body.position.copy(s.player.position).addScaledVector(s.player.right, 20 + 4 * i));
+  s.run(0.1);
+  attend(friends, 'follow', Infinity);
+  friends.until = 1e9;
+  s.run(5);
+  s.run(5, { each: raceAt(s, FASTEST) });
+  s.run(0.1);
+  assert.equal(s.events.filter(({ event }) => event === 'leave').length, 0, 'they have said goodbye');
+  for (const { body } of friends.members) assert.ok(farFrom(s, body) < 4, `${farFrom(s, body)} lengths away`);
+  s.life.dispose();
 });
 
 test('nobody is born and no body changes where you can see it', async () => {
