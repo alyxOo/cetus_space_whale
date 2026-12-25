@@ -72,6 +72,7 @@ export function createLogbook({ screens, setCourse, resume }) {
       Object.assign(reading, { tab: id, id: null });
       at('book').classList.remove('reading');
       draw();
+      for (const part of ['entries', 'entry']) at(part).scrollTop = 0;
     },
   });
 

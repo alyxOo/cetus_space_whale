@@ -136,3 +136,15 @@ test('whatever has the focus is in sight, when a page opens and when somebody wa
     return flaws;
   }),
 );
+
+test('another list of the logbook begins at its top', { skip }, () =>
+  onEverySize((page) =>
+    page.evaluate(() => {
+      ui.scene('logbook');
+      const list = document.getElementById('entries');
+      list.scrollTop = 1e4;
+      document.querySelector('#logbookTabs [data-tab="animals"]').click();
+      return list.scrollTop ? [`it is ${list.scrollTop} pixels further down`] : [];
+    }),
+  ),
+);
