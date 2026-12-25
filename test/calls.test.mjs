@@ -41,16 +41,18 @@ test('every call of every animal is clean, the same each time, and no two animal
         between(sum / samples.length, -0.01, 0.01, `${name}, offset`);
         between(seconds, 0.2, 7, `${name}, seconds`);
       }
-      const [first, second] = adults.map((sound) => sound.samples);
+      const [{ samples: first }] = adults;
       assert.deepEqual(paintSound(species, kind, { seed: 1, turn: 1 }).samples, first, `${name}: another sound the second time`);
-      assert.ok(
-        second.some((x, i) => Math.abs(x - (first[i] ?? 0)) > 0.01),
-        `${name}: two animals sound the same`,
-      );
+      // the same moment of the same song, only another singer
+      for (const seed of [2, 3])
+        assert.ok(
+          paintSound(species, kind, { seed, turn: 1 }).samples.some((x, i) => Math.abs(x - (first[i] ?? 0)) > 0.01),
+          `${name}: animals 1 and ${seed} sound the same`,
+        );
     }
 });
 
-test('the calls are what studies of the real animals measured', () => {
+test('the wop and the grunts of humpbacks and the whistles of dolphins are what studies of the real animals measured', () => {
   const wop = paintSound('humpback', 'call', { seed: 4 });
   between(strongest(wop, 40, 900, 4), 80, 170, 'wop, strongest pitch');
   between(wop.seconds, 0.9, 1.3, 'wop, seconds');
