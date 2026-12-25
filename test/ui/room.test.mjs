@@ -135,6 +135,37 @@ test('a marker keeps off everything else, wherever the way leads', { skip }, () 
   ),
 );
 
+test('no mark lies on the names of those who swim with you, however many they are, neither at the edge nor in the picture', { skip }, () =>
+  onEverySize((page) =>
+    page.evaluate(() => {
+      const flaws = [];
+      const kinds = ['humpback', 'bluewhale', 'whaleshark', 'hammerhead'];
+      const companions = kinds.map((species) => ({
+        species,
+        name: 'Scalloped hammerhead',
+        help: { words: 'gathering what is left', state: 'on' },
+      }));
+      const target = { name: 'Kaffaljidhma', distance: 94000, behind: false };
+      const places = [];
+      for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) places.push([(i / 4 - 1) * 0.94, (j / 4 - 1) * 0.89]);
+      for (let angle = 0; angle < 360; angle += 10)
+        places.push([Math.cos((angle * Math.PI) / 180) * 9, Math.sin((angle * Math.PI) / 180) * 9]);
+      const names = document.getElementById('company');
+      for (const picked of [false, true])
+        for (const [x, y] of places) {
+          ui.hud.forget();
+          ui.lay.show({ companions, target: { ...target, x, y, picked } }, 0.6);
+          const box = names.getBoundingClientRect();
+          const spot = new DOMMatrix(document.getElementById('target').style.transform); // the mark itself has no box
+          const isOn = spot.e > box.left - 6 && spot.e < box.right + 6 && spot.f > box.top - 6 && spot.f < box.bottom + 6;
+          if (isOn) flaws.push(`${x.toFixed(2)}, ${y.toFixed(2)} at ${spot.e.toFixed(0)}, ${spot.f.toFixed(0)}`);
+          for (const clash of ui.lay.clashes(['words', 'arrow'], ['company'])) flaws.push(`${x.toFixed(2)}, ${y.toFixed(2)} ${clash}`);
+        }
+      return flaws;
+    }),
+  ),
+);
+
 test('a marker in the picture is readable up to the edges, and whoever listens too', { skip }, () =>
   onEverySize((page) =>
     page.evaluate(() => {
