@@ -2,7 +2,6 @@
 import { min } from '../../core/math.js';
 
 const LAST = 7; // the bar that leads into the next part
-const BASS = { r: 0, o: 12, f: 7 }; // root, octave and fifth in half tones
 const TOMS = [235, 235, 190, 190, 145, 145]; // Hz, they fall into the next part from step 10 on
 /** near a world the drums play half as much and leave twice the space, the kick has one rhythm for even and one for odd bars */
 const HALF_TIME = { kick: ['x...............', 'x.........x.....'], snare: '........x.......' };
@@ -17,6 +16,19 @@ const MOST_KICKS = 40; // older ones are forgotten when nobody takes them out
  * @property {string} mood
  * @property {import('./form.js').Passage} passage
  */
+
+const isIn = ({ bass, notes }, note) => [bass, ...notes].some((other) => (other - note) % 12 === 0);
+/** half a tone beside a note of the chord, which hurts */
+const rubs = (chord, note) => !isIn(chord, note) && (isIn(chord, note + 1) || isIn(chord, note - 1));
+/**
+ * The fifth above the bass. A chord that does not stand on its root has none, there its nearest note takes the place: over A major on C# the fifth would be a
+ * G#, beside the key and beside the A
+ */
+const fifthOf = (chord) => [7, 8, 6, 9, 5].find((k) => isIn(chord, chord.bass + k)) ?? 7;
+/** what the letters in a rhythm of the bass mean, in half tones above it: root, octave and fifth */
+const BASS = { r: () => 0, o: () => 12, f: fifthOf };
+/** the choir sings the upper three */
+const sung = ({ notes }) => notes.slice(-3);
 
 /** the nearest note of the chord at least a third below */
 const thirdBelow = (note, notes) => {
@@ -35,17 +47,22 @@ export function createArrangement(band, { plays, dip }, sixteenth) {
   /** @param {Moment} moment */
   function playChord({ at, bar, beat, open, passage }) {
     if (beat) return;
-    const { bass, notes } = passage.chords[bar];
+    const { chords } = passage;
+    const { bass, notes } = chords[bar];
     band.pad(at, wholeBar * 0.98, notes, open);
     band.deep(at, wholeBar * 0.95, bass);
-    if (plays('choir') && bar % 2 === 0) band.choir(at, wholeBar * 1.95, notes);
+    // the choir holds its notes for two bars. Where they would rub against the second chord it breathes and sings that one too
+    const first = bar - (bar % 2);
+    const holds = !sung(chords[first]).some((note) => rubs(chords[first + 1], note));
+    if (plays('choir') && (bar === first || !holds)) band.choir(at, wholeBar * (holds ? 1.95 : 0.97), sung(chords[bar]));
   }
   /** @param {Moment} moment */
   function playBass({ at, bar, beat, open, passage }) {
-    const root = passage.chords[bar].bass + 12;
+    const chord = passage.chords[bar];
+    const root = chord.bass + 12;
     const stroke = passage.bass[beat];
     if (plays('pulse') && beat % 2 === 0) band.pulse(at, sixteenth * 1.1, root, open);
-    if (plays('bass') && stroke !== '.' && !(bar === LAST && beat >= 14)) band.bass(at, sixteenth * 1.3, root + BASS[stroke], open);
+    if (plays('bass') && stroke !== '.' && !(bar === LAST && beat >= 14)) band.bass(at, sixteenth * 1.3, root + BASS[stroke](chord), open);
   }
   /** @param {Moment} moment */
   function playKick({ at, bar, beat, mood, passage }) {

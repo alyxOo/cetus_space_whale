@@ -1,6 +1,7 @@
 // The voice of the orca: calls that jump in pitch and belong to a whole family, soft whistles from close by, and clicks.
 import { clamp, cos, ease, floor, sin, TAU } from '../../core/math.js';
 import { createRandom } from '../../core/random.js';
+import { familyOf } from '../../data/species.js';
 import { BRIGHT, createStrip, falling, resonate, tone, trim, wander } from '../synth.js';
 import { clickRow, smallClick } from './clicks.js';
 import { glide, swell } from './curves.js';
@@ -103,8 +104,9 @@ export const orca = {
   phrase: { parts: 3, each: 1.8 },
   kinds: {
     call: (who, turn) => podCall(who, turn, who.seed + turn),
-    // it answers with the same call that it has just heard
-    answer: (who, turn, { to = who.seed }) => podCall(who, turn + 1, to + turn),
+    // it answers another orca with the same call that it has just heard, in its own voice
+    answer: (who, turn, { to, heard = turn }) =>
+      to === undefined ? podCall(who, turn + 1, who.seed + turn) : podCall({ ...who, pod: familyOf(to) }, turn + 1, to + heard),
     song: (who, turn) => (turn % 4 === 3 ? whistle(who, turn) : podCall(who, turn, who.seed + (turn >> 1))),
     click: (who, turn) => clickRow(who, turn, { seconds: 0.75, from: 14, to: 24, body: smallClick(who, 3600), pause: 0.6, byPeak: true }),
     buzz: (who, turn) => clickRow(who, turn, { seconds: 1.0, from: 28, to: 230, body: smallClick(who, 3900), pause: 0.6 }),

@@ -153,3 +153,6 @@ export const SPECIES = {
   },
 };
 export const SPECIES_IDS = Object.keys(SPECIES);
+
+/** the number of the family to which the animal with this seed belongs. Orcas and sperm whales speak the dialect of their family */
+export const familyOf = (seed) => Math.floor(seed / 16);

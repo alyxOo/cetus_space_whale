@@ -17,6 +17,7 @@ export function createVoices(engine) {
 
   /** how often each animal has spoken, so that it does not repeat itself. What it says and what it sings is counted apart */
   const turns = { talk: new Map(), song: new Map() };
+  const calls = new Map(); // the turn of the last call of each animal, for whoever repeats it
   const nextTurn = (counts, species, seed) => {
     const key = species + seed;
     const turn = counts.get(key) ?? 0;
@@ -25,11 +26,16 @@ export function createVoices(engine) {
   };
 
   return {
-    setSea,
+    /** another voyage, another song. Whoever was in the middle of one is not here any more */
+    setSea(number) {
+      phrases.length = 0;
+      setSea(number);
+    },
     /**
      * One sound of one animal. Returns how many seconds it lasts.
      * kind: call, answer, song (a whole phrase, or `parts` of it), click, buzz, whisper
-     * to: seed of the animal it speaks to (dolphins copy its whistle, orcas its call), calf: a young one, pod: family of an orca, wait: seconds until it starts
+     * to: seed of the animal it speaks to (dolphins copy its whistle, orcas its call, sperm whales its coda), calf: a young one, pod: the family of an orca
+     * or a sperm whale, wait: seconds until it starts
      * @param {string} species
      * @param {string} kind
      * @param {{ seed?: number, distance?: number, pan?: number, strength?: number, calf?: boolean, to?: number, pod?: number, parts?: number,
@@ -45,7 +51,9 @@ export function createVoices(engine) {
         phrases.push({ species, options, way, left: count, at: context.currentTime + wait + 0.02 });
         return count * phrase.each;
       }
-      const sound = painted(species, kind, { ...options, turn: nextTurn(turns.talk, species, seed) });
+      const turn = nextTurn(turns.talk, species, seed);
+      if (kind === 'call') calls.set(species + seed, turn);
+      const sound = painted(species, kind, { ...options, turn, heard: to === undefined ? undefined : calls.get(species + to) });
       send(sound, { ...way, at: context.currentTime + wait });
       return sound.seconds;
     },

@@ -1,6 +1,7 @@
 // The voice of the sperm whale: nothing but clicks. Each one bounces between two sacs of air in its head, so it comes as a row of pulses.
 import { floor, sin } from '../../core/math.js';
 import { createRandom } from '../../core/random.js';
+import { familyOf } from '../../data/species.js';
 import { BRIGHT, clicks, createStrip } from '../synth.js';
 import { clickRow } from './clicks.js';
 import { swell } from './curves.js';
@@ -26,8 +27,8 @@ const CODAS = [
   [0, 0.15, 0.3, 0.45, 0.6, 0.75],
   [0, 0.12, 0.25, 0.4, 0.58, 0.8, 1.06],
 ];
-/** the first three are common, the fourth is rare, the last two are never chosen */
-const codaOf = (seed) => CODAS[floor(createRandom(mixSeed(seed, 5))() * 3.4)];
+/** The coda of a family, the same for all its members. The first three are common, the fourth is rare, the last two are never chosen */
+const codaOf = (pod) => CODAS[floor(createRandom(mixSeed(pod, 5))() * 3.4)];
 
 function coda(who, turn, beat, tempo = 1) {
   const random = who.random(turn);
@@ -61,11 +62,12 @@ export const spermwhale = {
   carry: 1.4,
   phrase: { parts: 3, each: 1.8 },
   kinds: {
-    call: (who, turn) => coda(who, turn, codaOf(who.seed)),
-    answer: (who, turn, { to = who.seed }) => coda(who, turn, codaOf(to), 0.95),
+    call: (who, turn) => coda(who, turn, codaOf(who.pod)),
+    // it repeats the coda of the other one
+    answer: (who, turn, { to }) => coda(who, turn, codaOf(to === undefined ? who.pod : familyOf(to)), 0.95),
     song: (who, turn) => (turn % 3 === 2 ? coda(who, turn, codaOf(who.seed + (turn % 5))) : slowClicks(who, turn, 4, 0.58)),
     click: (who, turn) => slowClicks(who, turn, 2, 0.5),
     buzz,
-    whisper: (who, turn) => ({ ...coda(who, turn, codaOf(who.seed), 0.7), loud: 0.35 }),
+    whisper: (who, turn) => ({ ...coda(who, turn, codaOf(who.pod), 0.7), loud: 0.35 }),
   },
 };

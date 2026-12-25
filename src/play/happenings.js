@@ -12,6 +12,8 @@ const BREATH = { first: 16, between: [26, 48], wait: 1.5, after: 0.9 }; // secon
 /** trip(): the voyage that is loaded. player(): the animal that you are */
 export function createHappenings({ trip, player, effects, trails, audio, hud }) {
   let breathIn = BREATH.first;
+  /** no whale breathes out in the middle of a song, inside a cloud or with an open mouth */
+  const holdsBreath = () => trip().rules.voice || trip().flight.under || player().gape > 0.2;
 
   function puff(count, push) {
     const { position, forward, spec } = player();
@@ -95,14 +97,14 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
     breathe(dt, isSinging) {
       const animal = player();
       if (!animal.spec.blowholes || (breathIn -= dt) > 0) return;
-      if (isSinging || trip().flight.under || animal.gape > 0.2) return void (breathIn = BREATH.wait);
+      if (isSinging || holdsBreath()) return void (breathIn = BREATH.wait);
       breathIn = chance.span(...BREATH.between);
       const blow = (strength) => {
         effects.blow(player(), strength);
-        audio.blow(player().species);
+        audio.blow(player().species, { strength });
       };
       blow(1);
-      for (let i = 1; i <= 2; i++) later(i * 2.6, () => player().gape < 0.2 && blow(0.7));
+      for (let i = 1; i <= 2; i++) later(i * 2.6, () => holdsBreath() || blow(0.7));
     },
   };
 }

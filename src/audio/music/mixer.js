@@ -58,11 +58,13 @@ export function createMixer(engine) {
       pump.gain.setValueAtTime(0.5, at);
       pump.gain.linearRampToValueAtTime(1, at + seconds);
     },
-    /** fades everything out for good */
+    /** fades everything out for good, also what goes past the stage into the reverb and into the echo */
     close(seconds) {
       const now = context.currentTime;
-      stage.gain.cancelScheduledValues(now);
-      stage.gain.setTargetAtTime(0, now, seconds / 3);
+      for (const { gain: level } of [stage, ...Object.values(faders)]) {
+        level.cancelScheduledValues(now);
+        level.setTargetAtTime(0, now, seconds / 3);
+      }
       chorus.stop(now + seconds * 2);
       setTimeout(() => stage.disconnect(), seconds * 2000);
     },

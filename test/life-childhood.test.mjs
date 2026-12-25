@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { Raycaster, Vector3 } from 'three';
 import { CHILDHOOD } from '../src/config.js';
 import { store } from '../src/core/store.js';
-import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
+import { familyOf, SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { VOYAGES } from '../src/data/voyages.js';
 import { createChildhood } from '../src/play/rules/childhood.js';
@@ -275,6 +275,23 @@ test('what becomes of them: whoever leaves calls and swims off, whoever stays is
     assert.ok(Math.abs(s.life.calf.length / s.player.length - shareAt(id, s.life.childhood.age)) < 0.001, id);
     s.life.dispose();
   }
+});
+
+test('your young speak the dialect of your family, and every wild group has one that all its members share', async () => {
+  const s = await swim('orca', { age: 0.6, number: 3 });
+  const kin = s.life.groups.find((group) => group.kin).members.map(({ body }) => body.seed);
+  assert.equal(kin.length, 2);
+  for (let k = 0; k < 12; k++) {
+    s.life.hear({ from: s.player.position, species: 'orca' });
+    s.run(20);
+  }
+  for (const seeds of [[s.life.calf.seed], kin]) {
+    const said = s.voices.filter(({ seed }) => seeds.includes(seed));
+    assert.ok(said.length > 0, `nobody has heard ${seeds}`);
+    assert.deepEqual([...new Set(said.map(({ pod }) => pod))], [familyOf(s.player.seed)]);
+  }
+  for (const { id, kin: isYours, members } of s.life.groups)
+    if (!isYours) assert.equal(new Set(members.map(({ body }) => (body.seed - 1) % 7)).size, 1, id);
 });
 
 test('whoever has rolled on its back beside you when it is grown gets up again by itself', async () => {

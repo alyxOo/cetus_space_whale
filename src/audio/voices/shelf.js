@@ -19,11 +19,11 @@ export function createShelf({ bufferOf }) {
     /**
      * @param {string} species
      * @param {string} kind
-     * @param {{ seed: number, turn: number, calf: boolean, to?: number, pod?: number }} options see paintSound()
+     * @param {{ seed: number, turn: number, calf: boolean, to?: number, heard?: number, pod?: number }} options see paintSound()
      */
     painted(species, kind, options) {
-      const { seed, turn, calf, to, pod } = options;
-      const key = [species, kind, seed, turn, calf, to, pod, sea].join();
+      const { seed, turn, calf, to, heard, pod } = options;
+      const key = [species, kind, seed, turn, calf, to, heard, pod, sea].join();
       let sound = shelf.get(key);
       if (!sound) {
         const { samples, rate, seconds, pause } = paintSound(species, kind, { ...options, sea });
