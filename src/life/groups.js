@@ -66,7 +66,10 @@ function stayWithYou(group, scene) {
   const { mood, near, until } = group;
   if (mood === 'follow' && until === Infinity) return; // your grown young, who find you by themselves after a jump, see life/kin.js
   if (!near || (mood === 'follow' && scene.time > until)) sayGoodbye(group, scene);
-  else if (mood !== 'follow' && (group.since > group.lasts || scene.carrier.speed > 2 * TOO_FAST)) begin(group, 'travel');
+  else if (mood !== 'follow' && (group.since > group.lasts || scene.carrier.speed > 2 * TOO_FAST)) {
+    begin(group, 'travel');
+    chooseGoal(group, scene); // on from here, and not back to where you were when they came
+  }
 }
 /** their own day: when one mood is over the next one begins */
 function liveOn(group, scene) {
@@ -119,8 +122,10 @@ function swimOneByOne(group, dt, scene) {
   for (const member of members) lookAround(member, dt, scene);
   moveCalves(group, dt);
   if (bound) {
-    // where the group is, for sound and sight
+    // where the group is, for sound and sight, and where it is heading, for when it goes its own way again
     group.centre.copy(members[0].body.position);
+    group.heading.copy(members[0].body.heading);
+    group.axes();
     group.speed = group.cruise;
   }
   talk(group, dt, scene);

@@ -56,7 +56,9 @@ export function planTouch(group, scene) {
   if (isBound(group) && player.species === social.showsBellyTo) return showBelly(group);
   const withYou = group.mood === 'follow' && player.species === group.species;
   if (!withYou && !(moodOf(group).gentle && shapeOf(group).flanks)) return;
-  if (random() > social.touch || abs(group.motion.yaw) > CALM) return;
+  // the frame of a group stands still while it swims in yours
+  const isTurning = withYou ? scene.frame.rates.length() > TOO_SHARP_FOR_YOU : abs(group.motion.yaw) > CALM;
+  if (random() > social.touch || isTurning) return;
   const [a, b] = withYou ? [null, closestToYou(group, player)] : closestTwo(group);
   if (b) group.contact = createContact(group, a, b, player);
 }
@@ -70,8 +72,8 @@ const isFree = ({ calf, whim }) => !calf && !whim.lasts;
 /** free water between two that swim side by side. Infinity if one is ahead of the other or above it */
 function gapBeside(a, b, L) {
   if (abs(target.copy(b.position).sub(a.position).dot(a.forward)) > 0.6 * L) return Infinity;
-  const { gap, y } = closeness(a, b);
-  return abs(y) > 0.8 ? Infinity : gap;
+  const { gap, x, y, z } = closeness(a, b);
+  return abs(target.set(x, y, z).dot(a.up)) > 0.8 ? Infinity : gap;
 }
 function closestToYou({ members, L }, player) {
   let best = null;

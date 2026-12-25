@@ -22,7 +22,7 @@ import { TOO_FAST } from './scene.js';
  * @property {boolean} [answers]  whether it is this group that answers. Without it they decide themselves
  * @property {number} [late]      seconds that they wait longer than usual
  *
- * @typedef {Pick<Sound, 'species' | 'kind' | 'at' | 'answers' | 'late'>} Heard
+ * @typedef {Pick<Sound, 'species' | 'kind' | 'from' | 'at' | 'answers' | 'late'>} Heard
  */
 
 /** seconds that a mood lasts after a sound */
@@ -49,8 +49,7 @@ export function hear(group, { from, species, kind, at, answers, late = 0 }) {
     if (answers) group.heard.answers = true;
     return;
   }
-  group.heard = { species, kind, at, answers, late };
-  group.from.copy(from);
+  group.heard = { species, kind, from: from.clone(), at, answers, late };
 }
 
 /* ---------------------------------------------------------------- who answers */
@@ -111,12 +110,13 @@ function react(group, scene) {
   const tells = feeling(group.species, heard.species);
   const { closer, answers } = MANNERS[tells];
   group.heard = null;
+  if (!closer) group.from.copy(heard.from); // that is where the danger is
   for (const member of members) member.lookFor = 0; // everybody looks up
   if (tells === 'flee' || tells === 'guard') return begin(group, tells, random.span(...LASTS[tells]));
   if (tells === 'wary' && group.far < 400) begin(group, 'wary', random.span(...LASTS.wary));
   // whoever has been chosen to answer the song does so, news or not
   if (sings && !isNews(group, scene) && !heard.answers) return;
-  if (heard.answers ?? random() < answers) planReply(group, scene, heard.late);
+  if (heard.answers ?? random() < answers) planReply(group, scene, heard);
   if (group.mood === 'follow') group.until = max(group.until, scene.time + CALLED);
   else if (closer && group.far < 900 && scene.carrier.speed < TOO_FAST) {
     const mood = tells === 'drive' || tells === 'hunt' ? tells : 'curious';
@@ -132,9 +132,9 @@ function isNews(group, scene) {
   return true;
 }
 
-function planReply(group, scene, late) {
+function planReply(group, scene, { from, late }) {
   const { random, social } = group;
-  group.replier = random() < CLOSEST ? closest(group, group.from) : random.pick(group.members);
+  group.replier = random() < CLOSEST ? closest(group, from) : random.pick(group.members);
   group.replyAt = scene.time + random.span(...social.answer) + late;
 }
 function reply(group, scene) {

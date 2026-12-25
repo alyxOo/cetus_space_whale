@@ -1,13 +1,14 @@
 // The social life without a picture: distances, answers, coming and going, and what it costs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { createRandom } from '../src/core/random.js';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { createCalf } from '../src/life/calf.js';
 import { SHAPES } from '../src/life/groups/shapes.js';
+import { planTouch } from '../src/life/groups/touching.js';
 import { WHIMS } from '../src/life/groups/whims.js';
-import { begin, createGroup, createScene, hear, isBound, meet, merge, settle, split, updateGroup } from '../src/life/groups.js';
+import { attend, begin, createGroup, createScene, hear, isBound, meet, merge, settle, split, updateGroup } from '../src/life/groups.js';
 import { createAnswers } from '../src/life/life/answers.js';
 import { PAIRS } from '../src/life/social/pairs.js';
 import { feeling, MANNERS, SOCIAL } from '../src/life/social.js';
@@ -130,6 +131,63 @@ test('friends answer, come, swim along and say goodbye', () => {
   assert.ok(!isBound(s.group));
 });
 
+test('whoever leaves you swims on and does not turn round', () => {
+  const way = new Vector3();
+  for (const mood of ['follow', 'curious'])
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = stage('orca', 'humpback', { seed });
+      const { group, scene } = s;
+      group.restless = 1e9;
+      attend(group, mood, 30);
+      group.until = scene.time + 30;
+      let turn = null;
+      // you swim round in a wide circle meanwhile
+      swim(s, 32, {
+        steer: () => [0.12, 0],
+        each() {
+          if (turn !== null || isBound(group)) return;
+          way.subVectors(group.goal, group.centre);
+          turn = way.angleTo(group.members[0].body.forward);
+        },
+      });
+      assert.ok(turn < 1.3, `${mood}, seed ${seed}: they turn by ${((turn * 180) / Math.PI).toFixed(0)} degrees`);
+    }
+});
+
+test('two touch side by side and not one above the other, wherever on a planet they are', () => {
+  const ahead = new Vector3(0, 0, 1);
+  for (const up of [new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(-0.6, -0.8, 0)]) {
+    const left = new Vector3().crossVectors(up, ahead);
+    const touches = (way) => {
+      const { group, scene, player } = stage('orca', 'humpback', { count: 2 });
+      scene.follow(DT, player, null);
+      begin(group, 'social', 1e9);
+      const [a, b] = group.members.map(({ body }) => body);
+      for (const body of [a, b]) {
+        body.heading.setFromRotationMatrix(new Matrix4().makeBasis(left, up, ahead));
+        body.axes();
+      }
+      a.position.copy(up).multiplyScalar(1500);
+      b.position.copy(a.position).addScaledVector(way, 0.4 * group.L);
+      for (let i = 0; i < 30 && !group.contact; i++) planTouch(group, scene);
+      return !!group.contact;
+    };
+    assert.ok(touches(left), `side by side, up is ${up.toArray()}`);
+    assert.ok(!touches(up), `above each other, up is ${up.toArray()}`);
+  }
+});
+
+test('your own kind touches you now and then, however it was turning when it came', () => {
+  const s = stage('orca', 'orca');
+  const { group } = s;
+  group.motion.yaw = 0.2;
+  attend(group, 'follow', Infinity);
+  group.until = 1e9;
+  let touched = 0;
+  swim(s, 90, { speed: 25, steer: () => [0, 0], each: () => (touched += group.contact?.near === 1 ? DT : 0) });
+  assert.ok(touched > 5, `they touched you for ${touched.toFixed(1)} seconds in a minute and a half`);
+});
+
 test('a long song is answered again and again', () => {
   const s = stage('dolphin');
   const spread = createAnswers({ scene: s.scene, groups: [s.group], chance: createRandom(3) });
@@ -197,6 +255,31 @@ test('dolphins flee from an orca, humpbacks go for it, sperm whales close ranks'
     assert.ok(m.body.forward.dot(middle.clone().sub(m.body.position).normalize()) > 0.8, 'a head points outward');
   const calf = group.members.find((m) => m.calf).calf;
   assert.ok(calf.animal.position.distanceTo(middle) < group.L * 0.5, 'the calf is not in the middle');
+});
+
+test('whoever is frightened by others swims away from them, and not from you far behind', () => {
+  for (const [scared, danger, me] of [
+    ['dolphin', 'orca', 'orca'],
+    ['orca', 'humpback', 'humpback'],
+  ]) {
+    const s = stage(scared, me);
+    const { group, scene, player } = s;
+    const { group: others } = stage(danger, me, { seed: 9 });
+    group.centre.set(0, 1500, 0);
+    others.centre.set(-100, 1500, 0);
+    player.position.set(1100, 1500, 0);
+    for (const g of [group, others]) {
+      settle(g);
+      begin(g, 'travel', 1e9);
+    }
+    meet(group, others, scene);
+    assert.ok(['flee', 'wary'].includes(group.mood), `${scared}: ${group.mood}`);
+    // your voice from far behind does not make them turn round
+    if (scared === 'orca') hear(group, { from: player.position, species: 'dolphin', kind: 'call', at: scene.time + 1, answers: false });
+    swim(s, 8, { speed: 0, steer: () => [0, 0] });
+    const far = group.centre.distanceTo(others.centre);
+    assert.ok(far > 130, `${scared} are ${far.toFixed(0)} units away from the ${danger} after 8 seconds`);
+  }
 });
 
 test('groups merge, and split when they are too large', () => {
