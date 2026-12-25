@@ -139,6 +139,6 @@ What runs without a browser needs nothing but `npm install`. The others need Pla
 - `node test/audio-voices.mjs [folder]` writes the voices as sound files, `lab/audio-*.js` the music and sounds
 - `node test/swim.mjs orca 15` lets the autopilot swim through a sky of stand-ins for 15 minutes and tells what it did
 - `node build.mjs --test`, then `node test/game.mjs test/plays/<name>.mjs [width height] [key=value]` plays the whole game with its clock in our hands: `keys` real keys and the mouse, `touch` a finger (`390 844 touch=1`), `graphics` every option, `places` the solar system in pictures,
-  `save` the save file, `flow` menus, voyages and finale, `film` and `tour` the autopilot, `pilot` what it decides and why, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs
+  `save` the save file, `flow` menus, voyages and finale, `away` what happens while nobody looks: hidden tabs, dark screens and a lost picture, `film` and `tour` the autopilot, `pilot` what it decides and why, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs
 - **Did I change anything?** `node test/game.mjs test/plays/same.mjs steady=1` writes down what the game does in numbers, second by second. Do it before and after tidying up: if both say the same, it still is the same game. `test/plays/same.mjs` tells how
 - `node test/release.mjs` opens the finished page the way a visitor does
