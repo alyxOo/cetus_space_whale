@@ -30,8 +30,9 @@ export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
     else if (event === 'ride') {
       audio.comet(pan(phenomenon.position));
       flight.boost = Math.max(flight.boost, 0.6);
-    } else if (event === 'meteors') hud.say(texts.news.meteors, 4);
-    else if (event === 'record' && now() - recordAt > 90) {
+    } else if (event === 'meteors') {
+      if (!flight.sea) hud.say(texts.news.meteors, 4); // nobody sees them from down there
+    } else if (event === 'record' && now() - recordAt > 90) {
       // the golden record on board really holds the song of a humpback whale
       recordAt = now();
       hud.say(texts.news.record, 7);

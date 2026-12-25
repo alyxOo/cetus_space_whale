@@ -17,9 +17,11 @@ export function createArrivals({ flight, phenomena, audio, hud, progress, course
 
   /** nobody knows anything about the worlds of an endless sky */
   const tellFact = (fact, seconds) => fact && later(seconds, () => hud.say(fact, FACT.stays));
-  /** Some landmarks lie right above the ground of a world, such as the northern lights. So the smaller of the two is the place that you are at */
+  /** Some landmarks lie right above the ground of a world, such as the northern lights. So the smaller of the two is the place that you are at. But nothing of
+   * them is seen from the sea of that world */
   function placeAt(p) {
-    const { near, altitude } = flight;
+    const { near, altitude, sea } = flight;
+    if (sea) return sea;
     const world = near && altitude < near.radius * CLOSE.world ? near : null;
     const isAt = ({ position, radius }) => position.distanceTo(p) < radius * CLOSE.sight;
     return phenomena.list.find((sight) => isAt(sight) && (!world || sight.radius < world.radius)) ?? world;

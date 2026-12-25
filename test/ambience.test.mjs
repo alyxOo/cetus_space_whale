@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
 import { advanceClock } from './bodies.mjs'; // the modules that need a picture get one of cardboard
+import { texts } from '../src/data/texts.js';
 import { VOYAGES } from '../src/data/voyages.js';
 import { loadVoyage } from '../src/play/state.js';
 import { worldOf } from './standins.mjs';
@@ -41,6 +42,36 @@ test('in the solar system the band grows with every planet that you visit, altho
     arrivals.step();
   }
   assert.deepEqual(joined, [1, 1, 2, 3], 'a moon does not belong to the story, and nobody counts twice');
+});
+
+test('whoever is in the sea of a world, or in the clouds of a giant, reads nothing about what can only be seen above it', () => {
+  const { world, flight, goTo } = visit('solar');
+  goTo('jupiter', -200);
+  const said = [];
+  const hud = { say: (text) => said.push(text), arrive: (name) => said.push(name) };
+  let tell = null;
+  const shower = {
+    id: 'solarMeteors',
+    name: 'A meteor shower',
+    position: flight.animal.position,
+    radius: 6000,
+    todo: 'Swim along with the streaks',
+    facts: [],
+  };
+  const phenomena = { list: [shower], on: (handle) => (tell = handle) };
+  createAmbience({ world, phenomena, flight, audio: nothing, hud });
+  const progress = createProgress({ world, onFinale() {} });
+  const arrivals = createArrivals({ flight, phenomena, audio: nothing, hud, progress, course: nothing });
+  const begin = () => {
+    said.length = 0;
+    tell('meteors', { phenomenon: shower });
+    arrivals.step();
+    return said;
+  };
+  flight.sea = flight.near;
+  assert.deepEqual(begin(), ['Jupiter']);
+  flight.sea = null;
+  assert.deepEqual(begin(), [texts.news.meteors, 'A meteor shower']);
 });
 
 test('worlds of ice crack, giants blow and the Sun boils, also those that are painted from photographs', () => {
