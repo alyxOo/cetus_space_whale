@@ -9,7 +9,7 @@ import { globe } from './bodies/spin.js';
 import { createMouths } from './vents/mouth.js';
 import { findPlaces, settle } from './vents/places.js';
 import { createPlumes, powerAt } from './vents/plume.js';
-import { climb, createVent, erupt, reaches, wander } from './vents/vent.js';
+import { climb, createVent, erupt, reaches, wait, wander } from './vents/vent.js';
 
 const WITHIN = 3.2; // radii above the ground. Farther away nothing is seen of them
 const RUMBLES = 1.7; // seconds between the first sign and the eruption
@@ -65,6 +65,8 @@ export function createVents({ voyage, bodies, waves, parent }) {
       const height = eye.distanceTo(other.position) / other.radius - 1;
       if (height < low) [low, body] = [height, other];
     }
+    // far away time goes on without them. All whose hour has passed would erupt in the same moment when you come back
+    if (body !== near) for (const vent of known.get(body) ?? []) if (vent.next < now()) wait(vent, now(), chance);
     near = body;
     if (near?.own?.isReady() && !known.has(near)) open(near);
     list = near?.wake >= 1 ? (known.get(near) ?? []) : [];

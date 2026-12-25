@@ -171,6 +171,25 @@ test('while a world sleeps nothing blows, and as it wakes they erupt one after t
   order.forEach((angle, i) => assert.ok(!i || angle > order[i - 1] - 0.02, `the one at ${angle} came after the one at ${order[i - 1]}`)); // two may share a frame
 });
 
+test('whoever comes back after a while does not find all of them erupting at once, and each of them rumbles first', async () => {
+  const { vents, told, eye, run, settle } = openWorld({ surface: 'lava' });
+  await settle();
+  run(20);
+  eye.multiplyScalar(5);
+  run(180);
+  eye.divideScalar(5);
+  told.length = 0;
+  run(100);
+  const eruptions = told.filter(({ event }) => event === 'erupt');
+  assert.ok(eruptions.length >= vents.list.length, `${eruptions.length} eruptions`);
+  for (const { vent, at } of eruptions) {
+    const together = eruptions.filter((other) => Math.abs(other.at - at) < DT / 2).length;
+    assert.ok(together < 3, `${together} of them erupt in the same moment`);
+    const rumble = told.findLast((other) => other.event === 'rumble' && other.vent === vent && other.at <= at);
+    assert.ok(at - rumble.at > 1.2, `it rumbles only ${at - rumble.at} s before it erupts`);
+  }
+});
+
 test('the stream throws an animal high up, lets go of it, and nobody beside it feels anything', async () => {
   for (const species of ['humpback', 'dolphin']) {
     const { body, vents, told, eye, run, settle } = openWorld();

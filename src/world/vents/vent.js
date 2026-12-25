@@ -101,6 +101,10 @@ export function createVent(body, spec, { direction, random, time }) {
     column: new Float32Array(LEVELS), // how much steam has come up to each height, 0..1
   };
 }
+/** it erupts by itself some time after t. Nobody saw the eruption that it should have had before */
+export function wait(vent, t, random) {
+  Object.assign(vent, { next: t + random.span(2, KINDS[vent.kind].rest[1]), hasRumbled: false });
+}
 /** it begins to blow at the time t */
 export function erupt(vent, t, random) {
   const { lasts, rest } = KINDS[vent.kind];
