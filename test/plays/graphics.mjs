@@ -1,6 +1,7 @@
 // Every graphics option in the real game: a picture of each, what it costs, and a change of detail in the middle of a voyage.
 // options: quick=1 leaves out the single options. Each of them stands for a button, those without a value turn something off
 const SINGLE = ['resolution0.5', 'resolution1.5', 'cloudslow', 'cloudsfinest', 'edgesoff', 'glowoff', 'shafts', 'film', 'brightness1.8'];
+const KEPT = /\breliefOf\b/; // the relief of its skin is painted once for every species, see src/life/skins.js
 
 export default async ({ page, game, complete, run, shot, check, log, options }) => {
   await complete();
@@ -81,12 +82,12 @@ export default async ({ page, game, complete, run, shot, check, log, options }) 
   const before = await where();
   await game(() => (window.game.hold(false), window.game.pause(true), window.game.hold(true)));
   await press('#pause [data-show="settings"]');
-  const first = {}; // what each level had on the graphics card the first time
+  const first = {}; // how many shapes each level had on the graphics card the first time
   for (const level of ['high', 'low', 'mid', 'low', 'mid']) {
     await game(() => window.textures.remember());
     await choose('detail' + level);
     const now = await where();
-    log('LEFT ' + JSON.stringify(await game(() => window.textures.left()), null, 1));
+    const left = (await game(() => window.textures.left())).filter((callers) => !KEPT.test(callers));
     const far = Math.hypot(...now.at.map((x, i) => x - before.at[i]));
     const turned = Math.acos(
       Math.min(
@@ -107,9 +108,9 @@ export default async ({ page, game, complete, run, shot, check, log, options }) 
       isKept,
       `song ${before.song.toFixed(0)} and now ${song.toFixed(0)}, autopilot ${auto}, ${awake} worlds awake`,
     );
-    first[level] ??= { textures, geometries };
-    const isClean = textures <= first[level].textures && geometries <= first[level].geometries;
-    check('    and nothing is left over from before', isClean, `${textures} textures, ${geometries} shapes`);
+    first[level] ??= geometries;
+    const isClean = !left.length && geometries <= first[level];
+    check('    and nothing is left over from before', isClean, [`${textures} textures, ${geometries} shapes`, ...left]);
     await look('detail-' + level);
   }
   await press('#settings [data-back]');
