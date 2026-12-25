@@ -14,7 +14,7 @@ import { TEMPER } from './autopilot/temper.js';
 import { createTricks } from './autopilot/tricks.js';
 import { createWorldVisit } from './autopilot/worlds.js';
 
-const PATIENCE = 260; // seconds. No goal is worth more
+const PATIENCE = 260; // seconds. No goal is worth more, except for a long way there
 const LOW = 26; // units above the ground, for a humpback. Lower than that it pulls up, whatever it is doing
 const STREAM = 0.4; // a current this strong, compared with its own speed, would carry it off from a world if it did not hurry
 

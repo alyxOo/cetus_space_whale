@@ -190,11 +190,11 @@ function setTable(current) {
 
 test('at a sleeping world it waits for the next bite, but not for ever', () => {
   const { pilot, first, serve } = setTable();
-  assert.ok(serve(64, 60) > 50, 'it eats');
+  assert.ok(serve(64, 70) > 30, 'it eats, and plays now and then');
   serve(0, 10);
   assert.equal(pilot.goal.thing, first, 'the next one may turn up any moment');
-  serve(0, 50);
-  assert.notEqual(pilot.goal.thing, first, 'nothing for a minute');
+  serve(0, 80);
+  assert.notEqual(pilot.goal.thing, first, 'nothing for more than a minute');
 });
 
 test('it leaves food alone that swims in a strong current', () => {
@@ -204,4 +204,24 @@ test('it leaves food alone that swims in a strong current', () => {
   strength = 20;
   const { serve: again } = setTable((p, out) => out.set(strength, 0, 0));
   assert.ok(again(64, 10) > 5);
+});
+
+test('a long way is no reason to give up, only when it gets no closer', () => {
+  const { pilot, flight, world, run } = setUp({ at: (first) => first.position.clone().add(new Vector3(first.radius + 170000, 0, 0)) });
+  const [first] = world.bodies;
+  world.room = () => 1300; // something around it holds it up all the way
+  pilot.start();
+  pilot.goTo(first);
+  run(300);
+  const left = world.altitude(flight.animal.position, first);
+  assert.ok(left > 5000, `it is there already, ${left} units above it`);
+  assert.equal(pilot.goal.thing, first);
+  // now something keeps it where it is
+  const { x, y, z } = flight.animal.position;
+  let isElsewhere = false;
+  run(60, () => {
+    flight.animal.position.set(x, y, z);
+    isElsewhere ||= pilot.goal.thing !== first;
+  });
+  assert.ok(isElsewhere, 'it looks for something else');
 });

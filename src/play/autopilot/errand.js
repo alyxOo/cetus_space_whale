@@ -13,10 +13,11 @@ const LOST = 0.95; // radii above the ground. From there a world no longer hears
  * @property {'world' | 'sight' | 'animal'} kind
  * @property {any} thing  the world, the landmark or the animal itself
  * @property {number} stay  seconds it wants to be there
- * @property {number} age  seconds since it was picked
+ * @property {number} age  seconds since it was picked, without those in which it was on its first way there and got closer
  * @property {boolean} [isWish]  a place: somebody has sent it there
  * @property {number} [closest]  a place: how close it has come on the way
  * @property {number} [stuck]  a place: seconds in which it came no closer
+ * @property {boolean} [wasThere]  a place: it has arrived, though something may have carried it off since then
  * @property {import('three').Vector3} [spot]  a world: from its middle to where it comes down
  * @property {number} [look]  a world: seconds that it looks at it from above first
  * @property {number} [hungry]  a world: seconds without any food in reach
@@ -76,6 +77,7 @@ export function createErrand({ world, gates, flight, plans, meals }) {
             : far < thing.radius * ARRIVED.sight + ARRIVED.more;
         if (!isClose) return;
         errand.isThere = true;
+        errand.goal.wasThere = true;
         errand.clock = 0;
       } else if (kind === 'world' && world.altitude(p, thing) > thing.radius * LOST) {
         errand.isThere = false;
