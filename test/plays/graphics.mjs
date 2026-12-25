@@ -57,13 +57,36 @@ export default async ({ page, game, complete, run, shot, check, log, options }) 
       const { song, auto, mode, awake } = state;
       return { at, forward, song, auto, mode, awake: awake.size, near: parts.flight.near.name, textures, geometries };
     });
+  // Every texture that is made from now on, and who made it. How many there are depends on what was already in the picture, what is left of the old ones does not
+  await game(() => {
+    const gl = window.game.renderer.getContext();
+    const { createTexture, deleteTexture } = gl;
+    const made = new Map();
+    gl.createTexture = () => {
+      const texture = createTexture.call(gl);
+      made.set(texture, new Error().stack);
+      return texture;
+    };
+    gl.deleteTexture = (texture) => {
+      made.delete(texture);
+      deleteTexture.call(gl, texture);
+    };
+    let old = new Map();
+    const callers = (stack) => [...stack.matchAll(/^\s*(?:at )?([\w$.]+)(?: \(|@)/gm)].map(([, name]) => name).join(' < ');
+    window.textures = {
+      remember: () => void (old = new Map(made)),
+      left: () => [...old].filter(([texture]) => made.has(texture)).map(([, stack]) => callers(stack)),
+    };
+  });
   const before = await where();
   await game(() => (window.game.hold(false), window.game.pause(true), window.game.hold(true)));
   await press('#pause [data-show="settings"]');
   const first = {}; // what each level had on the graphics card the first time
   for (const level of ['high', 'low', 'mid', 'low', 'mid']) {
+    await game(() => window.textures.remember());
     await choose('detail' + level);
     const now = await where();
+    log('LEFT ' + JSON.stringify(await game(() => window.textures.left()), null, 1));
     const far = Math.hypot(...now.at.map((x, i) => x - before.at[i]));
     const turned = Math.acos(
       Math.min(
