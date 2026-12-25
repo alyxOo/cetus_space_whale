@@ -272,6 +272,12 @@ export function createContact({ world, rocks, on }) {
   }
 
   return {
+    /** A large animal would lie half in the ground where a small one lay a moment ago, and in a pause nobody moves it */
+    makeRoom({ position, girth, length }) {
+      const near = world.nearest(position);
+      const lacks = near ? girth * 1.2 - world.exactRoom(position, near) : 0;
+      if (lacks > 0 && lacks < length) position.addScaledVector(out.subVectors(position, near.position).normalize(), lacks);
+    },
     /** @param {number} dt @param {import('../flight.js').Flight} flight @param {import('../flight.js').Stick} stick */
     step(dt, flight, stick) {
       if (flight.near) meetGround(flight, dt, stick);

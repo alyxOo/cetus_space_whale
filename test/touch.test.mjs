@@ -258,3 +258,15 @@ test('on a small moon one lies on the ground as well as on a large world', () =>
     assert.ok(on > 0.7, `${species} lies there for only ${(on * 100).toFixed(0)} % of the time`);
   }
 });
+
+test('whoever becomes a large animal where a small one lay is not in the ground, for in a pause nobody moves it', () => {
+  const { fly, flight, world, body } = setOut('dolphin');
+  fly(6, down);
+  const whale = createAnimal('bluewhale', { seed: SPECIES.bluewhale.seed, detail: 'low', parent: new Group() });
+  flight.take(whale);
+  const room = world.exactRoom(whale.position, body);
+  assert.ok(
+    room > whale.girth && room < whale.length,
+    `its middle is ${room.toFixed(1)} units above the ground, its girth is ${whale.girth.toFixed(1)}`,
+  );
+});

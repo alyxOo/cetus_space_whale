@@ -91,9 +91,9 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
         animal.position.copy(flight.animal.position);
         animal.heading.copy(flight.animal.heading);
       }
-      flight.animal = animal;
-      flight.brisk = animal.spec.view ** 0.7;
+      Object.assign(flight, { animal, brisk: animal.spec.view ** 0.7 });
       animal.axes();
+      contact.makeRoom(animal);
     },
     /** puts it somewhere else, upright and with its nose toward a place */
     put(position, lookAt) {
