@@ -236,6 +236,25 @@ test('a low voice is heard from farther away than a high one, whoever listens', 
   }
 });
 
+test('a singer is seen to sing as long as its phrase is heard', () => {
+  const s = stage('humpback', 'humpback', { count: 1 });
+  const { group, events } = s;
+  const [{ body }] = group.members;
+  let since = null;
+  events.chat = (member, from, kind) => {
+    assert.equal(kind, 'song');
+    since ??= s.scene.time;
+  };
+  begin(group, 'sing', 1e9);
+  Object.assign(group, { restless: 1e9, chatAt: 0.1 });
+  swim(s, 8.5, {
+    speed: 0,
+    steer: () => [0, 0],
+    each: (t) => since === null || t < since + 0.1 || assert.equal(body.voice, 1, `after ${t - since} s`),
+  });
+  assert.ok(since !== null);
+});
+
 test('nobody takes up an old conversation while others are talking', () => {
   const s = stage('orca');
   const { group, scene, events } = s;
