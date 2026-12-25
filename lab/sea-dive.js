@@ -23,6 +23,7 @@ voyage.bodies = voyage.bodies.filter((body) => body.id === only);
 const world = await createWorld(voyage, { awake: [only] });
 while (await world.openNext());
 const [body] = world.bodies;
+if (body.medium.clouds) body.medium.clouds.grown = 1;
 const size = SPECIES[me].view;
 shared.uSize.value = size;
 resize();

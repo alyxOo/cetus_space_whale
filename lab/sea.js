@@ -20,6 +20,7 @@ const t = performance.now();
 const world = await createWorld(voyage, { awake: [only] });
 while (await world.openNext());
 const [body] = world.bodies;
+if (body.medium.clouds) body.medium.clouds.grown = 1;
 const R = body.radius;
 
 /** a place on it where the sun stands as high as asked for, and where the sea is as deep as it should be */

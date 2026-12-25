@@ -115,11 +115,10 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
       if (!medium || height > (fog ? WISPS : 0)) return null;
       up.subVectors(eye, position).normalize();
       if (!fog) return { water: { medium, deep: -height, up, middle: position, sun: light } };
-      const { uniforms, own } = body;
+      const { uniforms, own, air } = body;
       const turn = inward.setFromMatrix4(own.group.matrixWorld).transpose();
-      return {
-        mist: { clouds, height, opens, deep, radius, up, middle: position, turn, tones: uniforms.uSharp.value, sun: light.position },
-      };
+      const tones = uniforms.uSharp.value;
+      return { mist: { clouds: fog, height, opens, deep, radius, up, middle: position, turn, tones, air, sun: light.position } };
     },
     /** what stays on the ground where somebody has touched it */
     marks,

@@ -24,15 +24,16 @@ const FADES = [3.2, 1.15]; // times the height at which nothing painted is left:
  * @property {number} grown 0..1, how much of the fog is there. It comes when the world wakes
  *
  * Where the eye is in there. height: units above the painted clouds, below 0 it is in them. opens: how high it is when nothing painted is left. up: away from
- * the middle. turn: from space into the space of the world, tones: its painted bands
+ * the middle. turn: from space into the space of the world, tones: its painted bands, air: the colour of the air above it
  * @typedef {{ clouds: Clouds, height: number, opens: number, deep: number, radius: number, up: Vector3, middle: Vector3, turn: Matrix3,
- *   tones: import('three').Texture, sun: Vector3 }} Fog
+ *   tones: import('three').Texture, air: Vector3, sun: Vector3 }} Fog
  */
 
 export const FOG_FROM = {
   uFogTone: { value: null },
   uFogInk: { value: Array.from({ length: 6 }, () => v3()) },
   uFogGlow: { value: v3() },
+  uFogAir: { value: v3() },
   uFogTurn: { value: new Matrix3() },
   uFogUp: { value: v3(0, 1, 0) },
   uFogSun: { value: new Vector4(0, 1, 0, 1) }, // toward the sun, and how much day it is
@@ -45,8 +46,8 @@ export const FOG_FROM = {
 /** The whole pass. It writes the light of the fog, and how much of what lies behind it still arrives. In there that is nothing at all in the end.
  * deck: where a ray meets the painted clouds. As long as they are drawn, the fog below them shows through more and more */
 export const FOG = `uniform sampler2D uMain;uniform vec3 uCam,uRt,uUp,uFw;uniform vec2 uTan;uniform float uSteps;
-uniform samplerCube uFogTone;uniform vec3 uFogInk[6],uFogGlow,uFogUp,uFogAt;uniform mat3 uFogTurn;uniform vec4 uFogSun,uFogSize,uFogFlash;uniform float uFogOpen;
-const float TOP=${TOP.toFixed(1)};
+uniform samplerCube uFogTone;uniform vec3 uFogInk[6],uFogGlow,uFogAir,uFogUp,uFogAt;uniform mat3 uFogTurn;uniform vec4 uFogSun,uFogSize,uFogFlash;uniform float uFogOpen;
+const float TOP=${TOP.toFixed(1)},SIGHT=${SIGHT.toFixed(1)};
 vec3 inkAt(vec4 m,float off){
   float v=mix(.46,m.r,.72)+off;
   vec3 c=mix(mix(mix(uFogInk[0],uFogInk[1],smoothstep(.16,.46,v)),uFogInk[2],smoothstep(.42,.68,v)),uFogInk[3],smoothstep(.66,.92,v));
@@ -64,10 +65,10 @@ void main(){
   bool painted=uFogOpen<1.&&abs(seen-deck)<deck*.03+3.;
   if(painted)seen=1e6;
   // where the ray comes in and where it goes out again. The clouds bend with the world
-  float far=min(seen,${SIGHT.toFixed(1)}),t0=0.,t1=far,c=high-TOP,q=u*u-4.*bend*c;
-  bool leaves=false;
-  if(c>0.){if(q<=0.||u>=0.){gl_FragColor=vec4(0.,0.,0.,1.);return;}float s=sqrt(q);t0=2.*c/(-u+s);t1=min(far,(-u+s)/(2.*max(bend,1e-7)));leaves=t1<far;}
-  else{float out1=-2.*c/(u+sqrt(max(q,0.)));if(out1<far){t1=out1;leaves=true;}}
+  float t0=0.,c=high-TOP,q=u*u-4.*bend*c;
+  if(c>0.){if(q<=0.||u>=0.){gl_FragColor=vec4(0.,0.,0.,1.);return;}t0=2.*c/(-u+sqrt(q));}
+  float far=min(seen,t0+SIGHT),out1=c>0.?(-u+sqrt(q))/(2.*max(bend,1e-7)):-2.*c/(u+sqrt(max(q,0.))),t1=min(far,out1),way=(t1-t0)/SIGHT;
+  bool leaves=out1<far;
   if(t1<=t0){gl_FragColor=vec4(0.,0.,0.,1.);return;}
   vec3 d=uFogTurn*rd,L=uFogSun.xyz,up=uFogTurn*uFogUp,l=uFogTurn*L,e=vec3(0.);
   float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),toSun=max(dot(rd,L),0.),day=uFogSun.w;
@@ -88,13 +89,15 @@ void main(){
       ink=mix(ink*ink*1.2,ink,.2+.8*shadow);
       e=ink*(sunny*shadow*.66+ambient(L*(2.*shadow-1.),L)*(.25+.75*day)*.85*(.3+.7*exp(-down*2.2)));
       e+=mix(uFogGlow,ink*dot(uFogGlow,vec3(.7)),.35)*(.05+.08*(1.-day)+down*down*1.2)*(1.25-g);
+      // what is far away gets lost in the haze of the air
+      e=mix(e,uFogAir*dot(sunny,vec3(.24))*exp(-down*2.6),.8*smoothstep(70.,430.,t-t0));
       vec3 o=uFogFlash.xyz-rd*t;e+=(vec3(.34,.42,.95)+ink*vec3(.8,.8,1.2))*uFogFlash.w*(.2+.8*g)*3400./(800.+dot(o,o));
       C+=T*al*e;T*=1.-al;if(T<.015)break;
     }
   }
-  if(seen>${(SIGHT * 0.95).toFixed(1)}){
+  if(seen>t0+SIGHT*.95){
     // what is left shines in from above, or it gets lost in the haze. Right below the painted clouds one still sees the sky
-    float lost=leaves?smoothstep(.15,.85,t1/far):1.,shut=painted?uFogOpen:leaves?max(smoothstep(.45,1.,t1/far),smoothstep(0.,-${SHUT.toFixed(1)},high)):1.;
+    float lost=leaves?smoothstep(.15,.85,way):1.,shut=painted?uFogOpen:leaves?max(smoothstep(.45,1.,way),smoothstep(0.,-${SHUT.toFixed(1)},high)):1.;
     vec3 open=mix(uFogInk[3],uFogInk[5],.5)*(sunny*.8+vec3(.05,.07,.12)*(.3+.7*day))+uSunlight*day*pow(toSun,40.)*2.;
     C+=T*shut*mix(open,e*.8,lost);
     T*=1.-shut;
@@ -108,12 +111,13 @@ const from = v3();
  * Sets the numbers for an eye that is in the clouds or right above them, and makes the light of the sun as weak as it is in there
  * @param {Fog} fog @param {Vector3} eye @param {Vector3} light the light of the sun, which is changed
  */
-export function enterFog({ clouds, height, opens, deep, radius, up, middle, turn, tones, sun }, eye, light) {
+export function enterFog({ clouds, height, opens, deep, radius, up, middle, turn, tones, air, sun }, eye, light) {
   const day = smoothstep(-0.14, 0.3, from.subVectors(sun, eye).normalize().dot(up));
   FOG_FROM.uFogSun.value.set(from.x, from.y, from.z, day);
   FOG_FROM.uFogTone.value = tones;
   FOG_FROM.uFogInk.value = clouds.ink;
   FOG_FROM.uFogGlow.value.copy(clouds.glow).multiplyScalar(clouds.shines);
+  FOG_FROM.uFogAir.value.copy(air);
   FOG_FROM.uFogTurn.value.copy(turn);
   FOG_FROM.uFogUp.value.copy(up);
   from.subVectors(eye, middle).applyMatrix3(turn);
