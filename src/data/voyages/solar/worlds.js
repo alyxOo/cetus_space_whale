@@ -18,7 +18,7 @@ export const WORLDS = [
     facts: [
       'The Sun is 1.39 million kilometres wide. More than a million Earths would fit inside.',
       'Its surface has a temperature of about 5,500 degrees Celsius.',
-      'Its light needs a little over eight minutes to reach Earth.',
+      'Its light takes a little over eight minutes to reach Earth.',
     ],
   },
   {
@@ -157,7 +157,7 @@ export const WORLDS = [
       'Jupiter is the largest planet, 142,984 kilometres wide.',
       'It spins once in less than ten hours, faster than any other planet.',
       'The Great Red Spot is a storm wider than Earth.',
-      'By the summer of 2026 people knew 115 moons of it.',
+      'By the summer of 2026 Jupiter had 115 known moons.',
     ],
   },
   {
@@ -247,7 +247,7 @@ export const WORLDS = [
     facts: [
       'The rings of Saturn are bits of ice, from grains of dust to blocks as large as houses.',
       'They are hundreds of thousands of kilometres wide, but in most places only about ten metres thick.',
-      'By the summer of 2026 people knew 293 moons of Saturn, more than of any other planet.',
+      'By the summer of 2026 Saturn had 293 known moons, more than any other planet.',
       'It is 120,536 kilometres wide and lighter than water.',
     ],
   },
@@ -322,7 +322,7 @@ export const WORLDS = [
     line: 'The last giant before the dark. Mind the wind.',
     facts: [
       'The fastest winds in the solar system blow on Neptune, up to about 2,000 kilometres an hour.',
-      'It needs 165 years to go around the Sun once.',
+      'It takes 165 years to go around the Sun once.',
       'It was found in 1846, less than one degree from the place that had been calculated for it.',
     ],
   },

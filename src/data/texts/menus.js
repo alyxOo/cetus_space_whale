@@ -44,7 +44,7 @@ export const menus = {
     },
     solar: {
       name: 'Solar system',
-      line: 'Visit the planets of our Sun and their moons. Most of them are painted from real photos of space probes.',
+      line: 'Visit the planets of our Sun and their moons. Most of them are painted from real photos taken by space probes.',
       done: (n, total) => `${n} of ${total} worlds visited`,
       unit: 'worlds visited',
       count: (n) => count(n, 'world visited', 'worlds visited'),
@@ -203,7 +203,7 @@ export const menus = {
     livesUnknown: (where) => `Said to live near a place that you have not found yet, ${where}.`,
     roams: 'It roams between the worlds. Listen for its voice.',
     roamsSilent: 'It roams between the worlds, mostly where there is plenty to eat.',
-    awaken: 'Sing here, and the ones that live here come home.',
+    awaken: 'Sing here, and those who live here come home.',
   },
 
   finale: {
@@ -238,7 +238,7 @@ export const menus = {
       'Sound travels more than four times as fast in water as in air.',
       'The constellation Cetus shows the sea monster of a Greek myth. Today it is mostly drawn as a whale.',
       'Humpbacks sometimes swim for miles to chase orcas away from their prey.',
-      'A humpback calf swims so close to its mother that they almost touch.',
+      'A humpback calf swims close to its mother, and they often touch each other with their flippers.',
       'Whale sharks are fish. They breathe through gills and never come up for air.',
       'Tau Ceti, a star in the Whale, is only about 12 light-years away.',
     ],

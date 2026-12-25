@@ -65,7 +65,7 @@ export const swimming = {
       ['Left stick', flipped ? 'Steer. Forward climbs, back dives' : 'Steer. Forward dives, back climbs'],
       ['Right stick', 'Look around. Press it to bring the camera back'],
       ['[A]', 'Tap to call, hold to sing'],
-      ['Right trigger', 'Swim fast'],
+      ['Right trigger', 'Hold to swim fast'],
       ['Shoulder buttons', 'Tap for half a roll, hold to keep rolling'],
       ['[Y]', 'Autopilot'],
       ['[Start]', 'Pause'],
@@ -99,7 +99,7 @@ export const swimming = {
       lunge: (food) => `Swim into the ${FOOD[food]}. Your mouth opens by itself`,
       filter: (food) => `Swim through the ${FOOD[food]}. Your mouth opens by itself`,
       snap: (food) => `Swim after the ${FOOD[food]}. Your jaws snap by themselves`,
-      suction: (food) => `Swim up to the ${FOOD[food]}. You suck them in by yourself`,
+      suction: (food) => `Swim up to the ${FOOD[food]}. Your mouth sucks them in by itself`,
     },
     fast: {
       keys: 'Hold [Shift] to swim fast',
@@ -151,8 +151,8 @@ export const swimming = {
     calf: (age) => `Your calf, ${AGES.find(({ below }) => age < below).words}`,
     badge: 'Autopilot',
     badgeHint: {
-      keys: 'Click where it shall swim, drag to look around',
-      touch: 'Tap where it shall swim', // on a phone there is no room for more
+      keys: 'Click where it should go, drag to look around',
+      touch: 'Tap where it should go', // on a phone there is no room for more
       gamepad: 'Steer any time, it goes on afterwards',
     },
     film: 'Film camera', // gives the camera back
@@ -203,10 +203,10 @@ export const swimming = {
     calf: {
       born: 'A calf is born. It is yours, and it already swims beside you',
       eats: 'Your calf has eaten by itself for the first time',
-      leaves: 'Your calf is grown. It calls a last time and goes its own way',
+      leaves: 'Your calf is grown. It calls one last time and goes its own way',
       stays: 'Your calf is grown. It stays at your side all its life',
       daughter: 'Your daughter is grown. She stays with the family',
-      son: 'Your son is grown. He calls a last time and goes his own way',
+      son: 'Your son is grown. He calls one last time and goes his own way',
     },
     edge: 'Nothing but the dark out there. A current turns you round',
     autoOn: 'It swims by itself now',

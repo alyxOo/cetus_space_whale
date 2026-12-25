@@ -30,7 +30,7 @@ export const animals = {
       home: 'A nomad. It eats in the cold seas and sings in the warm ones.',
       facts: [
         'Humpbacks sing with the larynx while they hold their breath. They probably use the same air again and again.',
-        'In the sea it is mostly the males who sing, where the young are born. One song can last more than twenty minutes, and it changes over the years.',
+        'In the sea it is mostly the males who sing, in the waters where the young are born. One song can last more than twenty minutes, and it changes over the years.',
         'They gulp a whole swarm with a mouthful of water, then press the water out through the baleen.',
         'Mothers and calves talk very quietly, probably so that orcas do not hear them.',
         'The black and white pattern under the tail is as individual as a fingerprint.',

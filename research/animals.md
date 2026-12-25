@@ -387,7 +387,7 @@ The texts under `species` in `src/data/texts/animals.js`. On 24 December 2026 ea
 
 The loading screen said "A humpback sings with its mouth closed", which has the same gap. Now it says "A humpback holds its breath while it sings".
 
-Two more facts from the loading screen: sound runs through sea water at about 1500 m/s and through air at 343, which is 4.4 times as fast. Humpbacks came from more than 2 km away to drive orcas off their prey, in one account from 2 miles ([Pitman et al.][pitman]).
+Two more facts from the loading screen: sound runs through sea water at about 1500 m/s and through air at 343, which is 4.4 times as fast. Humpbacks came from more than 2 km away to drive orcas off their prey, in one account from 2 miles ([Pitman et al.][pitman]). A humpback and her calf swim close together and often touch each other with their flippers ([National Geographic][natgeohumpback]). Before, the text said that they almost touch.
 
 ## Open questions
 
@@ -486,6 +486,7 @@ Found by search and read in excerpts only, for the table of food, the tusks and 
 [blue]: https://navymarinespeciesmonitoring.us/index.php/download_file/view/1168
 [fao]: https://www.vliz.be/imisdocs/publications/ocrd/255680.pdf
 [nursing]: https://www.longitude181.org/wp-content/uploads/2024/03/nursing-behavior-2023-allaitement-cachalots-article-scientifique.pdf
+[natgeohumpback]: https://www.nationalgeographic.com/animals/mammals/facts/humpback-whale
 [spermwiki]: https://en.wikipedia.org/wiki/Sperm_whale
 [spermchapter]: https://link.springer.com/chapter/10.1007/978-3-031-35651-3_19
 [miller]: https://news.st-andrews.ac.uk/archive/drifting-off-to-sleep/

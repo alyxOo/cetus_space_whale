@@ -31,7 +31,7 @@ const LANDMARKS = [
     path: wayRound({ size: 17.834, round: 0.96714, lean: 162.26, closest: 169.75, node: 58.42 }, 120, 4).map((p) => p.toArray()),
     facts: [
       'It comes back every 74 to 79 years. The next time is 2061.',
-      'It circles the Sun the other way round than all the planets.',
+      'It circles the Sun the opposite way to all the planets.',
       ...KINDS.comet.facts,
     ],
   },
@@ -44,7 +44,7 @@ const LANDMARKS = [
     radius: 900,
     todo: 'Turn your back to the Sun and let it push you',
     facts: [
-      'The Sun blows a stream of particles into space, 300 to 800 kilometres a second fast.',
+      'The Sun blows a stream of particles into space, at 300 to 800 kilometres a second.',
       'Because the Sun turns, the streams wind up like the water of a lawn sprinkler.',
     ],
   },
@@ -109,7 +109,7 @@ const LANDMARKS = [
     facts: [
       'Launched in 1977, and nothing made by people is farther away. Its dish still looks at the Earth.',
       'It carries a golden record with sounds of the Earth. The song of humpback whales is one of them.',
-      'Since 18 November 2026 it is more than a day away, even for its radio signals.',
+      'Since 18 November 2026 it has been more than a day away, even for its radio signals.',
     ],
   },
   {
