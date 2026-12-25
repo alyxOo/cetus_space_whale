@@ -1,0 +1,40 @@
+// What the places around you do to the music and the sounds: who joins the band, which mood it is in, and what a world sounds like when you are close.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Vector3 } from 'three';
+import './bodies.mjs'; // the modules that need a picture get one of cardboard
+import { VOYAGES } from '../src/data/voyages.js';
+import { loadVoyage } from '../src/play/state.js';
+import { worldOf } from './standins.mjs';
+
+const { createArrivals } = await import('../src/play/rules/arrivals.js');
+const { createProgress } = await import('../src/play/rules/progress.js');
+
+const nothing = new Proxy({}, { get: () => () => {} });
+
+/** a voyage in which nobody sleeps, and you as a point that can be anywhere at once */
+function visit(id) {
+  loadVoyage(id);
+  const world = worldOf(VOYAGES[id]);
+  for (const body of world.bodies) Object.assign(body, { sleeps: false, facts: [] });
+  const flight = { animal: { position: new Vector3() }, near: null, altitude: Infinity, fast: 0, room: 0 };
+  const goTo = (where, altitude) => {
+    const near = world.bodies.find((body) => body.id === where);
+    flight.animal.position.copy(near.position).add(new Vector3(0, near.radius + altitude, 0));
+    Object.assign(flight, { near, altitude });
+  };
+  return { world, flight, goTo };
+}
+
+test('in the solar system the band grows with every planet that you visit, although nobody has to be woken there', () => {
+  const { world, flight, goTo } = visit('solar');
+  const joined = [];
+  const audio = { layers: (count) => joined.push(count), discover() {} };
+  const progress = createProgress({ world, onFinale() {} });
+  const arrivals = createArrivals({ flight, phenomena: { list: [] }, audio, hud: nothing, progress, course: nothing });
+  for (const id of ['earth', 'moon', 'mars', 'earth', 'jupiter']) {
+    goTo(id, 100);
+    arrivals.step();
+  }
+  assert.deepEqual(joined, [1, 1, 2, 3], 'a moon does not belong to the story, and nobody counts twice');
+});
