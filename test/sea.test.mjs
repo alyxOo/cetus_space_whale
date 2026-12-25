@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { advanceClock, shapeOf } from './bodies.mjs';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
-import { advanceClock } from '../src/core/clock.js';
 import { createCamera } from '../src/play/camera.js';
 import { createWaters } from '../src/play/happenings/waters.js';
 import { strengthOf } from '../src/play/happenings/splash.js';
