@@ -159,6 +159,41 @@ test('the space that a fish keeps free is as large as its real body, fins includ
   shoals.dispose();
 });
 
+test('schools live above the hills of a world and not in them', () => {
+  const planet = { id: 'a', kind: 'planet', position: new Vector3(), radius: 7500 };
+  /** mountains of up to 225 units */
+  const ground = (p) => {
+    const { x, y, z } = v.copy(p).normalize();
+    const high = 0.55 * Math.sin(x * 9 + 1) * Math.cos(z * 8 + 2) + 0.3 * Math.sin(y * 21 + x * 17) + 0.15 * Math.sin(z * 47 + x * 39 + 2);
+    return 225 * Math.sign(high) * Math.abs(high) ** 1.25;
+  };
+  const world = { bodies: [planet], clouds: [], altitude: (p, b) => p.distanceTo(b.position) - b.radius - ground(p) };
+  const shoals = createShoals(world, new Group());
+  const eye = new Vector3(0, 7500 + 200, 0);
+  const forward = new Vector3(0, 0, 1);
+  const up = new Vector3();
+  let looks = 0;
+  for (let i = 0; i < 20 * 400; i++) {
+    // you swim round the world, always about as high above the ground
+    up.copy(eye).normalize();
+    forward.addScaledVector(up, -forward.dot(up)).normalize();
+    eye.addScaledVector(forward, 3).addScaledVector(up, (90 - world.altitude(eye, planet)) * 0.05);
+    shoals.update(1 / 20, eye, []);
+    if (i % 20) continue;
+    for (const { centre, place, radius, kind, shown } of shoals.list) {
+      if (!place || shown < 1) continue;
+      looks++;
+      const high = world.altitude(centre, planet);
+      assert.ok(
+        high > radius,
+        `${kind}: the middle of a school is ${high.toFixed(0)} units above the ground after ${i / 20} s, its radius is ${radius.toFixed(0)}`,
+      );
+    }
+  }
+  assert.ok(looks > 1000, `only ${looks} looks`);
+  shoals.dispose();
+});
+
 for (const kind of KINDS)
   test(`${kind}: nobody touches, nobody gets lost, everybody is somebody`, () => {
     const { shape, speed, size } = HABITS[kind];
