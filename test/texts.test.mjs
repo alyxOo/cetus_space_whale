@@ -45,6 +45,10 @@ test('Everything is spelled the British way, as the names in the code are', () =
   for (const [path, text] of all) assert.doesNotMatch(text, american, path);
 });
 
+test('Large numbers have a comma, as the distances on the display have, and years have none', () => {
+  for (const [path, text] of all) assert.doesNotMatch(text, /\b\d{5,}\b|\b\d{4} (kilometres|degrees|light-years|fathoms)\b/, path);
+});
+
 test('Sentences end with a full stop and nothing is doubled', () => {
   for (const { id, facts = [], line } of worlds) for (const text of [...facts, line]) assert.match(text, /[^ .]\.$/, `${id}: ${text}`);
   for (const { id, name, facts } of landmarks) for (const text of facts) assert.match(text, /[^ .]\.$/, `${id ?? name}: ${text}`);

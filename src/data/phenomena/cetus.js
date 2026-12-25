@@ -73,7 +73,7 @@ const LANDMARKS = [
     position: place(7.61, 4.86, -6500),
     facts: [
       ...KINDS.pulsar.facts,
-      'This one is about 1100 light-years away, just across the border to the constellation of the Fishes.',
+      'This one is about 1,100 light-years away, just across the border to the constellation of the Fishes.',
       'It turns 205 times a second. Here it is much slower, so that you can see it.',
     ],
   },

@@ -17,7 +17,7 @@ export const WORLDS = [
     line: 'Everything here circles it, you included.',
     facts: [
       'The Sun is 1.39 million kilometres wide. More than a million Earths would fit inside.',
-      'Its surface has a temperature of about 5500 degrees Celsius.',
+      'Its surface has a temperature of about 5,500 degrees Celsius.',
       'Its light needs a little over eight minutes to reach Earth.',
     ],
   },
@@ -32,7 +32,7 @@ export const WORLDS = [
     fallback: { surface: 'craters', ink: ['#4a4440', '#8a8078', '#a89c90', '#c8bcae', '#f0e8de'] },
     line: 'Small, grey and very, very fast.',
     facts: [
-      'Mercury is the smallest planet, 4879 kilometres wide.',
+      'Mercury is the smallest planet, 4,879 kilometres wide.',
       'From one noon to the next 176 Earth days pass, twice as long as its year.',
       'It has no moon and almost no air.',
     ],
@@ -58,7 +58,7 @@ export const WORLDS = [
     line: 'Under the clouds it glows like an oven.',
     facts: [
       'Venus is the hottest planet, about 465 degrees Celsius on the ground.',
-      'It is almost as large as Earth, 12104 kilometres wide.',
+      'It is almost as large as Earth, 12,104 kilometres wide.',
       'It turns backwards, so the Sun rises in the west.',
     ],
   },
@@ -77,9 +77,9 @@ export const WORLDS = [
     fallback: { surface: 'ocean', ink: ['#2a8a9c', '#061c4a', '#4c6c30', '#8a7a48', '#6a5c4c', '#f0f2f6'] },
     line: 'Home. The only place where anybody has heard a whale.',
     facts: [
-      'Earth is 12756 kilometres wide, and seven tenths of it are covered by sea.',
+      'Earth is 12,756 kilometres wide, and seven tenths of it are covered by sea.',
       'It is the only world on which life is known.',
-      'Humpback whales swim up to 8000 kilometres from their feeding grounds to their nurseries.',
+      'Humpback whales swim up to 8,000 kilometres from their feeding grounds to their nurseries.',
     ],
   },
   {
@@ -96,7 +96,7 @@ export const WORLDS = [
     fallback: { surface: 'craters', ink: ['#3c3c40', '#8c8a88', '#a8a4a0', '#c4c0b8', '#f0ece4'] },
     line: 'It pulls at every sea on Earth.',
     facts: [
-      'The Moon is 3475 kilometres wide and always shows Earth the same side.',
+      'The Moon is 3,475 kilometres wide and always shows Earth the same side.',
       'The dark patches are plains of old lava. People once took them for seas.',
       'Twelve people have walked on it so far, all between 1969 and 1972.',
     ],
@@ -136,7 +136,7 @@ export const WORLDS = [
     fallback: { surface: 'dunes', ink: ['#b0502c', '#d07848', '#7c3018', '#a84c2c', '#d8a07c'] },
     line: 'Red with rust, and full of places to swim through.',
     facts: [
-      'Mars is 6792 kilometres wide, about half as wide as Earth.',
+      'Mars is 6,792 kilometres wide, about half as wide as Earth.',
       'Olympus Mons is the highest volcano we know, about 22 kilometres high.',
       'A day on Mars lasts 24.7 hours. Two small moons circle it, Phobos and Deimos.',
     ],
@@ -154,7 +154,7 @@ export const WORLDS = [
     fallback: { surface: 'bands', ink: ['#8a5a3c', '#c08a60', '#d8b48c', '#f0e2cc', '#c8603c', '#e8b090'], mix: [0.012, 1, 0.12, 0.8] },
     line: 'You could drop every other planet in and it would still have room.',
     facts: [
-      'Jupiter is the largest planet, 142984 kilometres wide.',
+      'Jupiter is the largest planet, 142,984 kilometres wide.',
       'It spins once in less than ten hours, faster than any other planet.',
       'The Great Red Spot is a storm wider than Earth.',
       'By the summer of 2026 people knew 115 moons of it.',
@@ -177,7 +177,7 @@ export const WORLDS = [
     facts: [
       'Io has more active volcanoes than any other world we know, over 400.',
       'Jupiter kneads it like dough, and that keeps it hot inside.',
-      'It is 3643 kilometres wide.',
+      'It is 3,643 kilometres wide.',
     ],
   },
   {
@@ -229,7 +229,7 @@ export const WORLDS = [
     line: 'Hit by everything that ever came past.',
     facts: [
       'Callisto has one of the oldest and most cratered surfaces in the solar system.',
-      'It is 4821 kilometres wide, almost as wide as Mercury.',
+      'It is 4,821 kilometres wide, almost as wide as Mercury.',
     ],
   },
   {
@@ -248,7 +248,7 @@ export const WORLDS = [
       'The rings of Saturn are bits of ice, from grains of dust to blocks as large as houses.',
       'They are hundreds of thousands of kilometres wide, but in most places only about ten metres thick.',
       'By the summer of 2026 people knew 293 moons of Saturn, more than of any other planet.',
-      'It is 120536 kilometres wide and lighter than water.',
+      'It is 120,536 kilometres wide and lighter than water.',
     ],
   },
   {
@@ -266,7 +266,7 @@ export const WORLDS = [
     facts: [
       'Titan is the only moon with thick air. It is denser than the air on Earth.',
       'Rain, rivers and lakes on Titan are made of liquid methane and ethane.',
-      'It is 5150 kilometres wide.',
+      'It is 5,150 kilometres wide.',
     ],
   },
   {
@@ -305,7 +305,7 @@ export const WORLDS = [
     facts: [
       'Uranus is tipped over by 98 degrees and rolls around the Sun on its side.',
       'Its rings are thin and dark. They were discovered in 1977.',
-      'It is 51118 kilometres wide, about four times as wide as Earth.',
+      'It is 51,118 kilometres wide, about four times as wide as Earth.',
     ],
   },
   {
@@ -321,7 +321,7 @@ export const WORLDS = [
     fallback: { surface: 'bands', ink: ['#3c70a8', '#5890c4', '#78acd8', '#a8d0ec', '#486c9c', '#d0e8f8'], mix: [0.008, 0.6, 0.08, 0.4] },
     line: 'The last giant before the dark. Mind the wind.',
     facts: [
-      'The fastest winds in the solar system blow on Neptune, up to about 2000 kilometres an hour.',
+      'The fastest winds in the solar system blow on Neptune, up to about 2,000 kilometres an hour.',
       'It needs 165 years to go around the Sun once.',
       'It was found in 1846, less than one degree from the place that had been calculated for it.',
     ],
@@ -358,7 +358,7 @@ export const WORLDS = [
     line: 'Far out, very cold, and it has a heart.',
     facts: [
       'Pluto carries a bright plain in the shape of a heart. It is made of frozen nitrogen.',
-      'It is about 2377 kilometres wide, smaller than our Moon.',
+      'It is about 2,377 kilometres wide, smaller than our Moon.',
       'Next to the heart lies a dark region that was first nicknamed the Whale.',
       'Since 2006 it counts as a dwarf planet. The spacecraft New Horizons flew past in 2015.',
     ],
