@@ -1,98 +1,40 @@
-/* Screens that cover the view: voyages, animals and the logbook */
-
-/* ---- sheets that cover the view ---- */
-.sheet {
-  overflow: hidden auto;
-  background: linear-gradient(rgb(12 4 38 / 0.97), rgb(24 8 66 / 0.92));
-}
-.inner {
-  width: min(1120px, 100%);
-  margin: 0 auto;
-  padding: 0 calc(var(--right) + 4px) calc(var(--bottom) + 32px) calc(var(--left) + 4px);
-}
-.narrow {
-  width: min(680px, 100%);
-}
-.sheet header {
-  position: sticky;
-  z-index: 2;
-  top: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 26px;
-  align-items: baseline;
-  /* as wide as the screen, so that it leaves no edges when things slide under it */
-  margin: 0 calc(50% - 50vw) 18px;
-  padding: calc(var(--top) + 8px) calc(50vw - 50%) 14px;
-  background: linear-gradient(rgb(12 4 38) 80%, rgb(12 4 38 / 0));
-}
-.sheet h2 {
-  font-size: clamp(30px, 4.6vw, 46px);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1.1;
-}
-.sheet header p {
-  color: var(--mist);
-}
-.sheet h3 {
-  font-size: 21px;
-  font-weight: 700;
-}
-.back {
-  align-self: center;
-  min-height: 44px;
-  padding: 0 14px 0 26px;
-  font-weight: 700;
-  color: var(--mist);
-  background: linear-gradient(var(--teal), var(--teal)) 4px 50% / 12px 2.5px no-repeat;
-  position: relative;
-}
-.back::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 4px;
-  width: 9px;
-  height: 9px;
-  margin-top: -5px;
-  border: solid var(--teal);
-  border-width: 0 0 2.5px 2.5px;
-  transform: rotate(45deg);
-}
-.back:hover {
-  color: var(--ice);
-}
+/* What stands on the single pages: voyages, animals, the logbook, credits and questions, and the screens at the end of a voyage and of the game */
 
 /* ---- voyages ---- */
 #voyageList {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 34px;
+  gap: 24px;
+  align-content: start;
 }
 .voyage {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 5px 22px;
+  align-items: start;
 }
 .voyage .sky {
+  grid-row: 1 / 7;
   display: block;
   width: 100%;
   height: auto;
-  margin-bottom: 6px;
   background: radial-gradient(120% 120% at 50% 118%, #7a1a6e, #2a1070 42%, #0d0530 78%);
   overflow: hidden;
 }
 .voyage[data-chosen='true'] .sky {
   box-shadow: 0 5px 0 -1px var(--coral);
 }
+.voyage > :not(.sky) {
+  grid-column: 2;
+}
 .voyage h3 {
-  font-size: 27px;
+  font-size: 24px;
   font-style: italic;
   font-weight: 800;
   line-height: 1.1;
 }
 .voyage p {
+  font-size: 16px;
+  line-height: 1.4;
   color: var(--mist);
 }
 .voyage .done {
@@ -100,8 +42,12 @@
   color: var(--sun);
 }
 .voyage .row {
-  margin-top: auto;
-  padding: 8px 0 0 5px;
+  padding: 5px 0 0 5px;
+}
+.voyage[data-chosen='true'] .plate {
+  color: #23063f;
+  background: var(--sunset);
+  box-shadow: none;
 }
 .plain {
   min-height: 44px;
@@ -117,7 +63,7 @@
 .number {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 4px 14px;
   align-items: center;
 }
 .number label {
@@ -127,9 +73,9 @@
 }
 .number input {
   width: 7.2em;
-  height: 48px;
+  height: 44px;
   padding: 0 14px;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
@@ -143,27 +89,51 @@
 #animalList {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px 34px;
+  gap: 8px;
 }
 .beast {
   position: relative;
+  z-index: 0;
   display: grid;
-  grid-template-rows: 84px auto auto 1fr;
-  gap: 2px;
-  padding: 8px 4px 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--line);
+  grid-template-rows: 62px 26px 14px;
+  justify-items: center;
+  padding: 12px 14px 8px;
+}
+.beast::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 11px;
+  background: rgb(207 192 245 / 0.07);
+  transform: skewX(var(--lean));
+}
+.beast:hover::before {
+  background: rgb(63 233 255 / 0.14);
+}
+.beast:focus {
+  outline: none;
+}
+.beast:focus::before {
+  background: rgb(63 233 255 / 0.16);
+  box-shadow: inset 0 0 0 2px var(--teal);
+}
+.beast.you::before {
+  background: rgb(255 122 72 / 0.2);
+  box-shadow: inset 0 -3px var(--coral);
+}
+.beast.you:focus::before {
+  box-shadow: inset 0 0 0 2px var(--coral);
 }
 .beast svg {
   width: 100%;
-  height: 76px;
+  height: 54px;
   overflow: visible;
   fill: var(--mist);
   opacity: 0.32;
 }
 .beast.met svg {
   fill: var(--teal);
-  opacity: 0.6;
+  opacity: 0.55;
 }
 .beast.friend svg {
   opacity: 1;
@@ -171,71 +141,87 @@
 .beast.you svg {
   fill: url(#sunset);
 }
-button.beast:hover svg {
-  filter: drop-shadow(0 0 10px rgb(63 233 255 / 0.6));
-}
 .beast b {
-  font-size: 20px;
-  line-height: 1.25;
-}
-.beast .state {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--teal);
-}
-.beast.you .state {
-  color: var(--sun);
-}
-.beast p {
+  align-self: center;
   font-size: 15px;
-  line-height: 1.4;
+  line-height: 1.1;
+  text-align: center;
+}
+.beast:not(.met) b {
   color: var(--mist);
 }
-.beast .trust {
-  margin: 6px 0 5px 2px;
+#animalCard {
+  min-height: 150px;
+  margin-top: 20px;
+}
+#animalCard h3 {
+  display: inline-block;
+  margin-right: 14px;
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.2;
+}
+#animalCard b {
+  color: var(--teal);
+}
+#animalCard b.you {
+  color: var(--sun);
+}
+#animalCard p {
+  margin-top: 6px;
+  color: var(--mist);
 }
 
 /* ---- logbook ---- */
+#logbook {
+  width: 100vw;
+}
+#logbook header {
+  width: auto;
+  padding-right: calc(var(--right) + 24px);
+}
 #logbookTabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 4px;
-  margin-left: auto;
-}
-#logbookTabs button {
-  min-height: 44px;
-  padding: 0 14px;
-  font-weight: 700;
-  color: var(--mist);
-}
-#logbookTabs button span {
-  margin-left: 7px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-#logbookTabs button[aria-selected='true'] {
-  color: var(--ice);
-  box-shadow: inset 0 -3px var(--coral);
+  flex: 0 1 auto;
+  margin-left: 18px;
 }
 #book {
   display: grid;
-  grid-template-columns: minmax(280px, 380px) 1fr;
-  gap: 44px;
-  align-items: start;
+  grid-template-columns: minmax(290px, 360px) minmax(0, 660px);
+  gap: 46px;
+}
+#entries,
+#entry {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 6px 12px calc(var(--bottom) + 26px) 6px;
+  margin-left: -6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(207 192 245 / 0.35) transparent;
+  mask: linear-gradient(transparent, #000 10px calc(100% - 34px), transparent);
+}
+#entries h3 {
+  margin: 20px 0 4px 10px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--mist);
 }
 #entries button {
   display: flex;
   gap: 12px;
   align-items: center;
   width: 100%;
-  min-height: 48px;
-  padding: 5px 10px;
+  min-height: 46px;
+  padding: 4px 10px;
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
+#entries button:focus-visible {
+  outline-offset: -3px;
+}
 #entries button:hover,
 #entries button[aria-current='true'] {
-  background: rgb(63 233 255 / 0.1);
+  background: linear-gradient(90deg, rgb(63 233 255 / 0.16), rgb(63 233 255 / 0));
 }
 #entries button[aria-current='true'] {
   box-shadow: inset 3px 0 var(--coral);
@@ -246,7 +232,11 @@ button.beast:hover svg {
 }
 #entries small {
   font-size: 15px;
+  font-variant-numeric: tabular-nums;
   color: var(--mist);
+}
+#entries .unknown {
+  min-height: 40px;
 }
 #entries .unknown b {
   color: var(--mist);
@@ -264,13 +254,15 @@ button.beast:hover svg {
   box-shadow: none;
 }
 #entry {
-  position: sticky;
-  top: calc(var(--top) + 78px);
+  padding-left: 26px; /* room for the light around the name */
+  margin-left: -26px;
+}
+#entry:focus {
   outline: none;
 }
 #entry h3 {
   font:
-    400 clamp(38px, 5vw, 58px) / 1.15 'Mr Dafoe',
+    400 clamp(38px, 4.4vw, 56px) / 1.15 'Mr Dafoe',
     'Brush Script MT',
     cursive;
   color: #ffe9f6;
@@ -295,8 +287,8 @@ button.beast:hover svg {
 }
 #entry .shape {
   display: block;
-  width: min(320px, 80%);
-  height: 118px;
+  width: min(360px, 80%);
+  height: 132px;
   margin-bottom: 8px;
   overflow: visible;
   fill: var(--teal);
@@ -309,8 +301,8 @@ button.beast:hover svg {
   display: block;
   width: 100%;
   height: auto;
-  margin-bottom: 14px;
-  background: radial-gradient(120% 120% at 50% 118%, #4a1460, #1a0a4a 45%, #0d0530 80%);
+  margin-bottom: 16px;
+  background: radial-gradient(120% 120% at 50% 118%, #5a1668, #1d0b52 45%, #0d0530 80%);
 }
 .chart line,
 .sky line {
@@ -346,6 +338,50 @@ button.beast:hover svg {
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
+.chart .spot {
+  fill: transparent;
+  cursor: pointer;
+}
+.chart .spot:hover {
+  stroke: var(--teal);
+  stroke-width: 1.5;
+}
 .to-list {
   display: none;
+}
+
+/* ---- credits ---- */
+#creditList {
+  margin: 18px 0;
+}
+#creditList div {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+#creditList dt {
+  font-weight: 700;
+}
+#creditList dd {
+  color: var(--mist);
+}
+
+/* ---- questions ---- */
+#question {
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+}
+#question .page {
+  align-self: center;
+  max-height: 100%;
+  mask: none;
+}
+#question h2 {
+  margin-bottom: 26px;
+  font-size: clamp(22px, 2.4vw, 29px);
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1.3;
+  color: var(--ice);
+  text-wrap: balance;
+  background: none;
 }

@@ -11,6 +11,7 @@ import { frameDrawn, isDue, keepPace, resetPace, resize, takeDetail, view as scr
 import { camera, canvas, renderer, scene, shared } from '../render/stage.js';
 import { createEffects } from '../world/effects.js';
 import { createAmbience } from './ambience.js';
+import { createRoom } from './camera/room.js';
 import { createFrame } from './frame.js';
 import { createHappenings } from './happenings.js';
 import { createHelm } from './helm.js';
@@ -39,6 +40,7 @@ let g = null;
 let player = null;
 let busy = true; // something is being built, so nothing moves
 let lost = false; // the graphics card has gone
+let stirring = 0; // seconds for which everything still moves in a pause
 
 const input = createInput();
 const hud = createHud();
@@ -49,6 +51,7 @@ const seen = { trip: () => g, player: () => player, hud };
 const happenings = createHappenings({ ...seen, effects, trails, audio });
 const helm = createHelm({ ...seen, input, roll: happenings.roll });
 const { tick, draw } = createFrame({ ...seen, input, effects, trails, audio, happenings, helm, taps });
+const room = createRoom(camera, () => player.position);
 const menus = createMenus({
   start,
   resume: () => (state.mode === 'finale' ? goOn() : pause(false)),
@@ -58,9 +61,11 @@ const menus = createMenus({
   swimAs(species) {
     if (!isFriend(species)) return;
     swimAs(species);
+    stirring = 1.6; // beside the menu the camera finds its place behind the new animal
     saveVoyage();
   },
   fullscreen: toggleFullscreen,
+  makeRoom: room.make,
   ...listening,
   setAuto: helm.setAuto,
   voyages: VOYAGES,
@@ -187,6 +192,7 @@ function begin(auto) {
 function pause(on) {
   if (lost || (state.mode !== 'play' && state.mode !== 'paused')) return;
   state.mode = on ? 'paused' : 'play';
+  stirring = 0;
   g.rules.silence();
   if (on) {
     audio.sleep();
@@ -283,9 +289,16 @@ function frame(time) {
   const ms = time - last;
   last = time;
   if (busy || lost || !g) return;
-  if (state.mode === 'paused') return taps();
+  const dt = min(ms / 1000, 0.05);
+  const hasMoved = room.step(dt);
+  if (state.mode === 'paused') {
+    if (stirring > 0) tick(dt);
+    if (stirring > 0 || hasMoved) draw();
+    stirring -= dt;
+    return taps();
+  }
   keepPace(ms);
-  tick(min(ms / 1000, 0.05));
+  tick(dt);
   draw();
   frameDrawn();
   rate.count(time);
@@ -308,7 +321,7 @@ document.addEventListener('visibilitychange', () => {
     if (state.mode === 'play') pause(true);
     else audio.sleep();
     // a voyage may have begun while nobody looked, and in a pause there is something to hear while the volumes are on the screen
-  } else if (state.mode !== 'loading' && (state.mode !== 'paused' || menus.open === 'volume')) audio.start();
+  } else if (state.mode !== 'loading' && (state.mode !== 'paused' || menus.isListening)) audio.start();
 });
 addEventListener('pagehide', () => state.mode === 'play' && saveVoyage());
 canvas.addEventListener('webglcontextlost', (event) => {
@@ -361,6 +374,7 @@ if (__TEST__)
       effects,
       audio,
       camera,
+      room,
       renderer,
       shared,
       tick,

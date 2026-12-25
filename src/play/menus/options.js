@@ -1,27 +1,44 @@
-// Rows with a name and a few values to choose from, as in the settings.
+// The rows on the pages of the settings: a switch, a few values to choose from, or a fader.
 import { make } from '../page/elements.js';
+
+const note = (text) => text && make('p', { class: 'note' }, text);
+
+/**
+ * On or off. set(on) hears what was picked
+ * @param {{ key: string, label: string, about?: string, now: boolean, set: (on: boolean) => void }} row
+ */
+export const switchRow = ({ key, label, about, now, set }) =>
+  make(
+    'div',
+    { class: 'setting' },
+    make('span', {}, label),
+    make('button', { class: 'switch', role: 'switch', 'aria-checked': now, 'aria-label': label, 'data-id': key, onclick: () => set(!now) }),
+    note(about),
+  );
 
 /**
  * options: [[value, label], ...]. choose(key, value) hears what was picked. below: an element that gets a line of its own under the values
- * @param {{ key: string, label: string, options: any[][], now: any, choose: (key: string, value: any) => void }} row
+ * @param {{ key: string, label: string, about?: string, options: any[][], now: any, choose: (key: string, value: any) => void }} row
  */
-export const optionRow = ({ key, label, options, now, choose }, below = null) =>
+export const optionRow = ({ key, label, about, options, now, choose }, below = null) =>
   make(
     'div',
     { class: 'setting' },
     make('span', {}, label),
     make(
       'div',
-      { role: 'radiogroup', 'aria-label': label },
+      { class: 'choices', role: 'radiogroup', 'aria-label': label },
       ...options.map(([value, name]) =>
-        make('button', { role: 'radio', 'aria-checked': value === now, 'data-id': key + value, onclick: () => choose(key, value) }, name),
+        make(
+          'button',
+          { role: 'radio', 'aria-checked': value === now, 'data-id': key + value, onclick: () => choose(key, value) },
+          make('span', {}, name),
+        ),
       ),
     ),
+    note(about),
     below,
   );
-/** a row that leads somewhere else, with a word about how things stand there */
-export const linkRow = ({ key, label, now, open }) =>
-  make('div', { class: 'setting' }, make('span', {}, label), make('button', { class: 'leads', 'data-id': key, onclick: open }, now));
 
 /**
  * A row with a fader. now: 0..1. tell(share) writes it down. move(share) hears of every step, done() when it was let go
@@ -42,13 +59,14 @@ export function faderRow({ key, label, about, now, tell, move, done }) {
   };
   fader.onchange = done;
   show(now);
-  return make(
-    'div',
-    { class: 'setting fader' },
-    make('span', {}, label),
-    make('div', {}, fader, value),
-    about ? make('p', { class: 'below' }, about) : null,
-  );
+  return make('div', { class: 'setting fader' }, make('span', {}, label), make('div', {}, fader, value), note(about));
+}
+
+/** rows that are out of the way until somebody wants them. turned(isOpen) hears when that changes */
+export function fold({ label, isOpen, turned }, ...rows) {
+  const box = make('details', { class: 'fold', open: isOpen }, make('summary', { 'data-id': 'fold' }, label), ...rows);
+  box.ontoggle = () => turned(box.open);
+  return box;
 }
 
 /** draws the rows anew, and the focus stays where it was */

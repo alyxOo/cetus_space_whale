@@ -27,8 +27,7 @@ export const menus = {
     logbook: 'Logbook',
     settings: 'Settings',
     credits: 'Credits',
-    soundOn: 'Sound on',
-    soundOff: 'Sound off',
+    fullscreen: 'Full screen',
     quit: 'Quit',
   },
 
@@ -71,29 +70,32 @@ export const menus = {
   pause: {
     heading: 'Paused',
     resume: 'Keep swimming',
-    animal: 'Swim as another animal',
+    watch: 'Let it swim',
+    steer: 'Steer it yourself',
+    animal: 'Change animal',
     logbook: 'Logbook',
+    found: (n, total) => `${n} of ${total}`,
     restart: 'Start this voyage over',
     leave: 'Back to the title',
-    controls: 'Controls',
   },
 
   settings: {
     heading: 'Settings',
-    auto: 'Autopilot',
+    tabs: { controls: 'Controls', graphics: 'Graphics', sound: 'Sound', file: 'Save file' },
     sound: 'Sound',
     invert: 'Flip up and down',
     calm: 'Calm motion',
     fullscreen: 'Full screen',
     saveFile: 'Save file',
+    // a word below some of them
+    about: { calm: 'Nothing sways, and nothing flashes.' },
   },
 
   volume: {
-    heading: 'Volume',
     all: 'Everything',
     music: 'Music',
     animals: 'Animals',
-    sounds: 'Sounds',
+    sounds: 'Effects',
     // a word below some of them
     about: { animals: 'Calls and songs, yours as well', sounds: 'Water, breath, food and gates' },
     percent: (share) => `${Math.round(share * 100)} %`,
@@ -102,7 +104,7 @@ export const menus = {
 
   /** the graphics options, see data/graphics.js */
   graphics: {
-    heading: 'Graphics',
+    fine: 'Fine tuning',
     quality: 'Quality',
     resolution: 'Resolution',
     detail: 'Detail',
@@ -185,7 +187,8 @@ export const menus = {
     animals: 'Animals',
     phenomena: 'Phenomena',
     found: (n, total) => `${n} of ${total}`,
-    unknown: 'Not found yet',
+    hidden: 'Still to find',
+    far: (fathoms) => `${fathoms.toLocaleString('en-US')} fathoms`,
     awake: 'Awake',
     asleep: 'Asleep',
     seen: 'Found',

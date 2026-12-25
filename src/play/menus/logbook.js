@@ -1,12 +1,13 @@
-// The logbook: a list of worlds, animals and phenomena on one side, the open entry on the other.
+// The logbook: a list of worlds, animals and phenomena on one side, the chart and the open entry on the other.
 import { SPECIES, SPECIES_IDS } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
 import { at, make, shape } from '../page/elements.js';
-import { here, isSleeper } from '../page/voyage.js';
+import { here, isSleeper, roundFar } from '../page/voyage.js';
 import { isFriend, logbook, state } from '../state.js';
 import { trustDots } from './animals.js';
 import { drawChart } from './chart.js';
 import { lookFor, whereItLives } from './places.js';
+import { createTabs } from './tabs.js';
 
 const TABS = ['worlds', 'animals', 'phenomena'];
 
@@ -46,35 +47,52 @@ const ENTRIES = {
   phenomena: () => here.phenomena.map(describePhenomenon),
   animals: () => SPECIES_IDS.map(describeAnimal),
 };
+/** how many entries there are in all, and how many of them you know */
+export function countFound() {
+  const all = TABS.flatMap((tab) => ENTRIES[tab]());
+  return { known: all.filter((entry) => entry.known).length, all: all.length };
+}
+/** units from where you are, or 0 if nobody knows */
+const farFrom = ({ position }) => (here.position && position ? here.position.distanceTo(position) : 0);
 
 /** setCourse(id) offers "Swim there", and resume() goes back to the water. Without setCourse there is no such button */
 export function createLogbook({ screens, setCourse, resume }) {
   const words = texts.logbook;
   const reading = { tab: 'worlds', id: null };
-  const buttons = () => [...at('entries').querySelectorAll('button')];
+  const lineOf = (id) => at('entries').querySelector(`[data-id="${id}"]`);
+  const tabs = createTabs({
+    box: at('logbookTabs'),
+    list: () =>
+      TABS.map((id) => {
+        const entries = ENTRIES[id]();
+        const note = words.found(entries.filter((entry) => entry.known).length, entries.length);
+        return { id, name: words[id], note, isEmpty: !entries.length };
+      }),
+    open(id) {
+      Object.assign(reading, { tab: id, id: null });
+      at('book').classList.remove('reading');
+      draw();
+    },
+  });
 
-  function openTab(tab) {
-    Object.assign(reading, { tab, id: null });
-    at('book').classList.remove('reading');
-    draw();
-    at('logbookTabs').children[TABS.indexOf(tab)].focus({ preventScroll: true });
-  }
-  function openEntry(id) {
-    const index = buttons().indexOf(document.activeElement);
+  function openEntry({ id }) {
     reading.id = id;
     at('book').classList.add('reading');
     drawEntries();
-    if (at('entries').offsetParent) buttons()[index]?.focus({ preventScroll: true });
-    else {
-      at('logbook').scrollTop = 0;
-      at('entry').focus({ preventScroll: true });
-    }
+    at('entry').scrollTop = 0;
+    if (at('entries').offsetParent) lineOf(id)?.focus({ preventScroll: true });
+    else at('entry').focus({ preventScroll: true });
+  }
+  /** a mark on the chart may belong to the other list */
+  function openMark(entry) {
+    reading.tab = ENTRIES.phenomena().some(({ id }) => id === entry.id) ? 'phenomena' : 'worlds';
+    tabs.draw(reading.tab);
+    openEntry(entry);
+    lineOf(entry.id)?.scrollIntoView({ block: 'nearest' });
   }
   function closeEntry() {
     at('book').classList.remove('reading');
-    buttons()
-      .find((b) => b.getAttribute('aria-current'))
-      ?.focus();
+    lineOf(reading.id)?.focus();
   }
   function swimTo(id) {
     setCourse(id);
@@ -82,16 +100,8 @@ export function createLogbook({ screens, setCourse, resume }) {
     else resume();
   }
 
-  const makeTab = (tab) => {
-    const entries = ENTRIES[tab]();
-    const isChosen = tab === reading.tab;
-    return make(
-      'button',
-      { role: 'tab', 'aria-selected': isChosen, 'data-first': isChosen, disabled: !entries.length, onclick: () => openTab(tab) },
-      words[tab],
-      make('span', {}, words.found(entries.filter((e) => e.known).length, entries.length)),
-    );
-  };
+  /** what stands at the end of a line: how things are, or how far it still is */
+  const endOf = (entry) => (entry.known ? entry.status : farFrom(entry) ? words.far(roundFar(farFrom(entry))) : '');
   const makeLine = (entry) =>
     make(
       'li',
@@ -101,13 +111,24 @@ export function createLogbook({ screens, setCourse, resume }) {
         {
           class: `${entry.known ? '' : 'unknown'} ${entry.bright ? 'bright' : ''}`,
           'aria-current': entry.id === reading.id || null,
-          onclick: () => openEntry(entry.id),
+          'data-id': entry.id,
+          onclick: () => openEntry(entry),
         },
         make('i'),
         make('b', {}, entry.known ? entry.name : '?'),
-        make('small', {}, entry.known ? entry.status : words.unknown),
+        make('small', {}, endOf(entry)),
       ),
     );
+  /** what you know comes first, and whatever is close comes first among the rest */
+  function makeList(entries) {
+    const hidden = entries.filter((entry) => !entry.known).sort((a, b) => farFrom(a) - farFrom(b));
+    const known = entries.filter((entry) => entry.known);
+    return [
+      make('ul', {}, ...known.map(makeLine)),
+      hidden.length > 0 && make('h3', {}, words.hidden),
+      hidden.length > 0 && make('ul', {}, ...hidden.map(makeLine)),
+    ].filter(Boolean);
+  }
   /** what is known, and for the rest where to look */
   function describe(entry) {
     const { species, known } = entry;
@@ -130,13 +151,14 @@ export function createLogbook({ screens, setCourse, resume }) {
       worlds: ENTRIES.worlds(),
       phenomena: ENTRIES.phenomena(),
       open,
+      pick: openMark,
     });
   function drawEntries() {
     const entries = ENTRIES[reading.tab]();
-    const open = entries.find((e) => e.id === reading.id);
-    at('entries').replaceChildren(...entries.map(makeLine));
+    const open = entries.find((entry) => entry.id === reading.id);
+    at('entries').replaceChildren(...makeList(entries));
     const parts = [
-      make('button', { class: 'back to-list', onclick: closeEntry }, words.list),
+      make('button', { class: 'plain to-list', onclick: closeEntry }, words.list),
       reading.tab !== 'animals' && here.voyage && chart(open),
       ...(open ? describe(open) : [make('p', { class: 'line' }, words.pick)]),
     ];
@@ -144,7 +166,7 @@ export function createLogbook({ screens, setCourse, resume }) {
   }
   function draw() {
     if (!here.voyage) reading.tab = 'animals';
-    at('logbookTabs').replaceChildren(...TABS.map(makeTab));
+    tabs.draw(reading.tab);
     drawEntries();
   }
   return {

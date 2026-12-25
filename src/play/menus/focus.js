@@ -14,16 +14,17 @@ function costOf(from, box, dx, dy) {
   const [x, y] = middleOf(box);
   const along = (x - fx) * dx + (y - fy) * dy;
   if (along < 6) return Infinity;
-  const aside = dx ? max(0, from.top - box.bottom, box.top - from.bottom) : max(0, from.left - box.right, box.left - from.right);
+  // up and down the next line counts most, even if what stands there begins farther to the side
+  if (dy) return along + max(0, from.left - box.right, box.left - from.right);
   // sideways it stays in its own line as long as there is something
   const isInLine = min(from.bottom, box.bottom) - max(from.top, box.top) > 8;
-  return along + aside * 4 + (dx && !isInLine ? 300 : 0);
+  return along + max(0, from.top - box.bottom, box.top - from.bottom) * 4 + (isInLine ? 0 : 300);
 }
 
 /** back(): what Escape and the B button do */
 export function createFocus({ screens, back }) {
   const isIdle = () => !screens.open || screens.open === 'loading';
-  const reachable = () => allOf('button, input, textarea, a[href]', at(screens.open)).filter(isVisible);
+  const reachable = () => allOf('button, summary, input, textarea, a[href]', at(screens.open)).filter(isVisible);
 
   /** moves the focus to the nearest thing in a direction */
   function move(dx, dy) {
@@ -63,14 +64,22 @@ export function createFocus({ screens, back }) {
     true,
   );
 
+  /** in a list of things to do there is one mark for everybody, so the mouse takes the focus along */
+  addEventListener('pointermove', (e) => {
+    const line =
+      e.pointerType === 'mouse' && /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('.ways button'));
+    if (line && line !== document.activeElement) line.focus({ preventScroll: true });
+  });
+
   /* ---- gamepad ---- */
-  /** @type {{ x?: number, y?: number, press?: boolean, back?: boolean, busy?: boolean }} */
+  /** @type {{ x?: number, y?: number, turn?: number, press?: boolean, back?: boolean, busy?: boolean }} */
   let before = {}; // busy: something was held when the menu opened, so wait until it is let go
   let repeatAt = 0;
   function readButtons(pad) {
     const down = (i) => pad.buttons[i]?.pressed ?? false;
     const axis = (i, minus, plus) => Number(down(plus) || pad.axes[i] > 0.6) - Number(down(minus) || pad.axes[i] < -0.6);
-    return { x: axis(0, 14, 15), y: axis(1, 12, 13), press: down(0), back: down(1) || (down(9) && screens.open !== 'title') };
+    const turn = Number(down(5)) - Number(down(4)); // the shoulder buttons
+    return { x: axis(0, 14, 15), y: axis(1, 12, 13), turn, press: down(0), back: down(1) || (down(9) && screens.open !== 'title') };
   }
   function readPad(now) {
     requestAnimationFrame(readPad);
@@ -78,7 +87,7 @@ export function createFocus({ screens, back }) {
     const pad = findPad();
     if (!pad) return;
     const state = readButtons(pad);
-    if (before.busy) before = { ...state, busy: !!(state.x || state.y || state.press || state.back) };
+    if (before.busy) before = { ...state, busy: !!(state.x || state.y || state.turn || state.press || state.back) };
     else follow(state, now);
   }
   /** a fader that has the focus takes a step sideways, as it does by itself with the arrow keys. Returns whether there is one */
@@ -90,6 +99,11 @@ export function createFocus({ screens, back }) {
     for (const type of ['input', 'change']) fader.dispatchEvent(new Event(type));
     return true;
   }
+  /** the next tab of the page, or the one before */
+  function turnPage(by) {
+    const tabs = allOf('[role="tab"]:not(:disabled)', at(screens.open));
+    tabs[tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true') + by]?.click();
+  }
   function follow(state, now) {
     const isMoving = !!(state.x || state.y);
     const wasMoving = !!(before.x || before.y);
@@ -98,6 +112,7 @@ export function createFocus({ screens, back }) {
       else if (!slide(state.x)) move(state.x, 0);
       repeatAt = now + (wasMoving ? REPEAT.next : REPEAT.first);
     }
+    if (state.turn && !before.turn) turnPage(state.turn);
     if (state.press && !before.press) /** @type {HTMLElement} */ (document.activeElement)?.click?.();
     else if (state.back && !before.back) back();
     before = state;

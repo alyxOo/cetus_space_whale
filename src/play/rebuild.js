@@ -36,8 +36,8 @@ export function createRebuild({ trip, player, load, settle, helm, menus, hud, au
       saveVoyage();
       await load(state.voyage, state.seed);
       if (mode === 'paused') goBack(place);
-      else for (const name of ['title', 'settings']) menus.show(name); // so that the way back is the same as before
-      menus.show('graphics');
+      else menus.show('title'); // so that the way back is the same as before
+      menus.showSettings('graphics');
     },
     /** A save has brought something. If the voyage was begun anew on another device, it is also new here, and you are on the title */
     async takeOver() {
@@ -49,7 +49,7 @@ export function createRebuild({ trip, player, load, settle, helm, menus, hud, au
       await load(state.voyage, state.seed);
       if (mode === 'paused') audio.start();
       menus.show('title');
-      if (open && open !== 'title') menus.show('settings'); // where you have picked the file
+      if (open && open !== 'title') menus.showSettings('file'); // where you have picked it
     },
   };
 }
