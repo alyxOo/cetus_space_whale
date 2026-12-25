@@ -47,7 +47,7 @@ const vertex = `uniform vec3 uGlide;attribute vec4 aPlace,aSpeed,aColour,aFall;v
     }else if(fast){
       // drops fly along with whoever leaps out of the water, and so does the eye. What stands still for the eye leaves no streak
       vec2 dash=(modelViewMatrix*vec4(${is('drop')}?rush-uGlide:rush,0.)).xy;float l=length(dash);dash=l>1e-3?dash/l:vec2(0.,1.);
-      float longer=1.+min(l*(${is('sheet')}?.05:${is('drop')}?.012:.022)/max(size,.01),${is('sheet')}?1.6:${is('drop')}?2.6:9.);
+      float longer=1.+min(l*(${is('sheet')}?.05:${is('drop')}?.012:.022)/max(size,.01),${is('sheet')}?1.6:${is('drop')}?1.3:9.);
       if(${is('drop')})vN=vec3(dash,longer);
       if(${is('sheet')}){size*=.55+1.5*sqrt(k);vN.z=clamp(size/uSize*17./(-m.z/uSize),.8,4.);} // the closer it is, the finer its grains are drawn
       m.xy+=(dash*q.y*longer+vec2(dash.y,-dash.x)*q.x)*size;
@@ -107,8 +107,9 @@ const fragment = `uniform samplerCube uSky;varying vec2 vQ;varying vec4 vC;varyi
       q.x/=1.-.4*clamp(vN.z-1.,0.,1.)*(.5-.5*q.y);r=dot(q,q);if(r>1.)discard;
       vec3 n=vec3(vN.xy*q.y+vec2(vN.y,-vN.x)*q.x,sqrt(1.-r)),h=normalize(L+vec3(0.,0.,1.));float rim=pow(1.-n.z,2.5);
       vec3 through=textureLod(uSky,vec3(-n.xy*.9,-1.)*mat3(viewMatrix),2.).rgb,off=textureLod(uSky,reflect(vec3(0.,0.,-1.),n)*mat3(viewMatrix),2.).rgb;
-      c=vC.rgb*mix(through*through+air*.7,off*off*1.3+air*1.3+sun*.30,rim)+sun*(pow(max(dot(n,h),0.),110.)*3.+vC.rgb*pow(max(dot(normalize(vec3(-n.xy,.55)),L),0.),9.)*.7);
-      a=mix(.38,.95,rim)*(1.-smoothstep(.80,1.,r));
+      float spot=pow(max(dot(n,h),0.),110.),far=pow(max(dot(normalize(vec3(-n.xy,.55)),L),0.),9.);
+      c=vC.rgb*mix(through*through+air*1.5+sun*.12,off*off*1.3+air*1.9+sun*.55,rim)+sun*(spot*3.+vC.rgb*far*.7);
+      a=clamp(mix(.13,.92,rim)+spot+far*.3,0.,1.)*(1.-smoothstep(1.-min(fwidth(r)*1.5,.5),1.,r));
     }else{
       vec3 n=vec3(q,sqrt(1.-r));float nl=max(dot(n,L),0.);
       c=vC.rgb*(sun*(.34+.66*nl)+air);a=1.-smoothstep(.35,1.,r);
