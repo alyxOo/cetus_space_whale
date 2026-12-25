@@ -124,8 +124,8 @@ export function startCube(size, code, { uniforms = {}, tiles = 1, faces = [0, 1,
       return job.done;
     },
     dispose() {
+      material.dispose(); // nobody may have waited for the last tile
       target.dispose();
-      material.dispose(); // it is still there if nobody waited until the last tile was painted
     },
   };
   return job;
