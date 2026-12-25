@@ -1,6 +1,6 @@
 // Ribbons of light behind the tips of the fins.
 import * as THREE from 'three';
-import { max, min, smoothstep, v3 } from '../../core/math.js';
+import { floor, max, min, smoothstep, v3 } from '../../core/math.js';
 import { add, attribute, createMaterial, GLOW } from '../../render/material.js';
 
 const SAMPLES = 64; // points along a ribbon
@@ -85,14 +85,18 @@ export function createTrails(count) {
     },
     step(dt, tips) {
       wait += dt;
-      const isDue = wait > EVERY;
-      if (isDue) wait %= EVERY;
+      const due = floor(wait / EVERY); // new points. Two at once when the pictures come slowly, or the ribbons would be longer on a slow machine
+      wait -= due * EVERY;
       // counted from the first fin, or the thin ribbons of a small animal would tremble far out in space
       mesh.position.copy(tips[0]);
       for (let r = 0; r < count; r++) {
         if (!widths[r] || !tips[r]) continue;
         const points = past[r];
-        if (isDue) points.unshift(points.pop());
+        const last = points[0];
+        for (let n = 1; n <= due; n++) {
+          points.unshift(points.pop());
+          points[0].lerpVectors(last, tips[r], n / due);
+        }
         points[0].copy(tips[r]);
         draw(r, tips[0]);
       }
