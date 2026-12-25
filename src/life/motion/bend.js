@@ -11,7 +11,7 @@ export const BEND = `
   uniform vec4 uForm,uWave,uTurn,uFin[2],uJaw,uMelon,uHub;
   uniform vec3 uPouch;
   uniform vec2 uHead;
-  uniform float uBlink,uKind,uCurl,uVoice,uUnit;
+  uniform float uBlink,uKind,uCurl,uVoice,uUnit,uBackFin;
   vec2 rot(vec2 p,float a){
     float c=cos(a),s=sin(a);
     return vec2(c*p.x-s*p.y,s*p.x+c*p.y);
@@ -90,7 +90,7 @@ export const BEND = `
       else{p.x-=q;n.y+=2.*q*n.x*p.y/(p.y*p.y+1e-6);}
       n=normalize(n);
     } // the tips arrive late
-    if(part>2.5&&part<3.5)p.x+=(uTurn.w*L*.02-uTurn.x*.05)*u*u; // the water holds the tip of the back fin back while the body rolls
+    if(part>2.5&&part<3.5)p.x+=(uTurn.w*.15-uTurn.x/L*.4)*uBackFin*u*u; // the water holds the tip of the back fin back while the body rolls
     {
       float g=clamp((p.z-(uForm.x-L*.30))/(L*.30),0.,1.);
       g=g*g*(3.-2.*g);
@@ -131,6 +131,7 @@ export function createPose(shape, gait) {
   return {
     uKind: { value: kind },
     uUnit: { value: shape.scale }, // one unit of the drawing
+    uBackFin: { value: shape.backFin }, // how high the back fin is
     uForm: { value: [shape.nose, length, 0.36, shape.eyes[0].size] }, // where the nose is, how long the body, about which part of it it curls, size of an eye
     uWave: { value: [0, gait.sweep * length, gait.hold, gait.neck] }, // phase of the stroke, how far the tail goes, and two numbers of its gait
     uTurn: { value: [0, 0, 0, 0] }, // curl to the side, curl up or down, twist, sideways push on the back fin (manta: dihedral)

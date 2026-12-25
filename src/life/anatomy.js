@@ -45,6 +45,8 @@ export function buildAnimal(species, length, detail, variant) {
     tube: form.tube * scale,
     /** the joint of the left side fin */
     hub: grow(made.hub),
+    /** how far the back fin stands out, 0 without one */
+    backFin: made.backFin * scale,
     /** the joint of the lower jaw, how far it opens in radians, and the share by which the snout rises with it */
     hinge: grow(made.hinge),
     jawOpen: mouth.open,
@@ -84,6 +86,7 @@ function buildBody(build, form, fine) {
     eyes,
     holes: holesOf(form, skin),
     ...girthOf(form),
+    backFin: heightOfBackFin(form),
     mouth: mouthOf(form, skin, jaws),
     melon: melonOf(form),
     tips: tipsOf(form),
@@ -119,6 +122,13 @@ function girthOf(form) {
     depth = max(depth, (form.top(s) - form.low(s)) / 2);
   }
   return { girth, depth };
+}
+
+/** @param {TubeDrawing} form */
+function heightOfBackFin({ backFin, nose, tube, top }) {
+  if (!backFin) return 0;
+  const [, y, z] = backFin(1, 0.5, 0);
+  return y - top((nose - z) / tube);
 }
 
 /** @param {TubeDrawing} form */
