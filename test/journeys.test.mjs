@@ -182,3 +182,24 @@ test('the screen stays on while the animal swims by itself, and only then', asyn
   await settle();
   assert.equal(locks.size, 0, 'the title too');
 });
+
+test('it turns to its first goal at the beginning, and never when you have just taken the helm', async () => {
+  /** degrees by which it turns within seconds while nobody touches anything */
+  const turnedAfter = (seconds) => {
+    const before = game.player.forward.clone();
+    run(seconds);
+    return (before.angleTo(game.player.forward) * 180) / Math.PI;
+  };
+  await game.start({ voyage: 'cetus', fresh: true });
+  assert.ok(turnedAfter(3) > 40, 'toward the first world');
+  game.leave();
+  await game.start({ auto: true });
+  run(1);
+  const { flight, rules } = game.parts;
+  const { position } = game.player;
+  const away = position.clone().multiplyScalar(2).sub(rules.target.position);
+  flight.put(position.clone(), away);
+  game.setAuto(false);
+  assert.ok(turnedAfter(3) < 10, 'you steer');
+  game.leave();
+});

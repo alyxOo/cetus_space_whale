@@ -28,6 +28,7 @@ export function createHelm({ trip, player, input, hud, roll }) {
     obey(); // if it lies on its back, it turns upright for you
     state.auto = on;
     state.helm = false;
+    turnIn = 0;
     pointing.stop();
     if (!quiet) {
       view.glide(2);
@@ -155,8 +156,8 @@ export function createHelm({ trip, player, input, hud, roll }) {
     toggle: () => (state.helm ? giveBack() : setAuto(!state.auto)),
     /** a voyage begins: it turns toward its first goal until you steer */
     begin(auto) {
-      turnIn = FIRST_TURN;
       setAuto(auto, true);
+      if (!auto) turnIn = FIRST_TURN;
     },
     /** the stick for this frame, with `sing`. Singing, hurrying and rolling work at any time, also on top of the autopilot */
     step(dt) {
