@@ -79,13 +79,13 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
     met.add(group.species);
     emit('meet', { species: group.species, animal: body });
   }
-  function moveGroups(dt) {
+  function moveGroups(dt, isMeeting) {
     wardrobe.tick(dt);
     for (const g of groups) {
       updateGroup(g, dt, scene);
       wardrobe.care(g, dt);
       if (g.near && g.shape === 'carousel' && g.far < 900 && g.since < 1) shoals.gather(g.centre, g.lasts);
-      greet(g);
+      if (isMeeting) greet(g);
     }
     if ((mingleIn -= dt) >= 0) return;
     mingleIn = 1;
@@ -155,8 +155,8 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
     },
     /** a world has woken: whoever belongs there comes home */
     homecoming: visits.homecoming,
-    /** call it after your animal has moved */
-    update(dt, player) {
+    /** call it after your animal has moved. isMeeting: whoever you see for the first time is news */
+    update(dt, player, isMeeting = true) {
       if (player !== scene.player) life.setPlayer(player);
       if (dt <= 0) return;
       const { calf } = family;
@@ -171,7 +171,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
         calf.animal.look = lookFor(calf.animal, calf, dt);
       }
       family.update(dt);
-      moveGroups(dt);
+      moveGroups(dt, isMeeting);
       visits.update(dt);
       voices.listen(dt);
       moveSmallLife(dt);

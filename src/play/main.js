@@ -44,6 +44,8 @@ let stirring = 0; // seconds for which everything still moves in a pause
 
 const input = createInput();
 const hud = createHud();
+/** the display for all that happens by itself. On the title nobody reads it, and at the next start it would be old news */
+const told = { ...hud, say: (...line) => state.mode !== 'title' && hud.say(...line) };
 const rate = createRate();
 const effects = createEffects();
 const trails = effects.trails(4);
@@ -120,11 +122,11 @@ async function build(id, seed) {
   const { world, phenomena, life, swarms, flight, view, voyage } = g;
   swimAs(state.species);
   flight.put(world.start.position, world.start.lookAt);
-  g.rules = createRules({ ...g, effects, audio, hud, onWake: (body) => state.alone && g.pilot.admire(body), onFinale: finale });
+  g.rules = createRules({ ...g, effects, audio, hud: told, onWake: (body) => state.alone && g.pilot.admire(body), onFinale: finale });
   g.rules.restore();
   menus.setVoyage({ ...voyage, bodies: world.bodies }, phenomena.list);
   audio.piece(id, seed);
-  g.ambience = createAmbience({ ...g, audio, effects, hud });
+  g.ambience = createAmbience({ ...g, audio, effects, hud: told });
   screen.onResize = (height) => {
     swarms.pixels = height / Math.tan((29 * Math.PI) / 180) / 2;
     world.sky.size.value = height / 1080;

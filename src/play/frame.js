@@ -66,7 +66,7 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     gates.update(dt, eye);
     rocks.update(dt, eye, animal.forward);
     phenomena.update(dt, eye, animal);
-    life.update(dt, animal);
+    life.update(dt, animal, state.mode !== 'title'); // whoever passes by behind the title is met when you swim
   }
   /** The worlds, and the light on what moves. They are drawn just for the place where the camera is, so it has to be there already */
   function moveWorlds(dt) {
