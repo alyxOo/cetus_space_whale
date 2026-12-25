@@ -177,6 +177,17 @@ test('two touch side by side and not one above the other, wherever on a planet t
   }
 });
 
+test('your own kind touches you now and then, however it was turning when it came', () => {
+  const s = stage('orca', 'orca');
+  const { group } = s;
+  group.motion.yaw = 0.2;
+  attend(group, 'follow', Infinity);
+  group.until = 1e9;
+  let touched = 0;
+  swim(s, 90, { speed: 25, steer: () => [0, 0], each: () => (touched += group.contact?.near === 1 ? DT : 0) });
+  assert.ok(touched > 5, `they touched you for ${touched.toFixed(1)} seconds in a minute and a half`);
+});
+
 test('a long song is answered again and again', () => {
   const s = stage('dolphin');
   const spread = createAnswers({ scene: s.scene, groups: [s.group], chance: createRandom(3) });

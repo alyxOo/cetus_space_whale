@@ -56,7 +56,9 @@ export function planTouch(group, scene) {
   if (isBound(group) && player.species === social.showsBellyTo) return showBelly(group);
   const withYou = group.mood === 'follow' && player.species === group.species;
   if (!withYou && !(moodOf(group).gentle && shapeOf(group).flanks)) return;
-  if (random() > social.touch || abs(group.motion.yaw) > CALM) return;
+  // the frame of a group stands still while it swims in yours
+  const isTurning = withYou ? scene.frame.rates.length() > TOO_SHARP_FOR_YOU : abs(group.motion.yaw) > CALM;
+  if (random() > social.touch || isTurning) return;
   const [a, b] = withYou ? [null, closestToYou(group, player)] : closestTwo(group);
   if (b) group.contact = createContact(group, a, b, player);
 }
