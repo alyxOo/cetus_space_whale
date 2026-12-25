@@ -137,11 +137,12 @@ const rattle = (strip, { seconds, folds, level, body, random }) =>
 
 /** All males of one sea sing the same song and change it slowly together, so the words depend on the sea, only the voice on the animal */
 function song(who, turn, sea) {
-  const lengths = THEMES.map((theme) => theme.length * PHRASES_PER_THEME);
-  let n = turn % lengths.reduce((a, b) => a + b);
+  // every sea begins with another theme
+  const themes = THEMES.map((_, i) => THEMES[(i + sea) % THEMES.length]);
+  let n = turn % (themes.flat().length * PHRASES_PER_THEME);
   let theme = 0;
-  while (n >= lengths[theme]) n -= lengths[theme++];
-  const words = THEMES[(theme + sea) % THEMES.length];
+  while (n >= themes[theme].length * PHRASES_PER_THEME) n -= themes[theme++].length * PHRASES_PER_THEME;
+  const words = themes[theme];
   const place = n % words.length;
   const word = WORDS[words[place]](createRandom(mixSeed(sea, theme, place)), who.pitch);
   const strip = createStrip(word.seconds, DEEP);
@@ -204,7 +205,7 @@ function grunts(who, turn, count) {
     const tune = who.pitch * (1 + 0.07 * sin(i * 2.1)) * random.span(0.96, 1.04);
     const body = [
       { pitch: 376 * tune, decay: 0.0085, level: 1 },
-      { pitch: 188 * tune, decay: 0.013, level: 0.7 },
+      { pitch: 188 * tune, decay: 0.013, level: 0.5 },
       { pitch: 770 * tune, decay: 0.004, level: 0.35 },
       { pitch: 1500 * tune, decay: 0.002, level: 0.12 },
     ];
