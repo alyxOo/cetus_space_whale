@@ -215,7 +215,7 @@ export const swimming = {
     onTheWay: (goal) => (goal.name ? `On the way to ${theOne(goal)}` : 'On the way there'),
     marked: (goal) => `You have marked ${theOne(goal)}. The autopilot would swim there`,
     saved: 'Your voyage is saved',
-    meteors: 'Look up, shooting stars',
+    meteors: 'Look, shooting stars',
     record: 'The golden record of Voyager 1 is playing. The song of a humpback whale is really on it',
   },
 
