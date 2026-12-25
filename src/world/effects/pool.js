@@ -9,9 +9,10 @@ const REACH = 3000; // units from the point that all places are counted from. It
  * @param {number} size  how many squares there are
  * @param {string[]} names  what the shader knows about each of them, as attributes with four numbers. The first one is its place, and when it began or
  *   how large it is. Below zero there is nothing to see yet. Places are counted from the middle of the mesh, so the shader has to use modelViewMatrix
- * @param {{ vs: string, fs: string, order?: number, side?: THREE.Side, light?: object }} look  light: GLOW adds it to what is behind, VEIL covers that
+ * @param {{ vs: string, fs: string, uniforms?: object, order?: number, side?: THREE.Side, light?: object }} look  light: GLOW adds it to what is behind, VEIL
+ *   covers that
  */
-export function createPool(size, names, { vs, fs, order = 7, side = THREE.FrontSide, light = GLOW }) {
+export function createPool(size, names, { vs, fs, uniforms = {}, order = 7, side = THREE.FrontSide, light = GLOW }) {
   const geometry = quad();
   const slots = Object.fromEntries(
     names.map((name) => [name, instanced(new Float32Array(size * 4).fill(name === names[0] ? LONG_AGO : 0), 4)]),
@@ -21,7 +22,7 @@ export function createPool(size, names, { vs, fs, order = 7, side = THREE.FrontS
     geometry.setAttribute(name, slot);
   }
   geometry.instanceCount = size;
-  const mesh = add(new THREE.Mesh(geometry, createMaterial({ ...light, side, vs, fs })), order);
+  const mesh = add(new THREE.Mesh(geometry, createMaterial({ ...light, side, uniforms, vs, fs })), order);
   const places = slots[names[0]];
   const base = mesh.position; // far out in space the numbers of a graphics card are too rough to count from the origin
   function moveBase({ x, y, z }) {

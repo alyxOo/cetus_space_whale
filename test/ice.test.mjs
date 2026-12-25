@@ -2,9 +2,10 @@
 // flights, only the graphics card is a stand-in.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vector3 } from 'three';
+import { Vector3, WebGLCubeRenderTarget } from 'three';
 import { at, DT, openWorld, swimmer } from './card.mjs';
 
+const { renderer } = await import('../src/render/stage.js');
 const { CORNERS, insideOf, REACH } = await import('../src/world/bodies/ice/outline.js');
 const DEEP = 110;
 const pond = await openWorld('ice', () => -DEEP);
@@ -187,4 +188,10 @@ test('whoever comes down hard enough breaks through and swims on, every size', a
     assert.equal(one.flight.sea, body, species);
     heal();
   }
+});
+
+test('where the cracks are is read back at any time, even while another map is being painted', async () => {
+  renderer.setRenderTarget(new WebGLCubeRenderTarget(16), 3);
+  const cracksAt = await body.own.readMask();
+  between(cracksAt(new Vector3(0, 0, 1)), 0, 1, 'a crack');
 });

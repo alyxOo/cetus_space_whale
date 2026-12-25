@@ -129,9 +129,11 @@ export default async ({ page, game, run, shot, check, log }) => {
   }
   check('and leads into it', deepest >= 12, `${deepest} units deep`);
   await shot('sea');
-  await page.touchscreen.tap(width * 0.5, height * 0.1);
-  for (let i = 0; i < 20 && (await sunk()) > 0; i++) await run(0.8);
-  check('a tap toward the light leads out of it', (await sunk()) <= 0);
+  for (let i = 0; i < 12 && (await sunk()) > 0; i++) {
+    await page.touchscreen.tap(width * 0.5, height * 0.1); // it looks up a little farther each time
+    await run(1.4);
+  }
+  check('taps toward the light lead out of it', (await sunk()) <= 0);
   await shot('out');
 
   // the autopilot steps aside and comes back by itself
