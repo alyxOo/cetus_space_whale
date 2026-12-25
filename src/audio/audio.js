@@ -18,8 +18,8 @@ let voices = null;
 let sounds = null;
 let wanted = false; // sound should be running
 let lastTick = 0;
-// what the game asked for, kept so that it can be asked for before the first click
-const wish = { piece: 'cetus', seed: 1, layers: 0, mood: 'drift', muted: !prefs.sound };
+// what the game asked for, kept so that it can be asked for before the first click. singer: the species and the seed of the animal that will call first
+const wish = { piece: 'cetus', seed: 1, layers: 0, mood: 'drift', muted: !prefs.sound, singer: null };
 
 const tick = () => {
   if (context?.state !== 'running') return;
@@ -50,16 +50,18 @@ const build = () => {
   startMusic();
   voices = createVoices(engine);
   voices.setSea(seaOf(wish));
+  if (wish.singer) voices.prepare(...wish.singer);
   sounds = createSounds(engine, () => music);
   setInterval(tick, BEAT);
   return true;
 };
 const seaOf = ({ piece, seed }) => ({ cetus: 0, solar: 2 })[piece] ?? 3 + (seed % 97);
-const resume = () => {
-  if (wanted && context && context.state !== 'running') context.resume().catch(() => {});
+const wake = () => context.resume().catch(() => {});
+const wakeAgain = () => {
+  if (wanted && context && context.state !== 'running') wake();
 };
 // phones stop the sound for calls and other apps, the next touch brings it back
-for (const event of ['pointerdown', 'keydown', 'touchend']) globalThis.addEventListener?.(event, resume, { passive: true });
+for (const event of ['pointerdown', 'keydown', 'touchend']) globalThis.addEventListener?.(event, wakeAgain, { passive: true });
 
 /** passes a call on once there is sound */
 const forward =
@@ -68,6 +70,8 @@ const forward =
     part()?.[name](...values);
 const voice = (name) => forward(() => voices, name);
 const sound = (name) => forward(() => sounds, name);
+/** For what is heard once. A sound card that is asleep does not get it, or it would play everything from that time in one moment when it wakes */
+const once = (name) => forward(() => (audio.running ? sounds : null), name);
 const silence = [];
 
 export const audio = {
@@ -75,7 +79,8 @@ export const audio = {
   start() {
     wanted = true;
     try {
-      if (context || build()) resume();
+      // it is told in any case: right after sleep() some browsers still say that it runs
+      if (context || build()) wake();
     } catch (problem) {
       console.warn('no sound', problem);
       context = null;
@@ -137,28 +142,31 @@ export const audio = {
   near: sound('near'),
 
   /* ---------- animals, see voices.js for the options ---------- */
-  /** returns how many seconds it sounds, 0 without sound */
-  voice: (species, kind, options) => voices?.voice(species, kind, options) ?? 0,
-  prepare: voice('prepare'),
+  /** returns how many seconds it sounds, 0 without sound and while the sound card is asleep */
+  voice: (species, kind, options) => (audio.running ? voices.voice(species, kind, options) : 0),
+  prepare(species, seed) {
+    wish.singer = [species, seed];
+    voices?.prepare(species, seed);
+  },
   singStart: voice('singStart'),
   singMove: voice('singMove'),
   singStop: voice('singStop'),
 
   /* ---------- everything else, see sounds/ ---------- */
-  gulp: sound('gulp'),
-  strain: sound('strain'),
-  snap: sound('snap'),
-  suck: sound('suck'),
+  gulp: once('gulp'),
+  strain: once('strain'),
+  snap: once('snap'),
+  suck: once('suck'),
   filterRush: sound('filterRush'),
-  blip: sound('blip'),
-  blow: sound('blow'),
-  splash: sound('splash'),
-  roll: sound('roll'),
-  bump: sound('bump'),
-  gate: sound('gate'),
-  awake: sound('awake'),
-  friend: sound('friend'),
-  discover: sound('discover'),
-  comet: sound('comet'),
-  pulsar: sound('pulsar'),
+  blip: once('blip'),
+  blow: once('blow'),
+  splash: once('splash'),
+  roll: once('roll'),
+  bump: once('bump'),
+  gate: once('gate'),
+  awake: once('awake'),
+  friend: once('friend'),
+  discover: once('discover'),
+  comet: once('comet'),
+  pulsar: once('pulsar'),
 };

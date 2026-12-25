@@ -327,6 +327,22 @@ const REQUESTS = {
   pulsar: [0.7],
 };
 
+/** these go on or are only planned, everything else is heard once */
+const GOES_ON = [
+  'piece',
+  'layers',
+  'mood',
+  'motif',
+  'inCloud',
+  'speed',
+  'near',
+  'prepare',
+  'singStart',
+  'singMove',
+  'singStop',
+  'filterRush',
+];
+
 test('audio.js takes everything at any time: before the first click, while it plays, while it sleeps, and without any sound', async (t) => {
   const warnings = t.mock.method(console, 'warn', () => {});
   let card = null;
@@ -362,12 +378,24 @@ test('audio.js takes everything at any time: before the first click, while it pl
   for (const part of ['all', 'music', 'animals', 'sounds']) audio.follow(part);
   audio.mute(true);
   audio.sleep();
+  const asleep = card.sounding();
+  for (const [name, options] of Object.entries(REQUESTS)) if (!GOES_ON.includes(name)) audio[name](...options);
+  assert.equal(card.sounding(), asleep, 'what is asked for now would be heard all at once when the sound card wakes');
   askForEverything();
   wait(3);
   audio.start();
   audio.mute(false);
   assert.ok(audio.running);
   assert.equal(warnings.mock.callCount(), 0, 'something broke at the start');
+
+  // a very short pause, with a sound card that takes a moment for everything, as in some browsers
+  const { suspend, resume } = card;
+  Object.assign(card, { suspend: async () => setTimeout(suspend, 20), resume: async () => setTimeout(resume, 20) });
+  audio.sleep();
+  audio.start();
+  mock.timers.tick(100);
+  assert.ok(audio.running, 'silent after a short pause');
+  Object.assign(card, { suspend, resume });
 
   // some sounds never stop: the wind of your speed, the water in your mouth, the hum of the star, the chorus of the band. Another voyage adds none
   const left = card.endless();
