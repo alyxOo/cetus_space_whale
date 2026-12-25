@@ -8,8 +8,8 @@ const RUNS = { step: 4.6, bends: 0.42, forks: 0.16, speed: [130, 300] };
 
 /** marks(): see world/bodies/marks.js, player(): the animal that you are. All sizes are for a humpback, unless something else is said */
 export function createCracks({ marks, player }) {
-  /** at: from the middle of the world, way: where it runs, left: units to go. Below 0 it has got there */
-  const cracks = Array.from({ length: MOST }, () => ({ at: v3(), way: v3(), left: 0, speed: 0, wide: 0, due: 0, body: null }));
+  /** at: from the middle of the world, way: where it runs, left: units to go. Below 0 it has got there. on: the marks of its voyage */
+  const cracks = Array.from({ length: MOST }, () => ({ at: v3(), way: v3(), left: 0, speed: 0, wide: 0, due: 0, body: null, on: null }));
   let next = 0;
   const up = v3();
   const side = v3();
@@ -23,7 +23,7 @@ export function createCracks({ marks, player }) {
     const one = cracks[(next = (next + 1) % MOST)];
     one.at.copy(from);
     one.way.copy(toward);
-    Object.assign(one, { body, left: reach * view, wide: wide * view, speed: speed * view ** 0.6, due: 0 });
+    Object.assign(one, { body, on: marks(), left: reach * view, wide: wide * view, speed: speed * view ** 0.6, due: 0 });
   }
   function run(one, dt) {
     const { view } = player().spec;
@@ -98,7 +98,7 @@ export function createCracks({ marks, player }) {
     ring,
     /** @param {number} dt */
     update(dt) {
-      for (const one of cracks) if (one.left > 0) run(one, dt);
+      for (const one of cracks) if (one.left > 0 && one.on === marks()) run(one, dt); // perhaps you have left, and are somewhere else
     },
   };
 }

@@ -1,14 +1,17 @@
 // What a ground answers when somebody touches it: what flies up, in which colours, by day and by night, what stays behind, and the cracks that run through ice.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
+import { advanceClock } from './bodies.mjs'; // and a stand-in for the graphics card
 import { fakeAnimal } from './standins.mjs';
-import { VOYAGES } from '../src/data/voyages.js';
+import { createEndless, VOYAGES } from '../src/data/voyages.js';
 
 const { createCracks } = await import('../src/play/happenings/grounds/cracks.js');
 const { createPlumes } = await import('../src/play/happenings/grounds/plumes.js');
 const { tonesOf } = await import('../src/play/happenings/grounds/tones.js');
 const { createTrail } = await import('../src/play/happenings/grounds/trail.js');
+const { createMarks } = await import('../src/world/bodies/marks.js');
+const { renderer } = await import('../src/render/stage.js');
 
 const GROUNDS = ['sand', 'dust', 'ash', 'earth', 'salt', 'snow', 'leaves', 'ice', 'crystal', 'metal', 'water', 'gas', 'fire'];
 const DT = 1 / 60;
@@ -16,6 +19,7 @@ const R = 1000;
 const SUN = { day: new Vector3(0, 1e6, 0), night: new Vector3(0, -1e6, 0) };
 const specOf = (id) => VOYAGES.cetus.bodies.find((spec) => spec.id === id);
 const bodyOf = (id, more = {}) => ({
+  id,
   name: id,
   position: new Vector3(),
   radius: R,
@@ -159,6 +163,13 @@ test('the colours come from the ink of a world, a world that sleeps is grey, and
   assert.ok(Math.abs(dust(mars, 'night') / dust(mars, 'day') - 1) < 0.15);
 });
 
+test('two worlds of different skies may have the same name, and still each has dust of its own', () => {
+  const [one, other] = [1, 2].map((seed) => createEndless(seed).bodies.find(({ name }) => name === 'Lunael'));
+  assert.ok(one.surface === other.surface && one.ink[4] !== other.ink[4], 'the same ground in other colours');
+  const [here, there] = [one, other].map((spec) => tonesOf({ ...bodyOf('iotaCeti'), id: spec.id, name: spec.name, spec }, 'salt').usual);
+  assert.ok(here.distanceTo(there) > 0.02, 'as if you had never left the first sky');
+});
+
 test('a furrow stays behind without a gap, ash glows in it, hard ground gets scratches, and whoever jumps begins a new one', () => {
   const drawn = [];
   const marks = { add: (body, place, look) => drawn.push({ ...look, place: place.clone(), along: look.along.clone() }) };
@@ -204,10 +215,8 @@ test('a furrow stays behind without a gap, ash glows in it, hard ground gets scr
 test('cracks run away over the ground, bend and fork, and come to an end', () => {
   const drawn = [];
   const animal = fakeAnimal('humpback');
-  const cracks = createCracks({
-    marks: () => ({ add: (body, place, look) => drawn.push({ ...look, place: place.clone() }) }),
-    player: () => animal,
-  });
+  const marks = { add: (body, place, look) => drawn.push({ ...look, place: place.clone() }) };
+  const cracks = createCracks({ marks: () => marks, player: () => animal });
   const body = bodyOf('iotaCeti');
   cracks.star(body, new Vector3(0, R, 0), 7, { from: 10, reach: 60, wide: 0.6 });
   let farthest = 0;
@@ -226,4 +235,25 @@ test('cracks run away over the ground, bend and fork, and come to an end', () =>
     drawn.every(({ place }) => Math.hypot(place.x, place.z) > 6),
     'none of them runs back into the hole',
   );
+});
+
+test('cracks that still run when you leave for another voyage stay behind, and the shadow lies on the world where you are', () => {
+  const animal = { ...fakeAnimal('humpback'), tips: Array.from({ length: 4 }, () => new Vector3()) };
+  Object.assign(renderer, { getClearAlpha: () => 1, setClearAlpha() {} });
+  const [left, now] = [createMarks(), createMarks()];
+  let marks = left;
+  const cracks = createCracks({ marks: () => marks, player: () => animal });
+  const own = new Group();
+  own.inward = (p) => p;
+  cracks.star(bodyOf('kaffaljidhma', { own }), new Vector3(0, R, 0), 7, { reach: 60, wide: 0.6 });
+  cracks.update(DT);
+  marks = now;
+  advanceClock(DT);
+  const world = bodyOf('iotaCeti', { own, position: new Vector3(90000, 0, 0) });
+  for (let i = 0; i < 9; i++) {
+    cracks.update(DT);
+    marks.shade(animal, world, 10);
+    marks.update(DT, new Vector3(90000, R + 20, 0));
+  }
+  assert.ok(now.uniforms.uShade.value > 0 && now.uniforms.uMarkCtr.value.equals(world.position), 'the shadow has stayed behind too');
 });

@@ -1,6 +1,6 @@
 // Into the sea of a world and out of it, as you see and hear it: the splash, bubbles that stream off the skin, the fountain of a leap and the water that runs
 // off a body after it, and the trail of whoever glides along the surface. And in the clouds of a giant, thunder. What a splash is made of stands in splash.js.
-import { later } from '../../core/clock.js';
+import { later, now } from '../../core/clock.js';
 import { abs, clamp, cos, floor, max, sin, TAU, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 import { createSplash, strengthOf } from './splash.js';
@@ -20,7 +20,8 @@ const share = (rate, dt) => floor(rate * dt + chance());
 export function createWaters({ trip, player, effects, audio, blowSoon }) {
   const splash = createSplash({ trip, player, effects });
   const { up, down, spot, side, white, dropSize } = splash;
-  const left = { off: 0, bubbles: 0, foam: 0, sigh: SIGHS[0] }; // seconds
+  const left = { bubbles: 0, foam: 0, sigh: SIGHS[0] }; // seconds
+  let dryAt = 0; // game time. It goes on while you leave in the middle of a leap
   let strength = 0; // of the last dive or leap
   let storm = null; // the lightning of the clouds that it was in last, and
   let struck = 0; // how many flashes of it have been heard
@@ -39,10 +40,9 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
   }
   /** after a leap the water runs off it and falls back */
   function runOff(dt) {
-    left.off -= dt;
     const { view: size } = player().spec;
     const { velocity } = trip().flight;
-    const much = RUNS_OFF.drops * strength * max(0, left.off / RUNS_OFF.seconds) ** 2;
+    const much = RUNS_OFF.drops * strength * max(0, (dryAt - now()) / RUNS_OFF.seconds) ** 2;
     effects.grains(share(much, dt), { kind: 'drop', fall: down }, () => [
       onBody(),
       v3()
@@ -114,7 +114,8 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
         const isGas = body.stuff === 'gas';
         if (isGas) audio.inCloud(true);
         else audio.inSea(true);
-        Object.assign(left, { off: 0, bubbles: 0, sigh: chance.span(...SIGHS) });
+        Object.assign(left, { bubbles: 0, sigh: chance.span(...SIGHS) });
+        dryAt = 0;
         struck = body.lightning?.count ?? 0; // every giant has a count of its own, and what struck before is not heard now
         if (!speed) return;
         const hard = strengthOf(speed, trip().flight.brisk);
@@ -145,7 +146,7 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
           audio.splash(0.3 + 0.7 * hard, true);
           return splash.stirClouds(body, hard);
         }
-        left.off = RUNS_OFF.seconds;
+        dryAt = now() + RUNS_OFF.seconds;
         strength = 0.15 + 0.85 * hard;
         audio.breach(hard, player().spec.view);
         splash.throwUp('fountain', hard);
@@ -157,7 +158,7 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
       const { flight } = trip();
       const { near, sea, sunk } = flight;
       const body = sea ?? near;
-      if (!sea && left.off > 0) runOff(dt); // also over the land beside it
+      if (!sea && dryAt > now()) runOff(dt); // also over the land beside it
       if (!body?.medium || (!sea && !body.isOpen(player().position))) return; // hard and dry. Below a shell of ice there is water also where no hole is
       if (body.stuff === 'gas') return sea ? listen(sea) : undefined;
       splash.look(body);

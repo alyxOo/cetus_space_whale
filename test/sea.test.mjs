@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { advanceClock, shapeOf } from './bodies.mjs';
+import { advanceClock, createAnimal, shapeOf } from './bodies.mjs';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
 import { createCamera } from '../src/play/camera.js';
 import { createWaters } from '../src/play/happenings/waters.js';
@@ -378,4 +378,27 @@ test('thunder follows a flash that was seen in these clouds, and nothing thunder
   flash(baten, 200);
   stay(3);
   assert.equal(heard.length, 3);
+});
+
+test('whoever leaves in the middle of a leap is dry when the voyage begins again', () => {
+  const animal = createAnimal('orca', { detail: 'low' });
+  const pondThere = { position: new Vector3(), radius: R, level: 0, stuff: 'sand', medium: { top: up, glow: up }, isOpen: () => true };
+  const flight = { near: pondThere, sea: null, sunk: 1, speed: 0, brisk: 1, fast: 0, velocity: new Vector3() };
+  const trip = { world: { marks: { add() {} }, sun: { position: at(0, 0, 9e6) } }, flight, view: { shake() {} } };
+  let drops = 0;
+  const effects = { grains: (count, { kind }) => kind === 'drop' && (drops += count), sparks() {}, bubbles() {}, ring() {} };
+  const audio = new Proxy({}, { get: () => () => {} });
+  const waters = createWaters({ trip: () => trip, player: () => animal, effects, audio, blowSoon() {} });
+  const pass = (seconds, isPlaying = true) => {
+    drops = 0;
+    for (let t = 0; t < seconds; t += DT) {
+      advanceClock(DT);
+      if (isPlaying) waters.update(DT);
+    }
+    return drops;
+  };
+  waters.on.breach(pondThere, 40);
+  assert.ok(pass(0.3) > 5, 'the water runs off');
+  pass(3, false); // the title is on the screen
+  assert.equal(pass(1), 0);
 });

@@ -54,7 +54,7 @@ const kept = new Map();
  */
 export function tonesOf(body, stuff) {
   const sleeps = body.wake < 0.5;
-  const key = [body.name, stuff, sleeps].join();
+  const key = [body.id, stuff, sleeps].join();
   if (!kept.has(key)) kept.set(key, mix(body, stuff, sleeps));
   return kept.get(key);
 }
