@@ -92,6 +92,7 @@ async function load(id, seed) {
   await breathe();
   g?.dispose();
   g = null;
+  audio.inCloud(false); // perhaps you left from inside a cloud, and the next voyage begins in the open
   takeDetail();
   loadVoyage(id, seed);
   resize();

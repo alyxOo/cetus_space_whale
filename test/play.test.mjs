@@ -58,3 +58,20 @@ test('straight on near the ground follows the curve of the world', () => {
   console.log('  after 30 s: ' + height.toFixed(0) + ' units high');
   assert.ok(height > 60 && height < 260, 'height ' + height);
 });
+
+test('whoever is put somewhere else from inside a cloud is out of it, so the sound does not stay dull', () => {
+  const heard = [];
+  const world = { ...fakeWorld(), gasAt: () => 1 };
+  const flight = createFlight({
+    world,
+    on: { ...on, dive: () => heard.push('dive'), surface: (isLeap) => heard.push(isLeap ? 'leap' : 'out') },
+  });
+  flight.take(fakeAnimal('humpback'));
+  const [a, b] = world.bodies;
+  flight.put(a.position.clone().add(new Vector3(9000, 0, 0)), b.position);
+  for (let i = 0; i < 120; i++) flight.step(DT, { x: 0, y: 0 });
+  assert.deepEqual(heard, ['dive']);
+  flight.put(b.position.clone().add(new Vector3(9000, 0, 0)), a.position);
+  assert.deepEqual(heard, ['dive', 'out']);
+  assert.equal(flight.under, false);
+});
