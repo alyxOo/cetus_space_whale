@@ -271,6 +271,34 @@ test('every shower of shooting stars begins with a few', () => {
   assert.ok(begun.length === 4 && begun.every((count) => count > 0), `that many in the first second of each shower: ${begun}`);
 });
 
+test('shooting stars fall toward the ground, also below a world and wherever you look', () => {
+  const planet = { position: v3(40000, 2000, 0), radius: 5000 };
+  for (const [up, bodies] of [
+    [v3(0, -1, 0), [planet]],
+    [v3(0.6, -0.8, 0), [planet]],
+    [v3(0, 1, 0), []], // out in the open they come from the north of the sky
+  ])
+    for (const forward of [v3(0, -1, 0), v3(0, 1, 0), v3(0, 0, 1)]) {
+      const thing = meteors({ scale: 4 }, { world: { bodies } });
+      const { aStart: start, aGo: go } = thing.group.children[0].geometry.attributes;
+      const eye = up.clone().multiplyScalar(5300).add(planet.position).divideScalar(4);
+      thing.begin();
+      for (let seconds = 0; seconds < 8; seconds += DT) {
+        advanceClock(DT);
+        thing.update(DT, eye, { position: eye, forward, voice: 0 }, () => {});
+      }
+      let fallen = 0;
+      for (let i = 0; i < start.count; i++) {
+        if (start.getW(i) < 0) continue;
+        fallen++;
+        const way = v3(go.getX(i), go.getY(i), go.getZ(i)).normalize();
+        assert.ok(way.dot(up) < -0.15, `one goes up from the ground: ${way.dot(up).toFixed(2)}, looking ${forward.toArray()}`);
+      }
+      assert.ok(fallen > 10, `only ${fallen}`);
+      thing.dispose();
+    }
+});
+
 test('the whale of the finale is drawn to its end, also if you swim on at once', () => {
   const figure = createConstellation({ bodies: [] });
   const lit = scene.children.find((mesh) => mesh.material?.uniforms.uLit).material.uniforms.uLit.value;

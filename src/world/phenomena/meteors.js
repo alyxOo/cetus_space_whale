@@ -9,8 +9,11 @@ import { addPart, createGroup, disposeGroup } from './parts/space.js';
 const PAUSE = [70, 170]; // seconds between two showers
 const LASTS = 28;
 const FAR = v3(0, 1e8, 0); // where the landmark waits while nothing falls
+const LOW = 3; // radii from the middle of a world. So close to it they fall toward its ground
+const FLAT = 0.2; // they come from at least so far above the horizon, 1 is straight from above
 
-export function meteors({ scale }) {
+/** @param {{ scale: number }} entry @param {{ world?: { bodies: { position: THREE.Vector3, radius: number }[] } }} [around] */
+export function meteors({ scale }, { world } = {}) {
   const count = byTier(26, 40, 60);
   const start = instanced(new Float32Array(count * 4).fill(-99), 4).setUsage(THREE.DynamicDrawUsage);
   const go = instanced(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -37,12 +40,29 @@ export function meteors({ scale }) {
   const side = v3();
   const above = v3();
   const spot = v3();
+  const up = v3();
+  const place = v3();
   const before = v3();
   const travel = v3(); // how fast you move
   let clock = chance.span(30, 90);
   let left = 0;
   let next = 0;
   let slot = 0;
+  /** Where they come from: from above and ahead, so that they can be seen. Above is away from a world that is close, or they would rise out of its ground */
+  function choosePoint(eye, player) {
+    group.localToWorld(place.copy(eye));
+    const ground = world?.bodies.find((body) => place.distanceTo(body.position) < body.radius * LOW);
+    if (ground) up.subVectors(place, ground.position).normalize();
+    else up.set(0, 1, 0);
+    chance.ball(from).normalize();
+    const high = from.dot(up);
+    from.addScaledVector(up, abs(high) - high + 0.5);
+    if (player?.forward) from.addScaledVector(player.forward, 0.6);
+    from.normalize();
+    from.addScaledVector(up, max(0, FLAT - from.dot(up))).normalize();
+    side.crossVectors(from, v3(0.3, 0.1, 1)).normalize();
+    above.crossVectors(side, from);
+  }
   return {
     group,
     position,
@@ -57,13 +77,7 @@ export function meteors({ scale }) {
         clock = chance.span(...PAUSE);
         left = LASTS;
         next = 0; // since the end of the last shower it has run on, and all that it missed would fall at once
-        // from above and ahead, so that it can be seen
-        chance.ball(from).normalize();
-        from.y = abs(from.y) + 0.5;
-        if (player?.forward) from.addScaledVector(player.forward, 0.6);
-        from.normalize();
-        side.crossVectors(from, v3(0.3, 0.1, 1)).normalize();
-        above.crossVectors(side, from);
+        choosePoint(eye, player);
         tell?.('meteors');
       }
       left -= dt;
