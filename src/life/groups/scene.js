@@ -15,6 +15,7 @@ import { createTrack } from './track.js';
 export const TOO_FAST = 700;
 const QUIET = 15; // seconds from one conversation in the wild to the next
 const FOLLOWS = 1.7; // how briskly your frame follows your turns, per second
+const JUMP = 60000; // units a second. The widest space makes you 20 000 fast, and with a gate behind you 50 000. Whatever is faster is a jump
 
 /**
  * What life.js makes of it when the animals do something that you may see or hear
@@ -95,6 +96,8 @@ export function createScene(world, events) {
     loud: { animal: null, until: 0 },
     /** true if this one may begin to talk: whoever is having a conversation goes on, everybody else waits until it is quiet */
     mayTalk: (who) => who === speaker || scene.time - spokenAt > QUIET,
+    /** Has somebody been put somewhere else? way: how far it has come in dt seconds. A jump is no swimming */
+    isJump: (way, dt) => way.length() > JUMP * dt + 50,
     spoke(who) {
       speaker = who;
       spokenAt = scene.time;
@@ -131,8 +134,7 @@ export function createScene(world, events) {
   }
   function moveCarrier(dt, player) {
     carrier.shift.copy(player.position).sub(last);
-    // a jump is no swimming
-    if (carrier.shift.length() > 6000 * dt + 50) carrier.shift.set(0, 0, 0);
+    if (scene.isJump(carrier.shift, dt)) carrier.shift.set(0, 0, 0);
     last.copy(player.position);
     carrier.velocity.copy(carrier.shift).divideScalar(max(dt, 1e-4));
     carrier.speed = carrier.velocity.length();

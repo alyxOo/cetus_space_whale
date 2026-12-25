@@ -16,6 +16,7 @@ import { worldOf } from './standins.mjs';
 const { createLife } = await import('../src/life/life.js');
 const { createCalf } = await import('../src/life/calf.js');
 const { shareAt, temperAt, WEANED } = await import('../src/life/calf/growing.js');
+const { attend } = await import('../src/life/groups.js');
 const { SOCIAL } = await import('../src/life/social.js');
 const { createGhost, spinBody } = await import('../src/life/steering.js');
 const { camera } = await import('../src/render/stage.js');
@@ -148,6 +149,31 @@ test('whether it copies a roll of its mother or only watches, in the end it lies
   }
 });
 
+test('a calf never keeps lying askew: not if it comes into the world while its mother rolls, and not if she has only lain on her side', () => {
+  for (const when of [0.3, 0.8, 1.4]) {
+    const mother = createGhost('bluewhale');
+    const run = (seconds, calf = null) => {
+      for (let t = 0; t < seconds; t += DT) {
+        mother.swim(DT);
+        calf?.update(DT);
+      }
+    };
+    mother.turnOver(2, 1);
+    run(when);
+    const calf = createCalf(mother, createGhost('bluewhale', { age: 'calf' }), { seed: 3, age: 0.05 });
+    run(6, calf);
+    assert.ok(Math.cos(calf.animal.turned) > 0.99, `begun ${when} s into a roll it lies turned by ${calf.animal.turned}`);
+    for (let k = 0; k < 20; k++) {
+      // to take a swarm she rolls on her side for some seconds
+      mother.turnOver(0.5, 1);
+      run(4, calf);
+      mother.turnOver(0.5, -1);
+      run(4, calf);
+      assert.ok(Math.cos(calf.animal.turned) > 0.95, `she is upright again, and it lies turned by ${calf.animal.turned}`);
+    }
+  }
+});
+
 /* ---------------------------------------------------------------- the whole of it, in the sea */
 const ahead = new Vector3();
 /** You swim in wide bends and eat now and then, seen from behind. run(): haste says how many times faster your calf grows than it should */
@@ -251,15 +277,36 @@ test('what becomes of them: whoever leaves calls and swims off, whoever stays is
   }
 });
 
+/** the open makes you faster and faster. This is about as fast as you get between the outer planets */
+const FASTEST = 20000;
+const raceAt = (s, speed) => () => s.player.position.addScaledVector(s.player.forward, speed * DT);
 test('nobody says goodbye while you race through the open', async () => {
-  const s = await swim('humpback', { age: 0.9999, number: 1 });
-  const race = () => s.player.position.addScaledVector(s.player.forward, 2000 * DT);
-  s.run(5, { each: race });
-  assert.equal(s.life.childhood.age, 1);
-  assert.equal(s.told().join(), '');
-  assert.ok(s.life.calf, 'it is still at your side');
-  s.run(1);
-  assert.equal(s.told().join(), 'leaves');
+  for (const speed of [2000, FASTEST]) {
+    const s = await swim('humpback', { age: 0.9999, number: 1 });
+    s.run(5, { each: raceAt(s, speed) });
+    assert.equal(s.life.childhood.age, 1);
+    assert.equal(s.told().join(), '', `at ${speed} units a second`);
+    assert.ok(s.life.calf, 'it is still at your side');
+    s.run(1);
+    assert.equal(s.told().join(), 'leaves');
+    s.life.dispose();
+  }
+});
+
+test('friends come along on the longest journey, also on a slow machine', async () => {
+  const s = await swim('humpback', { age: 0.5, number: 1 });
+  const friends = s.life.groups.find(({ species }) => species === 'dolphin');
+  friends.centre.copy(s.player.position);
+  friends.members.forEach(({ body }, i) => body.position.copy(s.player.position).addScaledVector(s.player.right, 20 + 4 * i));
+  s.run(0.1);
+  attend(friends, 'follow', Infinity);
+  friends.until = 1e9;
+  s.run(5);
+  s.run(5, { each: raceAt(s, FASTEST) });
+  s.run(0.1);
+  assert.equal(s.events.filter(({ event }) => event === 'leave').length, 0, 'they have said goodbye');
+  for (const { body } of friends.members) assert.ok(farFrom(s, body) < 4, `${farFrom(s, body)} lengths away`);
+  s.life.dispose();
 });
 
 test('nobody is born and no body changes where you can see it', async () => {

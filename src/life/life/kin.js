@@ -71,7 +71,7 @@ export function createKin({ scene, groups, voices, yearsOf }) {
     const { position } = scene.player;
     way.subVectors(position, last);
     last.copy(position);
-    if (!staying || way.length() < 6000 * dt + 50) return;
+    if (!staying || !scene.isJump(way, dt)) return;
     moveAll(way);
     lookIn = 0;
   }
