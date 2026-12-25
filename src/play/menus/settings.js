@@ -3,6 +3,7 @@ import { prefs } from '../../core/store.js';
 import { texts } from '../../data/texts.js';
 import { quality } from '../../render/graphics.js';
 import { allOf, make, writeWithKeys } from '../page/elements.js';
+import { canFillScreen } from '../page/fullscreen.js';
 import { state } from '../state.js';
 import { linkRow, optionRow, redrawRows } from './options.js';
 
@@ -25,7 +26,7 @@ export function createSettings({ handlers, screens, saveRow, refresh }) {
       now: () => !!document.fullscreenElement,
       set: (on) => on !== !!document.fullscreenElement && handlers.fullscreen(),
       // installed on a phone the game fills the screen anyway (manifest.webmanifest), and no page can leave that
-      isOffered: () => document.fullscreenEnabled && (!!document.fullscreenElement || !matchMedia('(display-mode: fullscreen)').matches),
+      isOffered: () => canFillScreen() && (!!document.fullscreenElement || !matchMedia('(display-mode: fullscreen)').matches),
     },
   };
   function switchRow(key, box) {

@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, afterEach, before, test } from 'node:test';
 import { pack, unpack } from '../../src/play/savefile.js';
+import { isMissing as skip } from '../chrome.mjs';
 import { createPage, open, takeSlot } from './page.mjs';
 
-const skip = !fs.existsSync('/usr/bin/google-chrome') && 'needs Chrome';
 const NAME = 'cetus-space-whale-save.json';
 /** a player with three worlds, one friend and the orca as last animal */
 const PROGRESS = {

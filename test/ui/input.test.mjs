@@ -1,10 +1,9 @@
 // Presses real keys, mouse buttons, fingers and a pretended gamepad, and checks that nothing blocks anything else.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { after, before, test } from 'node:test';
+import { BROWSER, isMissing as skip } from '../chrome.mjs';
 import { createPage, open, takeSlot } from './page.mjs';
 
-const skip = !fs.existsSync('/usr/bin/google-chrome') && 'needs Chrome';
 let desk;
 let phone;
 const problems = [];
@@ -22,7 +21,11 @@ const read = (page) =>
       taps: ui.taps.splice(0),
     };
   });
-const wait = (page, ms) => page.waitForTimeout(ms);
+/** so long, and until the page has drawn twice after it: what a hand does is told with the next picture */
+async function wait(page, ms) {
+  await page.waitForTimeout(ms);
+  await page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))));
+}
 const swim = (page) =>
   page.evaluate(() => {
     ui.state.auto = false;
@@ -323,6 +326,7 @@ test('gamepad: everything at once, with the standard layout', { skip }, async ()
   await page.evaluate(() => (navigator.getGamepads = () => []));
 });
 
+const oneFinger = skip || (BROWSER !== 'chrome' && 'only Chrome can be touched with several fingers from here');
 /** a hand on the glass of the phone. Every finger has a number, places are in pixels */
 async function createHand(page) {
   const glass = await page.context().newCDPSession(page);
@@ -348,7 +352,7 @@ const middleOf = (page, selector) =>
     return [left + width / 2, top + height / 2];
   }, selector);
 
-test('touch: one finger points at a place while others sing, swim fast and roll', { skip }, async () => {
+test('touch: one finger points at a place while others sing, swim fast and roll', { skip: oneFinger }, async () => {
   const { page } = phone;
   await swim(page);
   const hand = await createHand(page);
@@ -389,7 +393,7 @@ test('touch: even the shortest tap on the picture is told, and only once', { ski
   assert.equal((await read(page)).finger, null);
 });
 
-test('touch: two fingers turn the camera and swim nowhere', { skip }, async () => {
+test('touch: two fingers turn the camera and swim nowhere', { skip: oneFinger }, async () => {
   const { page } = phone;
   await swim(page);
   await page.evaluate(() => (ui.state.auto = true));
@@ -455,7 +459,7 @@ test('phone: the way back from an entry of the logbook leads to its list first',
   assert.equal((await open())[0], 'pause', 'the button at the top leaves the logbook');
 });
 
-test('touch: losing the window lets go of the finger too', { skip }, async () => {
+test('touch: losing the window lets go of the finger too', { skip: oneFinger }, async () => {
   const { page } = phone;
   await swim(page);
   const hand = await createHand(page);

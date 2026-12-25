@@ -6,14 +6,20 @@ import path from 'node:path';
 
 const playwright = await import('playwright').catch(() => createRequire('/opt/npm-tools/node_modules/')('playwright'));
 const CHROME = '/usr/bin/google-chrome';
-const place = fs.existsSync(CHROME) ? { executablePath: CHROME } : { channel: 'chrome' };
+const hasChrome = fs.existsSync(CHROME);
+const place = hasChrome ? { executablePath: CHROME } : { channel: 'chrome' };
 
 fs.mkdirSync(path.join(import.meta.dirname, '../shots'), { recursive: true }); // where the pictures go
 
 /** what Chrome says on a machine without a graphics card, and what is no fault of the game */
-export const isHarmless = (text) => /GPU stall|ReadPixels|KHR_parallel_shader_compile/.test(text);
+const HARMLESS = /GPU stall|ReadPixels|KHR_parallel_shader_compile/;
+// what Safari says when a page asks whether it may do something in a frame, and it may not
+const HARMLESS_IN_FRAMES = /^(Blocked a frame|Sandbox access violation|Permission policy)/;
+export const isHarmless = (text) => HARMLESS.test(text) || HARMLESS_IN_FRAMES.test(text);
 
 export const BROWSER = process.env.BROWSER ?? 'chrome';
+/** for tests that cannot run: why not, or false */
+export const isMissing = BROWSER === 'chrome' && !hasChrome && 'needs Chrome';
 const FLAGS = ['--use-angle=vulkan', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 /** real: with the graphics card, or a good stand-in for it. Interfaces do not need it */
 export const launch = ({ real = false } = {}) =>

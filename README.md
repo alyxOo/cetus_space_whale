@@ -65,7 +65,7 @@ git commit -m "Describe the change"
 git push
 ```
 
-[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together and how to add a world, an animal or a voyage. What is known about the behaviour of the animals, with sources, stands in [research/animals.md](research/animals.md).
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together and how to add a world, an animal or a voyage. What is known about the behaviour of the animals, with sources, stands in [research/animals.md](research/animals.md), and where the facts about space come from in [research/space.md](research/space.md).
 
 ## Credits
 

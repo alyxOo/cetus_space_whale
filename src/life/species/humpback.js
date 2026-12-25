@@ -3,9 +3,20 @@ import { bump, curve, sin, smoothstep as step } from '../../core/math.js';
 import { createFin } from '../anatomy/fins.js';
 import { lipOfRorquals } from './rorquals.js';
 
-// Where the knobs on the front edge of a side fin sit. Each one stands for a joint of the finger below it, and there are nine to eleven of them
-// (Fish and Battle 1995, https://doi.org/10.1002/jmor.1052250105)
-const KNOBS = [0.12, 0.225, 0.325, 0.42, 0.51, 0.595, 0.675, 0.75, 0.825, 0.89];
+// The knobs on the front edge of a side fin: where each one sits and how far it stands out. There are nine to eleven of them over the joints of the
+// hand, the first and the fourth are the largest, and toward the tip they shrink (Fish et al. 2011, https://doi.org/10.1093/icb/icr016)
+const KNOBS = [
+  [0.12, 0.1],
+  [0.225, 0.082],
+  [0.325, 0.079],
+  [0.42, 0.106],
+  [0.51, 0.072],
+  [0.595, 0.066],
+  [0.675, 0.061],
+  [0.75, 0.056],
+  [0.825, 0.052],
+  [0.89, 0.047],
+];
 
 /** @type {import('./index.js').Body} */
 export const humpback = {
@@ -69,7 +80,7 @@ export const humpback = {
       fat: [0.34, 0.27, 0.21, 0.15, 0.09],
       hang: [-0.42, -0.07],
       flow: [0.5, 0.26, 0.3, 0.42],
-      knobs: (q) => KNOBS.reduce((sum, at, i) => sum + bump(q, at, 0.02) * (0.088 - 0.0045 * i), 0),
+      knobs: (q) => KNOBS.reduce((sum, [at, height]) => sum + bump(q, at, 0.02) * height, 0),
     }),
     tail: createFin({
       at: [0, 0.03, -7.2],

@@ -34,7 +34,7 @@ export const KINDS = {
     todo: 'Glide through the gaps where planets are growing',
     facts: [
       'Planets are born in discs of gas and dust like this one.',
-      'The dark gaps are most likely swept clear by young planets.',
+      'The dark gaps may be the tracks of young planets.',
       'In 2014 the ALMA telescopes in Chile saw such rings around the star HL Tauri.',
     ],
   },
@@ -44,7 +44,7 @@ export const KINDS = {
     radius: 700,
     todo: 'Swim in here and come out far away',
     facts: [
-      'A tunnel through space. Einstein and Rosen worked out the idea in 1935.',
+      'A tunnel through space. Einstein and Rosen described such a bridge in 1935.',
       'Nobody has ever seen one. This one is invented, and it works.',
     ],
   },
@@ -75,7 +75,7 @@ export const KINDS = {
     radius: 1500,
     todo: 'Swim along with the streaks',
     facts: [
-      'Most shooting stars are grains no larger than a grain of sand.',
+      'Most shooting stars are specks of dust, often no larger than a grain of sand.',
       'A shower comes when a world crosses the dust that a comet has left behind.',
     ],
   },
