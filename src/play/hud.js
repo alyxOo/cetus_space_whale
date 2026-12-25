@@ -40,7 +40,7 @@ export function createHud() {
   const talk = createTalk();
   const company = createCompany();
   const arrival = createArrival(announce);
-  const news = createNews(announce);
+  const news = createNews(announce, () => arrival.isShown && document.body.dataset.device === 'touch'); // for fingers they stand at the top as well
   const lessons = createLessons({ announce, isBusy: () => arrival.isShown });
   let time = 0;
   /** whatever it still wanted to say belongs to where you were */

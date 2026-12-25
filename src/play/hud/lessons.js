@@ -38,6 +38,7 @@ export function createLessons({ announce, isBusy }) {
     const lines = texts.lessons[id];
     const line = about ? lines[about.way](about.food) : (lines.any ?? lines[document.body.dataset.device] ?? lines.keys);
     writeOnPlate(lesson, typeof line === 'function' ? line(prefs.invert) : line);
+    at('news').style.setProperty('--lesson', `${lesson.offsetHeight}px`); // on a phone they stand below it
     current.hands = readHands();
   }
   function stepBack() {

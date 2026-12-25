@@ -158,3 +158,48 @@ test('a marker in the picture is readable up to the edges, and whoever listens t
     }),
   ),
 );
+
+test('the big name of a place has its place for itself', { skip }, () =>
+  onEverySize((page) =>
+    page.evaluate(() => {
+      const flaws = [];
+      for (const [x, y] of [
+        [-9, 0.4],
+        [9, 0.4],
+        [9, 4],
+        [-9, 4],
+        [0, 9],
+        [0, -9],
+        [0, 0.4],
+      ]) {
+        // prettier-ignore
+        ui.hud.forget();
+        ui.hud.arrive('Kaffaljidhma', 'A frozen shell with a warm sea below. Light seeps through the cracks.');
+        ui.hud.say('The ice can be broken now, and there is a sea below', 8);
+        ui.lay.show({ target: { name: 'Baten Kaitos', distance: 94000, x, y, behind: false } }, 5);
+        for (const clash of ui.lay.clashes(['name'], ['words', 'arrow', 'news', 'lesson'])) flaws.push(`${x}, ${y} ${clash}`);
+        ui.lay.show({}, 2);
+        if (!ui.lay.isSeen('news')) flaws.push('the news is lost');
+      }
+      return flaws;
+    }),
+  ),
+);
+
+test('news stand below a lesson, however long it is, and not under it', { skip }, () =>
+  onEverySize((page) =>
+    page.evaluate(() => {
+      const flaws = [];
+      for (const id of ['ram', 'autopilot']) {
+        ui.hud.forget();
+        ui.lay.show({}, 0.2);
+        ui.hud.teach(id);
+        ui.hud.say('The fastest winds in the solar system blow on Neptune, up to about 2,000 kilometres an hour.', 30);
+        ui.lay.show();
+        if (!ui.lay.isSeen('lesson') || !ui.lay.isSeen('news')) flaws.push(`${id}: both should be there`);
+        flaws.push(...ui.lay.clashes(['news'], ['lesson', 'tally', 'corner', 'pads', 'song', 'company']).map((clash) => `${id} ${clash}`));
+      }
+      return flaws;
+    }),
+  ),
+);

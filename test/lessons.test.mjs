@@ -116,7 +116,7 @@ test('the menu tells how to win an animal, and whoever never gets an answer from
 function openDisplay() {
   const classes = new Set(['away']);
   const lesson = {
-    style: {},
+    style: { setProperty() {} },
     textContent: '',
     replaceChildren: (...words) => (lesson.textContent = words.join('')),
     classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) },

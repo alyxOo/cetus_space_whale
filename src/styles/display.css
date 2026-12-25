@@ -734,6 +734,10 @@
   bottom: auto;
   max-width: min(90vw, 40em);
 }
+/* and below a lesson, which may take two lines or three */
+[data-device='touch'] #lesson:not(.away) ~ #news {
+  top: calc(var(--top) + max(118px, 70px + var(--lesson, 0px)));
+}
 @media (max-width: 380px) {
   #corner {
     gap: 6px;
@@ -784,6 +788,9 @@
   [data-device='touch'] #news,
   [data-device='touch'] #hud.film #news {
     top: calc(var(--top) + 104px);
+  }
+  [data-device='touch'] #lesson:not(.away) ~ #news {
+    top: calc(var(--top) + max(104px, 70px + var(--lesson, 0px)));
   }
   #company p {
     display: none;
