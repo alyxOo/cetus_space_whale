@@ -1,4 +1,5 @@
 // The voyage that is loaded is built once more: with other graphics, or because it was begun anew on another device.
+import { now } from '../core/clock.js';
 import { saveVoyage, state } from './state.js';
 
 /** What was marked, in the voyage that was built anew. Null for animals and food, which are somewhere else by now. goal: see pointing.js */
@@ -12,13 +13,21 @@ function findAgain(goal, { world, phenomena, gates }) {
 
 /** trip(): the voyage that is loaded. player(): the animal that you are. load(voyage, seed) builds one up to the title, settle() draws it */
 export function createRebuild({ trip, player, load, settle, helm, menus, hud, audio }) {
-  /** a pause goes on where it was */
-  function goBack({ spot, ahead, song, auto, marked, bodies }) {
-    const { flight, view, rules, world } = trip();
+  /** A pause goes on where it was. seconds: how long the voyage was there before it was built anew */
+  function goBack({ spot, ahead, song, auto, marked, bodies, seconds }) {
+    const { flight, view, rules, world, since } = trip();
     Object.assign(state, { mode: 'paused', song });
+    world.update(seconds - (now() - since), view.eye); // all worlds have turned meanwhile, and the same ground has to be below you
+    trip().since = now() - seconds;
     flight.put(spot, ahead);
-    // the colours of a world that is half awake spread from where your song has met it
-    for (const { id, wakeFrom } of bodies) world.bodies.find((body) => body.id === id)?.wakeFrom.copy(wakeFrom);
+    for (const { id, wakeFrom, ice } of bodies) {
+      const body = world.bodies.find((other) => other.id === id);
+      // the colours of a world that is half awake spread from where your song has met it
+      body?.wakeFrom.copy(wakeFrom);
+      // and the hole through which you have come is still open
+      for (const { at, wide, full, turn, age } of ice?.holes ?? [])
+        if (wide > 0) Object.assign(body.ice.open(body.own.outward(at.clone()), full, 0), { turn, age });
+    }
     rules.mark(findAgain(marked, trip()));
     helm.setAuto(auto, true);
     view.jump();
@@ -30,9 +39,10 @@ export function createRebuild({ trip, player, load, settle, helm, menus, hud, au
     async withGraphics() {
       const { mode, song, auto } = state;
       const { position, forward } = player();
-      const { world, rules } = trip();
+      const { world, rules, since } = trip();
       const spot = position.clone();
-      const place = { spot, ahead: forward.clone().multiplyScalar(1000).add(spot), song, auto, marked: rules.marked, bodies: world.bodies };
+      const ahead = forward.clone().multiplyScalar(1000).add(spot);
+      const place = { spot, ahead, song, auto, marked: rules.marked, bodies: world.bodies, seconds: now() - since };
       saveVoyage();
       await load(state.voyage, state.seed);
       if (mode === 'paused') goBack(place);

@@ -1,5 +1,5 @@
 // Builds everything that belongs to one voyage, in the order in which the parts need each other, and takes it away again.
-import { forgetPlans } from '../core/clock.js';
+import { forgetPlans, now } from '../core/clock.js';
 import { createEndless, VOYAGES } from '../data/voyages.js';
 import { createLife } from '../life/life.js';
 import { prepareSkins } from '../life/skins.js';
@@ -68,6 +68,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
     pointing,
     passes, // resolves when the shaders of the picture are ready
     round: state.again, // it may be begun anew on another device meanwhile
+    since: now(), // from here on its worlds turn
     dispose() {
       forgetPlans();
       audio.inCloud(false); // perhaps you leave from inside a cloud or a sea, and the next voyage begins in the open
