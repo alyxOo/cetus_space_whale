@@ -108,3 +108,25 @@ test('nobody hangs before the sun with an open mouth', async () => {
     assert.deepEqual([game.player.gape, sound.rush], [0, 0], `${species} on the title`);
   }
 });
+
+test('a finale that was missed comes the next time', async () => {
+  await game.start({ voyage: 'cetus', fresh: true });
+  const { main } = game.parts.world.voyage;
+  for (const id of main) game.parts.rules.wakeUp(placeOf(id));
+  run(4);
+  game.pause(true);
+  game.leave();
+  // the page is closed here, and this voyage has to be read again
+  await game.start({ voyage: 'solar' });
+  game.leave();
+  await game.start({ voyage: 'cetus' });
+  assert.equal(state.finished, false);
+  run(20, () => state.mode === 'finale');
+  assert.equal(state.mode, 'finale');
+  run(9);
+  assert.equal(menus.open, 'finale');
+  menus.handlers.resume();
+  run(20);
+  assert.deepEqual([state.mode, state.finished], ['play', true], 'and only once');
+  game.leave();
+});
