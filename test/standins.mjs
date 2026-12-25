@@ -61,6 +61,9 @@ export function fakeWorld() {
     altitude: (p, b) => p.distanceTo(b.position) - b.radius,
     exactAltitude: (p, b) => world.altitude(p, b),
     exactRoom: (p, b) => world.altitude(p, b),
+    clearance: (p, b) => world.altitude(p, b),
+    headroom: () => Infinity,
+    sunk: () => -Infinity,
     room: (p) => {
       const b = world.nearest(p);
       return world.altitude(p, b);
@@ -94,6 +97,9 @@ export function worldOf(voyage, awake = true) {
     altitude,
     exactAltitude: altitude,
     exactRoom: altitude,
+    clearance: altitude,
+    headroom: () => Infinity,
+    sunk: () => -Infinity,
   };
 }
 /** swarms that turn up near the next world, as in world/swarms.js */

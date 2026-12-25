@@ -20,6 +20,11 @@ export { fetchLooks } from './bodies/photographs.js';
 export { globe } from './bodies/spin.js';
 export { prepareWeather } from './bodies/weather.js';
 
+// under a shell of ice, as shares of the depth: how far below the radius the water stands, and the underside of the ice
+const WATERLINE = 0.03;
+const UNDERSIDE = 0.2;
+const BOTTOMLESS = -2; // times their depth. So far below there would be a floor in the clouds of a giant, but they carry everybody up long before
+
 /** the same recipe paints another world with every number */
 const seedOf = (n) => v3((n * 17) % 89, (n * 31) % 97, (n * 47) % 101);
 
@@ -108,14 +113,16 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     highest: lift * radius,
     stuff: spec.stuff ?? recipe.stuff,
     deep: deep * radius,
+    level: shell ? -WATERLINE * deep * radius : 0,
     ice,
+    roof: shell ? -UNDERSIDE * deep * radius : 0,
     isOpen: (p) => deep > 0 && record.wake >= 1 && (!ice || ice.openAt(toEye.copy(p).sub(position)) > 0),
     ring: rings && { inner: rings.inner, outer: rings.outer, axis: spin.axis },
     uniforms,
     ground: (p) => heightOf(relief.at, p),
     exactGround: (p) => heightOf(relief.exactAt, p),
-    floor: (p) => solidOf(relief.floorAt, p),
-    exactFloor: (p) => solidOf(relief.exactFloorAt, p),
+    floor: (p) => (recipe.gas ? BOTTOMLESS * deep * radius : solidOf(relief.floorAt, p)),
+    exactFloor: (p) => (recipe.gas ? BOTTOMLESS * deep * radius : solidOf(relief.exactFloorAt, p)),
     paint: relief.paint,
     stream: relief.stream,
     finish: relief.finish,
