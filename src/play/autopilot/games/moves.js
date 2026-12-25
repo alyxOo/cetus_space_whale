@@ -39,6 +39,14 @@ const RIDE = { sings: 300, calls: 9, waits: 26, foot: 0.16, top: 0.72 }; // from
  * @property {number} [sung]  seconds that it has sung to it
  */
 
+/** the closest hole in the ice of a world that an animal fits through, or null */
+function findHole({ ice, own, position }, animal) {
+  const here = own.inward(v3().subVectors(animal.position, position)).normalize();
+  let best = null;
+  for (const hole of ice.holes) if (hole.wide > animal.girth * 2 && !(best?.at.distanceTo(here) < hole.at.distanceTo(here))) best = hole;
+  return best;
+}
+
 /** Each of them gives the stick of this moment, or null when the game is over. taps: see ../../autopilot.js */
 export function createMoves({ world, flight, ways, taps }) {
   const out = v3(); // away from the middle of the world
@@ -69,8 +77,8 @@ export function createMoves({ world, flight, ways, taps }) {
   }
   /** Under a shell of ice there is one way out: first it swims below the hole, and then straight up. Null if there is none any more, or if it takes too long */
   function throughHole({ body, since }) {
-    const hole = body.ice.holes.reduce((widest, other) => (other.wide > widest.wide ? other : widest));
-    if (!hole.wide || since > WAY_OUT) return null;
+    const hole = since > WAY_OUT ? null : findHole(body, flight.animal);
+    if (!hole) return null;
     const { animal, brisk } = flight;
     body.own.outward(out.copy(hole.at)).normalize();
     way.copy(out).multiplyScalar(body.radius + hole.rim + animal.length);

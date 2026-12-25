@@ -214,6 +214,34 @@ test('whoever comes down on the ice fast and steeply gets through at the first b
     }
 });
 
+test('the autopilot comes up through the closest hole, not through the first one that it has made', async () => {
+  // a blue whale is too large to turn below a hole in time, and makes another one
+  for (const species of ['humpback', 'dolphin']) {
+    const one = swimmer(pond, species, at(0, -130, -80), at(0, 0, -80), { touch: ({ stuff }) => blows.push(stuff) });
+    const blows = [];
+    openFor(one, at(0, 1400)); // a minute ago it was over there
+    const hole = openFor(one, at(0, 0));
+    const games = createGames({ world: pond.world, flight: one.flight, ways: null, taps: [] });
+    one.flight.look();
+    games.surface(body);
+    let t = 0;
+    for (; t < 30 && one.height < 5; t += DT) {
+      one.steer(games.step(DT) ?? { x: 0, y: 0 });
+      await pond.update(eye.copy(one.animal.position).addScaledVector(one.animal.forward, -22));
+    }
+    const off =
+      one.animal.position
+        .clone()
+        .normalize()
+        .distanceTo(body.own.outward(up.copy(hole.at))) * R;
+    assert.ok(
+      one.height >= 5 && off < hole.full * 1.5,
+      `${species} is at ${one.height.toFixed(0)}, ${off.toFixed(0)} units from it after ${t.toFixed(0)} s`,
+    );
+    heal();
+  }
+});
+
 test('nobody is caught in the sea of a small moon after the hole has frozen over, whoever steers', async () => {
   // Spindrift is the smallest of them that everybody knows, and in an endless sky some are smaller still
   const { radius, surface } = VOYAGES.cetus.bodies.find(({ id }) => id === 'spindrift');
