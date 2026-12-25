@@ -140,7 +140,7 @@ export default async ({ page, options, game, run, shot, log }) => {
   await goBack();
   await start(page.locator('#pause [data-do="resume"]'));
   await wake('mira');
-  await settled();
+  await wait(() => window.written.length > 1); // without a pause. A busy browser takes its time for it
   let all = await written();
   assert.deepEqual(all.at(-1).awake, ['diphda', 'tauCeti', 'mira'], 'a world that wakes is written at once');
   const count = all.length;
