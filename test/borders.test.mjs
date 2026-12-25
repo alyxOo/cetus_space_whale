@@ -1,6 +1,7 @@
 // Where two parts of the game meet: whatever one of them has begun must not come up again in the other one. The whole game without a page, as in journeys
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Vector3 } from 'three';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { events, game, hands, menus, placeOf, putOver, run } from './whole.mjs';
@@ -50,5 +51,29 @@ test('what happens while the title is on the screen is no news at the start, but
   game.leave();
   await game.start({ auto: true });
   assert.deepEqual(untold(), [texts.news.onTheWay({ kind: 'world', name: placeOf('mira').name })]);
+  game.leave();
+});
+
+test('the camera of the finale goes round the world where you are, and never through it', async () => {
+  await game.start({ voyage: 'cetus' });
+  const world = placeOf('diphda');
+  for (const out of [new Vector3(0.01, -1, 0.02), new Vector3(0.5, -0.8, 0.3), new Vector3(-0.9, -0.2, 0.3), new Vector3(0.3, 0.9, 0.1)]) {
+    putOver(world, 60, out);
+    run(1);
+    game.finale();
+    const { camera } = game;
+    const before = camera.position.clone();
+    let lowest = Infinity;
+    let farthest = 0;
+    run(8, () => {
+      lowest = Math.min(lowest, camera.position.distanceTo(world.position) - world.radius);
+      if (camera.position.distanceTo(world.position) < world.radius * 2) farthest = Math.max(farthest, before.distanceTo(camera.position));
+      before.copy(camera.position);
+    });
+    assert.ok(lowest > 5, `from ${out.toArray()}: ${lowest.toFixed(0)} units above the ground`);
+    assert.ok(farthest < world.radius * 0.2, `and nowhere does it jump, ${farthest.toFixed(0)} units in a picture at most`);
+    assert.ok(camera.position.y > 1e5, 'far above all worlds in the end');
+    game.goOn();
+  }
   game.leave();
 });

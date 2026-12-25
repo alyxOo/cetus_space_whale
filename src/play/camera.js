@@ -58,11 +58,7 @@ export function createCamera({ world, flight, camera, screen }) {
     stage.finale();
     const t = smoothstep(0, 7.5, moment);
     if (t >= 1) return;
-    a.copy(camera.position);
-    camera.position
-      .copy(flight.animal.position)
-      .add(cut.from)
-      .lerp(a, t * t * (1.6 - 0.6 * t));
+    stage.leave(a.copy(flight.animal.position).add(cut.from), t * t * (1.6 - 0.6 * t), moment);
     rig.turnOn(cut.turn, before, smoothstep(0, 6, moment));
     camera.fov = lerp(cut.lens, camera.fov, t);
   }

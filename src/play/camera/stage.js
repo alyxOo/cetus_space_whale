@@ -1,10 +1,14 @@
 // The two views that nobody steers: the animal before the sun on the title, and the farewell at the end of a voyage.
+import { Quaternion } from 'three';
 import { now } from '../../core/clock.js';
-import { atan2, cos, max, PI, sin, tan, UP, v3 } from '../../core/math.js';
+import { atan2, cos, lerp, max, PI, sin, smoothstep, tan, UP, v3 } from '../../core/math.js';
 import { prefs } from '../../core/store.js';
 import { SPREAD } from '../../data/scale.js';
 
 const ROUND = 0.12; // radians a second, how fast it turns round the animal at the end
+/** Where a world lies between the animal and the stars above the camera swings round it first. wide: radii from its middle that a straight way has to stay away,
+ * seconds: until it is on the other side, high: radii more than usual half way */
+const BOW = { wide: 1.2, seconds: 2.6, high: 0.5 };
 
 /** @param {import('./rig.js').Rig} rig */
 export function createStage(rig) {
@@ -14,6 +18,9 @@ export function createStage(rig) {
   const sun = v3();
   const side = v3();
   let from = 0; // where on the last round it would have been in the beginning, in radians
+  let around; // the world that lies in the way, or null. Undefined: nobody has looked yet
+  const turn = new Quaternion();
+  const half = new Quaternion();
 
   /** the whole constellation of the whale from above, beside the page or above it */
   function showConstellation() {
@@ -26,6 +33,14 @@ export function createStage(rig) {
     camera.position.set(x, (height * 0.5) / tan((27 * PI) / 180), z + 1);
     camera.lookAt(x, 0, z);
     camera.fov = 54;
+  }
+  /** the world where the animal is, if whoever goes straight from p to q would get into it */
+  function findBetween(p, q) {
+    const body = world.nearest(p);
+    a.subVectors(p, body.position);
+    b.subVectors(q, p).normalize();
+    const along = -a.dot(b);
+    return along > 0 && a.addScaledVector(b, along).length() < body.radius * BOW.wide ? body : null;
   }
   function turnRound() {
     const { size } = rig;
@@ -64,7 +79,28 @@ export function createStage(rig) {
     beginFinale() {
       a.subVectors(camera.position, flight.animal.position);
       from = atan2(a.z, a.x) - now() * ROUND;
+      around = undefined;
     },
     finale: () => (world.voyage.id === 'cetus' ? showConstellation() : turnRound()),
+    /**
+     * The camera has the place of the farewell and gets the one on its way there. start: where it would still be beside the animal, share: of the way, seconds:
+     * since it began
+     */
+    leave(start, share, seconds) {
+      const { position } = camera;
+      if (world.voyage.id !== 'cetus') return void rig.outside(position.lerpVectors(start, position, share));
+      if (around === undefined) around = findBetween(start, position);
+      if (!around) return void position.lerpVectors(start, position, share);
+      const { position: middle, radius } = around;
+      a.subVectors(start, middle);
+      b.subVectors(position, middle);
+      const swung = smoothstep(0, BOW.seconds, seconds);
+      const far = lerp(a.length(), b.length(), share) + radius * BOW.high * sin(PI * swung);
+      turn.setFromUnitVectors(a.normalize(), b.normalize());
+      position
+        .copy(a.applyQuaternion(half.identity().slerp(turn, swung)))
+        .multiplyScalar(far)
+        .add(middle);
+    },
   };
 }
