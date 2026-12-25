@@ -103,7 +103,7 @@ Everything that steers ends in a stick, `{ x, y, fast, rest, sing }`, and `play/
 `state.js` holds what is going on, and what outlives the page: the logbook and how old your calves are.
 
 `savefile.js` makes one small JSON file of everything in `core/store.js` and reads it back. Chrome and Edge get one file that is written again and again, other browsers a new download at a good moment, an app writes it by itself, and where nothing works there is a text to copy.
-`check()` takes over only what the game knows, `merge()` unites it with what is here, so nobody loses anything by loading. A new setting has to be added to `CHECKS.prefs` or to `STAYS_HERE`, a test reminds you.
+`check()` takes over only what the game knows, `merge()` unites it with what is here, so nobody loses anything by loading. What the same game writes in another tab comes in as well. A new setting has to be added to `CHECKS.prefs` or to `STAYS_HERE`, a test reminds you.
 
 `host.js` is the only place that knows about the apps around the page.
 
@@ -133,12 +133,12 @@ Only `play/hud/`, `play/menus/`, `play/page/` and `play/input/` touch the page. 
 
 What runs without a browser needs nothing but `npm install`. The others need Playwright and Chrome, see `test/chrome.mjs`. Their pictures go to `shots/`.
 
-- `npm test`: steering, travel times, the maps of all voyages, the real sky, the camera, the autopilot of every species, calves, groups and how far they keep apart, homes and nomads, schools of fish, food on its way into the mouth, sound and the save file, without a browser
+- `npm test`: steering, travel times, the maps of all voyages, the real sky, the camera, the autopilot of every species, calves, groups and how far they keep apart, homes and nomads, schools of fish, food on its way into the mouth, sound, the gamepad, lessons, playing offline and the save file, without a browser
 - `node --test test/ui/*.test.mjs` presses real keys, buttons and fingers. `node test/ui/look.mjs title,feeding,logbook phone,laptop` takes pictures of single screens (scenes in `lab/ui.js`)
 - `node test/lab.mjs lab/<name>.js` runs a small scene in Chrome, for example `lab/food.js me=orca food=salmon`, `lab/animals.js`, `lab/life-groups.js`. What it can show stands at its top, `lab/example.js` is a beginning
 - `node test/audio-voices.mjs [folder]` writes the voices as sound files, `lab/audio-*.js` the music and sounds
 - `node test/swim.mjs orca 15` lets the autopilot swim through a sky of stand-ins for 15 minutes and tells what it did
 - `node build.mjs --test`, then `node test/game.mjs test/plays/<name>.mjs [width height] [key=value]` plays the whole game with its clock in our hands: `keys` real keys and the mouse, `touch` a finger (`390 844 touch=1`), `graphics` every option, `places` the solar system in pictures,
-  `save` the save file, `flow` menus, voyages and finale, `film` and `tour` the autopilot, `pilot` what it decides and why, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs
+  `save` the save file, `flow` menus, voyages and finale, `away` what happens while nobody looks: hidden tabs, dark screens and a lost picture, `film` and `tour` the autopilot, `pilot` what it decides and why, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs
 - **Did I change anything?** `node test/game.mjs test/plays/same.mjs steady=1` writes down what the game does in numbers, second by second. Do it before and after tidying up: if both say the same, it still is the same game. `test/plays/same.mjs` tells how
 - `node test/release.mjs` opens the finished page the way a visitor does

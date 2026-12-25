@@ -148,9 +148,11 @@ test('an app around the page writes the file itself, and if it cannot there is t
   const files = [];
   let works = true;
   const app = { save: (name, text) => works && !!files.push({ name, text }) };
-  const { page, saving } = openPage({ app });
+  const { page, saving } = openPage({ app, picker: () => createFile() });
+  assert.equal(saving.couldReplace, false, 'it never replaces a file');
   wake();
   await saving.turn(true);
+  assert.deepEqual(page.asked, [], 'nobody has to choose a place, even if the web view could ask for one');
   assert.deepEqual(page.downloads, [], 'the page itself downloads nothing');
   assert.equal(files.length, 1);
   assert.equal(files[0].name, 'cetus-space-whale-save.json');

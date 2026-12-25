@@ -139,7 +139,7 @@ export const swimming = {
     helm: 'You steer',
     helmHint: 'Let go and the autopilot goes on',
     gate: 'Gate',
-    fathoms: (n) => `${n.toLocaleString('en-US')} fathoms`,
+    fathoms: (n) => `${n.toLocaleString('en-US')} ${n === 1 ? 'fathom' : 'fathoms'}`,
     soon: (seconds) => `about ${seconds} s`,
     percent: (n) => `${n} %`,
     full: 'Full song',

@@ -25,7 +25,9 @@ export function createLessons({ announce, isBusy }) {
   }
   const remember = (ids) => Array.isArray(ids) && ids.forEach(know);
   remember(store.get('lessons'));
-  store.watch((key, now) => key === 'lessons' && remember(now)); // a save file brings those that were learned on another device
+  // a save file brings those that were learned on another device, and another tab may be open
+  store.watch((key, now) => key === 'lessons' && remember(now));
+  store.watchOthers((key) => key === 'lessons' && remember(store.get(key)));
   /** what the words depend on: the device, and whether up and down are flipped */
   const readHands = () => `${document.body.dataset.device} ${prefs.invert}`;
 

@@ -66,6 +66,7 @@ let last = null; // the save file of the page that was opened last
  * Opens the page. Returns the save file and what the browser has seen: { saving, page }
  * frame: '' for a page of its own, 'foreign' inside another page, 'sandboxed' inside a page that forbids nearly everything,
  * 'artifact' inside Claude. host: what claude.use('downloads') gives there, or a promise of it. app: what an app around the page can do, see src/play/host.js
+ * page.inOtherTab(entries): the same game writes them in another tab
  */
 export function openPage({
   picker,
@@ -75,9 +76,23 @@ export function openPage({
   claude = { use: async (name) => (name === 'downloads' ? host : null) },
   app = undefined,
 } = {}) {
-  const page = { downloads: [], asked: [], shown: 0, restored: 0, changed: [] };
+  const tabs = []; // who hears of other tabs
+  const page = {
+    downloads: [],
+    asked: [],
+    shown: 0,
+    restored: 0,
+    changed: [],
+    inOtherTab(entries) {
+      for (const [key, value] of Object.entries(entries)) {
+        store.set(key, value);
+        for (const hear of tabs) hear({ key: 'cetus2-' + key });
+      }
+    },
+  };
   const made = new Map();
   Object.assign(globalThis, {
+    addEventListener: (name, handler) => name === 'storage' && tabs.push(handler),
     self: globalThis,
     top: frame ? {} : globalThis,
     frameElement: null,

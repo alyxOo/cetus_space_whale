@@ -2,6 +2,7 @@
 // Here is decided in which way it gets out, and what the row in the settings says about it. The ways themselves and the format stand in savefile/.
 import { prefs, store } from '../core/store.js';
 import { texts } from '../data/texts.js';
+import { canSave } from './host.js';
 import { createHost } from './savefile/artifact.js';
 import { isEntry } from './savefile/check.js';
 import { createDiskFile, pickPlace } from './savefile/disk.js';
@@ -130,7 +131,7 @@ export function createSaveFile({ show, restored, change }) {
     },
     /** This browser holds nothing. Perhaps it has forgotten everything, and then its dialog could replace the only copy, a file from before */
     get couldReplace() {
-      return !!globalThis.showSaveFilePicker && self === top && !prefs.saveFile && !hasMore(collect());
+      return !!globalThis.showSaveFilePicker && self === top && !canSave() && !prefs.saveFile && !hasMore(collect());
     },
     download: () => download(),
     /** the switch. Call it right in the click, or the browser does not open its dialog */
@@ -143,7 +144,7 @@ export function createSaveFile({ show, restored, change }) {
         return show();
       }
       if (prefs.saveFile && file.isInUse) return file.unlock(); // there is a file already
-      const place = host.isHere ? undefined : await pickPlace();
+      const place = host.isHere || canSave() ? undefined : await pickPlace(); // both have a way of their own
       // whoever only looked for a new place goes on with downloads
       if (place === null) news = prefs.saveFile ? '' : words.noPlace;
       else if (place) {
