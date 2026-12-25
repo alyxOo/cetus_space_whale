@@ -112,7 +112,7 @@ function roundYou(group, { slot, w }, you, place, far) {
   place.set(cos(a) * wide, ((slot % 2 ? 0.5 : -0.3) + (w - 0.5) * 0.3) * L, sin(a) * long);
 }
 
-/** between you and everybody else, flukes and fins toward you */
+/** between you and everybody else, head on as long as you keep still */
 function inYourWay(group, member, you, place, far) {
   const { L, clock } = group;
   const a = (member.slot - (group.members.length - 1) / 2) * 0.5 + 0.2 * sin(clock * 0.3 + member.u * 6);

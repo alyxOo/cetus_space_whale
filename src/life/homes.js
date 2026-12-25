@@ -8,7 +8,7 @@ import { SOCIAL } from './social.js';
 /** @import { Group, Place } from './groups/group.js' */
 
 const STOPS = 5; // so many worlds are on the way of a nomad
-const FAR = 260000; // units: a world this much farther away has to suit a nomad twice as well
+const FAR = 260000; // units: this much farther away weighs as much as the difference between the best world and one that does not suit a nomad at all
 const STAY = [150, 330]; // seconds a nomad stays at a world
 
 const placeOf = (body) => body.position ?? body.at;

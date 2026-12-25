@@ -28,11 +28,11 @@ import { TOO_FAST } from './scene.js';
 const FISH_HEAR = 700; // units: from farther away no fish notices a voice, however strong it is
 /** seconds that a mood lasts after a sound */
 const LASTS = { flee: [9, 14], guard: [18, 28], wary: [9, 14], drive: [16, 24], hunt: [14, 22], curious: [12, 20] };
-const SONG = { stays: 1.5, listens: 14, deaf: 6, looks: 8 }; // seconds: what a long song adds to each of these, see listenTo() and react()
+/** seconds: stays: so much longer they swim along, listens: so long they go on with what they do, deaf: then it is news again, looks: so much longer they look */
+const SONG = { stays: 1.5, listens: 14, deaf: 6, looks: 8 };
 const CALLED = 25; // seconds that they stay with you at least after you have called
 const CLOSEST = 0.75; // how often whoever is closest answers. Now and then it is somebody else
-const GOODBYE = 30; // seconds that they take to swim off
-const RESTLESS = [80, 150]; // seconds until they come by again after that
+const RESTLESS = [80, 150]; // seconds until they come by again after they have said goodbye
 
 /**
  * When a sound arrives there, or never. How far it gets depends on whose voice it is
@@ -180,13 +180,13 @@ export function join(group, scene) {
   scene.events.join(group);
 }
 /**
- * they swim off. Whoever has been travelling with you says so
+ * They swim off, how long and how far stands in groups.js. Whoever has been travelling with you says so
  * @param {Group} group
  * @param {Scene} scene
  */
 export function sayGoodbye(group, scene) {
   const together = group.mood === 'follow';
-  begin(group, 'leave', GOODBYE);
+  begin(group, 'leave');
   group.restless = group.random.span(...RESTLESS);
   chooseGoal(group, scene);
   if (!together) return;
