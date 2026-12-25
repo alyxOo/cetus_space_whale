@@ -17,6 +17,15 @@ const scratch = v3();
 const isWanted = (goal, { position, forward }) =>
   !!goal && isLed(goal) && scratch.subVectors(goal.position, position).normalize().dot(forward) > AHEAD;
 
+/** the calls and rolls that the autopilot wants. roll: see createHelm() */
+function obey({ pilot, rules }, roll) {
+  for (const tap of pilot.taps.splice(0)) {
+    if (tap === 'call') rules.call();
+    else if (tap === 'spin') roll(2, chance() < 0.5 ? 1 : -1);
+    else roll(1, tap === 'rollRight' ? 1 : -1);
+  }
+}
+
 /** trip(): the voyage that is loaded. player(): the animal that you are. roll(halves, way) turns it over */
 export function createHelm({ trip, player, input, hud, roll }) {
   let turnIn = 0;
@@ -28,7 +37,7 @@ export function createHelm({ trip, player, input, hud, roll }) {
     const { pilot, pointing, view, rules } = trip();
     if (on) pilot.start();
     else pilot.stop();
-    obey(); // if it lies on its back, it turns upright for you
+    obey(trip(), roll); // if it lies on its back, it turns upright for you
     state.auto = on;
     state.helm = false;
     turnIn = 0;
@@ -45,9 +54,10 @@ export function createHelm({ trip, player, input, hud, roll }) {
   function take() {
     if (!state.alone) return;
     const { pilot, pointing, view } = trip();
+    pilot.rest();
+    obey(trip(), roll); // now, and not when it gets the helm back. By then you may have rolled over yourself
     state.helm = true;
     letGoIn = HANDS_OFF;
-    pilot.rest();
     pointing.stop();
     view.glide(1.1);
   }
@@ -73,6 +83,7 @@ export function createHelm({ trip, player, input, hud, roll }) {
     const { pointing, pilot } = trip();
     if (isLed(goal)) {
       pilot.rest();
+      obey(trip(), roll);
       pointing.take(goal);
     } else {
       pointing.stop();
@@ -137,19 +148,10 @@ export function createHelm({ trip, player, input, hud, roll }) {
     pilot.resume(goal?.kind === 'world' ? goal.thing : pointing.ahead());
     return stick;
   }
-  /** the calls and rolls that the autopilot wants */
-  function obey() {
-    const { pilot, rules } = trip();
-    for (const tap of pilot.taps.splice(0)) {
-      if (tap === 'call') rules.call();
-      else if (tap === 'spin') roll(2, chance() < 0.5 ? 1 : -1);
-      else roll(1, tap === 'rollRight' ? 1 : -1);
-    }
-  }
   function byPilot(dt) {
     const { pilot, rules } = trip();
     const stick = pilot.step(dt);
-    obey();
+    obey(trip(), roll);
     // it has something else in mind by now
     if (rules.marked && pilot.goal && pilot.goal.thing !== rules.marked.thing) rules.mark(null);
     return stick;
