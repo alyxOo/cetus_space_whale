@@ -1,6 +1,8 @@
-// Where a group swims next: on along the ground of its planet, somewhere around its home, or, when it wants to see you, over to you.
+// Where a group swims next: on along the ground of its planet, now and then below the surface of its sea, somewhere around its home, or, when it wants to see
+// you, over to you.
 import { Vector3 } from 'three';
 import { clamp, cos, min, sin } from '../../core/math.js';
+import { chooseDepth, isUnder, leapOf } from './depths.js';
 import { begin } from './moods.js';
 import { shapeOf } from './shapes.js';
 
@@ -43,7 +45,7 @@ export function chooseGoal(group, scene) {
 }
 
 /** to where you will be in a moment. False if you are too far away from their home */
-function goToYou(group, { player, carrier, planet: yours }) {
+function goToYou(group, { player, carrier, planet: yours, world }) {
   const { goal, random, eager } = group;
   const { body, position, radius } = group.home;
   const atHome = body && player.position.distanceTo(body.position) < body.radius * 2.6 + 400;
@@ -58,7 +60,10 @@ function goToYou(group, { player, carrier, planet: yours }) {
   }
   // they come round to your side of the planet
   outward.copy(goal).sub(planet.position);
-  const height = clamp(outward.length() - planet.radius, 30, planet.radius);
+  // you may be down in a sea, and whoever wants to see you comes down there
+  const isDeep = isUnder(world, player.position, planet);
+  if (isDeep) group.dives = true;
+  const height = clamp(outward.length() - planet.radius, isDeep ? -planet.deep : 30, planet.radius);
   outward.normalize();
   side.cross(outward).normalize();
   outward.addScaledVector(side, 110 / planet.radius).normalize();
@@ -95,4 +100,10 @@ function goOnRound(group, planet, world) {
     most = score;
     goal.copy(there).addScaledVector(spot, ground);
   }
+  if (shapeOf(group).low || shapeOf(group).level) return;
+  const depth = chooseDepth(group, planet, world, goal);
+  if (depth === null) return;
+  if (group.leaps) goal.copy(outward).addScaledVector(side, leapOf(group) / planet.radius);
+  else goal.sub(planet.position);
+  goal.setLength(planet.radius + depth).add(planet.position);
 }

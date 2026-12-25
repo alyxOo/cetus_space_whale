@@ -21,6 +21,7 @@ import { keepTime, trade } from './groups/whims.js';
 
 export { arrival, hear, repliers } from './groups/answering.js';
 export { onCalf } from './groups/calves.js';
+export { isUnder, lift } from './groups/depths.js';
 export { settle } from './groups/frame.js';
 export { createGroup } from './groups/group.js';
 export { meet, merge, split } from './groups/meeting.js';

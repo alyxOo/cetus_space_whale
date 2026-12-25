@@ -26,6 +26,8 @@ const JUMP = 60000; // units a second. The widest space makes you 20 000 fast, a
  * @property {(member: Member, group: Group, kind: string) => void} chat  kind: call, song or click
  * @property {(body: Body) => void} breathe
  * @property {(member: Member, group: Group, sign: string) => void} sign  sign: bubbles or buzz
+ * @property {(body: Body, planet: any, how: { isIn: boolean, speed: number }) => void} splash  it has gone into the sea of a planet or come out of it. speed:
+ *   straight down or up, in units a second
  */
 /**
  * How you move, and the water around you
@@ -52,7 +54,8 @@ const JUMP = 60000; // units a second. The widest space makes you 20 000 fast, a
 
 /**
  * Call follow(dt, player, calf) first in every frame, with your animal after it has moved
- * @param {{ altitude: (place: Vector3, body: any) => number, nearest?: (place: Vector3) => any }} world  see world/world.js
+ * @param {{ altitude: (place: Vector3, body: any) => number, nearest?: (place: Vector3) => any, clearance?: (place: Vector3, body: any) => number,
+ *   sunk?: (place: Vector3, body: any) => number, headroom?: (place: Vector3, body: any) => number }} world  see world/world.js
  * @param {Partial<Events>} events  may be filled in later, before the first group moves
  */
 export function createScene(world, events) {

@@ -1,5 +1,6 @@
 // Swarms of glowing food: krill, plankton, fish or squid, whatever the animal that you are eats in the sea, see `eats` in data/species.js.
-// They live near worlds and in clouds, never far out in the empty dark. A swarm that is eaten or left behind turns up again somewhere ahead.
+// They live near worlds, in the sea that you swim in and in clouds, never far out in the empty dark. A swarm that is eaten or left behind turns up again somewhere
+// ahead.
 // Nothing jumps: what gets displaced drifts back to its swarm.
 // The rules count food in portions. From afar a portion is a point of light, close by it is a few animals. This file knows the swarms and what happens to
 // them in every frame, the parts stand in swarms/:
@@ -17,6 +18,7 @@ import { FEEDING } from '../config.js';
 import { ceil, floor, min, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { byTier } from '../render/stage.js';
+import { createSides } from './sides.js';
 import { createHunt } from './swarms/hunt.js';
 import { createLights } from './swarms/lights.js';
 import { createMenu } from './swarms/menu.js';
@@ -74,11 +76,12 @@ export function createSwarms(world, parent) {
   const hunt = createHunt(portions, dress, (i) => swarmOf(i).food.habit);
   let hunterSize = 1;
   const menu = createMenu(portions, parent);
+  const sides = createSides(world);
 
   /* ---------- coming and going ---------- */
   /** a new place somewhere ahead, if there is one */
   function settle(swarm, eye, forward) {
-    if (!findPlace(swarm.center, world, eye, forward)) return;
+    if (!findPlace(swarm.center, world, eye, forward, sides.isDown)) return;
     swarm.food = menu.pick();
     swarm.radius = chance.span(...RADIUS) * swarmSize(hunterSize);
     // no two swarms in the same place
@@ -104,7 +107,7 @@ export function createSwarms(world, parent) {
     const swarm = swarms[turn];
     const far = swarm.center.distanceTo(eye);
     const isBehind = way.subVectors(swarm.center, eye).dot(forward) < 0;
-    const isLost = far > LOST || (far > PASSED && isBehind && swarm.left < perSwarm * POOR);
+    const isLost = far > LOST || (far > PASSED && isBehind && swarm.left < perSwarm * POOR) || sides.isHidden(swarm.center);
     if (swarm.left && (swarm.busy || !isLost)) return;
     goOut(swarm);
     settle(swarm, eye, forward);
@@ -215,6 +218,7 @@ export function createSwarms(world, parent) {
         lights.shine(swarm, dt);
       }
       lights.send();
+      sides.watch(dt, eye);
       if (hunter) lookAfterNext(eye, hunter.forward);
     },
     dispose() {

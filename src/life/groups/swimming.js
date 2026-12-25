@@ -4,6 +4,7 @@ import { Quaternion, Vector3 } from 'three';
 import { abs, clamp, cos, damp, ease, hypot, lerp, max, min, PI, sin, smoothstep, TAU } from '../../core/math.js';
 import { NOSE, share, steer, TAIL, taper } from '../steering.js';
 import { placeInCompany } from './company.js';
+import { keepOff, watchSurface, wayThroughIce } from './depths.js';
 import { isBound, moodOf } from './moods.js';
 import { lieDown } from './rubbing.js';
 import { placeInShape, shapeOf } from './shapes.js';
@@ -52,7 +53,12 @@ export function swimMember(member, dt, scene, frame) {
   const through = water.length();
   pointNose(member, dt, frame, off, through);
   swimAhead(member, dt, carrier, flow, through);
-  if (group.body && group.far < 3000) keepAbove(member, group.body, scene.world, dt);
+  if (group.body && group.far < 3000) {
+    // whoever wants to lie on the ground is not pushed off until it has got away again
+    if (member.whim.turns || member.rubs > 0.01) lieDown(member, group.body, scene.world, dt);
+    else keepOff(member, group.body, scene.world, dt, isBound(group) || group.dives || group.leaps);
+    watchSurface(member, group.body, scene);
+  }
   pose(member, dt, through);
 }
 
@@ -77,6 +83,8 @@ function findPlace(member, dt, scene, frame) {
   stray(member, wanted, dt, scene);
   if (group.contact) closeGap(member, wanted, scene, frame);
   if (member.gesture > 0 && group.social.gesture === 'loop') turnLoop(member, wanted, frame);
+  if (isBound(group) && wayThroughIce(member, group.body, scene, step))
+    wanted.copy(step).sub(frame.centre).applyQuaternion(undo.copy(frame.heading).invert());
 }
 /** One somersault backward on the spot: up and over, its back to the inside. It ends where and as it began */
 function turnLoop(member, place, frame) {
@@ -238,21 +246,6 @@ function swimAhead(member, dt, carrier, flow, through) {
   // whoever gets faster beats its tail, whoever falls back glides
   member.effort = damp(member.effort, clamp((max(0, go) - body.speed) / (0.25 * L), -0.5, 1), 2, dt);
   body.speed = damp(body.speed, max(0, go), 3, dt);
-}
-
-const up = new Vector3();
-/** close to the ground nobody sinks any further, and whoever is too low already rises softly */
-function keepAbove(member, planet, world, dt) {
-  const { body, velocity } = member;
-  // it wants to lie on the ground, and until it has got away again nobody pushes it off
-  if (member.whim.turns || member.rubs > 0.01) return lieDown(member, planet, world, dt);
-  const high = world.altitude(body.position, planet);
-  const least = body.depth * 1.2 + 3;
-  if (high > least * 3) return;
-  up.copy(body.position).sub(planet.position).normalize();
-  const rises = velocity.dot(up);
-  if (rises < 0) velocity.addScaledVector(up, -rises * (1 - smoothstep(least * 1.2, least * 3, high)));
-  if (high < least * 1.5) body.position.addScaledVector(up, (least * 1.5 - high) * share(high < 0 ? 12 : 1.5, dt));
 }
 
 const laid = { strength: 0 }; // with how much of its weight it lies on the ground

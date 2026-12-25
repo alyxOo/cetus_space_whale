@@ -12,17 +12,19 @@ import { SEABED } from './seabed.js';
 import { cast, SHADE } from './shade.js';
 import { WAVES } from './waves.js';
 
-const vertex = `${DOME}${RELIEF}
+/** vRise: how far the ground stands out there, in shares of the radius. All fine noise counts it, or it would run down steep walls in long streaks */
+const vertex = `${DOME}${RELIEF}varying float vRise;
 void main(){
   float gap;vec3 P=dome(gap);
-  vec4 q=vec4(P*uR*(1.+(uUnder>.5&&uDeep>0.?solid(ground(P,gap).r):uLift>0.?lifted(ground(P,gap).r):0.)),1.);
+  vRise=uUnder>.5&&uDeep>0.?solid(ground(P,gap).r):uLift>0.?lifted(ground(P,gap).r):0.;
+  vec4 q=vec4(P*uR*(1.+vRise),1.);
   vP=P;vW=(modelMatrix*q).xyz;gl_Position=projectionMatrix*modelViewMatrix*q;
 }`;
 
 const fragment = ({ colour, map }, { CLOUDS, AIR: hasAir, RINGS, SEA, SHELL }) => `
 uniform mat4 modelMatrix;
 uniform float uWake,uHum,uR,uFine,uCloud,uAirH;uniform vec3 uDir,uAir,uAirK,uCtr,uInk[6],uEye;uniform vec4 uMix;
-varying vec3 vP,vW;
+varying vec3 vP,vW;varying float vRise;
 ${RELIEF}${map ? 'uniform sampler2D uMap,uExtra,uNight;' + CHART : ''}${hasAir ? AIR : ''}${CLOUDS ? COVER : ''}${RINGS ? RING_SHADOW : ''}
 ${SEA || SHELL ? SEABED.head : ''}${SHELL ? ICE.head : ''}${MARKS.head}${SHADE.head}${WAVES}
 // craggy noise and its slope
@@ -47,7 +49,7 @@ void main(){
 ${SHELL ? ICE.code : ''}
   vec4 m=uSharpen>.999?textureCube(uSharp,P):uSharpen>.001?mix(textureCube(uBase,P),textureCube(uSharp,P),uSharpen):textureCube(uBase,P);
   vec2 s=m.gb*2.-1.;
-  vec3 D=P*uFine,alb=vec3(.2),glow=vec3(0.),fine=vec3(0.);
+  vec3 D=P*uFine*(1.+vRise),alb=vec3(.2),glow=vec3(0.),fine=vec3(0.);
   float e=high(m.r),grit=.5+(VOL(D*11.).g-.5)*.62*mid,rough=.7,gloss=.2,shade=1.,wet=0.;
 #ifdef SOLID_GROUND
   grit+=(VOL(D*47.).g-.5)*.60*nearer+(VOL(D*190.).g-.5)*.60*close;

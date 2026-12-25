@@ -47,6 +47,7 @@ const hills = (x, y) => -DEEP + 14 * Math.sin(x / 70) * Math.cos(y / 90);
 
 test('an awake sea lets everybody in, and its floor stops them, nose and fins as well', async () => {
   const pond = await openWorld(SEA, hills);
+  const floor = (x, y) => pond.body.exactFloor(at(x, y)); // with its rocks
   for (const species of EVERYBODY) {
     const one = swimmer(pond, species, at(0, -300, 80), at(0, -250, 0));
     let lowest = Infinity;
@@ -55,7 +56,7 @@ test('an awake sea lets everybody in, and its floor stops them, nose and fins as
       fast: true,
       each(t) {
         lowest = Math.min(lowest, one.height);
-        if (t > 1) inFloor = Math.max(inFloor, deepest(one.animal, hills, t));
+        if (t > 1) inFloor = Math.max(inFloor, deepest(one.animal, floor, t));
       },
     });
     assert.deepEqual(
@@ -65,10 +66,26 @@ test('an awake sea lets everybody in, and its floor stops them, nose and fins as
     );
     assert.ok(one.heard[0].speed > 20 * one.flight.brisk, `${species} went in at ${one.heard[0].speed.toFixed(0)} units a second`);
     assert.ok(lowest < -DEEP + 40, `${species} only got down to ${lowest.toFixed(0)}`);
-    assert.ok(inFloor < 0.6, `${species} was ${inFloor.toFixed(1)} units deep in the floor`);
+    // at full speed a fin may get into the edge of a rock for a moment
+    assert.ok(inFloor < 0.5 + 0.5 * one.animal.girth, `${species} was ${inFloor.toFixed(1)} units deep in the floor`);
     assert.equal(one.flight.sea, pond.body);
     assert.ok(Math.abs(one.flight.sunk + one.height) < 2, `${one.flight.sunk} units below the surface`);
   }
+});
+
+test('the rocks on a floor stand where they are drawn, whoever asks and from however high above', async () => {
+  const { body } = await openWorld(SEA, () => -DEEP);
+  let [lowest, highest] = [Infinity, -Infinity];
+  for (let x = -90; x < 90; x += 7) {
+    const [near, far] = [body.exactFloor(at(x, 20, -DEEP)), body.exactFloor(at(x, 20, 400))];
+    assert.ok(Math.abs(near - far) < 1e-6, `${near} and ${far}`);
+    lowest = Math.min(lowest, near);
+    highest = Math.max(highest, near);
+  }
+  assert.ok(
+    highest - lowest > 1 && highest - lowest < 20,
+    `${(highest - lowest).toFixed(1)} units from the deepest sand to the highest rock`,
+  );
 });
 
 test('a world that sleeps is frozen hard', async () => {

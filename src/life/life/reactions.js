@@ -1,8 +1,10 @@
 // What happens when the groups answer you, join you, say goodbye, talk, breathe or feed: they are heard and seen, and the rest of the game is told.
 import { min } from '../../core/math.js';
 import { camera } from '../../render/stage.js';
+import { isUnder } from '../groups.js';
+import { throwUp } from './splashes.js';
 
-const SEEN = { breath: 520, chat: 420, sign: 600 }; // units, farther away nobody notices
+const SEEN = { breath: 520, chat: 420, sign: 600, splash: 640 }; // units, farther away nobody notices
 const BUZZES = [40, 110]; // seconds from one buzz that you hear to the next
 const FRIENDS = 3; // so many answers make a friend
 
@@ -18,7 +20,7 @@ export function turnHeads(scene, animal, seconds) {
  * voices: see voices.js. emit(event, detail): tells the rest of the game
  */
 export function createReactions({ scene, groups, voices, effects, chance, emit }) {
-  const { ring, sound, breath } = voices;
+  const { ring, sound, breath, splashed } = voices;
   return {
     answer({ body }, group) {
       const { player } = scene;
@@ -60,7 +62,13 @@ export function createReactions({ scene, groups, voices, effects, chance, emit }
       if (scene.loud.until < scene.time) turnHeads(scene, body, 1.5);
     },
     breathe(body) {
+      if (isUnder(scene.world, body.position, scene.planet)) return; // it waits until it is up again
       if (body.position.distanceTo(camera.position) <= SEEN.breath) breath(body, 0.8);
+    },
+    splash(body, planet, how) {
+      const far = body.position.distanceTo(camera.position);
+      if (far > SEEN.splash) return;
+      splashed(body, throwUp(effects, scene.world, { body, planet, ...how }), how.isIn);
     },
     sign({ body }, group, sign) {
       if (group.far > SEEN.sign) return;

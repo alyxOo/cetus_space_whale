@@ -1,0 +1,212 @@
+// Who lives in a sea: groups that swim with you dive with you, wild ones go down now and then and leap out again, and food and schools of fish stand in the water
+// while you are in there. Nobody gets into the floor or into the ice. Real worlds, only the graphics card is a stand-in.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Group, Vector3 } from 'three';
+import { at, openWorld, R } from './card.mjs';
+
+const { attend, createGroup, createScene, lift, settle, updateGroup } = await import('../src/life/groups.js');
+const { createShoals } = await import('../src/life/shoals.js');
+const { createGhost, spinBody } = await import('../src/life/steering.js');
+const { createSwarms } = await import('../src/world/swarms.js');
+
+const DT = 1 / 30;
+const DEEP = 130;
+const hills = (x, y) => -DEEP + 12 * Math.sin(x / 80) * Math.cos(y / 95);
+const pond = await openWorld('eyeball', hills);
+const up = new Vector3();
+const heightOf = ({ position }) => position.length() - R;
+
+/** you at a place, looking along +y, and a group around you or beside you */
+function stage(where, { species = 'humpback', count = 4, from = at(60, 60, 60), seed = 5 } = {}) {
+  const { body } = where;
+  const heard = [];
+  const scene = createScene(where.world, { answer() {}, join() {}, leave() {}, chat() {}, breathe() {}, sign() {} });
+  scene.events.splash = (animal, planet, { isIn, speed }) => heard.push({ at: scene.time, isIn, speed });
+  scene.planet = body;
+  const player = createGhost('humpback');
+  player.position.copy(at(0, 0, 60));
+  const home = { position: body.position, radius: body.radius, body };
+  const group = createGroup({ species, count, home, seed });
+  group.centre.copy(from);
+  group.goal.copy(from).add(new Vector3(0, 60, 0));
+  settle(group);
+  return { scene, player, group, heard };
+}
+/** you swim at a height that height(seconds) tells, straight ahead round the world */
+async function swim(where, { scene, player, group }, seconds, height, each = () => {}) {
+  for (let t = 0; t < seconds; t += DT) {
+    const goal = height(t);
+    up.copy(player.position).normalize();
+    const climb = Math.max(-0.6, Math.min(0.6, (goal - heightOf(player)) / 25));
+    spinBody(player, 0, (climb - player.forward.dot(up)) * 2 * DT, 0);
+    player.speed = 26;
+    player.position.addScaledVector(player.forward, player.speed * DT);
+    player.position.setLength(R + heightOf(player) + (goal - heightOf(player)) * DT);
+    player.axes?.();
+    scene.eye.copy(player.position).addScaledVector(player.forward, -22);
+    await where.update(scene.eye, DT);
+    scene.follow(DT, player, null);
+    updateGroup(group, DT, scene);
+    each(t);
+  }
+}
+/** the least room that anybody has below itself, down to the floor */
+const leastRoom = ({ members }, { world, body }) => Math.min(...members.map((m) => world.clearance(m.body.position, body) - m.body.depth));
+
+test('whoever swims with you dives with you and comes up with you, and nobody gets into the floor', async () => {
+  for (const species of ['humpback', 'dolphin', 'orca']) {
+    const s = stage(pond, { species, from: at(20, -10, 62) });
+    attend(s.group, 'follow', 600);
+    s.group.until = Infinity;
+    let least = Infinity;
+    const watch = () => (least = Math.min(least, leastRoom(s.group, pond)));
+    await swim(pond, s, 10, () => 40, watch);
+    await swim(pond, s, 30, () => -DEEP + 25, watch);
+    const down = s.group.members.map((m) => heightOf(m.body));
+    assert.ok(
+      down.every((height) => height < -30),
+      `${species}: ${down.map((h) => h.toFixed(0))}`,
+    );
+    assert.ok(least > -0.5, `${species}: ${least.toFixed(1)} units over the floor`);
+    assert.equal(s.heard.filter(({ isIn }) => isIn).length >= s.group.members.length, true, `${species}: ${s.heard.length} splashes`);
+    await swim(pond, s, 30, () => 70);
+    const above = s.group.members.map((m) => heightOf(m.body));
+    assert.ok(
+      above.every((height) => height > 5),
+      `${species}: ${above.map((h) => h.toFixed(0))}`,
+    );
+  }
+});
+
+test('wild groups at a sea dive now and then, leap out again, and are above it most of the time', async () => {
+  let [dives, leaps, below, looks] = [0, 0, 0, 0];
+  for (const [i, species] of ['humpback', 'orca', 'dolphin', 'manta'].entries()) {
+    const { scene, player, group, heard } = stage(pond, { species, count: 3, seed: 11 + i });
+    let least = Infinity;
+    for (let t = 0; t < 420; t += DT) {
+      group.restless = 1e9; // it lives for itself
+      // you swim along beside it, high above the water
+      player.position.copy(group.centre).setLength(R + 90);
+      player.position.x += 200;
+      scene.eye.copy(player.position);
+      if (Math.round(t / DT) % 4 === 0) await pond.update(scene.eye, DT * 4);
+      scene.follow(DT, player, null);
+      updateGroup(group, DT, scene);
+      least = Math.min(least, leastRoom(group, pond));
+      looks++;
+      if (heightOf(group.members[0].body) < 0) below++;
+    }
+    const ins = heard.filter(({ isIn }) => isIn).length;
+    dives += ins;
+    leaps += heard.filter(({ isIn, speed }) => !isIn && speed > 0.25 * group.dash).length;
+    assert.ok(least > -0.5, `${species}: ${least.toFixed(1)} units over the floor`);
+  }
+  assert.ok(dives >= 12 && leaps >= 4, `${dives} times somebody went in, ${leaps} leaps`);
+  assert.ok(below / looks > 0.05 && below / looks < 0.6, `${((below / looks) * 100).toFixed(0)} % of the time below`);
+});
+
+test('whoever swims with you comes through the hole in the ice after you, and out again', async () => {
+  const icy = await openWorld('ice', () => -DEEP);
+  const { body } = icy;
+  const { ice } = body;
+  const s = stage(icy, { species: 'orca', count: 3, from: at(24, -14, 62) });
+  const { scene, player, group } = s;
+  attend(group, 'follow', 900);
+  group.until = Infinity;
+  const middle = new Vector3();
+  const sidesOf = () => group.members.map((m) => Math.sign(heightOf(m.body) - (heightOf(m.body) > body.roof / 2 ? 0 : body.roof)));
+  /** you are over the hole or below it, and rise or sink there. The world turns, and the hole with it */
+  async function hover(seconds, from, to) {
+    for (let t = 0; t < seconds; t += DT) {
+      ice.stir(middle.copy(player.position), 0, 8); // it stays open
+      body.own.outward(middle.copy(ice.holes[0].at)).normalize();
+      player.position.copy(middle).multiplyScalar(R + from + (to - from) * Math.min(1, t / 3));
+      player.axes?.();
+      scene.eye.copy(player.position);
+      await icy.update(scene.eye, DT);
+      ice.holes[0].age = Math.min(ice.holes[0].age, 20);
+      scene.follow(DT, player, null);
+      updateGroup(group, DT, scene);
+    }
+  }
+  ice.open(at(0, 0), 20);
+  await hover(4, 45, 45);
+  assert.deepEqual(sidesOf(), [1, 1, 1], 'above the ice');
+  await hover(24, 45, -85);
+  assert.deepEqual(sidesOf(), [-1, -1, -1], `below it: ${group.members.map((m) => heightOf(m.body).toFixed(0))}`);
+  for (const m of group.members) assert.ok(icy.world.headroom(m.body.position, body) > 0 && icy.world.clearance(m.body.position, body) > 0);
+  await hover(24, -85, 45);
+  assert.deepEqual(sidesOf(), [1, 1, 1], `above it again: ${group.members.map((m) => heightOf(m.body).toFixed(0))}`);
+});
+
+test('food and schools of fish stand in the sea while you are in there, and over it when you have come out', async () => {
+  const { world, body } = pond;
+  const swarms = createSwarms(world, new Group());
+  swarms.setPrey({ krill: 1 }, 1);
+  const shoals = createShoals(world, new Group());
+  const eye = at(0, 0, 80);
+  // somebody who only looks
+  const hunter = {
+    ...{ size: 1, mouth: new Vector3(), forward: new Vector3(0, 1, 0), right: new Vector3(1, 0, 0), up: new Vector3(0, 0, 1) },
+    ...{ velocity: new Vector3(), herding: false, point: new Vector3(0, 0, 12), open: 0, gate: new Vector3(), throat: new Vector3() },
+    ...{ wide: 1, ahead: 1, grab: 0, sure: false, left: 0, steady: 1, onEat() {} },
+  };
+  const live = async (seconds, height) => {
+    for (let t = 0; t < seconds; t += DT) {
+      eye.setLength(R + height);
+      hunter.mouth.copy(eye);
+      if (Math.round(t / DT) % 5 === 0) await pond.update(eye, DT * 5);
+      swarms.update(DT, eye, hunter);
+      shoals.update(DT, eye, []);
+    }
+  };
+  const homes = () => [
+    ...swarms.list.filter(({ left }) => left).map(({ center, radius }) => ({ what: 'food', at: center, radius })),
+    ...shoals.list.filter(({ place }) => place).map(({ kind, centre, radius }) => ({ what: kind, at: centre, radius })),
+  ];
+  const heightAt = (p) => p.length() - R;
+  await live(3, 80);
+  assert.ok(homes().length > 8 && homes().every((home) => heightAt(home.at) > 0));
+  // a leap into the water and out again changes nothing
+  const before = swarms.list.map(({ center }) => center.clone());
+  await live(1, -40);
+  await live(1, 40);
+  assert.ok(swarms.list.every(({ center }, i) => center.distanceTo(before[i]) < 1));
+  for (let i = 0; i < 6; i++) {
+    await live(i ? 15 : 6, -45);
+    const inThere = homes();
+    assert.ok(inThere.length > 8, `only ${inThere.length}`);
+    for (const { what, at: p, radius } of inThere) {
+      const [height, low] = [heightAt(p), body.floor(p)];
+      assert.ok(
+        height < 0 && height > low,
+        `${what} at ${height.toFixed(0)}, the floor is at ${low.toFixed(0)}, ${radius.toFixed(0)} wide`,
+      );
+    }
+  }
+  await live(6, 60);
+  assert.ok(homes().length > 8 && homes().every((home) => heightAt(home.at) > 0), 'and over it again');
+  swarms.dispose();
+  shoals.dispose();
+});
+
+test('a calf is never in the floor on which its mother lies, nor in the ice under which she swims', async () => {
+  const icy = await openWorld('ice', () => -DEEP);
+  const calf = createGhost('humpback', { scale: 0.35 });
+  const { depth } = calf;
+  for (const [where, height] of [
+    [pond, -DEEP - 6],
+    [pond, 40],
+    [icy, -DEEP - 6],
+    [icy, -44],
+  ]) {
+    calf.position.copy(at(12, 20, height));
+    await where.update(at(12, 20, height + 20), DT);
+    lift(calf, where.body, where.world);
+    const now = heightOf(calf);
+    assert.ok(where.world.exactRoom(calf.position, where.body) >= depth - 0.01, `${height}: ${now.toFixed(1)}`);
+    assert.ok(where.world.headroom(calf.position, where.body) >= depth - 0.01, `${height}: ${now.toFixed(1)} below the ice`);
+    if (height === 40) assert.ok(Math.abs(now - 40) < 1e-6, 'in the open nobody touches it');
+  }
+});

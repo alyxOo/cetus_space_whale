@@ -73,6 +73,8 @@ import { createTrack } from './track.js';
  * @property {number} speed     right now
  * @property {Vector3} velocity
  * @property {Vector3} goal     where it is going
+ * @property {boolean} dives    it is on its way below the surface of a sea, or swims down there, see depths.js
+ * @property {boolean} leaps    it comes up again with all its force
  *
  * where it lives
  * @property {Place} home
@@ -193,6 +195,8 @@ function createEmpty(species, home, seed) {
     speed: 0,
     velocity: new Vector3(),
     goal: new Vector3(),
+    dives: false,
+    leaps: false,
 
     home,
     own: null,

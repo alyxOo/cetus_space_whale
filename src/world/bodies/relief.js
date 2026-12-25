@@ -1,6 +1,6 @@
 // The painted ground of a world: height, slopes and a mask in a coarse cube map, and in a sharp one while you are near.
 import * as THREE from 'three';
-import { abs, lerp, max, min, sign, smoothstep } from '../../core/math.js';
+import { abs, hypot, lerp, max, min, sign, smoothstep } from '../../core/math.js';
 import { paintCube, prepareCube, startCube } from '../../render/bake.js';
 import { noiseAt } from '../../render/noise.js';
 import { byTier } from '../../render/stage.js';
@@ -71,9 +71,10 @@ smooth.needsUpdate = true;
 /** the points whose heights give a slope stand a little more than a pixel apart */
 const slopeStep = (size) => max(0.0011, (1.5708 / size) * 1.15);
 
-/** The same as rocks() above, for places close to the eye. p: a direction from the middle of the world. x, y: the uniform uRocks */
+/** The same as rocks() above, for places close to the eye. p: the way from the middle of the world, however long. x, y: the uniform uRocks */
 function rocksAt({ x: px, y: py, z: pz }, { x: tiles, y: high }) {
-  const noise = (scale, off, channel) => noiseAt(px * tiles * scale + off, py * tiles * scale + off, pz * tiles * scale + off, channel);
+  const k = tiles / hypot(px, py, pz);
+  const noise = (scale, off, channel) => noiseAt(px * k * scale + off, py * k * scale + off, pz * k * scale + off, channel);
   const a = noise(1, 0, 0);
   const much = smoothstep(0.42, 0.6, noise(0.19, 0.3, 0));
   const rock = smoothstep(0.55, 0.67, a + 0.1 * much);

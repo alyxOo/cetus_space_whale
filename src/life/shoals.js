@@ -1,9 +1,10 @@
-// The schools of small fish around you: three of each kind. They live near worlds, clouds and landmarks and always turn up where you are.
+// The schools of small fish around you: three of each kind. They live near worlds, in seas, near clouds and landmarks and always turn up where you are.
 // How they swim stands in school.js, where they live in shoals/places.js, what they look like in shoals/looks.js and shoals/picture.js.
 import * as THREE from 'three';
 import { clamp, max, smoothstep } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 import { byTier } from '../render/stage.js';
+import { createSides } from '../world/sides.js';
 import { advance, createSchool, drift, HABITS, STEP } from './school.js';
 import { LOOKS } from './shoals/looks.js';
 import { createPicture, createShapes } from './shoals/picture.js';
@@ -24,6 +25,8 @@ export function createShoals(world, parent, { places = [] } = {}) {
   const group = new THREE.Group();
   parent.add(group);
   const shoals = [];
+  const sides = createSides(world);
+  const around = { world, landmarks: places, sides };
   for (const [kind, look] of Object.entries(LOOKS)) {
     const habit = HABITS[kind];
     const shapes = createShapes(look);
@@ -32,7 +35,10 @@ export function createShoals(world, parent, { places = [] } = {}) {
       school.centre.set(0, -1e6, 0);
       // seen: from so far away one can see it
       shoals.push(
-        Object.assign(school, { n, seen: clamp(habit.size * 1250, 360, 900), picture: createPicture(school, look, shapes, group) }),
+        Object.assign(school, {
+          ...{ n, isInSea: false, seen: clamp(habit.size * 1250, 360, 900) },
+          picture: createPicture(school, look, shapes, group),
+        }),
       );
     }
   }
@@ -75,7 +81,8 @@ export function createShoals(world, parent, { places = [] } = {}) {
     /** bodies: animals the fish give way to, the largest and closest first */
     update(dt, eye, bodies) {
       // one look around per frame is enough: schools that are out of sight move on to where you are
-      moveCloser(shoals[turn++ % shoals.length], eye, world, places);
+      sides.watch(dt, eye);
+      moveCloser(shoals[turn++ % shoals.length], eye, around);
       for (const shoal of shoals) {
         shoal.shown = clamp(shoal.shown + (shoal.place ? 1 : -1) * dt);
         if (shoal.place && ((shoal.change -= dt) < 0 || hasArrived(shoal))) {
