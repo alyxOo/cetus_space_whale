@@ -1,4 +1,4 @@
-/* For those who do not like things to move */
+/* For those who do not like things to move, and for those who have chosen the colours of all pages themselves */
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -6,5 +6,44 @@
   *::after {
     animation: none !important;
     transition-duration: 0.01s !important;
+  }
+}
+
+/* gradients and shadows are gone then, and with them the panel, the plate under the focus and everything that shows what is chosen or switched on */
+@media (forced-colors: active) {
+  #panel {
+    background: Canvas;
+  }
+  .ways button:focus,
+  .beast:focus {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  .tabs [aria-selected='true'],
+  .choices [aria-checked='true'] span,
+  .beast.you b,
+  .corner .auto[aria-pressed='true'] {
+    text-decoration: underline 3px;
+    text-underline-offset: 4px;
+  }
+  .switch::before,
+  .trust i {
+    border: 1px solid CanvasText;
+  }
+  .switch::after,
+  .fader input::-webkit-slider-runnable-track,
+  .fader input::-webkit-slider-thumb {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .switch[aria-checked='true']::before,
+  .trust i.on {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .fader input::-moz-range-track,
+  .fader input::-moz-range-thumb {
+    background: CanvasText;
+    forced-color-adjust: none;
   }
 }

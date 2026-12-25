@@ -185,3 +185,17 @@ test('with calm motion nothing moves, neither a switch nor the song', { skip }, 
   await page.evaluate(() => ((ui.prefs.calm = false), ui.menus.refresh()));
   assert.equal(await sways(), true, 'without it the bars follow your voice');
 });
+
+test('with forced colours one still sees the panel, where the focus is and what is chosen', { skip }, async () => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  const styleOf = (selector, what) => page.evaluate(([selector, what]) => getComputedStyle(document.querySelector(selector))[what], [selector, what]); // prettier-ignore
+  for (const scene of ['pause', 'question', 'animals']) {
+    await page.evaluate((scene) => ui.scene(scene), scene);
+    assert.notEqual(await styleOf(':focus', 'outlineStyle'), 'none', scene);
+  }
+  assert.notEqual(await styleOf('#panel', 'backgroundColor'), 'rgba(0, 0, 0, 0)');
+  await page.evaluate(() => ui.scene('graphics'));
+  for (const chosen of ['.tabs [aria-selected="true"]', '.choices [aria-checked="true"] span'])
+    assert.match(await styleOf(chosen, 'textDecorationLine'), /underline/, chosen);
+  await page.emulateMedia({ forcedColors: 'none' });
+});
