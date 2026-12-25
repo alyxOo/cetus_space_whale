@@ -1,5 +1,5 @@
 // What the autopilot does at a world. One that sleeps it wakes: it eats until its song is long enough, then it sings. At all others it looks around
-// and eats for the next one.
+// eats for the next one, and plays with what this one has.
 import { max, min } from '../../core/math.js';
 import { state } from '../state.js';
 import { songFor } from '../story.js';
@@ -11,9 +11,10 @@ const LOOKING = 0.24; // radii above a world that has just woken up
 const GIVE_UP = { hungry: 50, eating: 200 }; // seconds at a sleeping world, without any food and with some
 const LINGER = 25; // seconds more than it wanted, while it still eats for the next world
 const NIBBLE = { every: 14, seconds: 6 }; // with a full song it eats only now and then
+const PLAYS = { after: 5, most: 2, between: 6 }; // seconds after its first look until it plays with the ground or the sea, how often, and with so many between
 const SEES = { singing: 900, ahead: 0.2, eating: 1100 }; // units, and a cone while it sings: how far it looks for food
 
-export function createWorldVisit({ world, flight, ways, plans, errand, meals }) {
+export function createWorldVisit({ world, flight, ways, plans, errand, meals, games }) {
   const isEnoughFor = (place) => state.song >= min(100, songFor(place) + SPARE);
   /** not in the moment it arrives, and not before it has looked at a new world from above */
   const findFood = (thing) =>
@@ -35,9 +36,25 @@ export function createWorldVisit({ world, flight, ways, plans, errand, meals }) 
     const next = isFull ? null : meals.find(SEES.singing, SEES.ahead);
     return { ...ways.along(thing, max(low, thing.radius * SINGING), next?.center), sing: true };
   }
+  /** the stick of a game, or null while it plays none. The time for that is not taken from its visit */
+  function play(thing, temper, dt) {
+    const { goal, clock } = errand;
+    if (!games.current) {
+      goal.plays ??= { left: PLAYS.most, at: goal.look + PLAYS.after };
+      if (!goal.plays.left || clock < goal.plays.at || meals.swarm) return null;
+      goal.plays.left = games.begin(thing, temper) ? goal.plays.left - 1 : 0;
+      if (!games.current) return null;
+    }
+    const stick = games.step(dt);
+    goal.stay += dt;
+    goal.plays.at = clock + PLAYS.between;
+    return stick;
+  }
   function lookAround(thing, low, temper, dt) {
     const { goal, clock } = errand;
     errand.isWaking = false;
+    const stick = play(thing, temper, dt);
+    if (stick) return stick;
     const isFull = isEnoughFor(plans.ahead ?? thing);
     const isHungry = !isFull || flight.animal.spec.feeding === 'filter' || clock % NIBBLE.every < NIBBLE.seconds;
     const swarm = isHungry ? findFood(thing) : null;

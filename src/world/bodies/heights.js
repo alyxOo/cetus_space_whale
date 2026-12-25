@@ -108,6 +108,21 @@ export async function readHeights(target, size, isFine = false) {
   }, size);
 }
 
+/** Resolves to a function that gives the mask in direction d, 0..1. What it means stands in the recipe: cracks, lakes of fire, lights of a city */
+export async function readMask(target, size) {
+  const sides = await Promise.all(
+    [0, 1, 2, 3, 4, 5].map(async (side) => {
+      const pixels = new Uint8Array(size * size * 4);
+      await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size, pixels, side);
+      return pixels.filter((_, i) => i % 4 === 3);
+    }),
+  );
+  return (d) => {
+    const { side, x, y } = find(d);
+    return sides[side][((y * size) | 0) * size + ((x * size) | 0)] / 255;
+  };
+}
+
 /**
  * The heights around the eye, exactly as they are drawn: narrow rivers are open down to the water, and small islands are where you see them.
  * The sharp map is too large to be kept a second time, so only a few tiles of it are read back. target: that of the sharp map

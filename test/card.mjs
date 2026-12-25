@@ -111,7 +111,11 @@ export function swimmer({ world }, species, from, ahead) {
     },
     /** one step. way: the direction it wants to swim in */
     step(way, how = {}) {
-      flight.step(DT, { ...flight.toward(way), ...how });
+      this.steer({ ...flight.toward(way), ...how });
+    },
+    /** the same with a stick */
+    steer(stick) {
+      flight.step(DT, stick);
       animal.speed = flight.speed;
       animal.swim(DT, flight);
       animal.place();

@@ -170,4 +170,7 @@ export const audio = {
   discover: once('discover'),
   comet: once('comet'),
   pulsar: once('pulsar'),
+  rumble: once('rumble'),
+  eruption: once('eruption'),
+  lift: once('lift'),
 };

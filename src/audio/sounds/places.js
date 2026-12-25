@@ -1,4 +1,4 @@
-// What strange places sound like. Black holes, giants, ice, stars and pulsars hum while you are near, comets pass, pulsars tick.
+// What strange places sound like. Black holes, giants, ice, stars, pulsars and everything that blows out of a ground hum while you are near, comets pass, pulsars tick.
 import { clamp, exp, floor, min } from '../../core/math.js';
 import { clicks, DEEP, rush, tone } from '../synth.js';
 
@@ -100,6 +100,56 @@ const HUMS = {
       play(noise, { to: filter('lowpass', 150, 0.8, gain(2.4, to)), loop: true, speed: 0.4 });
       const crackle = painted('crackle', { seconds: 5, rate: DEEP }, (strip) => paintCrackle(strip, random));
       play(crackle, { to: gain(0.5, to), loop: true });
+    },
+  },
+  /** a column of steam */
+  geyser: {
+    level: 0.34,
+    build({ noise, gain, filter, swing, play }, to) {
+      const steam = filter('bandpass', 1500, 0.5, gain(0.8, to));
+      swing(0.9, gain(260, steam.frequency));
+      play(noise, { to: steam, loop: true });
+      play(noise, { to: filter('lowpass', 130, 0.9, gain(1.9, to)), loop: true, speed: 0.6 });
+    },
+  },
+  /** a throat full of lava, and the stones that fall round it */
+  volcano: {
+    level: 0.46,
+    build({ random, noise, gain, filter, swing, play }, to, painted) {
+      const throat = filter('lowpass', 95, 2.2, gain(3.2, to));
+      swing(0.33, gain(28, throat.frequency));
+      play(noise, { to: throat, loop: true, speed: 0.45 });
+      play(noise, { to: filter('bandpass', 520, 0.6, gain(0.5, to)), loop: true, speed: 0.7 });
+      const crackle = painted('crackle', { seconds: 5, rate: DEEP }, (strip) => paintCrackle(strip, random));
+      play(crackle, { to: gain(0.6, to), loop: true, speed: 0.7 });
+    },
+  },
+  /** wind that runs round and round */
+  whirl: {
+    level: 0.24,
+    build({ noise, gain, filter, swing, play }, to) {
+      const round = gain(0.75, to);
+      swing(0.42, gain(0.35, round.gain));
+      const wind = filter('bandpass', 420, 2.6, gain(1.6, round));
+      swing(0.42, gain(170, wind.frequency));
+      play(noise, { to: wind, loop: true, speed: 0.8 });
+      play(noise, { to: filter('highpass', 3800, 0.5, gain(0.12, round)), loop: true });
+    },
+  },
+  /** light that rings like glass */
+  sparks: {
+    level: 0.16,
+    build({ gain, swing }, to) {
+      for (const [pitch, beat] of [
+        [587, 5.3],
+        [880, 7.1],
+        [1175, 8.9],
+        [1760, 11.3],
+      ]) {
+        const level = gain(0.13, to);
+        swing(beat, gain(0.12, level.gain));
+        swing(pitch, level);
+      }
     },
   },
   /** the thin singing of a spinning magnet */

@@ -4,7 +4,7 @@ import { abs, lerp, max, min, sign, smoothstep } from '../../core/math.js';
 import { paintCube, prepareCube, startCube } from '../../render/bake.js';
 import { noiseAt } from '../../render/noise.js';
 import { byTier } from '../../render/stage.js';
-import { createCloseUp, readHeights } from './heights.js';
+import { createCloseUp, readHeights, readMask } from './heights.js';
 
 const SHARPEN_WITHIN = 7; // radii above the ground
 const LET_GO = SHARPEN_WITHIN * 1.35; // a little farther out, so that nobody at the border has it painted again and again
@@ -162,6 +162,10 @@ export function createRelief(code, { ingredients, radius, lift, deep = 0, shell 
     /** both once more for the solid ground: below a sea it is the floor of the sea, so it is less than 0 */
     floorAt: (d) => (heightAt ? solidTo(heightAt(d), d) : 0),
     exactFloorAt: (d) => (heightAt ? solidTo(exactly(d), d) : 0),
+    /** whether paint() is through */
+    isReady: () => !!coarse && (!lift || !!heightAt),
+    /** see heights.js. Only once it is ready */
+    readMask: () => readMask(coarse.target, coarseSize),
     /** altitude: radii above the ground. allowed: this world may have a sharp surface */
     stream(altitude, allowed) {
       const wanted = allowed && !!coarse && altitude < SHARPEN_WITHIN;

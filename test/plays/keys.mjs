@@ -147,10 +147,17 @@ export default async ({ page, game, run, shot, check }) => {
   check('T stops it', !(await read()).auto);
   await page.keyboard.press('KeyP');
   await game(() => window.game.hold(false));
-  await page.waitForTimeout(800);
-  check('P pauses', (await read()).mode === 'paused', (await read()).open);
+  /** its clock runs by itself from here on, and on a busy machine the next frame may take a second */
+  const becomes = (mode) =>
+    page
+      .waitForFunction((wanted) => window.game.state.mode === wanted, mode, { timeout: 60000 })
+      .then(
+        () => true,
+        () => false,
+      );
+  check('P pauses', await becomes('paused'), (await read()).open);
+  await page.waitForTimeout(800); // until the page has faded in
   await shot('pause');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(800);
-  check('Escape goes on', (await read()).mode === 'play');
+  check('Escape goes on', await becomes('play'));
 };
