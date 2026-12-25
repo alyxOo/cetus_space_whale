@@ -77,12 +77,13 @@ test('a voyage begins with a mood of its own and not with the finale of the last
   assert.deepEqual(moods, ['near', 'drift']);
 });
 
-test('three breaths, the later ones softer, and none of them in the middle of a song', () => {
+test('three breaths, the later ones softer, and none of them in the middle of a song, in a cloud, with an open mouth or on its back', () => {
   const heard = [];
   const rules = { voice: false };
-  const whale = { species: 'humpback', spec: { blowholes: 2 }, gape: 0 };
+  const flight = { under: false };
+  const whale = { species: 'humpback', spec: { blowholes: 2 }, gape: 0, turned: 0 };
   const { breathe } = createHappenings({
-    trip: () => ({ rules, flight: { under: false } }),
+    trip: () => ({ rules, flight }),
     player: () => whale,
     effects: nothing,
     trails: nothing,
@@ -92,11 +93,20 @@ test('three breaths, the later ones softer, and none of them in the middle of a 
   breathe(60, false);
   for (let i = 0; i < 3; i++) advanceClock(2.7);
   assert.deepEqual(heard, [1, 0.7, 0.7]);
-  heard.length = 0;
-  breathe(60, false);
-  rules.voice = true;
-  for (let i = 0; i < 3; i++) advanceClock(2.7);
-  assert.deepEqual(heard, [1], 'a humpback holds its breath while it sings');
+  for (const [thing, key, usual, now] of [
+    [rules, 'voice', false, true],
+    [flight, 'under', false, true],
+    [whale, 'gape', 0, 0.5],
+    [whale, 'turned', 0, Math.PI],
+  ]) {
+    heard.length = 0;
+    breathe(60, false);
+    thing[key] = now;
+    for (let i = 0; i < 3; i++) advanceClock(2.7);
+    breathe(60, false);
+    assert.deepEqual(heard, [1], `it breathes on although ${key} is ${now}`);
+    thing[key] = usual;
+  }
 });
 
 test('your voice rises as you climb, also below a world, and nobody stops a song that has not begun', () => {
