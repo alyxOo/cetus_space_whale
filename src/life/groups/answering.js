@@ -1,7 +1,7 @@
 // What a group does when it hears somebody. It flees, closes ranks or comes closer, and one of them answers. After some answers they swim along with
 // you for a while, until they say goodbye. How close they come and how readily they answer stands in social/pairs.js.
-import { max, TAU } from '../../core/math.js';
-import { feeling, MANNERS } from '../social.js';
+import { max, min, TAU } from '../../core/math.js';
+import { feeling, MANNERS, SOCIAL } from '../social.js';
 import { chooseGoal } from './goals.js';
 import { attend, begin, isBound } from './moods.js';
 import { TOO_FAST } from './scene.js';
@@ -25,6 +25,7 @@ import { TOO_FAST } from './scene.js';
  * @typedef {Pick<Sound, 'species' | 'kind' | 'from' | 'at' | 'answers' | 'late'>} Heard
  */
 
+const FISH_HEAR = 700; // units: from farther away no fish notices a voice, however strong it is
 /** seconds that a mood lasts after a sound */
 const LASTS = { flee: [9, 14], guard: [18, 28], wary: [9, 14], drive: [16, 24], hunt: [14, 22], curious: [12, 20] };
 const SONG = { stays: 1.5, listens: 14, deaf: 6, looks: 8 }; // seconds: what a long song adds to each of these, see listenTo() and react()
@@ -33,10 +34,17 @@ const CLOSEST = 0.75; // how often whoever is closest answers. Now and then it i
 const GOODBYE = 30; // seconds that they take to swim off
 const RESTLESS = [80, 150]; // seconds until they come by again after that
 
-/** when a sound made at `from` arrives there, or never */
-export function arrival(group, from, strength, time, speedOfSound) {
+/**
+ * When a sound arrives there, or never. How far it gets depends on whose voice it is
+ * @param {Group} group
+ * @param {{ from: Vector3, species: string, strength: number }} sound
+ * @param {number} time  when it was made
+ * @param {number} speedOfSound
+ */
+export function arrival(group, { from, species, strength }, time, speedOfSound) {
   const far = group.centre.distanceTo(from);
-  return far > group.social.hears * strength ? Infinity : time + far / speedOfSound;
+  const reach = min(SOCIAL[species].carries * strength, group.spec.voice === 'none' ? FISH_HEAR : Infinity);
+  return far > reach ? Infinity : time + far / speedOfSound;
 }
 
 /**

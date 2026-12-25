@@ -8,7 +8,20 @@ import { createCalf } from '../src/life/calf.js';
 import { SHAPES } from '../src/life/groups/shapes.js';
 import { planTouch } from '../src/life/groups/touching.js';
 import { WHIMS } from '../src/life/groups/whims.js';
-import { attend, begin, createGroup, createScene, hear, isBound, meet, merge, settle, split, updateGroup } from '../src/life/groups.js';
+import {
+  arrival,
+  attend,
+  begin,
+  createGroup,
+  createScene,
+  hear,
+  isBound,
+  meet,
+  merge,
+  settle,
+  split,
+  updateGroup,
+} from '../src/life/groups.js';
 import { createAnswers } from '../src/life/life/answers.js';
 import { PAIRS } from '../src/life/social/pairs.js';
 import { feeling, MANNERS, SOCIAL } from '../src/life/social.js';
@@ -206,6 +219,21 @@ test('your own kind touches you now and then, however it was turning when it cam
   let touched = 0;
   swim(s, 90, { speed: 25, steer: () => [0, 0], each: () => (touched += group.contact?.near === 1 ? DT : 0) });
   assert.ok(touched > 5, `they touched you for ${touched.toFixed(1)} seconds in a minute and a half`);
+});
+
+test('a low voice is heard from farther away than a high one, whoever listens', () => {
+  const hears = (listener, caller, far) => {
+    const { group } = stage(listener);
+    const from = group.centre.clone().add(new Vector3(far, 0, 0));
+    return arrival(group, { from, species: caller, strength: 1 }, 10, 1000) < Infinity;
+  };
+  assert.ok(hears('dolphin', 'bluewhale', 2000), 'a dolphin hears a blue whale far away');
+  assert.ok(!hears('bluewhale', 'dolphin', 2000), 'but the blue whale does not hear the dolphin');
+  assert.ok(hears('bluewhale', 'dolphin', 600));
+  for (const fish of ['whaleshark', 'hammerhead', 'manta']) {
+    assert.ok(hears(fish, 'bluewhale', 600));
+    assert.ok(!hears(fish, 'bluewhale', 900), `a ${fish} only notices what is close`);
+  }
 });
 
 test('a long song is answered again and again', () => {

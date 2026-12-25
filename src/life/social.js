@@ -22,7 +22,7 @@ export const ABOVE = PI / 2;
  * height    how far above the ground they like to be, lowest and highest, in units
  * near      how close they come to look at you, in body lengths
  * answer    seconds until they answer after they heard you
- * hears     from how far away they hear a call, in units. Low voices carry farthest
+ * carries   from how far away others hear it call, in units. Low voices carry farthest. A fish without a voice is felt when it moves in the water
  * gesture   how animals without a voice answer: a 'roll' all the way round or a 'tilt' to one side. The 'loop' of a manta is still to be made,
  *           so far it only lights up
  * tint      colour of the rings when they sound
@@ -77,7 +77,7 @@ export const SOCIAL = {
     height: [45, 190],
     near: 1.1,
     answer: [0.7, 1.5],
-    hears: 1500,
+    carries: 1500,
     tint: '#4fd8ff',
     breath: [28, 60],
     own: { stray: [0.5, 0.28, 0.2], slow: 24, late: 1.6, every: [26, 60], whims: ['lag', 'aside', 'roll', 'tilt'], pairs: 0.15 },
@@ -116,7 +116,7 @@ export const SOCIAL = {
     height: [80, 280],
     near: 1.3,
     answer: [1.6, 3],
-    hears: 2600,
+    carries: 2600,
     tint: '#6f8cff',
     breath: [30, 65],
     own: { stray: [0.4, 0.22, 0.12], slow: 32, late: 2.4, every: [40, 90], whims: ['lag', 'aside', 'tilt'], pairs: 0.1 },
@@ -155,7 +155,7 @@ export const SOCIAL = {
     height: [60, 260],
     near: 1.2,
     answer: [1.9, 2.8], // the answer falls into the gap after your coda
-    hears: 1700,
+    carries: 1700,
     tint: '#ffb060',
     breath: [40, 85],
     own: { stray: [0.45, 0.22, 0.18], slow: 26, late: 2, every: [26, 60], whims: ['lag', 'swap', 'aside', 'roll'], pairs: 0.2 },
@@ -195,7 +195,7 @@ export const SOCIAL = {
     height: [40, 170],
     near: 1,
     answer: [0.4, 1.1],
-    hears: 1200,
+    carries: 1200,
     tint: '#9fe8ff',
     breath: [26, 55],
     breathesInTurn: true,
@@ -242,7 +242,7 @@ export const SOCIAL = {
     height: [28, 130],
     near: 1.4,
     answer: [0.3, 0.8],
-    hears: 900,
+    carries: 900,
     tint: '#7dffc8',
     breath: [22, 46],
     own: {
@@ -287,7 +287,7 @@ export const SOCIAL = {
     height: [16, 90],
     near: 1.8,
     answer: [0.6, 1.4],
-    hears: 1000,
+    carries: 1000,
     tint: '#d8c4ff',
     breath: [30, 65],
     own: { stray: [0.5, 0.22, 0.16], slow: 16, late: 1.1, every: [16, 42], whims: ['lag', 'swap', 'roll', 'sprint'], pairs: 0.1 },
@@ -324,7 +324,7 @@ export const SOCIAL = {
     height: [35, 150],
     near: 1.4,
     answer: [1.2, 2.4],
-    hears: 700,
+    carries: 700,
     gesture: 'roll',
     tint: '#8fd0ff',
     own: { stray: [0.5, 0.6, 0.35], slow: 40, late: 2, every: [30, 70], whims: ['tilt', 'aside'], pairs: 0 },
@@ -353,7 +353,7 @@ export const SOCIAL = {
     height: [18, 120],
     near: 2.2,
     answer: [0.8, 1.6],
-    hears: 700,
+    carries: 700,
     gesture: 'tilt',
     tint: '#a8c0d8',
     own: { stray: [0.7, 0.4, 0.3], slow: 17, late: 1, every: [14, 40], whims: ['tilt', 'swap', 'aside', 'sprint', 'lag'], pairs: 0 },
@@ -377,7 +377,7 @@ export const SOCIAL = {
     height: [24, 120],
     near: 1.6,
     answer: [0.7, 1.5],
-    hears: 700,
+    carries: 700,
     gesture: 'loop',
     tint: '#ff9ad0',
     own: { stray: [0.5, 0.3, 0.22], slow: 16, late: 1.1, every: [16, 40], whims: ['soar', 'tilt', 'swap', 'lag'], pairs: 0 },

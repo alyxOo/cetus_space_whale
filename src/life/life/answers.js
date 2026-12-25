@@ -8,8 +8,9 @@ const SONG = [9, 15]; // seconds between two answers to one long song
 /** Returns spread({ from, species, kind, strength }): kind is call, song or click */
 export function createAnswers({ scene, groups, chance }) {
   let songAt = 0; // from when on somebody answers your song again
-  return function spread({ from, species, kind, strength }) {
-    const arrives = (group) => arrival(group, from, strength, scene.time, FLIGHT.soundSpeed);
+  return function spread(sound) {
+    const { from, species, kind, strength } = sound;
+    const arrives = (group) => arrival(group, sound, scene.time, FLIGHT.soundSpeed);
     const listening = groups.filter((group) => arrives(group) < Infinity);
     const [first, second] = kind === 'song' && scene.time < songAt ? [] : repliers(listening, from, species);
     if (kind === 'song' && first) songAt = scene.time + chance.span(...SONG);
