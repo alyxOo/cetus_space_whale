@@ -1,11 +1,14 @@
 // Where drifters live: whoever is far out of sight turns up again near the next cloud, landmark or world, but never before your eyes.
-import { v3 } from '../../core/math.js';
+import { UP, v3 } from '../../core/math.js';
 import { gatheringPlace } from '../shoals.js';
 
 /** units. Nothing turns up closer to you than this */
 export const SIGHT = 1300;
 const FAR = 2500; // and nothing farther away
 const REACH = 2600; // so far they look for a place
+
+/** Which way is up for whoever lives at `position`: away from the ground if its home is a world, and simply up everywhere else */
+export const upAt = (position, home, out) => (home.body ? out.copy(position).sub(home.position).normalize() : out.copy(UP));
 
 /** Returns settle(position, eye, height), which looks for a new place and gives back the cloud or world it belongs to, or null */
 export function createSettler(world, places, random) {

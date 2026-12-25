@@ -1,12 +1,12 @@
 // The drifters with a bell, all eight kinds: they pump, trail their threads, swim along an axis that wanders, and make way for whoever swims past.
 import * as THREE from 'three';
-import { ceil, clamp, cos, exp, floor, max, min, sin, v3 } from '../../core/math.js';
+import { ceil, clamp, cos, exp, floor, max, min, sin, UP, v3 } from '../../core/math.js';
 import { add, instanced } from '../../render/material.js';
 import { byTier } from '../../render/stage.js';
 import { createBody } from './body.js';
 import { KINDS } from './kinds.js';
 import { createLight } from './light.js';
-import { SIGHT } from './places.js';
+import { SIGHT, upAt } from './places.js';
 
 /** @typedef {ReturnType<typeof createDrifter>} Drifter */
 
@@ -68,6 +68,7 @@ const VERTEX = `
 
 const p = v3();
 const q = v3();
+const turn = new THREE.Quaternion();
 
 function createDrifter(name, kind, i, random) {
   return {
@@ -111,12 +112,13 @@ function createShoal(name, kind, random, call, parent) {
   return { list, mesh, geometry, places, lives, axes };
 }
 
-/** its axis wanders, and it swims along it */
+/** its axis wanders about the way up, and it swims along it. Below a world that way is not +y, or it would swim into the ground */
 function swim(jelly, dt) {
   const { kind } = jelly;
   jelly.clock += dt;
   const t = jelly.clock * 0.13 + jelly.phase;
   q.set(sin(t) * kind.lean, 1, cos(t * 0.83) * kind.lean).normalize();
+  q.applyQuaternion(turn.setFromUnitVectors(UP, upAt(jelly.position, jelly.home, p)));
   jelly.axis.lerp(q, 1 - exp(-dt * 0.25)).normalize();
   jelly.drift.multiplyScalar(exp(-dt * 0.8));
   jelly.position

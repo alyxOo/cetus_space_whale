@@ -5,7 +5,7 @@ import { createRandom } from '../core/random.js';
 import { createDrifters } from './jellyfish/drifters.js';
 import { KINDS } from './jellyfish/kinds.js';
 import { createCall } from './jellyfish/light.js';
-import { createSettler, SIGHT } from './jellyfish/places.js';
+import { createSettler, SIGHT, upAt } from './jellyfish/places.js';
 import { createSiphonophores } from './jellyfish/siphonophore.js';
 
 export const JELLY_KINDS = [...Object.keys(KINDS), 'siphonophore'];
@@ -49,8 +49,8 @@ export function createJellyfish(world, parent, { places = [] } = {}) {
     chain.home = home;
     // it swims off in another direction, more level than up or down
     random.ball(chain.along);
-    chain.along.y *= 0.35;
-    chain.along.normalize();
+    upAt(chain.position, home, q);
+    chain.along.addScaledVector(q, -0.65 * chain.along.dot(q)).normalize();
   }
 
   return {
