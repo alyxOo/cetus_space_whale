@@ -60,7 +60,8 @@ export async function fetchLooks(spec) {
     return { spec, maps };
   } catch (problem) {
     console.warn('drawing', spec.name, 'without its photograph:', problem.message);
-    return { spec: { ...spec, surface: 'craters', ...spec.fallback }, maps: null };
+    // the knobs of a photographed ground mean something else. Unless the other one brings its own, they stand as its recipe says
+    return { spec: { ...spec, surface: 'craters', mix: undefined, ...spec.fallback }, maps: null };
   }
 }
 
