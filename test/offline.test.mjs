@@ -9,6 +9,7 @@ const source = readFileSync(new URL('../src/sw.js', import.meta.url), 'utf8').re
 const settle = () => new Promise((go) => setImmediate(go));
 const full = (address) => new URL(address.url ?? address, HOME).href;
 const bare = (address) => full(address).split('?')[0];
+const isSame = (a, b, { ignoreSearch = false } = {}) => (ignoreSearch ? bare(a) === bare(b) : full(a) === full(b));
 
 let stores; // what the browser keeps: name -> address -> text
 let net; // address -> answer, or null without a connection
@@ -19,11 +20,11 @@ const caches = {
     if (!stores.has(name)) stores.set(name, new Map());
     const held = stores.get(name);
     return {
-      async match(request, { ignoreSearch = false } = {}) {
-        const key = [...held.keys()].find((one) => (ignoreSearch ? bare(one) === bare(request) : one === full(request)));
+      async match(request, how) {
+        const key = [...held.keys()].find((one) => isSame(one, request, how));
         return key && new Response(held.get(key));
       },
-      keys: async (request) => [...held.keys()].filter((one) => bare(one) === bare(request)),
+      keys: async (request, how) => [...held.keys()].filter((one) => isSame(one, request, how)).map((url) => ({ url })),
       delete: async (request) => held.delete(full(request)),
       put: async (request, answer) => void held.set(full(request), await answer.text()),
       /** all of them or none, as a browser does it */
