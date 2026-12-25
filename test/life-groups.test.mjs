@@ -1,69 +1,18 @@
-// The social life without a picture: distances, answers, coming and going, and what it costs.
+// The social life without a picture: habits, distances, touches, groups that become one or part, and what it costs. What happens when they meet you or
+// others stands in life-encounters.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix4, Vector3 } from 'three';
-import { createRandom } from '../src/core/random.js';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { createCalf } from '../src/life/calf.js';
 import { SHAPES } from '../src/life/groups/shapes.js';
 import { planTouch } from '../src/life/groups/touching.js';
 import { inStep, WHIMS } from '../src/life/groups/whims.js';
-import {
-  arrival,
-  attend,
-  begin,
-  createGroup,
-  createScene,
-  hear,
-  isBound,
-  meet,
-  merge,
-  settle,
-  split,
-  updateGroup,
-} from '../src/life/groups.js';
-import { createAnswers } from '../src/life/life/answers.js';
+import { begin, isBound, meet, merge, split, updateGroup } from '../src/life/groups.js';
 import { PAIRS } from '../src/life/social/pairs.js';
 import { feeling, MANNERS, SOCIAL } from '../src/life/social.js';
-import { closeness, createGhost, createOutline, lookAhead, retrace, spinBody, trace } from '../src/life/steering.js';
-
-const DT = 1 / 60;
-const planet = { id: 'p', kind: 'planet', position: new Vector3(), radius: 1200 };
-const world = { altitude: (p, b) => p.distanceTo(b.position) - b.radius };
-
-function stage(species, me = 'humpback', { count, young = 0, seed = 5 } = {}) {
-  const log = [];
-  const note = (what) => (a, b) => log.push({ what, at: scene.time, group: b ?? a });
-  const events = { answer: note('answer'), join: note('join'), leave: note('leave'), chat() {}, breathe() {}, sign() {} };
-  const scene = createScene(world, events);
-  scene.planet = planet;
-  const player = createGhost(me);
-  player.position.set(0, 1500, 0);
-  const home = { position: planet.position, radius: planet.radius, body: planet };
-  const group = createGroup({ species, count: count ?? SOCIAL[species].cast[1], young, home, seed });
-  group.centre.set(150, 1450, 120);
-  group.goal.set(300, 1450, 300);
-  settle(group);
-  return { scene, player, group, log, events };
-}
-/** you swim along on gentle curves, or as steer(t) says */
-function swim(s, seconds, { speed = 42, steer = (t) => [0.35 * Math.sin(t * 0.23), 0.15 * Math.sin(t * 0.31)], each } = {}) {
-  const { scene, player, group } = s;
-  for (let i = 0; i < seconds * 60; i++) {
-    const [yaw, lift] = steer(scene.time);
-    player.speed += (speed - player.speed) * 0.03;
-    spinBody(player, yaw * DT, lift * DT, 0);
-    player.position.addScaledVector(player.forward, player.speed * DT);
-    if (player.position.length() < 1290) player.position.setLength(1290);
-    scene.eye.copy(player.position);
-    s.calf?.update(DT);
-    scene.follow(DT, player, s.calf?.animal ?? null);
-    updateGroup(group, DT, scene);
-    each?.(scene.time);
-  }
-}
-const call = (s, wait = 0.3) =>
-  hear(s.group, { from: s.player.position, species: s.player.species, kind: 'call', at: s.scene.time + wait });
+import { closeness, createGhost, createOutline, lookAhead, retrace, trace } from '../src/life/steering.js';
+import { call, DT, planet, stage, swim, world } from './sea.mjs';
 
 test('every pair of species has a feeling in both directions', () => {
   assert.equal(PAIRS.length, 36);
@@ -144,29 +93,6 @@ test('friends answer, come, swim along and say goodbye', () => {
   assert.ok(!isBound(s.group));
 });
 
-test('whoever leaves you swims on and does not turn round', () => {
-  const way = new Vector3();
-  for (const mood of ['follow', 'curious'])
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const s = stage('orca', 'humpback', { seed });
-      const { group, scene } = s;
-      group.restless = 1e9;
-      attend(group, mood, 30);
-      group.until = scene.time + 30;
-      let turn = null;
-      // you swim round in a wide circle meanwhile
-      swim(s, 32, {
-        steer: () => [0.12, 0],
-        each() {
-          if (turn !== null || isBound(group)) return;
-          way.subVectors(group.goal, group.centre);
-          turn = way.angleTo(group.members[0].body.forward);
-        },
-      });
-      assert.ok(turn < 1.3, `${mood}, seed ${seed}: they turn by ${((turn * 180) / Math.PI).toFixed(0)} degrees`);
-    }
-});
-
 test('two neighbours are in step for as much of the time as their habits say', () => {
   for (const species of SPECIES_IDS) {
     const { pairs } = SOCIAL[species].own;
@@ -174,6 +100,37 @@ test('two neighbours are in step for as much of the time as their habits say', (
     for (let i = 0; i < 20000; i++) if (inStep({ group: { clock: i, social: SOCIAL[species] }, index: 0 })) together += 1 / 20000;
     assert.ok(Math.abs(together - pairs) < 0.01, `${species}: ${together.toFixed(2)} instead of ${pairs}`);
   }
+});
+
+test('they blow as seldom as their habits say, often together with a neighbour, and never through their belly', () => {
+  for (const species of SPECIES_IDS.filter((id) => SOCIAL[id].breath))
+    for (const mood of ['travel', 'rest', 'feed']) {
+      const s = stage(species);
+      const { group, events, scene } = s;
+      const { length: n } = group.members;
+      const blows = [];
+      events.breathe = (body) => {
+        blows.push({ body, at: scene.time });
+        assert.ok(Math.cos(body.turned) > 0, `${species}, ${mood}: its blowhole is underneath`);
+      };
+      begin(group, mood, 1e9);
+      group.restless = 1e9;
+      swim(s, 200, {
+        speed: 0,
+        steer: () => [0, 0],
+        each: () => (scene.eye.copy(group.centre), s.player.position.copy(group.centre).setLength(1700)),
+      });
+      const [least] = SOCIAL[species].breath;
+      const most = (n * 200) / least + n;
+      // narwhals eat on their backs and hold their breath meanwhile
+      const few = species === 'narwhal' && mood === 'feed' ? 0 : n;
+      assert.ok(blows.length > few && blows.length < most, `${species}, ${mood}: ${blows.length} blows of ${n} animals in 200 seconds`);
+      if (species === 'orca' && mood === 'rest') {
+        // the whole family comes up, one right after the other, and then nobody for a while
+        const waits = blows.slice(1).map(({ at }, i) => at - blows[i].at);
+        assert.ok(waits.filter((wait) => wait < 2).length > blows.length / 2 && Math.max(...waits) > 15, 'they do not breathe in turn');
+      }
+    }
 });
 
 test('two touch side by side and not one above the other, wherever on a planet they are', () => {
@@ -231,146 +188,6 @@ test('for two that want to touch fins do not count, only bodies', () => {
   }
 });
 
-test('your own kind touches you now and then, however it was turning when it came', () => {
-  const s = stage('orca', 'orca');
-  const { group } = s;
-  group.motion.yaw = 0.2;
-  attend(group, 'follow', Infinity);
-  group.until = 1e9;
-  let touched = 0;
-  swim(s, 90, { speed: 25, steer: () => [0, 0], each: () => (touched += group.contact?.near === 1 ? DT : 0) });
-  assert.ok(touched > 5, `they touched you for ${touched.toFixed(1)} seconds in a minute and a half`);
-});
-
-test('animals without a voice answer with their body, a manta with a somersault', () => {
-  for (const species of ['whaleshark', 'hammerhead', 'manta']) {
-    const s = stage(species);
-    const { group, player } = s;
-    const seen = (v) => v.applyQuaternion(player.heading.clone().invert());
-    attend(group, 'curious', 1e9);
-    swim(s, 10);
-    group.exchanges = MANNERS.calm.joins - 1; // with this answer they join you
-    hear(group, { from: player.position, species: 'humpback', kind: 'call', at: s.scene.time, answers: true });
-    let member = null;
-    const start = new Vector3();
-    let [over, farthest, turned] = [false, 0, 0];
-    swim(s, 14, {
-      each() {
-        member ??= group.members.find(({ gesture }) => gesture > 0);
-        if (!member) return;
-        const { body, loops } = member;
-        turned = Math.max(turned, Math.abs(Math.sin(body.turned / 2)));
-        const place = seen(body.position.clone().sub(player.position));
-        if (!loops) return;
-        if (!over && farthest === 0) start.copy(place);
-        farthest = Math.max(farthest, place.distanceTo(start), 0.01);
-        over ||= seen(body.up.clone()).y < -0.8;
-      },
-    });
-    assert.equal(group.mood, 'follow');
-    assert.ok(member, `${species}: nobody has answered`);
-    assert.equal(member.gesture > 0, false, 'it is over by now');
-    if (species !== 'manta') {
-      assert.ok(turned > (species === 'whaleshark' ? 0.95 : 0.5), `${species}: it hardly turned`);
-      continue;
-    }
-    assert.ok(over, 'the manta was never on its back');
-    assert.ok(farthest < 5 * group.L, `it was swept ${(farthest / group.L).toFixed(1)} lengths away`);
-    assert.ok(seen(member.body.up.clone()).y > 0.7 && member.body.forward.dot(player.forward) > 0.7, 'it does not swim on beside you');
-  }
-});
-
-test('a low voice is heard from farther away than a high one, whoever listens', () => {
-  const hears = (listener, caller, far) => {
-    const { group } = stage(listener);
-    const from = group.centre.clone().add(new Vector3(far, 0, 0));
-    return arrival(group, { from, species: caller, strength: 1 }, 10, 1000) < Infinity;
-  };
-  assert.ok(hears('dolphin', 'bluewhale', 2000), 'a dolphin hears a blue whale far away');
-  assert.ok(!hears('bluewhale', 'dolphin', 2000), 'but the blue whale does not hear the dolphin');
-  assert.ok(hears('bluewhale', 'dolphin', 600));
-  for (const fish of ['whaleshark', 'hammerhead', 'manta']) {
-    assert.ok(hears(fish, 'bluewhale', 600));
-    assert.ok(!hears(fish, 'bluewhale', 900), `a ${fish} only notices what is close`);
-  }
-});
-
-test('a singer is seen to sing as long as its phrase is heard', () => {
-  const s = stage('humpback', 'humpback', { count: 1 });
-  const { group, events } = s;
-  const [{ body }] = group.members;
-  let since = null;
-  events.chat = (member, from, kind) => {
-    assert.equal(kind, 'song');
-    since ??= s.scene.time;
-  };
-  begin(group, 'sing', 1e9);
-  Object.assign(group, { restless: 1e9, chatAt: 0.1 });
-  swim(s, 8.5, {
-    speed: 0,
-    steer: () => [0, 0],
-    each: (t) => since === null || t < since + 0.1 || assert.equal(body.voice, 1, `after ${t - since} s`),
-  });
-  assert.ok(since !== null);
-});
-
-test('nobody takes up an old conversation while others are talking', () => {
-  const s = stage('orca');
-  const { group, scene, events } = s;
-  const still = { speed: 0, steer: () => [0, 0] };
-  let calls = 0;
-  events.chat = () => calls++;
-  begin(group, 'travel', 1e9);
-  Object.assign(group, { restless: 1e9, chatAt: 0.1 });
-  swim(s, 0.2, still);
-  assert.ok(calls === 1 && group.calls > 0, 'they are in the middle of it');
-  scene.time += 60; // so long they were too far away from you to be heard
-  scene.spoke({}); // and somebody else has just begun
-  swim(s, 14, still);
-  assert.equal(calls, 1);
-});
-
-test('a long song is answered again and again', () => {
-  const s = stage('dolphin');
-  const spread = createAnswers({ scene: s.scene, groups: [s.group], chance: createRandom(3) });
-  let tellIn = 0;
-  swim(s, 90, {
-    // as in play/rules/voice.js
-    each() {
-      if ((tellIn -= DT) > 0) return;
-      tellIn = 1.1;
-      spread({ from: s.player.position, species: 'humpback', kind: 'song', strength: 1 });
-    },
-  });
-  const answers = s.log.filter(({ what }) => what === 'answer').map(({ at }) => at);
-  assert.ok(answers.length >= 6, `only ${answers.length} answers to 90 seconds of song`);
-  for (let i = 1; i < answers.length; i++) assert.ok(answers[i] - answers[i - 1] > 8, 'they answer too often');
-});
-
-test('whoever has noticed you comes over, also from a meal at the ground', () => {
-  for (const species of SPECIES_IDS)
-    for (const mood of ['travel', 'feed']) {
-      const s = stage(species);
-      const { group, player } = s;
-      group.centre.set(900, 900, 0).setLength(1290);
-      settle(group);
-      begin(group, mood, 60);
-      // as in life/visits.js
-      Object.assign(group, { restless: 0, eager: true, speed: group.cruise * 3 });
-      group.goal.copy(player.position);
-      let came = Infinity;
-      let fastest = 0;
-      swim(s, 25, {
-        each(t) {
-          if (group.mood === 'curious') came = Math.min(came, t);
-          else if (came === Infinity) fastest = Math.max(fastest, group.speed);
-        },
-      });
-      assert.ok(came < 20, `${species}: from ${mood} they have not come within 20 seconds`);
-      assert.ok(fastest < 500, `${species}: from ${mood} they raced at ${fastest.toFixed(0)} units a second`);
-    }
-});
-
 test('dolphins flee from an orca, humpbacks go for it, sperm whales close ranks', () => {
   const dolphins = stage('dolphin', 'orca');
   call(dolphins);
@@ -397,55 +214,6 @@ test('dolphins flee from an orca, humpbacks go for it, sperm whales close ranks'
     assert.ok(m.body.forward.dot(middle.clone().sub(m.body.position).normalize()) > 0.8, 'a head points outward');
   const calf = group.members.find((m) => m.calf).calf;
   assert.ok(calf.animal.position.distanceTo(middle) < group.L * 0.5, 'the calf is not in the middle');
-});
-
-test('whoever is frightened by others swims away from them, and not from you far behind', () => {
-  for (const [scared, danger, me] of [
-    ['dolphin', 'orca', 'orca'],
-    ['orca', 'humpback', 'humpback'],
-  ]) {
-    const s = stage(scared, me);
-    const { group, scene, player } = s;
-    const { group: others } = stage(danger, me, { seed: 9 });
-    group.centre.set(0, 1500, 0);
-    others.centre.set(-100, 1500, 0);
-    player.position.set(1100, 1500, 0);
-    for (const g of [group, others]) {
-      settle(g);
-      begin(g, 'travel', 1e9);
-    }
-    meet(group, others, scene);
-    assert.ok(['flee', 'wary'].includes(group.mood), `${scared}: ${group.mood}`);
-    // your voice from far behind does not make them turn round
-    if (scared === 'orca') hear(group, { from: player.position, species: 'dolphin', kind: 'call', at: scene.time + 1, answers: false });
-    swim(s, 8, { speed: 0, steer: () => [0, 0] });
-    const far = group.centre.distanceTo(others.centre);
-    assert.ok(far > 130, `${scared} are ${far.toFixed(0)} units away from the ${danger} after 8 seconds`);
-  }
-});
-
-test('wild humpbacks chase orcas off, also when they were resting or eating', () => {
-  for (const mood of ['travel', 'rest', 'feed', 'social']) {
-    const s = stage('humpback');
-    const { group, scene } = s;
-    const { group: orcas } = stage('orca', 'humpback', { seed: 9 });
-    group.centre.set(-150, 1500, 0);
-    orcas.centre.set(0, 1500, 0);
-    for (const g of [group, orcas]) {
-      settle(g);
-      begin(g, g === group ? mood : 'travel', 1e9);
-    }
-    let flees = Infinity;
-    for (let second = 0; second < 40 && flees === Infinity; second++) {
-      meet(group, orcas, scene);
-      if (orcas.mood === 'wary') flees = second;
-      swim(s, 1, { speed: 0, steer: () => [0, 0], each: () => updateGroup(orcas, DT, scene) });
-    }
-    assert.ok(
-      flees < 20,
-      `from ${mood}: they did not get to the orcas, ${group.centre.distanceTo(orcas.centre).toFixed(0)} units are left`,
-    );
-  }
 });
 
 test('groups merge, and split when they are too large', () => {

@@ -38,7 +38,7 @@ const MOODS = {
 };
 const SPELL = [10, 16]; // seconds, for moods that are not in social.js
 const SINGS = 0.2; // how often a lone male sings instead, where it is warm
-const EATS_IN_THE_WARMTH = 0.3; // a nomad that feeds in the cold eats hardly anything there: so much of its usual share
+const EATS_IN_THE_WARMTH = 0.3; // whoever finds its food in the cold eats hardly anything in the warm places: so much of its usual share
 
 /** @param {Group} group */
 export const moodOf = (group) => MOODS[group.mood];

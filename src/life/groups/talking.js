@@ -1,6 +1,6 @@
 // Small talk and breathing, only where you could notice it. Talk comes in bouts: two of them call back and forth, then it is quiet for minutes.
 // A singer sings a phrase or two and pauses. Nobody begins while others are heard.
-import { max, round, sqrt } from '../../core/math.js';
+import { cos, max, round, sqrt } from '../../core/math.js';
 import { otherThan } from './member.js';
 import { moodOf } from './moods.js';
 import { shapeOf } from './shapes.js';
@@ -14,6 +14,9 @@ const AUDIBLE = 900; // units: farther away nobody notices them
 const SINGER = { calls: [1, 2], pause: [9.5, 12], every: [45, 90] };
 const SOUNDS = { call: 1.2, song: 9 }; // seconds that you can see it sound. How long a phrase is stands in audio/calls/humpback.js
 const WAITS = [5, 20]; // seconds until they try again while others are heard
+// seconds after which those come up who breathe together with another one, side by side or one after the other
+const TOGETHER = [0.05, 0.35];
+const IN_TURN = [0.2, 1.8];
 
 /**
  * @param {Group} group
@@ -58,18 +61,30 @@ function speak(group, scene) {
   group.chatAt = random.span(...(group.calls ? habit.pause : habit.every));
 }
 
-/** Everybody comes up for air when it needs to. Neighbours in step breathe together */
+/** nobody blows in the middle of a song, or through its own belly while it lies on its back */
+const canBreathe = ({ body, sounding }) => sounding <= 0 && cos(body.turned) > 0.5;
+/** Everybody comes up for air when it needs to. Neighbours in step breathe together, and in some kinds the whole group does at rest */
 function breathe(group, dt, scene) {
-  const { random, members, social } = group;
+  const { random, members, social, mood } = group;
   // in a large group each one takes a little longer, or the blows would never end
   const crowd = sqrt(max(1, members.length / 3));
+  /** it comes up as well, that is soon, unless it would do so anyway */
+  const takeAlong = (member, soon) => {
+    if (member.breathAt < soon[1]) return;
+    member.breathAt = random.span(...soon);
+    member.follows = true;
+  };
   members.forEach((member, i) => {
-    if ((member.breathAt -= dt) > 0) return;
+    if ((member.breathAt -= dt) > 0 || !canBreathe(member)) return;
+    const { follows } = member;
+    member.follows = false;
     member.breathAt = random.span(...social.breath) * crowd;
     scene.events.breathe(member.body);
+    // whoever has been taken along takes nobody else along, or they would remind each other for ever
+    if (follows) return;
     const mate = members[i ^ 1];
-    if (mate && social.own.pairs && inStep(member) && mate.breathAt > 0.4) mate.breathAt = random.span(0.05, 0.35);
-    if (!social.breathesInTurn || group.mood !== 'rest') return;
-    for (const other of members) if (other !== member && other.breathAt > 5) other.breathAt = random.span(0.2, 1.8);
+    if (mate && social.own.pairs && inStep(member)) takeAlong(mate, TOGETHER);
+    if (!social.breathesInTurn || mood !== 'rest') return;
+    for (const other of members) if (other !== member) takeAlong(other, IN_TURN);
   });
 }

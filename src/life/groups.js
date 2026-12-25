@@ -1,6 +1,6 @@
 // Wild groups: what happens to one of them in every frame, one thing after the other. What each of these things looks like stands in groups/, and
 // this is the way in for the rest of the game. Nothing here draws, so the whole social life runs in node too (test/life-groups.test.mjs).
-import { clamp } from '../core/math.js';
+import { clamp, min } from '../core/math.js';
 import { feeling, MANNERS } from './social.js';
 import { join, listen, sayGoodbye } from './groups/answering.js';
 import { makeRoom } from './groups/avoiding.js';
@@ -28,7 +28,7 @@ export { attend, begin, isBound } from './groups/moods.js';
 export { measure } from './groups/neighbours.js';
 export { createScene, TOO_FAST } from './groups/scene.js';
 
-const NEAR = [1650, 1900]; // units from your eye: closer than this they swim one by one, farther than that they keep their places
+const NEAR = [1650, 1900]; // units from your eye, or from you: closer than this they swim one by one, farther than that they keep their places
 const AWAY = { seconds: 25, units: 600 }; // whoever has said goodbye leaves you alone for that long and swims off so far at least
 /** friends that come to see you again. chance: how often, looks: for how many seconds, joins: after how many they swim along, within: units */
 const RETURNS = { chance: 0.5, looks: 12, joins: 7, within: 900 };
@@ -43,7 +43,9 @@ export function updateGroup(group, dt, scene) {
   group.since += dt;
   group.restless -= dt;
   group.far = group.centre.distanceTo(scene.eye);
-  const near = group.far < NEAR[group.near ? 1 : 0];
+  // whoever is with you does not leave because the camera does, as in the finale
+  const far = isBound(group) ? min(group.far, group.centre.distanceTo(scene.player.position)) : group.far;
+  const near = far < NEAR[group.near ? 1 : 0];
   if (near && !group.near) wakeUp(group);
   group.near = near;
 
