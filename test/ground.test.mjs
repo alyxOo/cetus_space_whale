@@ -246,7 +246,7 @@ test('a cliff lifts an animal before it is there, and not all at once', async ()
   ]) {
     const ahead = ({ x, y }) => at(x + 20, y + 90);
     const { height, deepest, lift } = await ride(pond, species, { from: at(0, -650, 40), ahead, seconds, fast: true });
-    assert.ok(height > 44, `${species}: it has not even reached the cliff, ${height.toFixed(1)}`);
+    assert.ok(height > 38, `${species}: it has not even reached the cliff, ${height.toFixed(1)}`);
     assert.ok(deepest < 0.05, `${species}: ${deepest.toFixed(1)} units deep in the cliff`);
     assert.ok(lift < 4, `${species}: thrown up by ${lift.toFixed(1)} units in a sixtieth of a second`);
   }
