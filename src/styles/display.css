@@ -2,6 +2,7 @@
 
 /* ================= the display while you swim ================= */
 #hud {
+  --mist: #e2d8fd; /* paler than in the menus: there may be bright snow behind it */
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -378,6 +379,8 @@
 }
 #songNote {
   flex: 1;
+  padding: 20px 0 20px 20px; /* room for the dark rim of the words, or it would end in a box */
+  margin: -20px 0 -20px -20px;
   overflow: hidden;
   color: var(--mist);
   white-space: nowrap;
@@ -692,6 +695,8 @@
     height: 15px;
   }
   #company li span {
+    padding: 12px 0 12px 12px;
+    margin: -12px 0 -12px -12px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
