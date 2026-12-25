@@ -43,6 +43,12 @@ export function createHud() {
   const news = createNews(announce);
   const lessons = createLessons({ announce, isBusy: () => arrival.isShown });
   let time = 0;
+  /** whatever it still wanted to say belongs to where you were */
+  function forget() {
+    arrival.forget();
+    news.forget();
+    lessons.forget();
+  }
 
   return {
     /** the big name of a place, for which lessons and markers step aside */
@@ -62,7 +68,11 @@ export function createHud() {
       flashLight.className = '';
       restart(flashLight, kind);
     },
-    show: (on) => setClass(hud, 'away', !on),
+    forget,
+    show(on) {
+      setClass(hud, 'away', !on);
+      if (!on) forget();
+    },
     /** every frame while playing @param {number} dt @param {View} view */
     update(dt, view) {
       time += dt;

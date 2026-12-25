@@ -61,6 +61,12 @@ export function createLessons({ announce, isBusy }) {
       Object.assign(current, { done: true, left: GLAD });
       lesson.classList.add('done');
     },
+    /** the moments that they were about are over */
+    forget() {
+      queue.length = 0;
+      Object.assign(current, { id: null, left: 0 });
+      lesson.classList.add('away');
+    },
     update(dt) {
       time += dt;
       if (current.id && current.hands !== readHands() && !current.done) write();

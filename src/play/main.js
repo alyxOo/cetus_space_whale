@@ -92,6 +92,7 @@ async function load(id, seed) {
   await breathe();
   g?.dispose();
   g = null;
+  hud.forget();
   takeDetail();
   loadVoyage(id, seed);
   resize();
