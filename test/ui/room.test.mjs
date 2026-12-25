@@ -96,10 +96,10 @@ after(async () => {
   assert.deepEqual(problems, []);
 });
 
-/** look(page) returns what is wrong on a page. Nothing may be, on any size. which: 'glass' for fingers only */
+/** look(page) returns what is wrong on a page. Nothing may be, on any size. which: 'mouse' for computers only */
 async function onEverySize(look, which = 'all') {
   const flaws = [];
-  for (const { page, sizes } of pages.slice(0, which === 'glass' ? 1 : 2))
+  for (const { page, sizes } of which === 'mouse' ? pages.slice(1) : pages)
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => {
@@ -213,5 +213,22 @@ test('the button that gives back the film camera does not lie over the count of 
       ui.lay.show({ isYours: true }, 0.2);
       return ui.lay.isSeen('corner') ? ui.lay.clashes(['tally'], ['corner']) : ['there are no buttons'];
     }),
+  ),
+);
+
+test('the name under the mouse does not end at the edge of the window', { skip }, () =>
+  onEverySize(
+    (page) =>
+      page.evaluate(() => {
+        const flaws = [];
+        for (let x = 0.5; x < 1; x += 0.03) {
+          ui.hud.hover({ name: 'Scalloped hammerhead', x, y: 0.5 });
+          const { left, right } = document.getElementById('hover').getBoundingClientRect();
+          if (left < 0 || right > innerWidth) flaws.push(`at ${x.toFixed(2)} from ${left.toFixed(0)} to ${right.toFixed(0)}`);
+        }
+        ui.hud.hover(null);
+        return flaws;
+      }),
+    'mouse',
   ),
 );
