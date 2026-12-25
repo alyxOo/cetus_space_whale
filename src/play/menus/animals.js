@@ -2,6 +2,7 @@
 import { round } from '../../core/math.js';
 import { SPECIES, SPECIES_IDS } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
+import { feeling, MANNERS } from '../../life/social.js';
 import { at, make, shape } from '../page/elements.js';
 import { EXCHANGES_FOR_FRIENDSHIP, isFriend, logbook, state, trust } from '../state.js';
 
@@ -12,21 +13,26 @@ export function trustDots(species) {
   return make('span', { class: 'trust', role: 'img', 'aria-label': texts.animals.trust(n, EXCHANGES_FOR_FRIENDSHIP) }, ...dots);
 }
 
+/** How to win the trust of an animal. you: the one that you are. Hunters keep silent, and whoever flees from you never answers either */
+export function howToWin(species, you) {
+  const { befriend, silent, deaf } = texts.animals;
+  if (!MANNERS[feeling(species, you)].answers) return deaf(SPECIES[you].name);
+  const tell = SPECIES[species].voice === 'none' ? silent : befriend;
+  return tell(logbook.animals[species] ?? 0, EXCHANGES_FOR_FRIENDSHIP);
+}
+
 /** isPlaying(): the menu was opened from a pause, so the animal changes right where it is */
 export function createAnimals({ choice, screens, swimAs, isPlaying }) {
   const words = texts.animals;
-  const isYou = (species) => species === (isPlaying() ? state.species : choice.species);
+  const you = () => (isPlaying() ? state.species : choice.species);
+  const isYou = (species) => species === you();
   const isMet = (species) => isFriend(species) || species in logbook.animals;
   const nameOf = (species) => (isMet(species) ? SPECIES[species].name : words.unknown);
 
   /** the lines below the outlines */
   function look(species) {
     const friend = isFriend(species);
-    const { voice, eats } = SPECIES[species];
-    const howTo = voice === 'none' ? words.silent : words.befriend;
-    const line = friend
-      ? `${texts.species[species].facts[0]} ${texts.eats(Object.keys(eats))}`
-      : howTo(logbook.animals[species] ?? 0, EXCHANGES_FOR_FRIENDSHIP);
+    const line = friend ? `${texts.species[species].facts[0]} ${texts.eats(Object.keys(SPECIES[species].eats))}` : howToWin(species, you());
     at('animalCard').replaceChildren(
       make('h3', {}, nameOf(species)),
       friend ? make('b', { class: isYou(species) ? 'you' : null }, isYou(species) ? words.you : words.choose) : trustDots(species),

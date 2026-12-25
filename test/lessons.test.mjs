@@ -10,6 +10,7 @@ import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { feeling, MANNERS } from '../src/life/social.js';
 import { createLessons } from '../src/play/hud/lessons.js';
+import { howToWin } from '../src/play/menus/animals.js';
 import { watchFriendships } from '../src/play/rules/friendships.js';
 import { createLessons as createMoments } from '../src/play/rules/lessons.js';
 import { isFriend, logbook, state } from '../src/play/state.js';
@@ -87,6 +88,23 @@ test('only those who would answer you are said to listen. Hunters keep silent, a
       assert.deepEqual(taught, listens ? ['talk'] : [], `${you} meets ${species}`);
     }
   state.species = 'humpback';
+  logbook.animals = {};
+});
+
+test('the menu tells how to win an animal, and whoever never gets an answer from it reads as whom it works', () => {
+  logbook.animals = {};
+  for (const species of SPECIES_IDS.filter((id) => !isFriend(id))) {
+    assert.ok(MANNERS[feeling(species, 'humpback')].answers, `${species} answers a humpback`);
+    for (const you of SPECIES_IDS.filter((id) => id !== species)) {
+      const line = howToWin(species, you);
+      if (MANNERS[feeling(species, you)].answers)
+        assert.match(line, /^(Call when it is near|It has no voice, but it feels yours)/, `${you}, ${species}`);
+      else assert.match(line, /^It never answers an? [a-z ]+\. Swim as a humpback whale and call it\.$/, `${you}, ${species}`);
+    }
+  }
+  assert.equal(howToWin('orca', 'dolphin'), 'It never answers a bottlenose dolphin. Swim as a humpback whale and call it.');
+  logbook.animals.manta = 1;
+  assert.match(howToWin('manta', 'orca'), /^It never answers an orca/, 'also when it has answered somebody else');
   logbook.animals = {};
 });
 

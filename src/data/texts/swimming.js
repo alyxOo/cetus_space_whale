@@ -7,7 +7,7 @@ const AGES = [
   { below: 0.8, words: 'half grown' },
   { below: Infinity, words: 'nearly grown' },
 ];
-const withArticle = (animal) => `${/^[aeio]/i.test(animal) ? 'an' : 'a'} ${animal.toLowerCase()}`;
+export const withArticle = (animal) => `${/^[aeio]/i.test(animal) ? 'an' : 'a'} ${animal.toLowerCase()}`;
 /** 'The Sun' and 'A pulsar' are names as well, but in the middle of a sentence they have a small letter */
 const within = (name) => name.replace(/^(The|An?) /, (article) => article.toLowerCase());
 /** something you have pointed at, see play/pointing.js. Places have names of their own, the others are only one of many */

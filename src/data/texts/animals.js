@@ -1,4 +1,5 @@
 // What the logbook and the menus say about the animals.
+import { withArticle } from './swimming.js';
 
 const often = (n) => ['never', 'once', 'twice'][n] ?? `${n} times`;
 
@@ -17,6 +18,8 @@ export const animals = {
       n < 1
         ? `It has no voice, but it feels yours. Call when it is near and see how it turns to you, ${of} times.`
         : `It has turned to you ${often(n)}. ${of - n === 1 ? 'One more time' : of - n + ' more times'} and it trusts you.`,
+    /** it hunts the animal that you are, or it flees from it */
+    deaf: (you) => `It never answers ${withArticle(you)}. Swim as a humpback whale and call it.`,
     trust: (n, of) => `Trust: ${n} of ${of}`,
   },
 
