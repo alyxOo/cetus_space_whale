@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 90
     env:
       BROWSER: ${{ matrix.browser }}
+      SCREEN: ${{ matrix.browser == 'firefox' && 'xvfb-run -a' || '' }} # without a screen Firefox has no WebGL
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -28,7 +29,7 @@ jobs:
       - run: npm ci && npm install --no-save playwright
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run build -- --test
-      - run: xvfb-run -a node test/release.mjs
+      - run: $SCREEN node test/release.mjs
       - name: plays
         if: always()
         run: |
@@ -36,11 +37,11 @@ jobs:
           for play in "keys" "touch 390 844 touch=1" "flow" "save" "away" "graphics quick=1" "places at=earth,saturn,triton"; do
             set -- $play
             echo "== $play"
-            xvfb-run -a node test/game.mjs "test/plays/$1.mjs" "${@:2}" || failed=1
+            $SCREEN node test/game.mjs "test/plays/$1.mjs" "${@:2}" || failed=1
           done
           exit $failed
       - if: always()
-        run: xvfb-run -a node --test --test-concurrency=1 test/ui/*.test.mjs
+        run: $SCREEN node --test --test-concurrency=1 test/ui/*.test.mjs
       - if: always()
         uses: actions/upload-artifact@v7
         with:
