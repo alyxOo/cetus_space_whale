@@ -42,6 +42,47 @@ test('what plants answer to a song fits the chord that sounds, comes on the beat
   assert.ok(Math.max(...Object.values(loud)) < 0.25, `${Math.max(...Object.values(loud))} is louder than an echo`);
 });
 
+test('a plant that answers later plays the chord that sounds by then', () => {
+  for (const id of ['cetus', 'solar', 'endless']) {
+    const card = createSoundCard();
+    const engine = createEngine(card);
+    const music = createMusic(engine, id, { seed: 3 });
+    const sounds = createSounds(engine, () => music);
+    const part = 128 * music.sixteenth;
+    const steps = []; // the chord of every sixteenth
+    const heard = [];
+    for (let next = 0.12, sing = 1; next < 3 * part; next += music.sixteenth) {
+      music.schedule(next + 0.01);
+      steps.push(music.chord());
+      card.currentTime = next - 0.1;
+      if (card.currentTime < sing) continue;
+      sing += 1.1;
+      for (const wait of [0.1, 1, 2, 3]) {
+        const before = card.sources.length;
+        sounds.chimes([{ rings: 'wood', wait, size: (wait * sing) % 1, distance: 100, pan: 0, strength: 1 }]);
+        const [{ from, playbackRate }] = card.sources.slice(before);
+        heard.push({
+          sung: Math.floor((next - 0.12) / part + 1e-6),
+          from,
+          note: Math.round(69 + 12 * Math.log2((playbackRate.goal * 262) / 440)),
+        });
+      }
+      card.sounding();
+    }
+    let other = 0;
+    for (const { sung, from, note } of heard) {
+      const step = Math.round((from - 0.12) / music.sixteenth);
+      if (step >= steps.length) continue;
+      const names = steps[step].map((one) => one % 12);
+      if (names.includes(note % 12)) continue;
+      // which part comes next is only known when it begins, so there it may be another note that fits
+      assert.ok(Math.floor(step / 128) > sung, `${id}: ${note % 12} over the chord ${names} at step ${step}`);
+      other++;
+    }
+    assert.ok(heard.length > 150 && other < 0.04 * heard.length, `${id}: ${other} of ${heard.length} play something else`);
+  }
+});
+
 test('however many plants answer, a phone can take it, and in the end it is quiet again', () => {
   const card = createSoundCard();
   const engine = createEngine(card, { light: true });

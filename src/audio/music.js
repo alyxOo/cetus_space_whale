@@ -1,6 +1,6 @@
 // Plays the pieces: a synthwave band whose players join in as more worlds wake, and who play softer or wilder with the mood.
 // Everything is planned a moment ahead on the clock of the sound card, so it stays in time whatever the picture does.
-import { clamp, floor, sin, TAU } from '../core/math.js';
+import { clamp, floor, max, sin, TAU } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 import { createArrangement } from './music/arrangement.js';
 import { createForm } from './music/form.js';
@@ -93,8 +93,15 @@ export function createMusic(engine, pieceId, { seed = 1 } = {}) {
     sweet: (k) => noteOf(piece.sweet, k),
     /** the first sixteenth from a time on, for whatever wants to sound in time with it */
     onBeat: (at) => next - floor((next - at) / sixteenth) * sixteenth,
-    /** the chord that is sounding. step has moved on already, after the last sixteenth of a part to the beginning of the next one */
-    chord: () => passage?.chords[((step + STEPS - 1) % STEPS) >> 4].notes ?? A_MINOR,
+    /**
+     * The chord that sounds at a time, by default the one of right now. step has moved on already, after the last sixteenth of a part to the beginning of the
+     * next one. What that will be nobody knows before it begins, so later on there are only the notes that always fit
+     */
+    chord(at = next - sixteenth) {
+      const k = ((step + STEPS - 1) % STEPS) + floor((at - next) / sixteenth + 1.001);
+      if (k >= STEPS) return piece.sweet.map((_, i) => noteOf(piece.sweet, i));
+      return passage?.chords[max(0, k) >> 4].notes ?? A_MINOR;
+    },
     stop: (seconds = 1.5) => mixer.close(seconds),
   };
 }
