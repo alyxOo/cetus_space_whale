@@ -19,7 +19,7 @@ import { slotOf } from '../state.js';
  */
 
 /** larger numbers and longer lists make no sense */
-const MOST = { krill: 1e9, seconds: 1e9, exchanges: 1e6, sky: 999999, worlds: 64, calves: 1e4 };
+const MOST = { krill: 1e9, seconds: 1e9, exchanges: 1e6, sky: 999999, worlds: 64, calves: 1e4, waits: 3600 };
 const SKY = '[1-9]\\d{0,5}'; // the number of an endless sky
 const VOYAGE = new RegExp(`^voyage-(?:${Object.keys(VOYAGES).join('|')}|endless-${SKY})$`);
 const ENDLESS_WORLD = new RegExp(`^e(${SKY})-([a-z]{3,20})$`);
@@ -61,9 +61,11 @@ const CHECKS = {
     const clean = {};
     for (const [species, calf] of partsOf(all)) {
       if (!SPECIES_IDS.includes(species) || !SPECIES[species].young || !isObject(calf)) continue;
-      const { age, number } = calf;
+      const { age, number, waits } = calf;
       const makesSense = typeof age === 'number' && age >= 0 && age <= 1 && Number.isInteger(number) && number > 0 && number <= MOST.calves;
-      if (makesSense) clean[species] = { age, number };
+      if (!makesSense) continue;
+      const left = amount(waits, MOST.waits);
+      clean[species] = left === null ? { age, number } : { age, number, waits: left };
     }
     return clean;
   },

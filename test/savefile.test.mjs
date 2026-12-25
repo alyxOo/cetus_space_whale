@@ -23,7 +23,7 @@ const evenings = () => ({
     animals: { orca: 4, dolphin: 2, manta: 0 },
     phenomena: { m77: true, 'pulsar-4711': true, 'comet-4711': true },
   },
-  calves: { humpback: { age: 0.3142, number: 1 }, orca: { age: 1, number: 2 } },
+  calves: { humpback: { age: 0.3142, number: 1 }, orca: { age: 1, number: 2, waits: 120 } },
   last: { voyage: 'endless', seed: 4711, species: 'orca' },
   lessons: ['steer', 'call', 'sing'],
   prefs: { sound: false, calm: true },
@@ -228,6 +228,18 @@ test('both sides keep every world, place, animal and friend', () => {
   assert.deepEqual(both['voyage-solar'], evenings()['voyage-solar']);
   assert.deepEqual(both['voyage-endless-7'], phone['voyage-endless-7']);
   assert.deepEqual(merge(both, evenings()), both, 'loading the same file twice changes nothing');
+});
+
+test('the next calf comes as soon as the sooner of two saves says, and nonsense about it is dropped', () => {
+  const grown = (waits) => ({ calves: { orca: { age: 1, number: 2, ...(waits !== undefined && { waits }) } } });
+  for (const [a, b, best] of [
+    [200, 40, 40],
+    [40, 200, 40],
+    [undefined, 40, 40],
+    [40, undefined, 40],
+  ])
+    assert.equal(merge(grown(a), grown(b)).calves.orca.waits, best, `${a} and ${b}`);
+  for (const nonsense of [-1, 1e9, 'soon', null, NaN]) assert.deepEqual(check(grown(nonsense)), grown(), String(nonsense));
 });
 
 test('of two calves the one that has come further stays: the later one, or the older one', () => {

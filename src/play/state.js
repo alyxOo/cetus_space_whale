@@ -61,14 +61,18 @@ export function noteExchange(species) {
 }
 
 /**
- * The calf of every species that you have been, see rules/childhood.js. age: 0 just born .. 1 grown. number: which of your young it is
- * @typedef {Record<string, { age: number, number: number }>} Calves
+ * The calf of every species that you have been, see rules/childhood.js. age: 0 just born .. 1 grown. number: which of your young it is. waits: once it is
+ * grown, how many seconds of swimming until the next one is born
+ * @typedef {Record<string, { age: number, number: number, waits?: number }>} Calves
  */
 /** @type {Calves} */
 export const calves = store.get('calves') ?? {};
 const DIGITS = 1e4; // so finely the age of a calf is kept
 function saveCalves() {
-  const list = Object.entries(calves).map(([species, { age, number }]) => [species, { age: Math.round(age * DIGITS) / DIGITS, number }]);
+  const list = Object.entries(calves).map(([species, { age, number, waits }]) => {
+    const calf = { age: Math.round(age * DIGITS) / DIGITS, number };
+    return [species, waits === undefined ? calf : { ...calf, waits: Math.max(0, Math.round(waits)) }];
+  });
   if (list.length) store.set('calves', Object.fromEntries(list));
 }
 

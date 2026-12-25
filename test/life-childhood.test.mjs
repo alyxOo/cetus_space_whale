@@ -233,7 +233,8 @@ test('what becomes of them: whoever leaves calls and swims off, whoever stays is
     if (leaves === 'none') assert.equal(what, 'stays', id);
     if (leaves === 'sons') assert.ok(['son', 'daughter'].includes(what), id);
     assert.equal(s.life.calf, null);
-    assert.deepEqual(s.life.childhood, { age: 1, number: 1 });
+    const { age, number, waits } = s.life.childhood;
+    assert.deepEqual([age, number, waits > 0 && waits <= 300], [1, 1, true]);
     const isThere = () => s.life.groups.some((g) => g.members.some((m) => m.body === animal));
     assert.ok(isThere(), `${id}: it has vanished`);
     const calls = s.voices.filter(({ seed, kind, calf }) => seed === animal.seed && kind === 'call' && !calf);
@@ -330,6 +331,20 @@ test('friends come along on the longest journey, also on a slow machine', async 
   assert.equal(s.events.filter(({ event }) => event === 'leave').length, 0, 'they have said goodbye');
   for (const { body } of friends.members) assert.ok(farFrom(s, body) < 4, `${farFrom(s, body)} lengths away`);
   s.life.dispose();
+});
+
+test('the wait for the next one goes on where it was when you come back', async () => {
+  const s = await swim('humpback', { age: 1, number: 1, waits: 40 });
+  s.run(30);
+  assert.equal(s.told().join(), '');
+  const { waits } = s.life.childhood;
+  assert.ok(Math.abs(waits - 10) < 0.5, `${waits} seconds are left`);
+  s.life.dispose();
+  const again = await swim('humpback', { age: 1, number: 1, waits });
+  again.lookAway = true;
+  again.run(15);
+  assert.equal(again.told().join(), 'born');
+  again.life.dispose();
 });
 
 test('nobody is born and no body changes where you can see it', async () => {

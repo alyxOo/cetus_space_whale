@@ -18,12 +18,13 @@ function mergeLogbooks(a, b) {
   for (const [id, n] of partsOf(b.animals)) animals[id] = Math.max(n, animals[id] ?? 0);
   return { worlds: { ...b.worlds, ...a.worlds }, animals, phenomena: { ...b.phenomena, ...a.phenomena } };
 }
-/** for each species the calf that has come further: a later one, or the same one when it is older */
+/** for each species the calf that has come further: a later one, the same one when it is older, or the one whose next sibling comes sooner */
 function mergeCalves(a, b) {
   const both = { ...b, ...a };
   for (const [species, calf] of partsOf(b)) {
-    const { number = 0, age = 0 } = a[species] ?? {};
-    if (calf.number > number || (calf.number === number && calf.age > age)) both[species] = calf;
+    const { number = 0, age = 0, waits = Infinity } = a[species] ?? {};
+    const steps = [calf.number - number, calf.age - age, waits - (calf.waits ?? Infinity)];
+    if (steps.find((step) => step) > 0) both[species] = calf;
   }
   return both;
 }

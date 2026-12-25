@@ -26,12 +26,11 @@ const APART = 101; // from the seed of one to the seed of the next
  * emit('calf', { what }) tells the rest of the game what happens: born, eats, leaves, stays, daughter or son
  */
 export function createFamily({ scene, groups, parent, voices, chance, emit }) {
-  /** number counts your young. This is the one you have, or the last one if it is grown, with age 1 @type {{ age: number, number: number } | null} */
+  /** The one you have, or the last one if it is grown, see Calves in play/state.js @type {{ age: number, number: number, waits?: number } | null} */
   let childhood = null;
   let calf = null;
   let bigger = null; // the body for its next stage, ready to take over
   let unborn = null; // the next calf, ready to come out
-  let waiting = 0; // seconds until then
   let lookIn = 0;
 
   const seedOf = (number) => scene.player.seed * 13 + 5 + (number - 1) * APART;
@@ -105,7 +104,7 @@ export function createFamily({ scene, groups, parent, voices, chance, emit }) {
     calf = null;
     bigger?.dispose();
     bigger = null;
-    waiting = chance.span(...NEXT);
+    childhood.waits = chance.span(...NEXT);
     if (stays(number)) kin.welcome([animal]);
     else kin.farewell(animal);
     emit('calf', { what: leaves === 'all' ? 'leaves' : leaves === 'none' ? 'stays' : isSon(number) ? 'son' : 'daughter' });
@@ -149,14 +148,15 @@ export function createFamily({ scene, groups, parent, voices, chance, emit }) {
       childhood = { age: 0, number: 1, ...kept };
       const { age, number } = childhood;
       if (age < 1) calf = raise(bodyOf(age, number), age, number);
-      else waiting = chance.span(...NEXT);
+      else childhood.waits ??= chance.span(...NEXT);
       const grown = Array.from({ length: age < 1 ? number - 1 : number }, (_, i) => i + 1);
       const numbers = grown.filter(stays).slice(-MOST);
       if (numbers.length) kin.welcome(numbers.map(ghostOf));
     },
     /** You have been swimming for dt seconds: your calf is so much older, or the next one closer */
     raise(dt) {
-      if (!calf) return void (waiting -= dt);
+      if (!calf && childhood) childhood.waits -= dt;
+      if (!calf) return;
       childhood.age = min(1, childhood.age + dt / CHILDHOOD);
       if (calf.grow(childhood.age)) scene.outlines.young = null; // the groups look again how large it is
     },
@@ -166,7 +166,7 @@ export function createFamily({ scene, groups, parent, voices, chance, emit }) {
       if (calf) {
         if (childhood.age === 1 && isCalm) comeOfAge();
         else if (youthAt(childhood.age) !== calf.animal.youth) changeBody();
-      } else if (childhood && isCalm && waiting < 0 && (lookIn -= dt) < 0) {
+      } else if (childhood && isCalm && childhood.waits < 0 && (lookIn -= dt) < 0) {
         lookIn = LOOKS;
         beBorn();
       }
