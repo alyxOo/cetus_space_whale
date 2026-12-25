@@ -246,9 +246,11 @@ test('far above the ground nothing has to be there, and only a few beds are sown
 
 test('whatever is in the picture is drawn, also while a menu has moved the picture aside, and hardly anything behind you is', () => {
   const world = worldOf(() => 8);
+  // small plants, because a bed of trees is so wide that some of it reaches into the picture anyway
+  const meadow = { ...tree, kind: { tall: [1.3, 3.8], wide: 0.6, each: 8, reach: 95, steep: 1 } };
   const beds = createBeds(640);
-  beds.settle(world, [tree]);
-  const here = new Vector3(0.4, 0.7, 0.3).setLength(R + 30);
+  beds.settle(world, [meadow]);
+  const here = new Vector3(0.4, 0.7, 0.3).setLength(R + 14);
   beds.finish(here);
   const camera = new PerspectiveCamera(56, 16 / 9, 0.5, 1e5);
   const drawn = new Set();
@@ -268,20 +270,20 @@ test('whatever is in the picture is drawn, also while a menu has moved the pictu
   camera.up.copy(world.own.outward(up.clone()));
   for (const [x, y] of [
     [0, 0],
-    [0.45, 0],
-    [-0.45, 0],
-    [0, 0.5],
-    [0.3, -0.4],
+    [0.7, 0],
+    [-0.7, 0],
+    [0, 0.6],
+    [0.5, -0.4],
   ]) {
     // as play/camera/room.js does it: x and y say how far the picture is moved, 1 is half the screen
     camera.view = { enabled: !!(x || y), fullWidth: 1, fullHeight: 1, offsetX: -x / 2, offsetY: y / 2, width: 1, height: 1 };
     camera.updateProjectionMatrix();
     for (let turn = 0; turn < 6; turn += 1.1) {
       const ahead = new Vector3(0, 1, 0).cross(up).normalize().applyAxisAngle(up, turn);
-      camera.lookAt(inSpace(here.clone().addScaledVector(ahead, 100).addScaledVector(up, -20)));
+      camera.lookAt(inSpace(here.clone().addScaledVector(ahead, 100).addScaledVector(up, -15)));
       camera.updateMatrixWorld();
       // twice, because a camera that has just turned sees a little farther to the side
-      for (let i = 0; i < 2; i++) sight.choose({ body: world, crops: [tree], hidden: [false], here });
+      for (let i = 0; i < 2; i++) sight.choose({ body: world, crops: [meadow], hidden: [false], here });
       let [all, seen] = [0, 0];
       for (const { first, count } of beds.list)
         for (let id = first; id < first + count; id++) {
@@ -289,9 +291,9 @@ test('whatever is in the picture is drawn, also while a menu has moved the pictu
           inSpace(place.fromArray(beds.plants, id * NUMBERS).multiplyScalar(R + 8)).project(camera);
           if (Math.max(Math.abs(place.x), Math.abs(place.y)) > 1 || Math.abs(place.z) > 1) continue;
           seen++;
-          assert.ok(drawn.has(id), `moved by ${x} and ${y}: a tree at ${place.x.toFixed(2)}, ${place.y.toFixed(2)} is missing`);
+          assert.ok(drawn.has(id), `moved by ${x} and ${y}: a plant at ${place.x.toFixed(2)}, ${place.y.toFixed(2)} is missing`);
         }
-      assert.ok(seen > 100, `only ${seen} trees in the picture`);
+      assert.ok(seen > 100, `only ${seen} plants in the picture`);
       assert.ok(drawn.size < 0.62 * all, `${drawn.size} of ${all} are drawn, and ${seen} are in the picture`);
     }
   }
