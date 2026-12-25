@@ -60,6 +60,16 @@ export function createRig({ world, flight, camera, screen }) {
     spot: (out, x, y, z) =>
       out.copy(flight.animal.position).addScaledVector(right, x).addScaledVector(above, y).addScaledVector(forward, z),
 
+    /**
+     * On the way from one picture to the next. turn: how the camera looked in the last step, it gets a little closer to how it looks now. The steps follow
+     * each other, because the shortest way straight from the first picture to the last flips over as soon as the two look in opposite directions
+     * @param {Quaternion} turn @param {number} before  the share of the way that lies behind @param {number} after  and after this step
+     */
+    turnOn(turn, before, after) {
+      turn.slerp(camera.quaternion, before < 1 ? (after - before) / (1 - before) : 1);
+      camera.quaternion.copy(turn);
+    },
+
     /** something heavy has happened */
     shake(strength) {
       if (!prefs.calm) shaking = max(shaking, strength);

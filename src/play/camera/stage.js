@@ -1,7 +1,9 @@
 // The two views that nobody steers: the animal before the sun on the title, and the farewell at the end of a voyage.
 import { now } from '../../core/clock.js';
-import { cos, max, PI, sin, tan, UP, v3 } from '../../core/math.js';
+import { atan2, cos, max, PI, sin, tan, UP, v3 } from '../../core/math.js';
 import { SPREAD } from '../../data/scale.js';
+
+const ROUND = 0.12; // radians a second, how fast it turns round the animal at the end
 
 /** @param {import('./rig.js').Rig} rig */
 export function createStage(rig) {
@@ -10,6 +12,7 @@ export function createStage(rig) {
   const b = v3();
   const sun = v3();
   const side = v3();
+  let from = 0; // where on the last round it would have been in the beginning, in radians
 
   /** the whole constellation of the whale from above, beside the page or above it */
   function showConstellation() {
@@ -25,8 +28,9 @@ export function createStage(rig) {
   }
   function turnRound() {
     const { size } = rig;
-    const t = now() * 0.12;
-    camera.position.copy(flight.animal.position).add(a.set(cos(t) * 40 * size, (9 + sin(t * 0.7) * 5) * size, sin(t) * 40 * size));
+    const t = now() * ROUND;
+    const angle = from + t;
+    camera.position.copy(flight.animal.position).add(a.set(cos(angle) * 40 * size, (9 + sin(t * 0.7) * 5) * size, sin(angle) * 40 * size));
     rig.outside(camera.position);
     camera.up.copy(flight.up);
     camera.lookAt(flight.animal.position);
@@ -54,6 +58,11 @@ export function createStage(rig) {
       camera.up.copy(UP);
       camera.lookAt(b);
       camera.fov = tall ? 62 : 50;
+    },
+    /** the farewell begins. The round starts on the side where the camera is, or it would have to swim through the animal */
+    beginFinale() {
+      a.subVectors(camera.position, flight.animal.position);
+      from = atan2(a.z, a.x) - now() * ROUND;
     },
     finale: () => (world.voyage.id === 'cetus' ? showConstellation() : turnRound()),
   };

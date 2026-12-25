@@ -24,19 +24,22 @@ function setUp({ species = 'humpback', away = 3 } = {}) {
   const view = createCamera({ world, flight, camera, screen });
   const { animal } = flight;
   const how = { mode: 'play', auto: false, singing: false, touch: false, steering: false, look: STILL, scene: 'go' };
-  const last = { offset: null };
+  const last = { offset: null, turn: camera.quaternion.clone() };
   let jump = 0; // the largest step that the camera made beside the animal, in units for a humpback
+  let turned = 0; // and the largest turn of the picture in one step, in degrees
   view.jump();
   /** lets time pass. look: what the hands ask for in every frame */
   const swim = (seconds, wish = {}, stick = { x: 0, y: 0 }) => {
-    jump = 0;
+    jump = turned = 0;
     for (let t = 0; t < seconds; t += DT) {
       flight.step(DT, stick);
       view.update(DT, { ...how, ...wish });
       assert.ok(Number.isFinite(camera.position.x + camera.quaternion.x), 'got lost');
       const offset = camera.position.clone().sub(animal.position);
       if (last.offset) jump = Math.max(jump, offset.distanceTo(last.offset) / animal.spec.view);
+      if (last.offset) turned = Math.max(turned, (camera.quaternion.angleTo(last.turn) * 180) / Math.PI);
       last.offset = offset;
+      last.turn.copy(camera.quaternion);
     }
     return jump;
   };
@@ -53,7 +56,7 @@ function setUp({ species = 'humpback', away = 3 } = {}) {
       aim: -offset.dot(camera.getWorldDirection(new Vector3())) / far,
     };
   };
-  return { world, body, flight, animal, view, camera, swim, seen, how };
+  return { world, body, flight, animal, view, camera, swim, seen, how, turned: () => turned };
 }
 
 test('you steer from behind, whoever you are', () => {
@@ -122,6 +125,38 @@ test('on autopilot it leaves the film, stays where you put it, and goes back whe
   view.giveBack();
   assert.equal(view.isYours, false);
   assert.ok(swim(3, { auto: true }) < 2, 'glides back');
+});
+
+test('the film glides from what it shows to the next thing, whatever that is', () => {
+  const { swim, body, animal, turned } = setUp({ away: 1.4 });
+  const friend = Object.assign(fakeAnimal('orca'), { position: null });
+  Object.defineProperty(friend, 'position', { get: () => animal.position.clone().add(new Vector3(30, 5, 20)) });
+  swim(3, { auto: true });
+  for (let round = 0; round < 4; round++)
+    for (const [what, wish] of Object.entries({
+      'a world that wakes': { waking: body },
+      'on its way': {},
+      'side by side': { other: friend },
+    })) {
+      const jump = swim(7, { auto: true, ...wish });
+      assert.ok(jump < 2.5 && turned() < 8, `${what}: ${jump.toFixed(1)} units and ${turned().toFixed(0)} degrees in one step`);
+    }
+});
+
+test('at the end it turns round the animal, or shows the whole constellation, and leaves softly', () => {
+  for (const voyage of ['solar', 'cetus']) {
+    const { swim, seen, view, world, turned } = setUp({ species: 'orca', away: 1.4 });
+    world.voyage.id = voyage;
+    swim(2, {}, { x: 0, y: 0, fast: true });
+    view.startFinale();
+    for (let second = 0; second < 9; second++) {
+      const jump = swim(1, { mode: 'finale' });
+      if (voyage === 'cetus') continue;
+      assert.ok(seen().far < 60 && seen().aim > 0.8, `after ${second + 1} s it has lost the animal: ${JSON.stringify(seen())}`);
+      assert.ok(jump < 1.5 && turned() < 3, `${jump} units and ${turned()} degrees in one step`);
+    }
+    if (voyage === 'cetus') assert.ok(seen().far > 100000, 'all of its stars');
+  }
 });
 
 test('it goes with you when you steer for a moment, and is yours again afterwards', () => {
