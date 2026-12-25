@@ -26,7 +26,7 @@ test('every lesson is taught at some moment, and learned by doing it', () => {
   const taught = new Set();
   const hud = /** @type {any} */ ({ teach: (id) => taught.add(id), say() {} });
   const flight = {
-    animal: { position: new Vector3(), spec: SPECIES.humpback },
+    animal: { position: new Vector3(), length: SPECIES.humpback.length, spec: SPECIES.humpback },
     near: null,
     altitude: 5000,
     sea: null,
@@ -41,11 +41,15 @@ test('every lesson is taught at some moment, and learned by doing it', () => {
   for (; state.seconds < 180; state.seconds++) step();
   // then low over a world that sleeps, over a sea, over ice and close to a geyser, and down to the ground
   assert.ok(!taught.has('dive'));
-  const sea = { radius: 3000, wake: 0.4, deep: 100, ice: null };
+  let floor = 14; // units above the level of the sea
+  const sea = { radius: 3000, wake: 0.4, deep: 100, ice: null, floor: () => floor };
   Object.assign(flight, { near: sea, altitude: 60 });
   step();
   assert.ok(!taught.has('dive'), 'it is frozen');
   sea.wake = 1;
+  for (floor of [14, -4]) step();
+  assert.ok(!taught.has('dive'), 'there is an island below, and then a puddle');
+  floor = -60;
   step();
   assert.ok(taught.has('dive') && !taught.has('ram') && !taught.has('ride') && !taught.has('rub'));
   flight.near = { ...sea, ice: {} };

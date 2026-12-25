@@ -20,7 +20,11 @@ export function createLessons({ world, flight, swarms, hud, voice }) {
     const { near, altitude } = flight;
     return near?.wake >= 1 && altitude < near.radius * LOW ? near : null;
   }
-  const isOpen = ({ deep, ice }) => deep > 0 && !ice;
+  /** does it let you in right here? Over an island or a puddle nobody dives. In the clouds of a giant the floor lies far below */
+  function isOpen({ deep, ice, floor }) {
+    const { position, length } = flight.animal;
+    return deep > 0 && !ice && -floor(position) > length;
+  }
   const hasGeyser = () => world.vents.list.some(({ place, power }) => power < 0.1 && place.distanceTo(flight.animal.position) < HEARS);
   /** what you have tried with a world */
   function notice() {
