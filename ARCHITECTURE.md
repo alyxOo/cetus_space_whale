@@ -29,7 +29,7 @@ A module may only import from its own layer or the ones above it in this list.
 4. `world/`: worlds, stars, gas, sky, landmarks (`phenomena/`), gates, rocks, food (`swarms/`), effects of light
 5. `life/`: the bodies of the animals (`anatomy/`, `fins`, `skins/`, `species/`, motion) and what they do (`groups/`, `steering/`, `calf/`, `school/`, `escorts/`, `jellyfish/`). `life.js` ties it together
 6. `audio/`: the sound desk (`engine.js`), voices, sounds and the music
-7. `play/`: what makes a game of it: state, input, flight, ways, feeding, autopilot, pointing, camera, rules, save file, display (`hud/`), menus. `main.js` runs the clock, `voyage.js` builds what belongs to one voyage, `rebuild.js` builds it once more in the middle of a pause, `frame.js` is the order of one frame
+7. `play/`: what makes a game of it: state, input, flight, ways, feeding, autopilot, pointing, camera, rules, save file, display (`hud/`), menus. `main.js` runs the clock, `voyage.js` builds what belongs to one voyage, `rebuild.js` builds it once more in the middle of a pause, `frame.js` is the order of one frame, `workbench.js` the handle by which tests and plays hold the game
 
 ## Units and scale
 
@@ -54,17 +54,19 @@ the other worlds, the landmarks, the shapes and skins of all animals, their shad
 
 - `render/appear.js`: `hideAway(thing)` and `appear(thing)`, which compiles the shaders of a thing without blocking and draws it once out of sight before it is shown
 - `render/bake.js`: painting programs are kept as long as a voyage needs them, `prepareCube(code)` compiles one ahead of time
+- A shader that is built only when something is seen for the first time stops the picture for 10 to 45 milliseconds. So whatever waits for its moment gets ready here too, in `prepare()` of the world, of its marks and of its geysers. A shader goes away with the last of its materials, so one of them has to stay. `test/plays/late.mjs` finds what still comes too late
 - Shaders that paint surfaces loop to `n * uOnce`. `uOnce` is always 1. Some drivers write a loop with a known number of rounds out in full, and on an Intel laptop with Mesa one planet took four seconds because of that
 
 ## Graphics
 
 `data/graphics.js` lists the options and the ready mixes, `render/graphics.js` knows what holds right now, `render/quality.js` follows the machine in the automatic setting. Most options work at once.
+The automatic setting takes pixels away when pictures come too slowly and the card needs long for the picture itself, which `render/stopwatch.js` finds out. Whatever else keeps the card busy, such as worlds that are painted behind the title, does not count. Once there is time left the pixels are back within seconds.
 `detail` changes shapes and textures, so `rebuild.js` builds the voyage again and puts your animal and your mark back into their places. `byTier(low, mid, high)` in `render/stage.js` gives a number for the detail, and has to be asked when something is built, never when a module is loaded.
 
 ## The animals
 
 `createAnimal(species, { seed, detail, age, parent })` in `life/animal.js` returns a body with a pose (`position`, `heading`, `speed`, `lean`, `turned`) that whoever moves it sets, and `swim(dt, wish)` and `place()`, which move fins and spine and put it there.
-No two of them have the same skin, and it depends only on `seed`. `life/anatomy/` builds the mesh from the drawing in `life/species/`, `fins` turns the outline of a fin into a blade with a real profile, `skins/` paints, and the vertex shader bends the body.
+No two of them have the same skin, and it depends only on `seed`. `life/anatomy/` builds the mesh from the drawing in `life/species/`, `fins` turns the outline of a fin into a blade with a real profile, `skins/` paints, and the vertex shader bends the body. There are three levels of detail (`anatomy/detail.js`): `high` for strong machines, `mid` for whoever is close, with a third of the triangles and hardly a difference to see, and `low` for all others.
 `bendPoint` does the same once more in JavaScript, so that mouth, eyes and fin tips are where you see them.
 
 How they live stands as plain data in `life/social.js` (group sizes, distances, their day, how much each one swims for itself, how often they talk, where they like to live, their young) and in `life/social/pairs.js` (what the 36 pairs of species do when they meet).
@@ -109,6 +111,7 @@ A world that sleeps is frozen hard, its clouds as well. To wake it is to open it
 
 There is one map of heights for everything. What the recipe paints is what you see, what you touch and what plants stand on, and below the level of a sea it goes on as the floor, in finer steps. So nothing hovers and nothing is stuck in the ground.
 
+- **Shape.** `bodies/dome.js` is the mesh for the ground, the sea and the clouds. Its rings close up toward the eye, and only the sectors before the camera are drawn. So the camera moves first in a frame and the worlds after it, and for any other camera all of it is drawn
 - **Seas.** `bodies/sea.js` tells what one can dive into: an open sea, the clouds of a giant, a hidden sea below ice. `medium.js` gives the colours, `render/water.js` and `render/fog.js` are the passes that let things sink into them, `underside.js` and `swell.js` the surface from below and its light on the floor (`seabed.js`). `flight.sea` is the world whose sea you are in, and `play/happenings/waters.js` everything that splashes
 - **Ice.** `bodies/ice.js` keeps the holes in a shell, how they break, well up and freeze over. The outline of a hole and the vault below the ice are one function each (`ice/outline.js`, `ice/vault.js`), written once for the eye and once for the body, so one swims through what one sees. `flight/ceiling.js` is the ice for whoever is below it
 - **Touch.** `flight/contact.js` lays the body on the ground and tells about it in `flight.touch`: how strongly, where, on what, and whether it rolls about. `play/happenings/grounds/` makes the grains, the trail and the cracks of it, `audio/sounds/ground.js` the sound. Furrows, cracks, foam and embers stay behind in `bodies/marks.js`, a small map around the eye that the ground reads
@@ -161,13 +164,13 @@ One screen is open at a time (`menus/screens.js`), and the trail remembers the w
 
 What runs without a browser needs nothing but `npm install`. The others need Playwright and Chrome, see `test/chrome.mjs`. Their pictures go to `shots/`, and all of them end with an error code when something was wrong. A play says what it expects with `check(name, ok, value)`.
 
-- `npm test`: steering, travel times, the maps of all voyages, the real sky, the ground, the seas and the ice of worlds, what one touches and what grows there, geysers, the camera, the autopilot of every species, calves, groups and how far they keep apart, homes and nomads, schools of fish, food on its way into the mouth, sound, the gamepad, lessons, the words on screen, playing offline, the save file, and in `journeys` the whole game with a stand-in for its picture, without a browser
+- `npm test`: steering, travel times, the maps of all voyages, the real sky, the ground, the seas and the ice of worlds, what one touches and what grows there, geysers, the camera, the autopilot of every species, calves, groups and how far they keep apart, homes and nomads, schools of fish, food on its way into the mouth, sound, the gamepad, lessons, the words on screen, playing offline, the save file, and in `journeys`, `borders`, `leftovers` and `rebuild` the whole game with a stand-in for its picture, without a browser
 - `node --test test/ui/*.test.mjs` presses real keys, buttons and fingers. `node test/ui/look.mjs title,feeding,logbook phone,laptop` takes pictures of single screens (scenes in `lab/ui.js`)
 - `node test/lab.mjs lab/<name>.js` runs a small scene in Chrome, for example `lab/food.js me=orca food=salmon`, `lab/animals.js`, `lab/life-groups.js`. What it can show stands at its top, `lab/example.js` is a beginning
 - `node test/audio-voices.mjs [folder]` writes the voices as sound files, `lab/audio-*.js` the music and sounds
 - `node test/swim.mjs orca 15` lets the autopilot swim through a sky of stand-ins for 15 minutes and tells what it did
 - `node build.mjs --test`, then `node test/game.mjs test/plays/<name>.mjs [width height] [key=value]` plays the whole game with its clock in our hands: `keys` real keys and the mouse, `touch` a finger (`390 844 touch=1`), `graphics` every option, `places` the solar system in pictures,
-  `surface` what an animal does with a world (`at=diphda do=dive+leap+ride`), `dive` seas and clouds in pictures, `growth` woods, reefs and songs, `cost` what all of that costs, `save` the save file, `menus` every page of the menus over the real picture, `flow` voyages and finale, `away` what happens while nobody looks: hidden tabs, dark screens and a lost picture, `finale` the finale from its first second, `film` and `tour` the autopilot, `pilot` what it decides and why, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `icon` the pictures for the icons and the readme, `profile` and `budget` what it costs
+  `surface` what an animal does with a world (`at=diphda do=dive+leap+ride`), `dive` seas and clouds in pictures, `growth` woods, reefs and songs, `cost` what all of that costs, `late` shaders that are built only while you play, `save` the save file, `menus` every page of the menus over the real picture, `flow` voyages and finale, `away` what happens while nobody looks: hidden tabs, dark screens and a lost picture, `finale` the finale from its first second, `film` and `tour` the autopilot, `pilot` what it decides and why, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `icon` the pictures for the icons and the readme, `profile` and `budget` what it costs
 - **Did I change anything?** `node test/game.mjs test/plays/same.mjs steady=1` writes down what the game does in numbers, second by second. Do it before and after tidying up: if both say the same, it still is the same game. `test/plays/same.mjs` tells how
 - `node test/release.mjs` opens the finished page the way a visitor does
 - **Firefox and Safari.** With `BROWSER=firefox` or `BROWSER=webkit`, the engine of Safari, in front of them the plays, the tests of the pages and `test/release.mjs` run there. On GitHub **Actions**, **browsers**, **Run workflow** does all of it in both, or only the plays that you name, in Chrome too (`.github/workflows/browsers.yml`). At the end of its log stand the pictures
