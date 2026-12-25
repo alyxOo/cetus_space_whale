@@ -44,7 +44,7 @@ export const KINDS = {
   },
   palm: {
     build: palm,
-    ...{ tall: [13, 27], wide: 0.45, each: 330, reach: 460, steep: 1.1, upright: 0.92, rings: 'wood' },
+    ...{ tall: [13, 27], wide: 0.45, each: 330, reach: 480, steep: 1.45, upright: 0.92, rings: 'wood' },
     sway: { far: 0.045, slow: 4.8 },
     nod: { far: 0.014, slow: 2.3 },
     throws: { wide: 0.4, high: 0.8, dark: 0.55, bright: 0.6 },

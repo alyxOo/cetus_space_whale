@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { v3 } from '../../core/math.js';
 import { add, createMaterial } from '../../render/material.js';
 import { SWELL } from '../bodies/swell.js';
+import { GAP } from './gap.js';
 import { CROPS, ROOTS } from './roots.js';
 import { createShape, FINE } from './shape.js';
 import { PAINT_PARTS } from './skins.js';
@@ -56,14 +57,15 @@ const FRAGMENT = `
 uniform mat4 modelMatrix;uniform float uWake,uHum,uR;uniform vec3 uAirK,uAir,uCtr;uniform samplerCube uSky;
 varying vec3 vN,vE,vL;varying vec4 vK;varying vec2 vF;
 flat varying vec3 vStem,vLeaf,vLight;flat varying vec4 vAir,vS;
-${SWELL}${PAINT_PARTS}
+${GAP}${SWELL}${PAINT_PARTS}
 /** what something clear shows of its world: the sky and its stars, by day its air, and below the horizon the ground. day: how light it is */
 vec3 around(vec3 d,vec3 up,vec3 L,float day,vec3 ground){
   float high=dot(d,up);vec3 stars=textureCube(uSky,d).rgb,air=uAir*uSunlight*day*(.10+.30*pow(1.-max(high,0.),3.));
   return mix(ground,stars*stars*1.5+glow(d,L)+air,smoothstep(-.12,.05,high));
 }
 void main(){
-  float far=length(vE),shade=vL.x,sun=vS.x,night=vS.y,awake=vS.z,near=1.-smoothstep(12.,90.,far);
+  float far=length(vE);if(isGone(-vE,far))discard;
+  float shade=vL.x,sun=vS.x,night=vS.y,awake=vS.z,near=1.-smoothstep(12.,90.,far);
   vec3 vW=cameraPosition-vE,V=vE/far,N=normalize(vN),L=normalize(uSunP-cameraPosition);
   float outside=step(0.,dot(N,V));if(outside<.5)N=-N;
   vec3 up=normalize(vW-uCtr);
@@ -104,13 +106,14 @@ const OF_THE_WORLD = ['uR', 'uCtr', 'uAirK', 'uAir', 'uWake', 'uHum', 'uSunlight
 /** @typedef {ReturnType<typeof createPicture>} Picture */
 
 /**
- * roots: see roots.js. parent: the group that turns with the world. most: how many plants there can be
- * @param {{ roots: import('./roots.js').Roots, parent: THREE.Group, most: number }} around
+ * roots: see roots.js. gap: see gap.js. parent: the group that turns with the world. most: how many plants there can be
+ * @param {{ roots: import('./roots.js').Roots, gap: ReturnType<typeof import('./gap.js').createGap>, parent: THREE.Group, most: number }} around
  */
-export function createPicture({ roots, parent, most }) {
+export function createPicture({ roots, gap, parent, most }) {
   const uniforms = {
     ...Object.fromEntries(OF_THE_WORLD.map((name) => [name, { value: null }])),
     ...roots.uniforms,
+    ...gap.uniforms,
     uTones: { value: Array.from({ length: CROPS * TONES }, () => v3()) },
     uRest: { value: new Array(CROPS).fill(1) }, // how much each crop shines by itself at night
     uWet: { value: new Array(CROPS).fill(0) }, // 1: it lives in a sea, 2: under ice, where it is always night
