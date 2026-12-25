@@ -9,8 +9,11 @@ const CLOSE = 2.4; // radii from its middle. Farther away a world is meant as a 
  * the place
  */
 const DOWN = { deep: { water: 0.55, gas: 0.35 }, high: 0.08, last: 3, keeps: 1.6, low: 9, press: -0.4, tries: 4 };
-/** a place in a sea lies so many units before the floor or above the surface, for a humpback. It is looked for in such steps */
-const IN_SEA = { floor: 16, above: 60, step: 9, steps: 90 };
+/**
+ * A place in a sea lies so many units off the floor and the ice, or above the surface, for a humpback. It is looked for in such steps. clouds: that share of the depth
+ * of a giant, for farther down they carry everybody up again
+ */
+const IN_SEA = { off: 16, above: 60, clouds: 0.7, step: 9, steps: 90 };
 
 /** How a ray feels its way to the ground: each step is a share of its height above it, and at least so many units, until it is so close to it */
 const RAY = { steps: 240, share: 0.6, least: 1, there: 0.4 };
@@ -76,18 +79,22 @@ export function createDepths({ world, flight, ways }) {
         .normalize();
       if (goal.close) fasten(Object.assign(goal, placeAt(thing, goal.spot), { radius: 0 }), thing);
     },
-    /** a place in the sea that it swims in: right before the floor, or a little above the surface @returns {Goal} */
+    /** a place in the sea that it swims in: right before the floor or the ice, or a little above the surface @returns {Goal} */
     spotInSea(direction, eye, body) {
-      const { brisk } = flight;
+      const { brisk, sunk, animal } = flight;
       const position = v3().copy(eye);
-      for (let i = 0; i < IN_SEA.steps; i++) {
-        position.addScaledVector(direction, IN_SEA.step * brisk);
-        if (world.sunk(position, body) < -IN_SEA.above * brisk) break;
-        if (world.clearance(position, body) > IN_SEA.floor * brisk) continue;
-        position.addScaledVector(direction, -IN_SEA.step * brisk);
-        break;
-      }
-      return fasten({ kind: 'spot', name: '', position, radius: IN_SEA.floor * 1.2 * brisk }, body);
+      const step = IN_SEA.step * brisk;
+      const bottom = max(IN_SEA.clouds * body.deep, sunk + IN_SEA.off * brisk); // unless it is farther down in the clouds already
+      const below = () => (body.stuff === 'gas' ? bottom - world.sunk(position, body) : world.clearance(position, body));
+      const above = () => world.headroom(position, body);
+      const isIn = () => world.sunk(position, body) > -IN_SEA.above * brisk && below() > 0 && above() > 0;
+      if (!isIn()) position.copy(animal.position); // the eye may still be on the other side of the ice
+      for (let i = 0; i < IN_SEA.steps && isIn(); i++) position.addScaledVector(direction, step);
+      if (world.sunk(position, body) === -Infinity) position.addScaledVector(direction, -step); // that was right through the ice
+      const off = min(IN_SEA.off * brisk, (below() + above()) / 2);
+      const lifts = max(0, off - below()) - max(0, off - above());
+      position.addScaledVector(a.subVectors(position, body.position).normalize(), lifts);
+      return fasten({ kind: 'spot', name: '', position, radius: IN_SEA.off * 1.2 * brisk }, body);
     },
     /**
      * The stick that leads down to a place, on the ground or in the sea. From afar it stays as high as it is and follows the ground, then it goes straight there.

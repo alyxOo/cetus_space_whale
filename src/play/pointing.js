@@ -149,8 +149,10 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       return ways.paced(ways.approach(b), b);
     },
     spot({ position, radius }) {
-      const left = position.distanceTo(flight.animal.position);
-      return left < radius ? null : ways.paced(ways.approach(position), position);
+      const { animal, sea } = flight;
+      // the way out from below the ice is one that the autopilot knows by itself
+      if (position.distanceTo(animal.position) < radius || (sea?.ice && world.sunk(position, sea) <= 0)) return null;
+      return ways.paced(ways.approach(position), position);
     },
     animal: ({ thing }) => ways.beside(thing).stick,
   };

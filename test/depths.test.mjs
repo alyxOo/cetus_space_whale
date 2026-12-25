@@ -267,6 +267,48 @@ test('a place on a world turns with it: a click into a hole in the ice leads thr
   }
 });
 
+test('below the ice and in the clouds of a giant every click leads somewhere and comes to an end', async () => {
+  const ice = await openWorld('ice', () => -140);
+  const giant = await openWorld('storms');
+  for (const [pond, depths] of [
+    [ice, [-60, -110]],
+    [giant, [-40, -100]],
+  ])
+    for (const species of ['humpback', 'dolphin', 'bluewhale'])
+      for (const depth of depths)
+        for (const [climb, along] of [
+          [-1, 0.1],
+          [-0.4, 1],
+          [0, 1],
+          [0.3, 1],
+          [1, 0.3],
+          [0, -1],
+        ]) {
+          const one = diver(pond, species, at(0, 0, depth), at(0, 100, depth));
+          one.steer({ x: 0, y: 0 });
+          assert.equal(one.flight.sea, pond.body);
+          const { position } = one.animal;
+          one.look(position.clone().add(new Vector3(0, along * 100, climb * 100)));
+          const goal = one.pointing.mark(0, 0);
+          await one.swim(40);
+          const name = `${species}, from ${depth}, ${climb} up for ${along} ahead`;
+          assert.ok(!one.pointing.busy, `${name}: for ever, ${goal.position.distanceTo(position).toFixed(0)} units are left`);
+          const left = goal.position.distanceTo(position);
+          assert.ok(left < goal.radius + 2, `${name}: ${left.toFixed(0)} units are left`);
+        }
+});
+
+test('the way out through a hole is left to the autopilot, which knows it', async () => {
+  const pond = await openWorld('ice', () => -140);
+  const one = diver(pond, 'bluewhale', at(0, -20, -90), at(0, 100, -90));
+  one.steer({ x: 0, y: 0 });
+  pond.body.ice.open(at(0, 0), 32);
+  one.look(at(0, 0));
+  one.pointing.mark(0, 0);
+  await one.swim(40);
+  assert.ok(!one.pointing.busy && one.seen.seconds < 1);
+});
+
 test('a place on land lies upon the ground, also beside a sea, and before a beach nobody dives for it', async () => {
   const beach = (x, y) => Math.max(-DEEP, Math.min(40, (y - 100) * 0.5)); // land from y = 100 on
   const pond = await openWorld('eyeball', beach);
