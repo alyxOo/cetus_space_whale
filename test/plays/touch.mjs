@@ -49,6 +49,7 @@ export default async ({ page, game, run, shot, log }) => {
             y: (0.5 - q.y * 0.5) * innerHeight,
             front,
             far: p.distanceTo(player.position) - r,
+            eye: p.distanceTo(camera.position),
           };
         })
         .filter((s) => s.front && s.x > 20 && s.x < innerWidth - 20 && s.y > 60 && s.y < innerHeight - 60)
@@ -75,11 +76,11 @@ export default async ({ page, game, run, shot, log }) => {
   } else check('a world is in the picture', false);
 
   // on toward the ground, until a swarm is close enough to mean it
-  for (let i = 0; i < 15 && !(target?.id === 'food' && target.far < 800); i++) {
+  for (let i = 0; i < 15 && !(target?.id === 'food' && target.eye < 800); i++) {
     await run(0.7);
     target = await onScreen('food');
   }
-  if (target?.far < 1000) {
+  if (target?.id === 'food' && target.eye < 1000) {
     await page.touchscreen.tap(target.x, target.y);
     await run(0.2);
     check('a tap on food picks it', (await read()).kind === 'food', JSON.stringify(await read()));

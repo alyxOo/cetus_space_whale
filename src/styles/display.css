@@ -643,6 +643,10 @@
 #hud.film #pads {
   display: none;
 }
+/* a finger in the corner brings the buttons back first, nobody presses what cannot be seen */
+#hud.film:not(.stirred) #corner:not(:focus-within) button {
+  pointer-events: none;
+}
 #hud.film.stirred #corner,
 #hud.film.stirred #tally,
 #hud.film.stirred #song,
