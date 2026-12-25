@@ -1,6 +1,6 @@
 // The portions of food, the thing that the rules count. Each is one row in these columns: what it is doing, where it belongs and where it really is.
 // The other files in this folder read and write them: motion.js moves them, hunt.js catches them, lights.js and singles.js draw them.
-import { sqrt, TAU, v3 } from '../../core/math.js';
+import { hypot, sqrt, TAU, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 
 export const FREE = 0; // at home in its swarm
@@ -54,6 +54,11 @@ export function createPortions(count) {
       home.x[i] = at.x[i];
       home.y[i] = at.y[i];
       home.z[i] = at.z[i];
+    },
+    /** units between it and a place in the world */
+    distanceTo(i, { x, y, z }) {
+      const { base, at } = portions;
+      return hypot(at.x[i] + base.x - x, at.y[i] + base.y - y, at.z[i] + base.z - z);
     },
     /** the base has moved, and all places move by this in return */
     shift(by) {

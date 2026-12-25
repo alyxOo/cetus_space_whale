@@ -39,7 +39,7 @@ function meet(species, { fps = 60, food = Object.keys(SPECIES[species].eats)[0] 
     s.eaten++;
     onEat(hue);
   };
-  const eye = new Vector3();
+  const eye = (s.eye = new Vector3());
   const dt = 1 / fps;
   s.swim = (seconds, speed, { singing = false, each } = {}) => {
     for (let i = 0; i < Math.round(seconds * fps); i++) {
@@ -64,9 +64,9 @@ function meet(species, { fps = 60, food = Object.keys(SPECIES[species].eats)[0] 
   animal.position.set(FAR, 60, 0);
   animal.place();
   s.swim(1.5, 0);
-  s.swarm = swarms.list
-    .filter((o) => o.left)
-    .sort((a, b) => a.center.distanceTo(animal.position) - b.center.distanceTo(animal.position))[0];
+  s.closest = () =>
+    swarms.list.filter((o) => o.left).sort((a, b) => a.center.distanceTo(animal.position) - b.center.distanceTo(animal.position))[0];
+  s.swarm = s.closest();
   animal.position.copy(s.swarm.center).add(new Vector3(0, 0, -75 * size ** 0.6));
   s.swim(1.2, 0);
   return s;
@@ -190,6 +190,68 @@ test('a whole ball goes in with one gulp, at 20, 60 and 144 frames a second', ()
     assert.ok(s.eaten >= herded * 0.95, `${s.eaten} of ${herded} at ${fps}`);
     s.swarms.dispose();
   }
+});
+
+/** swims from one swarm into the next, so many times */
+function feast(s, meals, each) {
+  for (let k = 0; k < meals; k++) {
+    s.animal.position.copy(s.closest().center).add(new Vector3(0, 0, -75 * s.size ** 0.6));
+    s.swim(0.6, 0);
+    s.swim(4, 42, { each });
+  }
+}
+
+test('whoever swims on with a song leaves its ball behind, and the next swarm still is more than lights', () => {
+  const s = meet('humpback');
+  s.swim(3, 14, { singing: true });
+  assert.ok(s.swarms.herded > 40, `only ${s.swarms.herded} came`);
+  s.swim(10, 60, { singing: true });
+  s.swim(6, 60);
+  const { of, crowd } = s.singles.wild;
+  for (const { id, first, end, clad } of s.swarms.list) {
+    const animals = of.slice(0, crowd.n).filter((k) => k >= first && k < end).length;
+    assert.ok(clad > 0 || !animals, `${animals} animals still belong to swarm ${id}, which is only lights`);
+  }
+  const next = s.closest();
+  s.animal.position.copy(next.center).add(new Vector3(0, 0, -75));
+  s.swim(1, 0);
+  assert.equal(next.clad, next.left, 'there is no room for the animals of the next swarm');
+  s.swarms.dispose();
+});
+
+test('the last ones of a swarm go down the throat, although the swarm begins anew somewhere else', () => {
+  for (const species of ['humpback', 'whaleshark']) {
+    const s = meet(species);
+    const { mx, my, mz } = s.singles.wild.crowd;
+    let fastest = 0;
+    feast(s, 4, () => {
+      for (let i = 0; i < s.singles.wild.crowd.n; i++) fastest = Math.max(fastest, Math.hypot(mx[i], my[i], mz[i]));
+    });
+    assert.ok(s.eaten >= s.swarm.full, `only ${s.eaten} portions were eaten`);
+    assert.ok(fastest < 40, `one of them raced to the new place at ${fastest.toFixed(0)} units a second`);
+    s.swarms.dispose();
+  }
+});
+
+test('where there is too much krill to draw it all, the herring beside it are still seen as fish', () => {
+  const s = meet('humpback');
+  s.swarms.setPrey({ krill: 1, herring: 1 }, 1);
+  const [herring, ...others] = s.swarms.list.filter(({ left }) => left);
+  const [krill, fish] = ['krill', 'herring'].map((kind) => s.swarms.list.find(({ food }) => food.kind === kind).food);
+  const put = (swarm, food, x, y, z) => {
+    Object.assign(swarm, { food, radius: 14 });
+    swarm.center.copy(s.animal.position).add(new Vector3(x, y, z));
+  };
+  put(herring, fish, 40, 10, 78);
+  others.slice(0, 4).forEach((swarm, i) => put(swarm, krill, [-28, 28, 0, 0][i], [0, 0, -20, 30][i], [6, 6, 30, 20][i]));
+  for (const swarm of others.slice(4)) put(swarm, krill, 0, 0, 900);
+  for (let i = 0; i < 60; i++) s.swarms.update(1 / 60, s.eye, null);
+  assert.ok(
+    others.slice(0, 4).some(({ clad, full }) => clad < full),
+    'all the krill found room',
+  );
+  assert.ok(s.swarms.singlesOf('herring').wild.crowd.n > 100, 'the herring are only lights');
+  s.swarms.dispose();
 });
 
 test('nobody touches out in the water, nor in the ball before the nose', () => {
