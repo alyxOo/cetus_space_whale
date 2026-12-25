@@ -65,8 +65,11 @@ function meet(species, { fps = 60, food = Object.keys(SPECIES[species].eats)[0] 
   animal.position.set(FAR, 60, 0);
   animal.place();
   s.swim(1.5, 0);
-  s.closest = () =>
-    swarms.list.filter((o) => o.left).sort((a, b) => a.center.distanceTo(animal.position) - b.center.distanceTo(animal.position))[0];
+  /** the closest swarm. least: so many portions it has to have */
+  s.closest = (least = 1) =>
+    swarms.list
+      .filter((o) => o.left >= least)
+      .sort((a, b) => a.center.distanceTo(animal.position) - b.center.distanceTo(animal.position))[0];
   s.swarm = s.closest();
   animal.position.copy(s.swarm.center).add(new Vector3(0, 0, -75 * size ** 0.6));
   s.swim(1.2, 0);
@@ -273,7 +276,7 @@ test('the last ones of a swarm go down the throat, although the swarm begins ane
     };
     // from one swarm into the next, until one of them is eaten up
     for (let meals = 0; meals < 3 || (!eatenUp && meals < 20); meals++) {
-      s.animal.position.copy(s.closest().center).add(new Vector3(0, 0, -75 * s.size ** 0.6));
+      s.animal.position.copy(s.closest(s.swarm.full).center).add(new Vector3(0, 0, -75 * s.size ** 0.6));
       s.swim(0.6, 0);
       s.swim(4, 42, { each });
     }
