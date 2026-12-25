@@ -62,7 +62,7 @@ async function play() {
   await shell('settings put secure immersive_mode_confirmations confirmed'); // else the system explains full screens first, and wants a tap on "Got it"
   await tryApp();
   const page = await open();
-  await tryGame(page, take);
+  await tryGame(page, { take });
   await shell('input keyevent KEYCODE_BACK');
   await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: 60000, polling: 500 });
   console.log('and the back button goes on from a pause');

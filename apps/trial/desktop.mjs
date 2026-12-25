@@ -34,7 +34,7 @@ async function connect() {
 try {
   const [context] = (await connect()).contexts();
   const page = context.pages()[0] ?? (await context.waitForEvent('page'));
-  await tryGame(page);
+  await tryGame(page, { mayBeBlind: process.platform === 'darwin' }); // the Macs that GitHub lends have no graphics
   await page.evaluate(() => window.app.quit());
   const code = await Promise.race([ended, new Promise((go) => setTimeout(go, 30000, 'still running'))]);
   if (code !== 0) throw new Error(`the app ended with ${code}`);

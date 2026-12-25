@@ -16,8 +16,14 @@ export const WEAK = {
   graphics: { resolution: 0.5, detail: 'low', clouds: 'low', edges: 'off', glow: 'off', shafts: false, film: false },
 };
 
-/** page: the game, however it was opened. take(file): how a picture of it is taken there. Throws if anything is wrong */
-export async function tryGame(page, take = (file) => page.screenshot({ path: file, type: 'jpeg', quality: 70, timeout: PATIENCE })) {
+/**
+ * page: the game, however it was opened. take(file): how a picture of it is taken there. mayBeBlind: this machine may have no graphics at all, and then the
+ * page only has to say so. Throws if anything is wrong
+ */
+export async function tryGame(
+  page,
+  { take = (file) => page.screenshot({ path: file, type: 'jpeg', quality: 70, timeout: PATIENCE }), mayBeBlind = false } = {},
+) {
   const problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
@@ -38,7 +44,9 @@ export async function tryGame(page, take = (file) => page.screenshot({ path: fil
   await until(() => document.getElementById('view').classList.contains('on') || !document.getElementById('lost').hidden, 'the title');
   if (await isShown('lost')) {
     await take(path.join(pictures, 'lost.jpg'));
-    throw new Error(`there is no picture: ${await textOf('lostText')}`);
+    const reason = await textOf('lostText');
+    if (!mayBeBlind) throw new Error(`there is no picture: ${reason}`);
+    return console.log(`it starts, but nobody can see the game on this machine: ${reason}`);
   }
   console.log(`title after ${seconds()} at ${page.url()}`);
   await take(path.join(pictures, 'title.jpg'));
