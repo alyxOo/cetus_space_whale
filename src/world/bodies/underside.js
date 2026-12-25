@@ -12,7 +12,7 @@ void main(){float gap;vec3 P=dome(gap);vec4 q=vec4(P*uR,1.),e=modelViewMatrix*q;
 
 const fragment = `
 uniform mat4 modelMatrix;uniform samplerCube uSky;uniform float uR,uAirH;uniform vec3 uCtr,uAirK,uSunInk[3];uniform vec2 uSunSize;
-varying vec3 vP,vW;
+varying vec3 vP,vW,vE;
 ${SWELL}
 #ifdef AIR
 ${AIR}
