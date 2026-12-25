@@ -13,10 +13,11 @@ let hands;
 let gamepad;
 
 /** what somebody does with a gamepad from now on. down: numbers of buttons */
-const hold = ({ left = [0, 0], right = [0, 0], down = [] } = {}) =>
+const hold = ({ left = [0, 0], right = [0, 0], down = [], mapping = 'standard' } = {}) =>
   (pads = [
     {
       connected: true,
+      mapping,
       axes: [...left, ...right],
       buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: 0 })),
     },
@@ -59,6 +60,13 @@ test('in a menu the right stick turns nothing, so the camera does not whirl roun
   hold({ right: [1, 0] });
   for (let i = 0; i < 60; i++) frame();
   assert.equal(turned, 0);
+});
+
+test('a trigger that rests where others have the right stick does not turn the camera', () => {
+  hold({ left: [1, 0], right: [-1, 0], mapping: '' });
+  for (let i = 0; i < 60; i++) frame();
+  assert.equal(turned, 0);
+  assert.ok(gamepad.isSteering, 'the left stick is where it always is');
 });
 
 test('a gamepad that is gone lets go of everything', () => {

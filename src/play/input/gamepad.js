@@ -38,8 +38,9 @@ export function createGamepad(hands, eyes) {
     before = down;
     wasPlaying = hands.isPlaying();
   }
-  function readCamera({ axes }, seconds) {
-    const [x, y] = [axes[2] ?? 0, axes[3] ?? 0];
+  function readCamera({ axes, mapping }, seconds) {
+    // where the browser does not know the layout, a trigger may stand here. It rests at -1 and would turn the camera for ever
+    const [x, y] = mapping === 'standard' ? [axes[2] ?? 0, axes[3] ?? 0] : [0, 0];
     if (!hands.isPlaying() || hypot(x, y) < LOOSE) return;
     hands.touched();
     eyes.turn(x * TURN * seconds, y * TURN * seconds);

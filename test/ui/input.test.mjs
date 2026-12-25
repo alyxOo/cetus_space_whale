@@ -307,7 +307,7 @@ test('gamepad: everything at once, with the standard layout', { skip }, async ()
     page.evaluate(
       ([axes, down]) => {
         const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 }));
-        navigator.getGamepads = () => [{ connected: true, axes: [...axes, 0, 0].slice(0, 4), buttons }];
+        navigator.getGamepads = () => [{ connected: true, mapping: 'standard', axes: [...axes, 0, 0].slice(0, 4), buttons }];
       },
       [axes, down],
     );
