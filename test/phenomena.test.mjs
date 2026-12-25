@@ -100,6 +100,7 @@ test('the way through the asteroid belt takes about as long as the longest other
         see(animal.position, DT);
         flight.step(DT, { ...head(to.position, to), fast });
       }
+      assert.ok(seconds < 600, `nobody ever comes from ${from.id} to ${to.id}`);
       return seconds;
     };
     for (const way of ways) {
@@ -294,6 +295,9 @@ test('no current and no free space changes from one moment to the next', () => {
       if (kind === 'meteors') continue;
       const { group, current = (p, out) => out, room = () => 0 } = thing;
       const middle = group.position;
+      // Nobody gets into a planet of the nursery, see the next test. In the middle of one everything turns round as well, and where they are depends on the time
+      const planets = kind === 'protodisc' ? group.children.filter((part) => part.scale.x > 1) : [];
+      const isInPlanet = (p) => planets.some((planet) => planet.getWorldPosition(v3()).distanceTo(p) < (planet.scale.x + 4) * scale);
       for (let i = 0; i < 6000; i++) {
         // two places close to each other, near the middle of its space or near the one where you meet it. Right in the middle everything turns round
         const p = random.ball(v3()).multiplyScalar(radius * 2.2 * random() ** 2);
@@ -304,7 +308,7 @@ test('no current and no free space changes from one moment to the next', () => {
             .normalize()
             .multiplyScalar(2 * scale),
         );
-        if (p.distanceTo(middle) < 420 * scale) continue;
+        if (p.distanceTo(middle) < 420 * scale || isInPlanet(p)) continue;
         const [a, b] = [p, q].map((place) => ({
           flow: current(group.worldToLocal(place.clone()), v3()),
           free: room(group.worldToLocal(place.clone())),
