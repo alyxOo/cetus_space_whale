@@ -5,8 +5,12 @@ import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { shapeOf } from './bodies.mjs';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
+import { VOYAGES } from '../src/data/voyages.js';
+import { createGames } from '../src/play/autopilot/games.js';
 import { createCamera } from '../src/play/camera.js';
 import { createWaters } from '../src/play/happenings/waters.js';
+import { SURFACES } from '../src/world/surfaces.js';
+import { waterAt } from '../src/world/sides.js';
 
 const DEEP = 130; // so far below the radius lies the floor. The ice ends at 36, and pouches of it hang down farther
 const EVERYBODY = ['humpback', 'dolphin', 'bluewhale'];
@@ -206,5 +210,44 @@ test('whoever comes down on the ice fast and steeply gets through at the first b
       const name = `${species}, ${steep}: ${blows.join()}, at ${one.height.toFixed(0)}`;
       assert.ok(blows[0] === 'breaks' && one.flight.sea === body && one.height < -45, name);
       heal();
+    }
+});
+
+test('nobody is caught in the sea of a small moon after the hole has frozen over, whoever steers', async () => {
+  // Spindrift is the smallest of them that everybody knows, and in an endless sky some are smaller still
+  const { radius, surface } = VOYAGES.cetus.bodies.find(({ id }) => id === 'spindrift');
+  const share = (SURFACES[surface].deep * radius) / R;
+  const moon = await openWorld(surface, () => -0.66 * share * R, { deep: share });
+  const place = at(0, 0);
+  assert.ok(
+    waterAt(moon.body, place, 10),
+    `no room for food between ${moon.body.exactFloor(place).toFixed(0)} and ${moon.body.roof.toFixed(0)}`,
+  );
+  const middle = (moon.body.roof + moon.body.exactFloor(place)) / 2;
+  for (const species of EVERYBODY)
+    for (const auto of [false, true]) {
+      const blows = [];
+      const one = swimmer(moon, species, at(0, 0, middle), at(0, 200, middle), {
+        touch({ hit, place: spot, stuff }) {
+          if (stuff !== 'ice') return;
+          blows.push(moon.body.ice.ram(spot, hit / (38 * one.flight.brisk), Math.max(one.animal.length * 1.4, 11)));
+        },
+      });
+      const { flight } = one;
+      const games = createGames({ world: moon.world, flight, ways: null, taps: [] });
+      flight.look();
+      for (let t = 0; t < 60 && one.height < one.animal.length; t += DT) {
+        if (auto && !games.current) games.surface(moon.body);
+        const stick = auto && games.step(DT);
+        // down to the floor, and straight up again as fast as it can
+        if (stick) one.steer(stick);
+        else one.step(t % 5 < 2 ? ahead(one.animal, -1.5) : way.copy(one.animal.position), { fast: true });
+        await moon.update(eye.copy(one.animal.position).addScaledVector(one.animal.forward, -22));
+      }
+      assert.ok(
+        one.height >= one.animal.length,
+        `${species}, ${auto ? 'autopilot' : 'you'}: ${blows.length} blows, and still at ${one.height.toFixed(0)}`,
+      );
+      for (let t = 0; t < 200; t += 0.1) moon.body.ice.update(0.1);
     }
 });
