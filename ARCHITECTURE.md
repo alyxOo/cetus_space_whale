@@ -133,7 +133,7 @@ Only `play/hud/`, `play/menus/`, `play/page/` and `play/input/` touch the page. 
 
 What runs without a browser needs nothing but `npm install`. The others need Playwright and Chrome, see `test/chrome.mjs`. Their pictures go to `shots/`.
 
-- `npm test`: steering, travel times, the maps of all voyages, the real sky, the camera, the autopilot of every species, calves, groups and how far they keep apart, homes and nomads, schools of fish, food on its way into the mouth, sound and the save file, without a browser
+- `npm test`: steering, travel times, the maps of all voyages, the real sky, the camera, the autopilot of every species, calves, groups and how far they keep apart, homes and nomads, schools of fish, food on its way into the mouth, sound, the gamepad, lessons, playing offline and the save file, without a browser
 - `node --test test/ui/*.test.mjs` presses real keys, buttons and fingers. `node test/ui/look.mjs title,feeding,logbook phone,laptop` takes pictures of single screens (scenes in `lab/ui.js`)
 - `node test/lab.mjs lab/<name>.js` runs a small scene in Chrome, for example `lab/food.js me=orca food=salmon`, `lab/animals.js`, `lab/life-groups.js`. What it can show stands at its top, `lab/example.js` is a beginning
 - `node test/audio-voices.mjs [folder]` writes the voices as sound files, `lab/audio-*.js` the music and sounds
