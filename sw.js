@@ -1,6 +1,6 @@
 // Built by build.mjs from src/sw.js
 // Lets the game run without a connection. The page itself comes fresh from the net when there is one, the maps of the planets are kept.
-const STORE = 'cetus-' + "2d1f6609a874";
+const STORE = 'cetus-' + "c47b85025c23";
 const MAPS = 'cetus-maps';
 const MARKS = {"earth-clouds.jpg":"b41612cf1643","earth-night.jpg":"9b4d3315e5ab","earth.jpg":"584645f988ab","enceladus.jpg":"fc47d40e8ab6","europa.jpg":"c9ec2cfd883e","ganymede.jpg":"20905e9ab367","io.jpg":"6d3444264acc","jupiter.jpg":"7067d67b9c65","mars.jpg":"76d83558f3d0","mercury.jpg":"3c58094f4e95","moon.jpg":"cd77774f683b","neptune.jpg":"60e71ea5680d","saturn.jpg":"126a5ca5e33f","triton.jpg":"fb241b37fc76","venus.jpg":"d886fd18258b"}; // by the name of each map, another one as soon as something else is in it
 
