@@ -13,6 +13,7 @@ import { createWaking } from './rules/waking.js';
 import { saveVoyage, state } from './state.js';
 
 const SAVES = 20; // seconds between two saves
+const LATE = 12; // seconds of swimming until the finale, if the last thing was done at an earlier visit or on another device
 
 /** onWake(world): one has just woken up. onFinale(): the story is complete */
 export function createRules({
@@ -81,6 +82,7 @@ export function createRules({
       waking.restore();
       childhood.restore();
       feeding.eaten = state.krill;
+      progress.check(LATE);
     },
     /** isSinging: you want to sing, or the autopilot does */
     step(dt, isSinging) {
