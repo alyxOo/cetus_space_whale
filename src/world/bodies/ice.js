@@ -13,6 +13,7 @@ const CLOSED = LASTS.open + LASTS.wells + LASTS.freezes;
 const HEALED = CLOSED + LASTS.scar;
 /** least: a weaker blow leaves no harm, each: any other one does at least so much, forgets: seconds after which the ice is whole again, blows: places it remembers */
 const BLOWS = { least: 0.25, each: 0.34, forgets: 25, places: 4 };
+const SAME = 0.5; // so many radii from its middle a blow opens the same hole again. Farther out there would still be ice, so it breaks one of its own
 const RIM = 0.07; // the water stands at least so many thicknesses of the shell below the rim, and
 const WELLS_TO = 0.012; // so far below it at the end
 const LOOKS = 0.7; // seconds until it looks again how high the rim is. The heights around the eye may have come only now, and they are finer
@@ -93,8 +94,8 @@ export function createIce({ radius, level, roof, heightAt, isAwake, inward }) {
     return low;
   }
   /** the hole that is already there, or one that is closed, or the oldest */
-  function holeFor(wide) {
-    const here = holes.find((hole) => hole.wide > 0 && farFrom(hole.at) < (hole.full + wide) * 0.7);
+  function holeFor() {
+    const here = holes.find((hole) => hole.wide > 0 && farFrom(hole.at) < hole.full * SAME);
     if (here) return here;
     const hole = holes.reduce((old, other) => (other.age > old.age ? other : old));
     hole.full = 0;
@@ -141,7 +142,7 @@ export function createIce({ radius, level, roof, heightAt, isAwake, inward }) {
      */
     open(out, wide, lift = -10) {
       toOwn(out);
-      const hole = holeFor(wide);
+      const hole = holeFor();
       hole.full = max(hole.full, wide);
       hole.age = 0;
       hole.rim = lowestRim(hole, hole.full);

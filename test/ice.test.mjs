@@ -145,6 +145,19 @@ test('a second blow in the same hole does not make another one, and there is roo
   heal();
 });
 
+test('whoever breaks the ice beside a hole that is still open gets through there too', () => {
+  for (const wide of [11, 18, 31])
+    for (let share = 0; share <= 2; share += 0.1) {
+      const place = at(wide * share, 100);
+      ice.open(at(0, 100), wide);
+      assert.equal(ice.ram(place, 1.2, wide), 'breaks');
+      const open = ice.openAt(place);
+      assert.ok(open > 0.3 * wide, `${(wide * share).toFixed(0)} units from the middle of a hole of ${wide}: ${open.toFixed(1)} units`);
+      assert.ok(ice.openAt(at(0, 100)) > 0.7 * wide, 'the first one is still open');
+      heal();
+    }
+});
+
 test('the floes stay in their hole, come to rest on the water and make way for whoever swims through', () => {
   const place = at(0, 100);
   ice.open(place, 18, -30);
