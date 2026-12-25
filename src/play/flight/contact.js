@@ -175,11 +175,12 @@ export function createContact({ world, rocks, on }) {
     let rise = 0;
     for (let i = 0; i < count; i++) {
       if (!feet[i].leads) continue;
+      // what lies in the sand a little is no wall. On a small moon it looks so close ahead that it would take it for one
+      const needs = hold.air * KEEPS.aside - max(0, hold.soft) * (feet[i].kind === 'fin' ? FIN.soft : 1);
       for (let k = 0; k < places; k++) {
         const far = near.radius * GRAIN * (k + 0.5);
         if (far > fast * AHEAD.late) break;
-        const lacks =
-          hold.air * KEEPS.aside + (i ? 0 : hangs) - roomAt(place.copy(animal.position).add(feet[i].at).addScaledVector(along, far), near);
+        const lacks = needs + (i ? 0 : hangs) - roomAt(place.copy(animal.position).add(feet[i].at).addScaledVector(along, far), near);
         const steep = smoothstep(STEEP.from, STEEP.full, lacks / far);
         if (steep > 0) rise = max(rise, ((lacks + spare) * steep) / max(SOON, far / fast));
       }

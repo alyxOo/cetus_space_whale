@@ -14,7 +14,8 @@ const UP = new Vector3(0, 1, 0);
 
 /** a world whose north pole is up. hill(x, z): how high its ground is, so many units beside the pole. more: what else is said about it */
 function worldWith(hill = () => 0, more = {}) {
-  const height = ({ x, y, z }) => (y > 0 ? hill((x / y) * R, (z / y) * R) : 0);
+  const { radius = R } = more;
+  const height = ({ x, y, z }) => (y > 0 ? hill((x / y) * radius, (z / y) * radius) : 0);
   const body = {
     ...{ id: 'ball', kind: 'planet', position: new Vector3(), radius: R, highest: 40, stuff: 'sand', deep: 0, ice: null, wake: 1 },
     ...{ ground: height, exactGround: height, floor: height, exactFloor: height, isOpen: () => false },
@@ -36,7 +37,7 @@ function setOut(species, { hill, more, height = 40 } = {}) {
   });
   const animal = createAnimal(species, { seed: SPECIES[species].seed, detail: 'low', parent: new Group() });
   flight.take(animal);
-  const from = new Vector3(0, R + height * animal.spec.view + body.ground(UP), 0);
+  const from = new Vector3(0, body.radius + height * animal.spec.view + body.ground(UP), 0);
   flight.put(from, from.clone().add(new Vector3(0, 0, 500)));
   let step = 0;
   /** units between the ground and the lowest point of its skin, fins and all. Below 0 it lies in it */
@@ -246,4 +247,14 @@ test('what sleeps is frozen hard, its sea and its clouds, and an open sea has a 
   const ice = (openAt) => ({ ...sea(1, openAt > 0), stuff: 'ice', level: -1, roof: -3, ice: { openAt: () => openAt, levelAt: () => -1 } });
   assert.equal(stuffOf(ice(-Infinity)), 'ice');
   assert.equal(stuffOf(ice(900)), 'sand', 'through a hole one gets to the floor of the hidden sea');
+});
+
+test('on a small moon one lies on the ground as well as on a large world', () => {
+  for (const species of ['humpback', 'bluewhale', 'dolphin']) {
+    const { fly, touch } = setOut(species, { more: { radius: 700 }, height: 25 });
+    fly(5, down);
+    let on = 0;
+    fly(5, down, () => (on += touch.strength > 0.5 ? DT / 5 : 0));
+    assert.ok(on > 0.7, `${species} lies there for only ${(on * 100).toFixed(0)} % of the time`);
+  }
 });
