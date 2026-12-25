@@ -65,6 +65,7 @@ export function standIns(voyage) {
     nearest,
     room: (p) => Math.min(60000, altitude(p, nearest(p))),
     gasAt: () => 0,
+    echo: () => [],
   };
 }
 /** the worlds as plain balls */

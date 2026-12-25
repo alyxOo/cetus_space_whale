@@ -22,7 +22,11 @@ const nothing = new Proxy({}, { get: () => () => 0 });
 function visit(voyage, id, { me = 'humpback', awake = true } = {}) {
   const world = worldOf(voyage, awake);
   const voices = [];
-  const audio = { voice: (species, kind, { calf, distance }) => voices.push({ species, kind, calf, distance, at: s.time }), blow() {} };
+  const audio = {
+    voice: (species, kind, { calf, distance }) => voices.push({ species, kind, calf, distance, at: s.time }),
+    blow() {},
+    chimes() {},
+  };
   const life = createLife(world, nothing, audio);
   const player = createGhost(me);
   const s = { world, life, player, voices, time: 0 };

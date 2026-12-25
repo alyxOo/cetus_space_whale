@@ -46,7 +46,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
   const met = new Set(); // the species you have seen
   const reactions = {}; // they need the scene themselves, so they are filled in below
   const scene = createScene(world, reactions);
-  const voices = createVoices({ scene, groups, effects, audio, chance });
+  const voices = createVoices({ world, scene, groups, effects, audio, chance });
   Object.assign(reactions, createReactions({ scene, groups, voices, effects, chance, emit }));
   onCalf(voices.young);
   groups.push(...populate(world, landmarks, random, chance));

@@ -31,7 +31,7 @@ function createMesh(rings, sectors) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', attribute(points, 3));
   geometry.setIndex(index);
-  return { geometry, rings };
+  return { geometry, rings, sectors };
 }
 const kept = new Map();
 /** the same mesh for everybody who wants this many rings and sectors */
@@ -55,6 +55,7 @@ export function createDome(radius, lift) {
     uPole: { value: new THREE.Matrix3() },
     uPow: { value: 1.6 }, // how strongly the rings crowd around the pole
     uGap: { value: 1 / far.rings },
+    uSectors: { value: far.sectors },
   };
   return {
     uniforms,
@@ -63,6 +64,7 @@ export function createDome(radius, lift) {
     aim(toEye, distance) {
       const mesh = distance < radius * NEAR ? near : far;
       uniforms.uGap.value = 1 / mesh.rings;
+      uniforms.uSectors.value = mesh.sectors;
       side.crossVectors(abs(toEye.y) > 0.98 ? RIGHT : UP, toEye).normalize();
       over.crossVectors(toEye, side);
       uniforms.uPole.value.set(side.x, over.x, toEye.x, side.y, over.y, toEye.y, side.z, over.z, toEye.z);
