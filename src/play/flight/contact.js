@@ -37,6 +37,7 @@ const SLIPS = 7; // units a second to the side for a slope of 1. Whoever lies as
 const AHEAD = { least: 8, most: 14, seconds: 0.42, late: 1.2 }; // so many places on each of these lines, and as far as it gets in that time. What it does not
 // reach within the last of these seconds is not in its way: whoever goes straight down a hole is not lifted out of it by its walls
 const GRAIN = 0.0015; // radii from one to the next, about as far as the pixels of the sharp ground stand apart, so that no small island slips through
+const PEBBLE = 2.5; // but at least so many units for a humpback. On a small moon a large animal does not care for every bump right before its fins
 const STEEP = { from: 0.5, full: 1, over: 2.4 }; // units up for each unit ahead. Gentle slopes do not lift it, what is as steep as the second does so in time, and
 // it passes over that with so many units to spare, for a humpback
 const LIFTS = 20; // how quickly the lift follows, per second
@@ -166,7 +167,8 @@ export function createContact({ world, rocks, on }) {
     const fast = max(1, along.length() * speed); // over the ground
     along.normalize();
     const spare = STEEP.over * animal.spec.view;
-    const places = clamp((fast * AHEAD.seconds) / (near.radius * GRAIN), AHEAD.least, AHEAD.most);
+    const grain = max(near.radius * GRAIN, PEBBLE * animal.spec.view);
+    const places = clamp((fast * AHEAD.seconds) / grain, AHEAD.least, AHEAD.most);
     let hangs = 0; // so far below the way of its nose hangs its belly, which has to get over it as well
     for (let i = 1; i < count; i++) {
       side.subVectors(feet[0].at, feet[i].at);
@@ -178,7 +180,7 @@ export function createContact({ world, rocks, on }) {
       // what lies in the sand a little is no wall. On a small moon it looks so close ahead that it would take it for one
       const needs = hold.air * KEEPS.aside - max(0, hold.soft) * (feet[i].kind === 'fin' ? FIN.soft : 1);
       for (let k = 0; k < places; k++) {
-        const far = near.radius * GRAIN * (k + 0.5);
+        const far = grain * (k + 0.5);
         if (far > fast * AHEAD.late) break;
         const lacks = needs + (i ? 0 : hangs) - roomAt(place.copy(animal.position).add(feet[i].at).addScaledVector(along, far), near);
         const steep = smoothstep(STEEP.from, STEEP.full, lacks / far);
