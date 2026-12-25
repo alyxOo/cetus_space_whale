@@ -7,8 +7,10 @@ import { COMPANIONS, PHENOMENA, VISITORS } from '../src/data/phenomena.js';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { GROUNDS } from '../src/data/voyages/endless/grounds.js';
-import { VOYAGES } from '../src/data/voyages.js';
+import { createEndless, VOYAGES } from '../src/data/voyages.js';
+import { homesIn } from '../src/life/homes.js';
 import { watchFriendships } from '../src/play/rules/friendships.js';
+import { SURFACES } from '../src/world/surfaces.js';
 
 /** [where it stands, the text] of every text in there */
 function* linesOf(thing, path) {
@@ -94,6 +96,18 @@ test('Sentences that are put together from parts are right for one and for many,
   const { krill, worlds: many, friends } = finale.stats;
   assert.deepEqual([krill(1), many(1), friends(1)], ['bite taken', 'world', 'species that trusts you']);
   assert.deepEqual([krill(0), many(2), friends(2)], ['bites taken', 'worlds', 'species that trust you']);
+});
+
+test('Whoever is said to live in water has some at home, in every sky', () => {
+  const hasWater = ({ surface, deep = SURFACES[surface].deep }) => deep > 0 && SURFACES[surface].stuff !== 'gas';
+  const skies = Array.from({ length: 200 }, (_, seed) => createEndless(seed + 1));
+  for (const { id, homes, bodies } of [VOYAGES.cetus, VOYAGES.solar, ...skies])
+    for (const [species, home] of Object.entries(homesIn(homes, bodies))) {
+      const says = texts.species[species].home;
+      const world = bodies.find((body) => body.id === home); // nomads have no home, and sperm whales live in a galaxy
+      if (!world || !/\b(waters?|seas?)\b/.test(says(''))) continue;
+      assert.ok(hasWater(world), `${id}: ${says(world.name)}`);
+    }
 });
 
 test('Something true is said about every real place and every animal', () => {

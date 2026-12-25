@@ -59,7 +59,7 @@ export const animals = {
     },
     orca: {
       plural: 'orcas',
-      home: (world) => `Families live in the rough waters of ${world}. A few packs have no home at all.`,
+      home: (world) => `Families live around ${world}. A few packs have no home at all.`,
       facts: [
         'Male orcas grow up to 9 metres long, and their back fin up to 1.8 metres high.',
         'Females have a lower, curved fin. Swim as an orca and you are one of them, with a calf of your own.',
@@ -81,7 +81,7 @@ export const animals = {
     },
     narwhal: {
       plural: 'narwhals',
-      home: (world) => `Lives in the cold waters of ${world}.`,
+      home: (world) => `Lives in the cold of ${world}.`,
       facts: [
         'The tusk is a tooth. It grows through the upper lip and can reach 3 metres.',
         'Nearly all of those with a tusk are males, but a few females have one too. You are one of them when you swim as a narwhal.',

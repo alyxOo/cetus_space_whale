@@ -18,7 +18,7 @@ export const GROUNDS = {
   city: {
     ink: ['#14151d', '#3c3d4e', '#ffa952', '#ff598c', '#5acaff', '#ffcd93'],
     air: { colour: '#ff9a70', height: 0.012, thick: 0.45 },
-    lines: ['Nobody has ever turned the lights off here.', 'The streets are humming before you do.'],
+    lines: ['Nobody here has ever found the light switch.', 'The streets are humming before you do.'],
   },
   storms: {
     giant: true,
@@ -34,7 +34,7 @@ export const GROUNDS = {
     giant: true,
     ink: ['#5c2a68', '#c8506a', '#e8925a', '#f4d2b0', '#e85a3c', '#f8c4a0'],
     air: { colour: '#ffb0a0', height: 0.012 },
-    lines: ['Striped like a towel left in the sun.', 'It turns so fast that the clouds get dizzy.'],
+    lines: ['Striped like a towel left in the sun.', 'It turns so slowly that the clouds get bored.'],
   },
   lava: {
     ink: ['#1c181d', '#3a2f36', '#6a5560', '#ff3a08', '#ff8a1c', '#ffd860'],
@@ -75,7 +75,7 @@ export const GROUNDS = {
     giant: true,
     ink: ['#1c1016', '#4a2030', '#8a4038', '#c08070', '#ff4a10', '#ffd060'],
     air: { colour: '#ff7a40', height: 0.012, thick: 0.8 },
-    lines: ['Bring your own shade.', 'It glows even when nobody is looking.'],
+    lines: ['Bring your own shade.', 'It glows in the dark, all by itself.'],
   },
   eyeball: {
     ink: ['#1f8a98', '#04123c', '#8098bc', '#d4e0ee', '#50a0b8', '#40e0ff'],

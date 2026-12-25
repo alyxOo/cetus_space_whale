@@ -55,7 +55,7 @@ const WORLDS = [
     seed: 3,
     ink: ['#04205a', '#175a9c', '#3fb0c4', '#cfeaf2', '#e0608c', '#e8ecf8'],
     air: { colour: '#58c8ff', height: 0.013 },
-    line: 'Storms inside storms. Dive with the wind and it carries you.',
+    line: 'Storms inside storms. Dive in, and the clouds carry you up again.',
     facts: ['Baten Kaitos is Arabic for the belly of the whale.', 'The star is an orange giant about 235 light-years away.'],
   },
   {
@@ -86,7 +86,7 @@ const WORLDS = [
     mix: [1.1, 0.22, 1.35, 1],
     ink: ['#5a6a9c', '#c8d4ee', '#a03a68', '#ff3a9c', '#30c8ff', '#6079ad'],
     air: { colour: '#c8b8ff', height: 0.01, thick: 0.35 },
-    line: 'A frozen shell with a warm sea below. Light seeps through the cracks.',
+    line: 'A frozen shell with a deep sea below. Light seeps through the cracks.',
     facts: [
       'Kaffaljidhma is really three stars that circle each other, about 80 light-years away.',
       'Its name comes from an old Arabic picture of a hand in the sky.',
@@ -334,7 +334,7 @@ const WORLDS = [
     seed: 42,
     mix: [0.8, 1, 1.6, 0],
     ink: ['#4c2410', '#a05018', '#ffb040', '#ff8020', '#ffd060', '#fff0d0'],
-    line: 'The city calls it Lantern. It never goes out.',
+    line: 'The city calls it Lantern. Somebody has to light it.',
   },
   {
     id: 'ambergris',
@@ -347,7 +347,7 @@ const WORLDS = [
     mix: [0.8, 0.12, 1, 0],
     ink: ['#c8a860', '#7c9870', '#e8d8a0', '#a87858', '#d8d0b8', '#6c5848'],
     clouds: null,
-    line: 'Grey, waxy and precious to those who know.',
+    line: 'Golden, waxy and precious to those who know.',
   },
   {
     id: 'spindrift',
@@ -373,7 +373,7 @@ const WORLDS = [
     ink: ['#183c70', '#081030', '#1c3c70', '#3c78b8', '#5c6c8c', '#a0ff60'],
     air: { colour: '#78b0ff', height: 0.03, thick: 0.7 },
     clouds: { cover: 0.1, kind: 1 },
-    line: 'Blue leaves, as fine as the plates in your mouth.',
+    line: 'Blue leaves, as fine as the plates in the mouth of a humpback.',
   },
   {
     id: 'remora',
