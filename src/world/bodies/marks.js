@@ -8,10 +8,10 @@ import { abs, max, min, smoothstep, v3 } from '../../core/math.js';
 import { createMaterial, instanced, quad } from '../../render/material.js';
 import { byTier, renderer, shared } from '../../render/stage.js';
 
-/** furrow: a dent with a rim. crack: in ice, crystal and salt. foam: on water. ember: it glows and cools down
- * @typedef {'furrow' | 'crack' | 'foam' | 'ember'} Mark */
-const KINDS = /** @type {Mark[]} */ (['furrow', 'crack', 'foam', 'ember']);
-const LASTS = { furrow: 75, crack: 90, foam: 9, ember: 7 }; // seconds until nothing is left of it
+/** furrow: a dent with a rim. crack: in ice, crystal and salt. foam: on water. ember: it glows and cools down. scratch: white lines, on what nobody gets into
+ * @typedef {'furrow' | 'crack' | 'foam' | 'ember' | 'scratch'} Mark */
+const KINDS = /** @type {Mark[]} */ (['furrow', 'crack', 'foam', 'ember', 'scratch']);
+const LASTS = { furrow: 75, crack: 90, foam: 9, ember: 7, scratch: 60 }; // seconds until nothing is left of it
 const FINE = 46; // units for a humpback. So far from the eye the map is half as fine as right below it
 const DEEP = 0.95; // units for a humpback, the deepest dent that the map can hold
 const SEEN = 1500; // units for a humpback, as far as marks are drawn
@@ -29,9 +29,9 @@ const LOOKS = {
   salt: [1.25, 1.35, 0.2, 0],
   earth: [0.5, 0.75, 0.4, 0],
   leaves: [0.42, 0.8, 0.5, 0],
-  metal: [1.3, 1, 0.9, 0.9],
-  ice: [1.1, 1.15, 0.5, 0.2],
-  crystal: [1.1, 1.1, 0.5, 0.2],
+  metal: [1, 1, 0.5, 0.9],
+  ice: [1, 1.1, 0.5, 0.3],
+  crystal: [1, 1.1, 0.5, 0.3],
 };
 
 /* ---------- how the ground shows them ---------- */
@@ -62,10 +62,14 @@ const code = `
     // where this is in units beside the eye, and which way the sun stands
     vec2 q=vec2(dot(P,uMarkSide),dot(P,uMarkOver))*uR,sun=vec2(dot(Lo,uMarkSide),dot(Lo,uMarkOver));
     if(far<uShade){
-      vec2 light=pastLimbs(vec3(q,(dot(P,uMarkMid.xyz)-1.+lifted(m.r))*uR),vec3(sun,dot(Lo,uMarkMid.xyz)));
+      vec2 light=pastLimbs(vec3(q,(dot(P,uMarkMid.xyz)-1.+(uUnder>.5?solid(m.r):lifted(m.r)))*uR),vec3(sun,dot(Lo,uMarkMid.xyz)));
       shade*=light.x;alb*=light.y;
     }
     vec4 k=far<uMarkFar?markAt(q):vec4(0.);
+#if defined(SEA)||defined(SHELL)
+    // foam lies on the water, a furrow in the floor below it, and neither is seen from the other side
+    if(uUnder>.5)k*=vec4(1.,1.,0.,0.);else if(wet>0.&&uWake>.5)k*=vec4(0.,0.,0.,1.);
+#endif
     if(k.r+k.g+k.b+k.a>.006){
       vec3 Vl=transpose(mat3(modelMatrix))*V;vec2 eye=vec2(dot(Vl,uMarkSide),dot(Vl,uMarkOver))/max(dot(Vl,P),.22);
       float dim=1.-smoothstep(uMarkFar*.6,uMarkFar,far);
@@ -95,7 +99,9 @@ const code = `
       shade*=1.-clamp(dark,0.,.92)*dim;
 #endif
       if(k.b>.02){
-        float line=k.b+(VOL(P*uR*.9/uSize).g-.5)*.22,core=smoothstep(.62,.80,line)*dim,frost=smoothstep(.12,.55,line)*dim;
+        // where skin has gone over it the ice is polished, and the rest of it is white
+        float line=k.b+(VOL(P*uR*.9/uSize).g-.5)*.22,core=smoothstep(.62,.80,line)*dim,frost=smoothstep(.26,.55,line)*dim,polished=smoothstep(.06,.18,k.b)*(1.-smoothstep(.55,.65,k.b))*dim;
+        alb*=mix(vec3(1.),vec3(.58,.76,.92),polished*.8);gloss=mix(gloss,1.4,polished);fine*=1.-.7*polished;
         alb=mix(alb,mix(vec3(.80,.86,.95),alb,.25),frost*.75);alb*=1.-core*.85;fine*=1.-core;
         rough=mix(rough,.25,frost);
         glow+=mix(uInk[4],uInk[3],.3)*(core*.9+frost*frost*.10)*(.12+.88*night)*uMarkLook.w*2.;
@@ -126,8 +132,8 @@ const STAMP = {
     void main(){
       // both ends in units beside the eye
       vec2 a=vec2(dot(aFrom.xyz,uSide),dot(aFrom.xyz,uOver))*uR,b=vec2(dot(aTo.xyz,uSide),dot(aTo.xyz,uOver))*uR;
-      float age=uT-aFrom.w,kind=floor(aLook.x+.5),lasts=kind<.5?${LASTS.furrow}.:kind<1.5?${LASTS.crack}.:kind<2.5?${LASTS.foam}.:${LASTS.ember}.;
-      float left=kind<1.5?1.-smoothstep(.5,1.,age/lasts):kind<2.5?exp(-age*.32)*(1.-smoothstep(.7,1.,age/lasts)):exp(-age*.62)*(1.-smoothstep(.7,1.,age/lasts));
+      float age=uT-aFrom.w,kind=floor(aLook.x+.5),lasts=kind<.5?${LASTS.furrow}.:kind<1.5?${LASTS.crack}.:kind<2.5?${LASTS.foam}.:kind<3.5?${LASTS.ember}.:${LASTS.scratch}.;
+      float left=kind<1.5||kind>3.5?1.-smoothstep(.5,1.,age/lasts):kind<2.5?exp(-age*.32)*(1.-smoothstep(.7,1.,age/lasts)):exp(-age*.62)*(1.-smoothstep(.7,1.,age/lasts));
       float wide=aTo.w,far=kind<.5?2.7:1.,on=step(0.,age)*step(age,lasts)*step(abs(aLook.z-uBody),.5)*step(0.,dot(aTo.xyz,uMid.xyz))*step(.01,aLook.y);
       // where the map is coarse a mark is drawn a little wider and weaker, or it would flicker
       vec2 mid=(a+b)*.5;float r=length(mid),pixel=(r+uMid.w)*(r+uMid.w)/uMid.w*uTexel,least=max(wide,pixel*.8);
@@ -141,10 +147,15 @@ const STAMP = {
       float r=length(vAt);if(r>=.999)discard;
       vec2 q=vAt*uMid.w/(1.-r),a=vEnds.xy,way=vEnds.zw-a,o=q-a;
       float l=length(way),t=clamp(dot(o,way)/max(l*l,1e-6),0.,1.),x=length(o-way*t)/vWhat.y,on=vWhat.z;
-      if(vWhat.x<.5){
+      if(vWhat.x<.5||vWhat.x>3.5){
         // the skin that is drawn over the ground leaves lines along the way, as far as the map is fine enough for them
         float aside=(way.x*o.y-way.y*o.x)/max(l*vWhat.y,1e-4),fine=smoothstep(.10,.035,(uMid.w/(1.-r))/(1.-r)*uTexel/vWhat.y);
-        float lines=l>1e-3?(.5+.5*cos(aside*17.+sin(aside*5.)*2.))*(1.-smoothstep(.55,.95,x))*fine:0.;
+        float wave=cos(aside*17.+sin(aside*5.)*2.),lines=l>1e-3?(.5+.5*wave)*(1.-smoothstep(.55,.95,x))*fine:0.;
+        if(vWhat.x>3.5){
+          // on hard ground that is all, and some of them are deeper than others. So weak a crack is only white
+          float cut=smoothstep(.30,.80,.5+.25*wave+.25*cos(aside*41.+cos(aside*9.)*3.));
+          gl_FragColor=vec4(0.,0.,(1.-smoothstep(.5,1.,x))*mix(.22,.12+.46*cut,fine)*on,0.);return;
+        }
         float deep=min(vWhat.w*on/uDeep,1.),dent=(1.-smoothstep(.30,1.08,x))*(1.-.22*lines),rim=exp(-(x-1.34)*(x-1.34)*7.)+.16*smoothstep(2.6,1.2,x);
         gl_FragColor=vec4(dent*deep,rim*deep,0.,0.);
       }else if(vWhat.x<1.5)gl_FragColor=vec4(0.,0.,max(1.-x,0.)*on,0.);
@@ -232,9 +243,9 @@ export function createMarks() {
     const { [i]: axis } = uniforms.uLimbAxis.value;
     const half = max(wide * 1.01, from.distanceTo(to) / 2);
     const { x, y, z } = middle.value;
-    worn.inward(b.subVectors(to, from)).normalize();
+    worn.own.inward(b.subVectors(to, from)).normalize();
     axis.set(b.dot(sideways.value), b.dot(over.value), b.x * x + b.y * y + b.z * z, half);
-    worn.inward(b.addVectors(from, to).multiplyScalar(0.5).sub(worn.position));
+    worn.own.inward(b.addVectors(from, to).multiplyScalar(0.5).sub(worn.position));
     limb.set(b.dot(sideways.value), b.dot(over.value), b.x * x + b.y * y + b.z * z - worn.radius, wide);
   }
   const from = v3();
@@ -265,10 +276,10 @@ export function createMarks() {
      * @param {{ kind: Mark, wide: number, strength?: number, along?: import('three').Vector3 }} look
      */
     add(body, p, { kind, wide, strength = 1, along }) {
-      if (!body.inward || strength <= 0) return;
+      if (!body.own || strength <= 0) return;
       const now = shared.uT.value;
-      body.inward(b.subVectors(p, body.position)).normalize();
-      if (along) body.inward(a.subVectors(p, body.position).sub(along)).normalize();
+      body.own.inward(b.subVectors(p, body.position)).normalize();
+      if (along) body.own.inward(a.subVectors(p, body.position).sub(along)).normalize();
       else a.copy(b);
       aFrom.setXYZW(next, a.x, a.y, a.z, now);
       aTo.setXYZW(next, b.x, b.y, b.z, wide);
@@ -287,7 +298,7 @@ export function createMarks() {
     shade(animal, body, height) {
       const { value: view } = shared.uSize;
       shadow.animal = animal;
-      shadow.strength = body.inward ? 1 - smoothstep(THROWN * 0.5 * view, THROWN * view, height) : 0;
+      shadow.strength = body.own ? 1 - smoothstep(THROWN * 0.5 * view, THROWN * view, height) : 0;
       if (shadow.strength > 0 && shared.uT.value > until) worn = body;
     },
     /** @param {number} dt @param {import('three').Vector3} eye */
@@ -298,7 +309,7 @@ export function createMarks() {
       uniforms.uShade.value = shadow.strength > 0 ? 3 * THROWN * view * shadow.strength : 0;
       if (!hasMarks && shadow.strength <= 0) return;
       since += dt;
-      worn.inward(toEye.subVectors(eye, worn.position)).normalize();
+      worn.own.inward(toEye.subVectors(eye, worn.position)).normalize();
       const moved = toEye.distanceTo(b.set(middle.value.x, middle.value.y, middle.value.z)) * worn.radius;
       uniforms.uMarkCtr.value.copy(worn.position);
       uniforms.uMarkLook.value.fromArray(LOOKS[worn.stuff] ?? LOOKS.dust);

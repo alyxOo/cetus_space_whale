@@ -78,7 +78,8 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     shell,
     photographs,
   });
-  const ice = shell ? createIce({ radius, inward: spin.inward }) : null;
+  const heightAt = (d) => relief.exactAt(d) * radius;
+  const ice = shell ? createIce({ radius, ...sea.facts, heightAt, isAwake: () => record.wake >= 1, inward: spin.inward }) : null;
   const uniforms = {
     ...relief.uniforms,
     ...sea.uniforms,
@@ -99,7 +100,8 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   const defines = definesFor(recipe, { clouds: clouds.source, air: spec.air, ring: spec.ring, shell });
 
   const ground = add(new THREE.Mesh(dome.geometry, createGroundMaterial(recipe, { uniforms, defines })), 0, spin.group);
-  sea.draw({ uniforms, defines, geometry: dome.geometry, parent: spin.group });
+  sea.draw(ground, { uniforms, defines, geometry: dome.geometry, parent: spin.group });
+  ice?.draw({ uniforms, defines, parent: spin.group }, { ink: (spec.fallback ?? spec).ink, air: spec.air ? air.colour : v3() });
   clouds.addShell({ uniforms, defines, geometry: dome.geometry, parent: spin.group });
   air.addShell(uniforms, radius, spin.group);
   const { stand, sense } = spin;
@@ -109,15 +111,15 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   /** in units above the radius. at: which reading of the heights */
   const solidOf = (at, p) => at(spin.inward(toEye.copy(p).sub(position))) * radius;
   const heightOf = (at, p) => (recipe.sea ? Math.max(0, solidOf(at, p)) : solidOf(at, p));
+  const holeAt = (p) => ice.openAt(toEye.copy(p).sub(position));
   return Object.assign(record, {
     weather: clouds.source,
     axis: spin.axis,
-    inward: spin.inward,
     highest: lift * radius,
     stuff: spec.stuff ?? recipe.stuff,
     ...sea.facts,
     ice,
-    isOpen: (p) => sea.share > 0 && record.wake >= 1 && (!ice || ice.openAt(toEye.copy(p).sub(position)) > 0),
+    isOpen: (p) => sea.share > 0 && record.wake >= 1 && (!ice || holeAt(p) > 0),
     ring: rings && { inner: rings.inner, outer: rings.outer, axis: spin.axis },
     uniforms,
     ground: (p) => heightOf(relief.at, p),
@@ -132,7 +134,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     },
     floor: sea.floorFrom((p) => solidOf(relief.floorAt, p)),
     exactFloor: sea.floorFrom((p) => solidOf(relief.exactFloorAt, p)),
-    /** the eye is in its sea, so the surface is seen from below */
+    ceiling: sea.ceilingFrom((p) => spin.inward(toEye.copy(p).sub(position)).normalize(), holeAt),
     dive: sea.show,
     paint: relief.paint,
     stream: relief.stream,
@@ -143,7 +145,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
       spin.inward(toEye).normalize();
       waking.update(spin.group.quaternion);
       ground.geometry = dome.aim(toEye, distance);
-      sea.follow(ground.geometry);
+      sea.update(dt, { eye, wake: record.wake });
       clouds.update(time, distance, ground.geometry, waking.uniforms.uWake.value > 0);
       relief.update(dt, distance / radius, toEye);
       ice?.update(dt);
@@ -151,7 +153,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     },
     dispose() {
       ground.material.dispose();
-      for (const part of [relief, photographs, clouds, air, rings, sea]) part?.dispose();
+      for (const part of [relief, photographs, clouds, air, rings, sea, ice]) part?.dispose();
       parent.remove(spin.group);
     },
   });

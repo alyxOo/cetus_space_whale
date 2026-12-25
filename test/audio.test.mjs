@@ -11,6 +11,7 @@ import { PIECES } from '../src/audio/music/pieces.js';
 import { createSounds } from '../src/audio/sounds.js';
 import { createVoices } from '../src/audio/voices.js';
 import { familyOf, SPECIES_IDS } from '../src/data/species.js';
+import { createDesk } from './desk.mjs';
 import { createSoundCard } from './soundcard.mjs';
 
 // the one thing that audio.js wants from the picture: how strong the machine is
@@ -20,8 +21,6 @@ registerHooks({
       ? { format: 'module', source: "export const device = { tier: 'mid' };", shortCircuit: true }
       : next(url, context),
 });
-
-mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); // nothing here takes real time, wait() moves all clocks
 
 const KINDS = ['call', 'answer', 'song', 'click', 'buzz', 'whisper'];
 const PLACES = ['blackhole', 'wind', 'ice', 'star', 'pulsar', 'geyser', 'volcano', 'whirl', 'sparks'];
@@ -59,6 +58,10 @@ const REQUESTS = {
   rumble: [1, 0],
   eruption: ['volcano', 1, 0],
   lift: [],
+  scrape: ['sand', { strength: 1, pace: 1, size: 1, rub: 1 }],
+  land: ['metal', 1, 1],
+  crack: [1, 0.3],
+  shatter: [1],
   pulsar: [0.7],
   chimes: [[{ rings: 'glass', wait: 0.4, size: 0.5, distance: 80, pan: 0.3, strength: 1 }]],
 };
@@ -97,31 +100,6 @@ test('an hour of every piece: the kicks come in order, and never more notes at o
     assert.equal(card.sounding(), 0, `${id} goes on after its end`);
   }
 });
-
-/** a sound desk with its clock in our hands. sounding(): how much more is heard than in silence */
-function createDesk({ light = false } = {}) {
-  const card = createSoundCard();
-  const engine = createEngine(card, { light });
-  const music = createMusic(engine, 'cetus');
-  const sounds = createSounds(engine, () => music);
-  const voices = createVoices(engine);
-  const silence = card.sounding();
-  return {
-    card,
-    sounds,
-    voices,
-    sounding: () => card.sounding() - silence,
-    wait(seconds) {
-      for (let t = 0; t < seconds; t += 0.04) {
-        card.currentTime += 0.04;
-        mock.timers.tick(40);
-        voices.tick();
-        sounds.tick();
-        engine.tick(0.04);
-      }
-    },
-  };
-}
 
 test('music, animals and all other sounds have a fader each, and no sound finds a way round it', () => {
   const card = createSoundCard();
@@ -411,6 +389,7 @@ const GOES_ON = [
   'singMove',
   'singStop',
   'filterRush',
+  'scrape',
 ];
 
 test('audio.js takes everything at any time: before the first click, while it plays, while it sleeps, and without any sound', async (t) => {

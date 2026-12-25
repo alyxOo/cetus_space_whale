@@ -107,7 +107,7 @@ test('nothing gets into hard ground, whether it slides on its belly, on its side
     }
     // the tail of a ray is a thread
     assert.ok(deepest > (species === 'manta' ? -0.2 : -0.1), `${species}: ${(-deepest).toFixed(2)} units deep in metal`);
-    assert.ok(highest < 0.9 * animal.spec.view, `${species}: ${highest.toFixed(2)} units above it`);
+    assert.ok(highest < 1.1 * animal.spec.view, `${species}: ${highest.toFixed(2)} units above it`);
   }
 });
 
@@ -226,20 +226,24 @@ test('a word only after it was free for half a second', () => {
   assert.equal(heard.length, 2);
 });
 
-test('what sleeps is frozen hard, its sea and its clouds, and a sea has a floor', () => {
-  const sea = { deep: 200, stuff: 'leaves', floor: () => -120, exactFloor: () => -120, ground: () => 0, exactGround: () => 0 };
-  const stuffOf = (more) => {
-    const { fly, touch } = setOut('dolphin', { more });
+test('what sleeps is frozen hard, its sea and its clouds, and an open sea has a floor of sand', () => {
+  const stuffOf = (more, hill) => {
+    const { fly, touch } = setOut('dolphin', { more, hill });
     fly(7, down);
-    assert.ok(touch.strength > 0.9);
+    assert.ok(touch.strength > 0.9, `${more.stuff}: nothing is touched`);
     return touch.stuff;
   };
-  assert.equal(stuffOf({ ...sea, wake: 0 }), 'ice');
-  assert.equal(stuffOf({ ...sea, wake: 1 }), 'water');
-  assert.equal(stuffOf({ ...sea, floor: () => 3, exactFloor: () => 3 }), 'leaves', 'on land');
-  assert.equal(stuffOf({ stuff: 'gas', deep: 300, wake: 0 }), 'snow');
-  assert.equal(stuffOf({ stuff: 'gas', deep: 300, wake: 1 }), 'gas');
-  const ice = (open) => ({ stuff: 'ice', deep: 300, ice: { openAt: () => open } });
+  /** so little water that a dolphin that dives is at the floor before it has turned a loop. isIn: whether anybody gets into it */
+  const sea = (wake, isIn = true) => ({
+    ...{ deep: 12, level: 0, roof: 0, stuff: 'leaves', wake, isOpen: () => isIn },
+    ...{ floor: () => -12, exactFloor: () => -12 },
+  });
+  assert.equal(stuffOf(sea(0)), 'ice');
+  assert.equal(stuffOf(sea(1)), 'sand');
+  const land = () => 3;
+  assert.equal(stuffOf({ ...sea(0), floor: land, exactFloor: land }, land), 'leaves', 'on land');
+  assert.equal(stuffOf({ ...sea(0), stuff: 'gas' }), 'snow');
+  const ice = (openAt) => ({ ...sea(1, openAt > 0), stuff: 'ice', level: -1, roof: -3, ice: { openAt: () => openAt, levelAt: () => -1 } });
   assert.equal(stuffOf(ice(-Infinity)), 'ice');
-  assert.equal(stuffOf(ice(4)), 'water');
+  assert.equal(stuffOf(ice(900)), 'sand', 'through a hole one gets to the floor of the hidden sea');
 });

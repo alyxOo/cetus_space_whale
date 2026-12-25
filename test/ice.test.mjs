@@ -1,0 +1,190 @@
+// The shell of ice over a hidden sea: what breaks it, where a hole is open, how it freezes over, and that whoever rams it gets through. Real worlds, real
+// flights, only the graphics card is a stand-in.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Vector3 } from 'three';
+import { at, DT, openWorld, swimmer } from './card.mjs';
+
+const { CORNERS, insideOf, REACH } = await import('../src/world/bodies/ice/outline.js');
+const DEEP = 110;
+const pond = await openWorld('ice', () => -DEEP);
+const { body } = pond;
+const { ice } = body;
+const between = (value, low, high, what) => assert.ok(value >= low && value <= high, `${what}: ${value.toFixed(2)}, not ${low} to ${high}`);
+/** lets the ice grow for so many seconds */
+const wait = (seconds) => {
+  for (let t = 0; t < seconds; t += 0.1) ice.update(0.1);
+};
+const heal = () => wait(200);
+const holesNow = () => ice.holes.filter(({ wide }) => wide > 0);
+
+test('the edge of a hole is where its corners are, without any jump on the way round', () => {
+  for (const [wide, turn] of [
+    [18, 0],
+    [4, 0.37],
+  ]) {
+    const place = (angle, far) => [Math.cos(angle) * far, Math.sin(angle) * far];
+    for (let i = 0; i < CORNERS; i++) {
+      const angle = (i / CORNERS - turn) * Math.PI * 2;
+      const corner = REACH[i] * wide;
+      between(insideOf(...place(angle, corner), wide, turn), -1e-6, 1e-6, `corner ${i}`);
+      assert.ok(
+        insideOf(...place(angle, corner * 0.9), wide, turn) > 0 && insideOf(...place(angle, corner * 1.1), wide, turn) < 0,
+        `corner ${i}`,
+      );
+    }
+    let last = insideOf(wide * 0.9, 0, wide, turn);
+    for (let angle = 0; angle < 6.4; angle += 0.002) {
+      const now = insideOf(...place(angle, wide * 0.9), wide, turn);
+      assert.ok(Math.abs(now - last) < wide * 0.004, `a jump at ${angle.toFixed(2)}`);
+      last = now;
+    }
+  }
+  between(insideOf(0, 0, 10, 0), 6, 11, 'units from the middle to the edge');
+});
+
+test('a hard blow breaks it at once, three weak ones at the same place do so together, and light touches never', () => {
+  const place = at(0, 100);
+  assert.equal(ice.ram(place, 1.2, 18), 'breaks');
+  assert.equal(holesNow().length, 1);
+  assert.ok(ice.openAt(place) > 10 && body.isOpen(place));
+  heal();
+
+  assert.deepEqual(
+    [0.4, 0.4].map((force) => ice.ram(place, force, 18)),
+    ['cracks', 'cracks'],
+  );
+  assert.ok(!body.isOpen(place));
+  assert.equal(ice.ram(at(6, 104), 0.4, 18), 'breaks', 'the third one');
+  heal();
+
+  for (let i = 0; i < 9; i++) assert.equal(ice.ram(place, 0.15, 18), 'holds');
+  for (let i = 0; i < 9; i++) assert.equal(ice.ram(at(i * 60 - 200, -200), 0.4, 18), 'cracks', 'each of them somewhere else');
+  for (let i = 0; i < 6; i++) {
+    wait(26); // the ice forgets
+    assert.equal(ice.ram(place, 0.4, 18), 'cracks');
+  }
+  assert.equal(holesNow().length, 0);
+  heal();
+});
+
+test('a world that sleeps does not break', async () => {
+  const sleeping = await openWorld('ice', () => -DEEP, { awake: false });
+  for (let i = 0; i < 5; i++) assert.equal(sleeping.body.ice.ram(at(0, 100), 3, 18), 'holds');
+  assert.equal(sleeping.body.ice.openAt(at(0, 100)), -Infinity);
+});
+
+test('a hole stays open for more than a minute, freezes over from its rim, and is gone after two', () => {
+  const place = at(0, 100);
+  const { level } = body;
+  ice.open(place, 18);
+  const [hole] = holesNow();
+  const rim = () => at(15, 100);
+  assert.ok(ice.openAt(rim()) > -4 && ice.openAt(at(30, 100)) < -5);
+  assert.ok(hole.level <= level && hole.level < hole.rim, `the water stands at ${hole.level}, and the rim is at ${hole.rim}`);
+  wait(70);
+  between(hole.wide, 18, 18, 'its radius after 70 seconds');
+  let last = hole.wide;
+  for (let t = 70; t < 121; t += 3) {
+    wait(3);
+    assert.ok(hole.wide <= last && last - hole.wide < 2, 'slowly');
+    last = hole.wide;
+  }
+  between(last, 0, 3, 'its radius after two minutes');
+  assert.ok(ice.openAt(rim()) < 0);
+  wait(4);
+  assert.equal(holesNow().length, 0);
+  assert.equal(ice.levelAt(place), level);
+  assert.equal(body.uniforms.uHoles.value, 1, 'the scar is still seen');
+  wait(40);
+  assert.equal(body.uniforms.uHoles.value, 0, 'and then nothing at all');
+});
+
+test('no hole freezes over while somebody is in it, and all others do', () => {
+  const [mine, other] = [at(0, 100), at(0, 400)];
+  ice.open(mine, 18);
+  ice.open(other, 18);
+  for (let t = 0; t < 150; t += 0.1) {
+    ice.stir(mine, -10, 6);
+    ice.update(0.1);
+  }
+  assert.ok(ice.openAt(mine) > 10);
+  assert.ok(ice.openAt(other) < 0);
+  heal();
+});
+
+test('in a valley the water stands below the ice, and far from the hole where it always is', async () => {
+  const place = at(0, 100);
+  const { body: low } = await openWorld('ice', () => -170);
+  const height = low.exactGround(place);
+  assert.ok(height < low.level - 10, `${height} is no valley`);
+  low.ice.open(place, 18);
+  const { level } = low.ice.holes.find(({ wide }) => wide > 0);
+  between(height - level, 0.5, 6, 'units from the water up to the ice');
+  assert.equal(low.ice.levelAt(place), level);
+  assert.equal(low.ice.levelAt(at(0, 400)), low.level);
+  let last = level;
+  for (let y = 100; y < 260; y += 2) {
+    const now = low.ice.levelAt(at(0, y));
+    assert.ok(now >= last - 1e-6 && now - last < 1.5, 'softly');
+    last = now;
+  }
+});
+
+test('a second blow in the same hole does not make another one, and there is room for the newest', () => {
+  ice.open(at(0, 100), 18);
+  ice.open(at(4, 106), 18);
+  assert.equal(holesNow().length, 1);
+  for (let i = 0; i < 9; i++) ice.open(at(i * 90 - 360, 500), 18);
+  assert.ok(ice.openAt(at(8 * 90 - 360, 500)) > 10);
+  assert.ok(holesNow().length <= ice.holes.length);
+  heal();
+});
+
+test('the floes stay in their hole, come to rest on the water and make way for whoever swims through', () => {
+  const place = at(0, 100);
+  ice.open(place, 18, -30);
+  const [hole] = holesNow();
+  const index = ice.holes.indexOf(hole);
+  const floes = () =>
+    body.own.group.children.flatMap(({ material }) => material.uniforms?.uFloeAt?.value.slice(index * 9, index * 9 + 9) ?? []);
+  assert.equal(floes().length, 9);
+  for (let t = 0; t < 20; t += DT) ice.update(DT);
+  for (const { x, y, z, w } of floes()) {
+    assert.ok([x, y, z, w].every(Number.isFinite));
+    assert.ok(Math.hypot(x, y) < 18, `one lies ${Math.hypot(x, y).toFixed(1)} units from the middle`);
+    between(z, 0, 2.5, 'units that it looks out of the water');
+    between(w, 0.5, 0.9, 'what is left of it');
+  }
+  for (let t = 0; t < 2; t += DT) {
+    ice.stir(place, hole.level, 5);
+    ice.update(DT);
+  }
+  const closest = Math.min(...floes().map(({ x, y }) => Math.hypot(x, y)));
+  assert.ok(closest > 5, `one is still ${closest.toFixed(1)} units from whoever swims there`);
+  heal();
+});
+
+test('whoever comes down hard enough breaks through and swims on, every size', async () => {
+  const up = new Vector3();
+  const way = new Vector3();
+  for (const species of ['humpback', 'dolphin', 'bluewhale', 'narwhal']) {
+    const one = swimmer(pond, species, at(0, -300, 90), at(0, -250, 0), {
+      touch({ hit, place, stuff, up: away }) {
+        if (stuff !== 'ice') return;
+        const force = hit / (38 * one.flight.brisk);
+        const out = new Vector3().copy(place);
+        assert.ok(away.dot(out) > 0, 'from above');
+        ice.ram(out, force, one.animal.length * 1.4);
+      },
+    });
+    for (let t = 0; t < 12 && one.flight.sunk < 20; t += DT) {
+      up.copy(one.animal.position).normalize();
+      one.step(way.copy(up).multiplyScalar(-1), { fast: true });
+      await pond.update(one.animal.position);
+    }
+    assert.ok(one.flight.sunk > 15, `${species} is ${one.flight.sunk.toFixed(1)} units deep`);
+    assert.equal(one.flight.sea, body, species);
+    heal();
+  }
+});

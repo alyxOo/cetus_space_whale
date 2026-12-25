@@ -59,9 +59,9 @@ test('there is sound again when you come back from another tab', async () => {
   hideTab(true);
   hideTab(false);
   assert.deepEqual([state.mode, sound.isOn], ['paused', false], 'a pause stays a pause');
-  // the screen with the volumes can be heard
+  // the page with the volumes can be heard
   sound.isOn = true;
-  menus.show('volume');
+  menus.showSettings('sound');
   hideTab(true);
   hideTab(false);
   assert.ok(sound.isOn);
