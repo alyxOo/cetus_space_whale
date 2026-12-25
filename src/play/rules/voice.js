@@ -103,6 +103,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
     silence() {
       if (sounds) audio.singStop();
       sounds = false;
+      flight.animal.voice = 0; // nobody asks step() during the finale, and the animal would shine as if it sang on
     },
     /** one call: a click that shows what lies ahead for those who hear with it, two rings for all others */
     call() {

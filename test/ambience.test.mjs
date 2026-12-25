@@ -114,4 +114,8 @@ test('your voice rises as you climb, also below a world, and nobody stops a song
   voice.step(1 / 60, undefined);
   voice.silence();
   assert.deepEqual(asked, ['start', 1, 'stop']);
+  voice.step(1, true);
+  assert.ok(animal.voice > 0.9);
+  voice.silence();
+  assert.deepEqual([asked.at(-1), animal.voice], ['stop', 0]);
 });
