@@ -23,13 +23,13 @@ function widen(heights, size, step) {
   return wide;
 }
 
-/** the red channel of a part of one side of a cube map */
-async function readRed(target, { side, x = 0, y = 0, width, height }) {
+/** one channel of a part of one side of a cube map: 0 is red, which holds the height, 3 is the mask */
+async function readChannel(target, { side, x = 0, y = 0, width, height }, channel = 0) {
   const pixels = new Uint8Array(width * height * 4);
   await renderer.readRenderTargetPixelsAsync(target, x, y, width, height, pixels, side);
-  const red = new Uint8Array(width * height);
-  for (let i = 0; i < red.length; i++) red[i] = pixels[i * 4];
-  return red;
+  const values = new Uint8Array(width * height);
+  for (let i = 0; i < values.length; i++) values[i] = pixels[i * 4 + channel];
+  return values;
 }
 
 /** where a direction lies on a cube map, as OpenGL defines it: on which side, and how far along its two edges, from 0 to 1 */
@@ -88,7 +88,7 @@ const acrossSeams = (read, size) => (d) => {
 export async function readHeights(target, size) {
   const sides = await Promise.all(
     [0, 1, 2, 3, 4, 5].map(async (side) => {
-      const red = await readRed(target, { side, width: size, height: size });
+      const red = await readChannel(target, { side, width: size, height: size });
       return widen(widen(red, size, 1), size, size);
     }),
   );
@@ -96,6 +96,15 @@ export async function readHeights(target, size) {
     const { side, x, y } = find(d);
     return between(sides[side], size, pixelAt(x, size), pixelAt(y, size));
   }, size);
+}
+
+/** Resolves to a function that gives the mask in direction d, 0..1. What it means stands in the recipe: cracks, lakes of fire, lights of a city */
+export async function readMask(target, size) {
+  const sides = await Promise.all([0, 1, 2, 3, 4, 5].map((side) => readChannel(target, { side, width: size, height: size }, 3)));
+  return (d) => {
+    const { side, x, y } = find(d);
+    return sides[side][((y * size) | 0) * size + ((x * size) | 0)] / 255;
+  };
 }
 
 /**
@@ -118,7 +127,7 @@ export function createCloseUp(target, size) {
     tiles.set(number, null);
     renderer.setRenderTarget(null); // three.js cannot go back to a cube map that is just being painted
     const part = { side, x: column * pixels, y: row * pixels, width: wide(column), height: wide(row) };
-    const red = await readRed(target, part).catch(() => null);
+    const red = await readChannel(target, part).catch(() => null);
     if (!tiles.has(number)) return; // too late, the eye is somewhere else
     if (red) tiles.set(number, red);
     else tiles.delete(number);

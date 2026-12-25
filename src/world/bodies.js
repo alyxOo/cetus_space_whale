@@ -114,6 +114,13 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     uniforms,
     ground: (p) => heightOf(relief.at, p),
     exactGround: (p) => heightOf(relief.exactAt, p),
+    own: {
+      group: spin.group,
+      inward: spin.inward,
+      outward: spin.outward,
+      height: (d) => relief.at(d) * radius,
+      readMask: relief.readMask,
+    },
     floor: (p) => solidOf(relief.floorAt, p),
     exactFloor: (p) => solidOf(relief.exactFloorAt, p),
     paint: relief.paint,
