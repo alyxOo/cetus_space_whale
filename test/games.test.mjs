@@ -6,6 +6,7 @@ import { Vector3 } from 'three';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
 import { advanceClock } from '../src/core/clock.js';
 import { SPECIES } from '../src/data/species.js';
+import { VOYAGES } from '../src/data/voyages.js';
 
 const { createGames } = await import('../src/play/autopilot/games.js');
 const { TEMPER } = await import('../src/play/autopilot/temper.js');
@@ -13,6 +14,7 @@ const { createGrounds } = await import('../src/play/happenings/grounds.js');
 const { createWays } = await import('../src/play/ways.js');
 const { createWaves } = await import('../src/world/bodies/waves.js');
 const { createVents } = await import('../src/world/vents.js');
+const { SURFACES } = await import('../src/world/surfaces.js');
 const { Group } = await import('three');
 
 const eye = new Vector3();
@@ -162,6 +164,36 @@ test('whoever rams the ice breaks it with the first blow, swims about below it a
     assert.equal(flight.sea, null, `${species} is still down there after ${seconds.toFixed(0)} s`);
     for (let t = 0; t < 200; t += 0.5) ice.update(0.5); // and the hole freezes over
   }
+});
+
+test('a shell of ice breaks on every world that has one, whatever lies on it', async () => {
+  const bodies = Object.values(VOYAGES).flatMap((voyage) => voyage.bodies);
+  const shells = bodies.filter(({ surface, shell }) => shell ?? SURFACES[surface]?.shell);
+  const lying = new Map(shells.map(({ name, surface, stuff }) => [stuff ?? SURFACES[surface].stuff, name]));
+  assert.ok(lying.has('ice') && lying.has('snow'), [...lying].join(' '));
+  for (const [stuff, name] of lying) {
+    const pond = await openWorld('ice', (x, y) => floor(x, y) - 10, { stuff });
+    const { heard } = await play(pond, 'humpback', 'ram');
+    assert.equal(heard[0]?.what, 'plunge', `${name} has a sea below its ice, and nobody gets there through the ${stuff}`);
+  }
+});
+
+test('whoever swims hard against the floor of a hidden sea does not break the ice above it', async () => {
+  const pond = await openWorld('ice', () => -140, { stuff: 'snow' });
+  const sounds = [];
+  let grounds = null;
+  const one = swimmer(pond, 'humpback', at(0, 0, -70), at(0, 10, -400), { touch: (touch) => grounds.on.touch(touch) });
+  grounds = groundsFor(pond, () => one, sounds);
+  for (let hits = 0; hits < 3; hits++) {
+    one.flight.put(at(0, 0, -70), at(0, 10, -400));
+    for (let i = 0; i < 120; i++) {
+      one.step(new Vector3(0, 0.05, -1), { fast: true });
+      grounds.update(DT);
+      await pond.update(eye.copy(one.animal.position));
+    }
+  }
+  assert.ok(sounds.includes('land'), `it has not even touched the floor: ${sounds}`);
+  assert.ok(!sounds.includes('shatter') && !sounds.includes('crack'), `${sounds}`);
 });
 
 test('whoever is left alone below the ice gets out again, through the hole or through a new one', async () => {

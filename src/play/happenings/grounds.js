@@ -45,10 +45,12 @@ export function createGrounds({ trip, player, effects, audio }) {
         const { brisk } = trip().flight;
         const power = clamp((touch.hit / brisk - LANDS.soft) / (LANDS.hard - LANDS.soft));
         const { view } = player().spec;
-        if (touch.stuff === 'ice' && ice.blow(touch)) return; // there is no ground left to land on
+        const { stuff, body } = touch;
+        const isIce = stuff === 'ice' || (!!body.ice && stuff === body.stuff); // snow lies on the shell of some worlds. The floor below it is sand
+        if (isIce && ice.blow(touch)) return; // there is no ground left to land on
         plumes.land(player(), touch, power);
         if (power < HEARD) return;
-        audio.land(touch.stuff, power, view);
+        audio.land(stuff, power, view);
         trip().view.shake(lerp(...SHAKES, power));
       },
     },
