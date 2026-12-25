@@ -239,3 +239,23 @@ test('whoever lies on the ground swims on to the next place, and whoever only di
   const left = goal.position.distanceTo(one.animal.position);
   assert.ok(left < 80, `${left.toFixed(0)} units are left`);
 });
+
+test('a place on land lies upon the ground, also beside a sea, and before a beach nobody dives for it', async () => {
+  const beach = (x, y) => Math.max(-DEEP, Math.min(40, (y - 100) * 0.5)); // land from y = 100 on
+  const pond = await openWorld('eyeball', beach);
+  for (const species of ['humpback', 'dolphin', 'manta']) {
+    const one = diver(pond, species, at(0, -300, 30), at(0, 200, 20));
+    const place = at(0, 150);
+    one.look(at(0, 150, pond.body.ground(place)));
+    const goal = one.pointing.mark(0, 0);
+    assert.equal(goal.deep, 0);
+    const high = goal.position.length() - R;
+    assert.ok(Math.abs(high - pond.body.exactGround(goal.position)) < 0.5 && high > 10, `the sign is ${high.toFixed(1)} units high`);
+    await one.swim(60);
+    assert.ok(
+      one.seen.lowest > -20 * SPECIES[species].view,
+      `${species} went ${(-one.seen.lowest).toFixed(0)} units deep on the way to a beach`,
+    );
+    assert.ok(goal.position.distanceTo(one.animal.position) < 60, species);
+  }
+});

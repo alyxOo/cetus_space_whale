@@ -23,9 +23,9 @@ export function createDepths({ world, flight, ways }) {
   /** the place on the ground of a world in a direction from its middle, or below that, if its sea or its clouds let anybody in */
   function placeAt(body, spot) {
     const position = v3().copy(body.position).addScaledVector(spot, body.radius);
-    if (!body.isOpen?.(position)) return { position: position.addScaledVector(spot, body.ground?.(position) ?? 0), deep: 0 };
-    const deep = body.stuff === 'gas' ? body.deep * DOWN.deep.gas : max(0, -body.floor(position)) * DOWN.deep.water;
-    return { position: position.addScaledVector(spot, -deep), deep };
+    const depth = !body.isOpen?.(position) ? 0 : body.stuff === 'gas' ? body.deep * DOWN.deep.gas : -body.floor(position) * DOWN.deep.water;
+    const deep = max(0, depth); // there is land beside a sea
+    return { position: position.addScaledVector(spot, deep ? -deep : (body.exactGround?.(position) ?? 0)), deep };
   }
   /**
    * It is as far down as the place that is so many units away, and close to it. Whoever has come past it may touch the ground wherever that is
@@ -92,7 +92,8 @@ export function createDepths({ world, flight, ways }) {
       goal.isStraight = left < least * (goal.isStraight ? DOWN.keeps : 1);
       if (!goal.isStraight) return ways.along(thing, min(height, altitude), position);
       const stick = flight.toward(a.normalize());
-      return deep || altitude > DOWN.low * brisk ? stick : { ...stick, y: min(stick.y, DOWN.press) };
+      // before a beach there is water below it, and nothing to press against
+      return deep || world.clearance(animal.position, thing) > DOWN.low * brisk ? stick : { ...stick, y: min(stick.y, DOWN.press) };
     },
   };
 }
