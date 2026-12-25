@@ -117,3 +117,18 @@ test('the chord that others ask for is the one that sounds, up to the last sixte
     assert.equal(new Set(chords.slice(bar * 16, bar * 16 + 16)).size, 1, `it changes within bar ${bar + 1}`);
   assert.notEqual(chords[127], chords[128]);
 });
+
+test('a piece that is over is not heard any more, not even in the deep water or in the echo', () => {
+  const card = createSoundCard();
+  const music = createMusic(createEngine(card), 'cetus');
+  music.layers(6, true);
+  for (let t = 0; t < 30; t += 0.2) music.schedule((card.currentTime = t) + 0.22);
+  /** the notes that sound right now and find a way to the loudspeaker */
+  const heard = () => {
+    const closed = new Set(card.gains.filter(({ gain }) => gain.goalAt(card.currentTime) === 0));
+    return card.sources.filter((source) => source.until > card.currentTime && card.isHeard(source, closed)).length;
+  };
+  assert.ok(heard() > 5);
+  music.stop();
+  assert.equal(heard(), 0);
+});

@@ -26,7 +26,11 @@ export function createVoices(engine) {
   };
 
   return {
-    setSea,
+    /** another voyage, another song. Whoever was in the middle of one is not here any more */
+    setSea(number) {
+      phrases.length = 0;
+      setSea(number);
+    },
     /**
      * One sound of one animal. Returns how many seconds it lasts.
      * kind: call, answer, song (a whole phrase, or `parts` of it), click, buzz, whisper

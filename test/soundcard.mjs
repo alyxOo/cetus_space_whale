@@ -148,6 +148,13 @@ export function createSoundCard({ sampleRate = 3000 } = {}) {
       sources.splice(0, sources.length, ...left);
       return sources.length;
     },
+    /** does a sound find its way to the loudspeaker? closed: the nodes that let nothing through */
+    isHeard(node, closed = new Set(), seen = new Set()) {
+      if (node === card.destination) return true;
+      if (seen.has(node) || closed.has(node)) return false;
+      seen.add(node);
+      return node.targets.some((target) => card.isHeard(target, closed, seen));
+    },
     /** how many of them nobody has told to stop */
     endless: () => sources.filter((source) => source.until === Infinity).length,
   };

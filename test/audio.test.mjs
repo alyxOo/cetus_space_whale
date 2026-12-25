@@ -153,14 +153,6 @@ function createDesk({ light = false } = {}) {
   };
 }
 
-/** does a sound find its way to the loudspeaker? closed: the nodes that let nothing through */
-function isHeard(card, node, closed, seen = new Set()) {
-  if (node === card.destination) return true;
-  if (seen.has(node) || closed.has(node)) return false;
-  seen.add(node);
-  return node.targets.some((target) => isHeard(card, target, closed, seen));
-}
-
 test('music, animals and all other sounds have a fader each, and no sound finds a way round it', () => {
   const card = createSoundCard();
   const engine = createEngine(card);
@@ -196,7 +188,7 @@ test('music, animals and all other sounds have a fader each, and no sound finds 
     engine.setVolume(off, 0);
     const closed = closedOnes().difference(before);
     for (const [part, list] of Object.entries(played)) {
-      const heard = list.filter((source) => isHeard(card, source, closed)).length;
+      const heard = list.filter((source) => card.isHeard(source, closed)).length;
       if (off === part || off === 'all') assert.equal(heard, 0, `${part} is heard although ${off} is silent`);
       else assert.ok(heard > 0, `${part} falls silent together with ${off}`);
     }
@@ -218,9 +210,9 @@ test('inside a cloud of gas everything sounds dull, only what you do yourself st
     const before = card.sources.length;
     play();
     // some waves are not heard themselves, they only make others tremble
-    const played = card.sources.slice(before).filter((source) => isHeard(card, source, new Set()));
+    const played = card.sources.slice(before).filter((source) => card.isHeard(source));
     assert.ok(played.length > 0, String(play));
-    return played.every((source) => isHeard(card, source, dull));
+    return played.every((source) => card.isHeard(source, dull));
   };
   for (const species of SPECIES_IDS) {
     assert.ok(
@@ -342,6 +334,19 @@ test('an orca answers with the call that it has just heard, in the dialect of th
   const call = paintSound('orca', 'call', { seed: 500, pod: familyOf(you), turn: 3 });
   assert.deepEqual(paintSound('orca', 'answer', { seed: 500, pod: 1, to: you, heard: 3, turn: 2 }).samples, call.samples);
   assert.deepEqual(lastHeard(), paintSound('orca', 'answer', { seed: 500, pod: 1, to: you, heard: 3 }).samples);
+});
+
+test('a singer of the last voyage does not sing on in the next one', () => {
+  const { voices, sounding, wait } = createDesk();
+  voices.voice('humpback', 'song', { seed: 3 });
+  wait(1);
+  assert.ok(sounding() > 0);
+  voices.setSea(2);
+  wait(3); // the word that it was singing
+  for (let i = 0; i < 20; i++) {
+    assert.equal(sounding(), 0);
+    wait(0.3);
+  }
 });
 
 test('the player can sing as everybody, and falls silent again', () => {
