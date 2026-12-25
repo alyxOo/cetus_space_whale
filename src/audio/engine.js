@@ -10,6 +10,7 @@ import { createNodes } from './engine/nodes.js';
 
 const OPEN = 18000; // Hz, higher than most people hear
 const MUFFLED = 460; // what still passes inside a cloud of gas
+const UNDER_WATER = 880; // and under water, where sound gets much farther
 
 function press(context, settings, target) {
   const node = context.createDynamicsCompressor();
@@ -102,9 +103,9 @@ export function createEngine(context, { light = false } = {}) {
       if (part === 'all') master.gain.setTargetAtTime(value, context.currentTime, seconds / 3);
       else out[part].fade(value, seconds);
     },
-    /** the muffled world inside a cloud of gas */
-    muffle(on) {
-      water.frequency.setTargetAtTime(on ? MUFFLED : OPEN, context.currentTime, on ? 0.08 : 0.12);
+    /** the muffled world inside a cloud of gas, or in a sea */
+    muffle(on, isSea = false) {
+      water.frequency.setTargetAtTime(on ? (isSea ? UNDER_WATER : MUFFLED) : OPEN, context.currentTime, on ? 0.08 : 0.12);
     },
     /** tells the music how strongly an animal is heard. Call it with every new sound, tick() lets it fade */
     speaking(strength) {

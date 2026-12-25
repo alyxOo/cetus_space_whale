@@ -31,6 +31,8 @@ const REQUESTS = {
   layers: [4],
   mood: ['travel'],
   inCloud: [true],
+  inSea: [true],
+  sea: [0.5],
   speed: [400],
   near: ['star', 0.6, 0.2],
   voice: ['orca', 'song', { seed: 3, distance: 40 }],
@@ -45,6 +47,8 @@ const REQUESTS = {
   filterRush: [0.5],
   blow: ['humpback', { distance: 20, pan: 0.5, strength: 0.8 }],
   splash: [0.45, false],
+  plunge: [0.7, 0.19],
+  breach: [1, 1.4],
   roll: [],
   bump: [],
   gate: [3],
@@ -392,7 +396,21 @@ test('a song that goes on where it stopped is heard at once', () => {
 });
 
 /** these go on or are only planned, everything else is heard once */
-const GOES_ON = ['piece', 'layers', 'mood', 'inCloud', 'speed', 'near', 'prepare', 'singStart', 'singMove', 'singStop', 'filterRush'];
+const GOES_ON = [
+  'piece',
+  'layers',
+  'mood',
+  'inCloud',
+  'inSea',
+  'sea',
+  'speed',
+  'near',
+  'prepare',
+  'singStart',
+  'singMove',
+  'singStop',
+  'filterRush',
+];
 
 test('audio.js takes everything at any time: before the first click, while it plays, while it sleeps, and without any sound', async (t) => {
   const warnings = t.mock.method(console, 'warn', () => {});

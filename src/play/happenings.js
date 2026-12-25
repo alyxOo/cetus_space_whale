@@ -14,7 +14,8 @@ const BREATH = { first: 16, between: [26, 48], wait: 1.5, after: 0.9 }; // secon
 /** trip(): the voyage that is loaded. player(): the animal that you are */
 export function createHappenings({ trip, player, effects, trails, audio, hud }) {
   let breathIn = BREATH.first;
-  const parts = [createWaters({ trip, player, effects, audio }), createGrounds({ trip, player, effects, audio })];
+  const blowSoon = () => (breathIn = BREATH.after);
+  const parts = [createWaters({ trip, player, effects, audio, blowSoon }), createGrounds({ trip, player, effects, audio })];
   /** no whale breathes out in the middle of a song, inside a cloud, with an open mouth or on its back */
   const holdsBreath = () => trip().rules.voice || trip().flight.under || player().gape > 0.2 || cos(player().turned) < 0.5;
 
@@ -81,7 +82,7 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
         audio.splash(1, true);
         puff(40, 0.6);
         trip().view.shake(0.35);
-        breathIn = BREATH.after;
+        blowSoon();
       },
       warp() {
         audio.gate(6);

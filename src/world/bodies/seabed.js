@@ -14,18 +14,19 @@ export const SEABED = {
 #endif
 ${SWELL}`,
   code: `
+  float drop=uR-length(vW-uCtr); // how far below the surface this place is. On a steep bank the mesh is there before the map is
   if(uUnder<.5){
     // from above it is the water of the recipe, but right below the eye one sees its waves
     if(e<0.&&!SHELLED&&far<420.){vec3 w=swell(P*uR,far)*.55*(1.-smoothstep(120.,420.,far));fine=fine*.5+w;}
-  }else if(e<0.||SHELLED){
+  }else if(drop>.1||SHELLED){
     if(far>7.5/min(uSeaThick.x,min(uSeaThick.y,uSeaThick.z))){SOLID(vec3(0.));return;} // nobody sees so far
     vec3 q=P*uR,side=normalize(cross(vec3(0.,1.,0.),P)+1e-5),ahead=cross(P,side);
-    float wide=max(1.6/uR,far/uR*.004),here=solid(ground(P,0.).r),deep=-here*uR;
+    float wide=max(1.6/uR,far/uR*.004),here=solid(ground(P,0.).r),deep=max(drop,0.);
     s=vec2(solid(ground(normalize(P+side*wide),0.).r)-here,solid(ground(normalize(P+ahead*wide),0.).r)-here)/wide;
     // the finer something is the closer one has to be: ripples as long as an arm are for a dolphin
     float tiny=1.-smoothstep(30.,170.,far),tinier=1.-smoothstep(5.,26.,far),stone=rocks(P,0.)/uRocks.y,patches=VOL(q*.0041+.4).r;
     grit=.5+(VOL(q*.09).g-.5)*.6+(VOL(q*.41).g-.5)*.7*tiny+(VOL(q*2.3).g-.5)*.8*tinier;
-    float rocky=smoothstep(.16,.34,stone+(grit-.5)*.16),grown=smoothstep(.50,.64,patches+(grit-.5)*.3)*(.25+.75*rocky);
+    float rocky=max(smoothstep(.16,.34,stone+(grit-.5)*.16),smoothstep(.7,1.5,length(s)+(grit-.5)*.5)),grown=smoothstep(.50,.64,patches+(grit-.5)*.3)*(.25+.75*rocky);
     alb=mix(uFloor[0]*(.72+.40*grit),uFloor[1]*(.22+.62*grit),rocky);
     alb=mix(alb,uFloor[2]*(.25+.7*grit),grown*.7)*mix(.4,1.,exp(-deep*uSeaFade.b));
     // ripples in the sand, as the swell leaves them
