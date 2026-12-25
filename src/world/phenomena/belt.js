@@ -96,6 +96,7 @@ export function belt({ distance, wide, scale }, { random, world }) {
       if (r > 1) group.localToWorld(position.set(eye.x, 0, eye.z).multiplyScalar(distance / r));
       player.copy(you?.position ?? eye);
     },
+    grainsWithin: wide + HIGH,
     room: (p) => 360 + max(0, abs(hypot(p.x, p.z) - distance) - wide * 0.7, abs(p.y) - HIGH * 0.7),
     dispose: () => disposeGroup(group),
   };

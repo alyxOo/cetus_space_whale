@@ -1,0 +1,147 @@
+// The landmarks between the worlds without a picture: how they carry a swimmer, how they turn, and that what belongs to them is there where they are.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Group } from 'three';
+import { advanceClock } from './bodies.mjs'; // brings a stand-in for the graphics card
+import { v3 } from '../src/core/math.js';
+import { LINKS, STARS } from '../src/data/constellation.js';
+import { VOYAGES } from '../src/data/voyages.js';
+import { placeOfPlanet } from '../src/data/voyages/solar/planets.js';
+import { SOLAR_LANDMARKS } from '../src/data/phenomena/solar.js';
+import { worldOf } from './standins.mjs';
+
+const { createConstellation } = await import('../src/world/constellation.js');
+const { createPhenomena } = await import('../src/world/phenomena.js');
+const { meteors } = await import('../src/world/phenomena/meteors.js');
+const { createStar } = await import('../src/world/star.js');
+const { scene, shared } = await import('../src/render/stage.js');
+
+const DT = 1 / 30;
+
+/** the landmarks of a voyage. see(p): everything moves on for a moment, with your eye at p */
+function visit(id) {
+  const voyage = VOYAGES[id];
+  const world = { ...worldOf(voyage), sun: voyage.sun };
+  for (const body of world.bodies) body.axis = body.spec.axis ?? v3(0, 1, 0);
+  shared.uSunP.value.copy(voyage.sun.position);
+  const phenomena = createPhenomena(voyage, world);
+  const see = (p, dt = 0) => {
+    advanceClock(dt);
+    phenomena.update(dt, p, null);
+  };
+  see(v3());
+  return { phenomena, see, find: (name) => phenomena.list.find((item) => item.id === name) };
+}
+
+test('wherever a landmark is dense there are grains or stones around you', () => {
+  const { see, find } = visit('solar');
+  const isGrainy = (item) => item.grains.length > 0 && item.grains.every((part) => part.visible);
+  // across the asteroid belt, from one edge to the other
+  const { distance, wide, scale } = SOLAR_LANDMARKS.find(({ id }) => id === 'belt');
+  for (let share = -0.95; share < 1; share += 0.05) {
+    see(v3((distance + share * wide) * scale, 0, 0));
+    assert.ok(isGrainy(find('belt')), `no stones ${share.toFixed(2)} of the way to the edge of the belt`);
+  }
+  // down the tail of the comet, as long as it carries you
+  const comet = find('halley');
+  see(comet.position.clone());
+  const away = comet.position.clone().normalize();
+  for (let far = 1000; far < 26000; far += 1000) {
+    see(comet.position.clone().addScaledVector(away, far));
+    assert.ok(isGrainy(comet), `no grains in the tail of the comet, ${far} units from its core`);
+  }
+});
+
+test('the solar wind blows as far as it can be seen, and no farther', () => {
+  const { phenomena, see, find } = visit('solar');
+  const wind = find('solarWind');
+  const { reach, scale } = SOLAR_LANDMARKS.find(({ id }) => id === 'solarWind');
+  const pushAt = (p) => phenomena.current(p, v3()).length();
+  for (const share of [0.2, 0.5, 0.9]) {
+    see(v3(reach * scale * share, 0, 0));
+    assert.ok(pushAt(wind.position) > 900, `no wind in the middle of a stream, ${share} of the way out`);
+  }
+  // its streams wander round the Sun. In an hour each planet beyond them had one of them in its direction
+  for (let minute = 0; minute < 60; minute += 0.25) {
+    for (const id of ['saturn', 'uranus', 'neptune']) {
+      const { at, radius } = VOYAGES.solar.bodies.find((body) => body.id === id);
+      const p = at.clone().add(v3(0, radius * 1.6, 0));
+      assert.equal(pushAt(p), 0, `a wind that nobody sees blows at ${id} after ${minute} minutes`);
+    }
+    see(v3(), 15);
+  }
+});
+
+test('the Sun winds up its wind the way it turns itself, which is the way of the planets', () => {
+  const { see, find } = visit('solar');
+  const wind = find('solarWind');
+  /** how far round the Sun it is from a to b, in radians, counted as the planets go */
+  const way = (a, b) => {
+    const turn = Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x);
+    return Math.atan2(Math.sin(turn), Math.cos(turn));
+  };
+  const [today, tomorrow] = [Date.UTC(2026, 11, 24), Date.UTC(2026, 11, 25)].map((time) => placeOfPlanet('earth', new Date(time)));
+  assert.ok(way(today, tomorrow) > 0);
+  const streamNear = (p) => {
+    see(p);
+    return wind.position.clone();
+  };
+  const here = streamNear(v3(100000, 0, 0));
+  see(here, 5);
+  assert.ok(way(here, streamNear(here)) > 0, 'the streams go round the wrong way');
+  assert.ok(way(here, streamNear(here.clone().setY(0).setLength(110000))) < 0, 'they run ahead of the Sun instead of lagging behind');
+});
+
+test('every shower of shooting stars begins with a few', () => {
+  const thing = meteors({ scale: 4 });
+  const { aStart: start } = thing.group.children[0].geometry.attributes;
+  const me = { position: v3(), forward: v3(0, 0, 1), voice: 0 };
+  let showers = 0;
+  let since = 0; // seconds of a shower
+  while (showers < 4) {
+    advanceClock(DT);
+    thing.update(DT, me.position, me, () => {
+      showers++;
+      since = 0;
+    });
+    since += DT;
+    if (!showers || since > 0.2) continue;
+    const now = Math.fround(shared.uT.value);
+    const born = Array.from({ length: start.count }, (_, i) => start.getW(i)).filter((time) => time === now);
+    assert.ok(born.length < 7, `${born.length} shooting stars at the same moment in shower ${showers}`);
+  }
+});
+
+test('the whale of the finale is drawn to its end, also if you swim on at once', () => {
+  const figure = createConstellation({ bodies: [] });
+  const lit = scene.children.find((mesh) => mesh.material?.uniforms.uLit).material.uniforms.uLit.value;
+  for (const [id, { main }] of Object.entries(STARS)) if (main) figure.wake(id, true);
+  const whale = () => [...lit.slice(LINKS.length)];
+  figure.update(60);
+  assert.ok(
+    whale().every((share) => share === 0),
+    'nobody sees the whale before the finale',
+  );
+  for (let seconds = 0; seconds < 8.6; seconds += DT) {
+    figure.finale(seconds);
+    figure.update(DT);
+  }
+  assert.ok(whale().some((share) => share < 1));
+  for (let seconds = 0; seconds < 4; seconds += DT) figure.update(DT);
+  assert.deepEqual(whale(), [1, 1, 1]);
+  figure.dispose();
+});
+
+test('the Sun leans as it really does, and turns the way its planets go', () => {
+  const sun = VOYAGES.solar.bodies.find((body) => body.id === 'sun');
+  assert.ok(Math.abs(sun.axis.angleTo(v3(0, 1, 0)) * (180 / Math.PI) - 7.25) < 0.05, 'its axis against the pole of the orbit of Earth');
+  const parent = new Group();
+  const star = createStar(sun, { parent, awake: true });
+  const spotAt = (local) => local.applyQuaternion(parent.children[0].quaternion);
+  star.update(0, v3(), 0);
+  assert.ok(spotAt(v3(0, 1, 0)).distanceTo(sun.axis) < 1e-6);
+  const before = spotAt(v3(1, 0, 0));
+  star.update(10, v3(), 0);
+  assert.ok(before.cross(spotAt(v3(1, 0, 0))).dot(sun.axis) > 0);
+  star.dispose();
+});

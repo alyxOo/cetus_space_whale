@@ -1,11 +1,13 @@
 // Real stars that you can swim to: a churning ground of light, a corona around it, and stars that breathe or flare.
 import * as THREE from 'three';
-import { exp, linear, max, PI, sin, v3 } from '../core/math.js';
+import { exp, linear, max, PI, sin, UP, v3 } from '../core/math.js';
 import { add, createMaterial, GLOW } from '../render/material.js';
 import { createRecord } from './bodies/record.js';
+import { standOf } from './bodies/spin.js';
 import { createWaking } from './bodies/waking.js';
 
 const TURNING = 2.2; // units a second at the equator
+const STAND = { tilt: 7, lean: 0 }; // degrees, for all stars but our own, whose axis is known
 const BREATH = 0.012; // how much a pulsing star swells
 
 const GROUND = {
@@ -67,7 +69,7 @@ function flareAt(time, every) {
  * pulse: seconds of one breath, flares: seconds between two flares }. parent: the group it is added to. awake: nobody has to wake it any more
  */
 export function createStar(spec, { parent, awake }) {
-  const { ink, seed = 1, grain = 0.82, calm = 0, glow = ink[1], tilt = 7, pulse, flares } = spec;
+  const { ink, seed = 1, grain = 0.82, calm = 0, glow = ink[1], pulse, flares } = spec;
   const record = createRecord(spec, { air: linear(glow), awake });
   const { position, radius } = record;
   const waking = createWaking(record);
@@ -93,6 +95,8 @@ export function createStar(spec, { parent, awake }) {
     parent,
   );
   corona.position.copy(position);
+  const stand = standOf({ ...STAND, ...spec });
+  const turned = new THREE.Quaternion();
   let angle = 0;
   return Object.assign(record, {
     kind: 'star',
@@ -102,7 +106,7 @@ export function createStar(spec, { parent, awake }) {
     async finish() {},
     update(dt, eye, time) {
       angle += (TURNING / radius) * dt;
-      holder.rotation.set(tilt * (PI / 180), angle, 0);
+      holder.quaternion.copy(stand).multiply(turned.setFromAxisAngle(UP, angle));
       holder.updateMatrixWorld();
       waking.update(holder.quaternion);
       if (pulse) holder.scale.setScalar(1 + BREATH * sin((time * 2 * PI) / pulse));

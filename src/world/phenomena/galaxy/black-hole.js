@@ -23,9 +23,9 @@ const HOLE = {
   fs: `uniform mat4 projectionMatrix,modelViewMatrix;uniform vec3 uPlane;uniform mat3 uFrame,uFlat;uniform samplerCube uSky;varying vec3 vE;${ARMS}${FADE}
   // the sky behind the hole, with a few stars of its own, because bending turns them into arcs
   vec3 night(vec3 d){vec3 t=textureCube(uSky,d).rgb,c=glow(d,normalize(uSunP-cameraPosition))+t*t*.8,g=d*70.,i=floor(g),f=g-i-.5;float h=h21(i.xy+i.z*17.31);return c+step(.985,h)*exp(-dot(f,f)*70.)*mix(vec3(.7,.85,1.),vec3(1.,.8,.6),fract(h*913.))*2.2;}
-  // the glowing disc, turning. Two shifted phases of the same noise hide that it winds up
+  // the glowing disc, turning. Two shifted phases of the same noise hide that it winds up. u: the way the gas goes, D: how much brighter it is where it comes toward you
   vec4 disc(vec3 q,vec3 v,float r){float a=atan(q.z,q.x),w=2.6*pow(r,-1.5),s=0.;for(int i=0;i<2;i++){float k=fract(uT*.028+float(i)*.5),b=a+w*k*36.;s+=abs(1.-abs(k*2.-1.))*(VOL(vec3(vec2(cos(b),sin(b))*(.35+r*.05),r*.17+float(i)*.4)).r*.66+VOL(vec3(vec2(cos(b),sin(b))*(.8+r*.12),r*.42)).g*.34);}
-    float edge=smoothstep(2.55,3.3,r)*(1.-smoothstep(7.,11.5,r)),den=edge*(.10+1.05*smoothstep(.36,.62,s)),beta=.50*sqrt(2.9/r);vec3 u=normalize(vec3(-q.z,0.,q.x));float D=sqrt(1.-beta*beta)/(1.-beta*dot(u,-v));
+    float edge=smoothstep(2.55,3.3,r)*(1.-smoothstep(7.,11.5,r)),den=edge*(.10+1.05*smoothstep(.36,.62,s)),beta=.50*sqrt(2.9/r);vec3 u=normalize(vec3(q.z,0.,-q.x));float D=sqrt(1.-beta*beta)/(1.-beta*dot(u,-v));
     vec3 c=mix(vec3(1.,.74,.50),vec3(1.,.30,.07),smoothstep(2.6,4.4,r));c=mix(c,vec3(.95,.035,.24),smoothstep(4.,8.5,r));c=mix(c,vec3(.50,.78,1.),clamp((D-1.12)*1.1,0.,.5));
     return vec4(c*pow(3./r,1.55)*(.55+1.6*smoothstep(.40,.70,s))*2.3*D*D*D,clamp(den,0.,.97));}
   // the plane of the galaxy where a ray goes through it at x, in the space of the hot disc
