@@ -9,6 +9,7 @@ import { SPECIES } from '../src/data/species.js';
 
 const { createGames } = await import('../src/play/autopilot/games.js');
 const { TEMPER } = await import('../src/play/autopilot/temper.js');
+const { createGrounds } = await import('../src/play/happenings/grounds.js');
 const { createWays } = await import('../src/play/ways.js');
 const { createWaves } = await import('../src/world/bodies/waves.js');
 const { createVents } = await import('../src/world/vents.js');
@@ -18,9 +19,26 @@ const eye = new Vector3();
 const DEEP = 110;
 const floor = (x, y) => -DEEP + 10 * Math.sin(x / 70) * Math.cos(y / 90);
 
+/** What the grounds of the game do when somebody touches them. sounds: everything that is heard of it, only who breaks the ice is real here */
+function groundsFor(pond, one, sounds) {
+  const audio = new Proxy({}, { get: (_, name) => () => void sounds.push(name) });
+  const world = { ...pond.world, marks: { add() {}, shade() {} }, sun: { position: new Vector3(1e6, 0, 0) } };
+  const trip = { world, view: { shake() {} }, flight: one().flight };
+  const effects = { grains: (count, look, make) => void make(0) };
+  return createGrounds({ trip: () => trip, player: () => one().animal, audio, effects });
+}
+
 /** the autopilot plays one game, which is the only one that this animal knows. each(one) after every step */
 async function play(pond, species, name, { from = at(0, -300, 60), each = () => {} } = {}) {
-  const one = swimmer(pond, species, from, at(0, 200, 0));
+  const sounds = [];
+  let grounds = null;
+  const one = swimmer(pond, species, from, at(0, 200, 0), {
+    touch(touch) {
+      sounds.push('touch');
+      grounds.on.touch(touch);
+    },
+  });
+  grounds = groundsFor(pond, () => one, sounds);
   const { flight, animal } = one;
   const taps = [];
   const ways = createWays({ world: pond.world, flight, rocks: null, swarms: null });
@@ -34,11 +52,12 @@ async function play(pond, species, name, { from = at(0, -300, 60), each = () => 
     for (const tap of taps.splice(0)) animal.turnOver(1, tap === 'rollRight' ? 1 : -1);
     if (stick.sing) sung += DT;
     one.steer(stick);
+    grounds.update(DT);
     advanceClock(DT);
     await pond.update(eye.copy(animal.position).addScaledVector(animal.forward, -22 * SPECIES[species].view));
     each(one);
   }
-  return { ...one, one, hasBegun, sung, seconds: one.clock.t };
+  return { ...one, one, hasBegun, sung, sounds, seconds: one.clock.t };
 }
 
 test('every species has games, and only such that exist', () => {
@@ -98,6 +117,42 @@ test('into the clouds of a giant and out again', async () => {
       species,
     );
     assert.equal(flight.sea, null, species);
+  }
+});
+
+test('whoever rams the ice breaks it with the first blow, swims about below it and gets out again, everybody who likes that', async () => {
+  const pond = await openWorld('ice', (x, y) => floor(x, y) - 10);
+  const { ice } = pond.body;
+  for (const species of Object.keys(TEMPER).filter((id) => TEMPER[id].games.ram)) {
+    let below = 0;
+    const { heard, flight, sounds, seconds } = await play(pond, species, 'ram', { each: (one) => one.flight.sea && (below += DT) });
+    assert.deepEqual(sounds.slice(0, 3), ['touch', 'crack', 'shatter'], `${species}: the first blow does not break it`);
+    assert.deepEqual(
+      heard.slice(0, 2).map(({ what }) => what),
+      ['plunge', 'breach'],
+      species,
+    );
+    assert.ok(below > TEMPER[species].stays[0], `${species} was below the ice for only ${below.toFixed(1)} s`);
+    assert.equal(flight.sea, null, `${species} is still down there after ${seconds.toFixed(0)} s`);
+    for (let t = 0; t < 200; t += 0.5) ice.update(0.5); // and the hole freezes over
+  }
+});
+
+test('whoever rubs lies on the ground with its back for some seconds and gets up again, everybody who likes that', async () => {
+  const dunes = await openWorld('dunes', (x, y) => 14 + 8 * Math.sin(x / 60) * Math.cos(y / 80));
+  for (const species of Object.keys(TEMPER).filter((id) => TEMPER[id].games.rub)) {
+    let rubbed = 0;
+    let deepest = -Infinity;
+    const { flight, animal, sounds } = await play(dunes, species, 'rub', {
+      each({ animal: { position, girth }, flight: { touch } }) {
+        if (touch.strength > 0.5 && touch.rub > 0.5) rubbed += DT;
+        deepest = Math.max(deepest, girth * 0.3 - (position.length() - R - dunes.body.exactGround(position)));
+      },
+    });
+    assert.ok(rubbed > 2.5, `${species} rubbed for only ${rubbed.toFixed(1)} s`);
+    assert.ok(sounds.includes('scrape'), `nobody hears ${species}`);
+    assert.ok(deepest < 0, `${species}: its middle was too low by ${deepest.toFixed(2)} units, girth ${animal.girth.toFixed(2)}`);
+    assert.ok(flight.touch.strength < 0.05 && Math.cos(animal.turnedGoal) > 0.9, `${species} still lies there`);
   }
 });
 
