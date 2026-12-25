@@ -67,3 +67,9 @@ test('a world is as far away as the display says: to its ground, not to its midd
   assert.equal(line, `${fathoms} fathoms`);
   assert.ok(words[0].includes(`about ${fathoms} fathoms`), words[0]);
 });
+
+test('only where animals live somebody comes home when it wakes up', { skip }, async () => {
+  assert.ok((await openAt('worlds', 'diphda', ['diphda'])).words.includes(texts.logbook.awaken), 'dolphins live there');
+  assert.ok(homes.bluewhale.includes('menkar') && !Object.values(homes).includes('menkar'), 'nomads only rest there on their way');
+  assert.ok(!(await openAt('worlds', 'menkar', ['menkar'])).words.includes(texts.logbook.awaken));
+});

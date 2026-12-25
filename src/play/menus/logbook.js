@@ -20,8 +20,8 @@ const take = ({ id, name, position, radius, facts, gloss, line, todo }) => ({
   facts: facts ?? [],
   line: gloss ?? line ?? todo ?? '',
 });
-/** is it on the way of anybody, or their only home? */
-const isHome = (id) => Object.values(here.voyage?.homes ?? {}).some((home) => [home].flat().includes(id));
+/** does anybody live there? Nomads only rest at a world on their way, and nobody comes home to that */
+const isHome = (id) => Object.values(here.voyage?.homes ?? {}).includes(id);
 function describeWorld(body) {
   const words = texts.logbook;
   const isAwake = state.awake.has(body.id);
