@@ -311,7 +311,27 @@ test('groups merge, and split when they are too large', () => {
   merge(a, b);
   assert.equal(a.members.length, 12);
   assert.ok(a.members.length > a.social.largest);
+  // one half swims off while two of them touch: nobody trails after the other
+  const [stays, leaves] = [a.members[0], a.members[11]];
+  a.contact = {
+    a: leaves,
+    b: stays,
+    rubs: false,
+    side: 1,
+    out: 2,
+    up: 0,
+    ahead: 1,
+    far: 3,
+    near: 1,
+    takes: 5,
+    stays: 9,
+    leaves: false,
+    slide: 0,
+  };
+  stays.close = 1;
   const c = split(a);
+  assert.equal(a.contact, null);
+  assert.equal(stays.close, 0);
   assert.equal(a.members.length + c.members.length, 12);
   assert.ok(c.members.every((m) => m.group === c));
 });

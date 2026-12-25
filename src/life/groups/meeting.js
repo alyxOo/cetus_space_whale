@@ -81,7 +81,10 @@ export function merge(a, b) {
  * @param {Group} group
  */
 export function split(group) {
-  const { members, species, home, seed } = group;
+  const { members, species, home, seed, contact } = group;
+  // two that touch let go of each other, or one would trail after the other into its new group
+  if (contact) contact.b.close = contact.b.halves = 0;
+  group.contact = null;
   const leaving = members.splice(ceil(members.length / 2));
   // the new group is made with one animal, and those that leave take its place
   const other = createGroup({ species, count: 1, home, seed: (seed * 7 + leaving.length) | 0 });
