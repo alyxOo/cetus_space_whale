@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceClock } from './bodies.mjs'; // brings a stand-in for the graphics card
 import { v3 } from '../src/core/math.js';
+import { LINKS, STARS } from '../src/data/constellation.js';
 import { VOYAGES } from '../src/data/voyages.js';
 import { placeOfPlanet } from '../src/data/voyages/solar/planets.js';
 import { SOLAR_LANDMARKS } from '../src/data/phenomena/solar.js';
 import { worldOf } from './standins.mjs';
 
+const { createConstellation } = await import('../src/world/constellation.js');
 const { createPhenomena } = await import('../src/world/phenomena.js');
 const { meteors } = await import('../src/world/phenomena/meteors.js');
-const { shared } = await import('../src/render/stage.js');
+const { scene, shared } = await import('../src/render/stage.js');
 
 const DT = 1 / 30;
 
@@ -106,4 +108,24 @@ test('every shower of shooting stars begins with a few', () => {
     const born = Array.from({ length: start.count }, (_, i) => start.getW(i)).filter((time) => time === now);
     assert.ok(born.length < 7, `${born.length} shooting stars at the same moment in shower ${showers}`);
   }
+});
+
+test('the whale of the finale is drawn to its end, also if you swim on at once', () => {
+  const figure = createConstellation({ bodies: [] });
+  const lit = scene.children.find((mesh) => mesh.material?.uniforms.uLit).material.uniforms.uLit.value;
+  for (const [id, { main }] of Object.entries(STARS)) if (main) figure.wake(id, true);
+  const whale = () => [...lit.slice(LINKS.length)];
+  figure.update(60);
+  assert.ok(
+    whale().every((share) => share === 0),
+    'nobody sees the whale before the finale',
+  );
+  for (let seconds = 0; seconds < 8.6; seconds += DT) {
+    figure.finale(seconds);
+    figure.update(DT);
+  }
+  assert.ok(whale().some((share) => share < 1));
+  for (let seconds = 0; seconds < 4; seconds += DT) figure.update(DT);
+  assert.deepEqual(whale(), [1, 1, 1]);
+  figure.dispose();
 });

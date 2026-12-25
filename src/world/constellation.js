@@ -10,6 +10,7 @@ const IDS = Object.keys(STARS);
 const FIGURE = LINKS.length; // lines have the number of their link. The numbers above belong to the parts of the drawn whale
 const NUMBERS = FIGURE + WHALE_PARTS;
 const GROWS = 3; // seconds that a line takes from one star to the next
+const WHALE = { from: 6, takes: 4 }; // seconds of the finale in which the whale appears
 
 const LINES = {
   vs: `attribute vec3 aTo;attribute vec4 aKind;uniform float uLit[${NUMBERS}];varying vec4 vK;varying float vLong,vLit,vFar;void main(){vec3 p=mix(position,aTo,aKind.x);vLong=distance(position,aTo);float d=distance(p,cameraPosition),art=step(${FIGURE - 0.5},aKind.z);
@@ -79,6 +80,12 @@ export function createConstellation(world) {
   const awake = new Set();
   // Delta Ceti only stands on the way between two stars of the story, so it shines with them
   const shines = (id) => awake.has(id) || (id === 'deltaCeti' && awake.has('mira') && awake.has('kaffaljidhma'));
+  let drawn = 0; // 0..1, how much of the whale is there
+  function drawTo(share) {
+    drawn = share;
+    for (let i = 0; i < WHALE_PARTS; i++) lit[FIGURE + i] = clamp(share * WHALE_PARTS - i);
+    top.value = min(1, share * 2);
+  }
   return {
     /** the star at a corner wakes up. Lines of light grow between two that shine. atOnce: without the show */
     wake(id, atOnce) {
@@ -92,12 +99,12 @@ export function createConstellation(world) {
     /** the lines that are missing, one after the other, then the whale. seconds: since the finale began */
     finale(seconds) {
       LINKS.forEach((_, number) => (lit[number] = max(lit[number], clamp((seconds - 3 - number * 0.2) / 1.2))));
-      const share = clamp((seconds - 6) / 4);
-      for (let i = 0; i < WHALE_PARTS; i++) lit[FIGURE + i] = clamp(share * WHALE_PARTS - i);
-      top.value = min(1, share * 2);
+      drawTo(clamp((seconds - WHALE.from) / WHALE.takes));
     },
     update(dt) {
       LINKS.forEach((link, number) => lit[number] < 1 && link.every(shines) && (lit[number] = min(1, lit[number] + dt / GROWS)));
+      // you may swim on before the finale is over, and then the whale is finished behind you
+      if (drawn > 0 && drawn < 1) drawTo(min(1, drawn + dt / WHALE.takes));
     },
     dispose() {
       for (const mesh of meshes) {
