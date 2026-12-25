@@ -221,6 +221,44 @@ test('your own kind touches you now and then, however it was turning when it cam
   assert.ok(touched > 5, `they touched you for ${touched.toFixed(1)} seconds in a minute and a half`);
 });
 
+test('animals without a voice answer with their body, a manta with a somersault', () => {
+  for (const species of ['whaleshark', 'hammerhead', 'manta']) {
+    const s = stage(species);
+    const { group, player } = s;
+    const seen = (v) => v.applyQuaternion(player.heading.clone().invert());
+    attend(group, 'curious', 1e9);
+    swim(s, 10);
+    group.exchanges = MANNERS.calm.joins - 1; // with this answer they join you
+    hear(group, { from: player.position, species: 'humpback', kind: 'call', at: s.scene.time, answers: true });
+    let member = null;
+    const start = new Vector3();
+    let [over, farthest, turned] = [false, 0, 0];
+    swim(s, 14, {
+      each() {
+        member ??= group.members.find(({ gesture }) => gesture > 0);
+        if (!member) return;
+        const { body, loops } = member;
+        turned = Math.max(turned, Math.abs(Math.sin(body.turned / 2)));
+        const place = seen(body.position.clone().sub(player.position));
+        if (!loops) return;
+        if (!over && farthest === 0) start.copy(place);
+        farthest = Math.max(farthest, place.distanceTo(start), 0.01);
+        over ||= seen(body.up.clone()).y < -0.8;
+      },
+    });
+    assert.equal(group.mood, 'follow');
+    assert.ok(member, `${species}: nobody has answered`);
+    assert.equal(member.gesture > 0, false, 'it is over by now');
+    if (species !== 'manta') {
+      assert.ok(turned > (species === 'whaleshark' ? 0.95 : 0.5), `${species}: it hardly turned`);
+      continue;
+    }
+    assert.ok(over, 'the manta was never on its back');
+    assert.ok(farthest < 5 * group.L, `it was swept ${(farthest / group.L).toFixed(1)} lengths away`);
+    assert.ok(seen(member.body.up.clone()).y > 0.7 && member.body.forward.dot(player.forward) > 0.7, 'it does not swim on beside you');
+  }
+});
+
 test('a low voice is heard from farther away than a high one, whoever listens', () => {
   const hears = (listener, caller, far) => {
     const { group } = stage(listener);

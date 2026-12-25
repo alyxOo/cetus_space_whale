@@ -150,13 +150,15 @@ function reply(group, scene) {
   const { gesture } = group.social;
   group.replyAt = Infinity;
   group.exchanges++;
-  if (gesture) replyWithBody(replier, gesture);
-  else replier.sounding = 1.3;
   scene.spoke(group);
   scene.events.answer(replier, group);
   const { joins } = MANNERS[feeling(group.species, scene.player.species)];
   if (joins && isBound(group) && group.mood !== 'follow' && (group.exchanges >= joins || group.friend)) join(group, scene);
+  // last of all, because everybody is at ease again when a new mood begins
+  if (gesture) replyWithBody(replier, gesture);
+  else replier.sounding = 1.3;
 }
+/** the loop is swum in swimming.js */
 function replyWithBody(member, gesture) {
   const side = member.u > 0.5 ? 1 : -1;
   member.gesture = 1;

@@ -23,8 +23,7 @@ export const ABOVE = PI / 2;
  * near      how close they come to look at you, in body lengths
  * answer    seconds until they answer after they heard you
  * carries   from how far away others hear it call, in units. Low voices carry farthest. A fish without a voice is felt when it moves in the water
- * gesture   how animals without a voice answer: a 'roll' all the way round or a 'tilt' to one side. The 'loop' of a manta is still to be made,
- *           so far it only lights up
+ * gesture   how animals without a voice answer: a 'roll' all the way round, a 'tilt' to one side or a 'loop', a somersault backward
  * tint      colour of the rings when they sound
  *
  * life      'resident': stays around one world. 'nomad': travels from world to world, rests and feeds there for a while and moves on, see life/homes.js

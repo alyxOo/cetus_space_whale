@@ -34,6 +34,7 @@ import { createMotion } from '../steering.js';
  * @property {Vector3} home     its place in the shape
  * @property {Vector3} place    where it wants to be right now
  * @property {Vector3} pace     how fast that place moves
+ * @property {number} off       how far it still is from there, in units
  *
  * what the shape asks of it, see shapes.js
  * @property {Vector3} face
@@ -70,6 +71,9 @@ import { createMotion } from '../steering.js';
  * @property {number} lookFor   seconds until it looks at something else
  * @property {number} sounding  seconds that it still sounds
  * @property {number} gesture   falls from 1 to 0 while it answers with its body
+ * @property {Vector3} spot     its place when it began to turn a loop
+ * @property {Vector3} way      and where its nose pointed then, in the same frame as its place
+ * @property {number} still     1 while no water streams past it because it turns somersaults
  * @property {number} breathAt  seconds until it breathes
  */
 
@@ -100,6 +104,7 @@ export function createMember(group, body, index) {
     home: new Vector3(),
     place: new Vector3(),
     pace: new Vector3(),
+    off: 0,
     face: new Vector3(0, 0, 1),
     back: new Vector3(0, 1, 0),
     hold: 0,
@@ -126,6 +131,9 @@ export function createMember(group, body, index) {
     lookFor: 0,
     sounding: 0,
     gesture: 0,
+    spot: new Vector3(),
+    way: new Vector3(0, 0, 1),
+    still: 0,
     breathAt: breath ? random.span(0, breath[1]) : Infinity,
   };
 }
