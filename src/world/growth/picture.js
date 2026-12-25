@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { v3 } from '../../core/math.js';
 import { add, createMaterial } from '../../render/material.js';
+import { SWELL } from '../bodies/swell.js';
 import { CROPS, ROOTS } from './roots.js';
 import { createShape, FINE } from './shape.js';
 import { PAINT_PARTS } from './skins.js';
@@ -25,7 +26,7 @@ void main(){
   float c=cos(b.x),s=sin(b.x);mat2 turn=mat2(c,s,-s,c);
   vec3 p=position,n=normal;
   // nothing alive is quite still: leaves nod, each one in its own time
-  float loose=part<.5||part>4.5?0.:aK.y,nod=sin(uT*uSway[crop].w+aL.z*31.+own*19.)*uSway[crop].z;
+  float loose=part<.5?0.:part<4.5?aK.y:part>19.5&&part<20.5?1.:0.,nod=sin(uT*uSway[crop].w+aL.z*31.+own*19.)*uSway[crop].z;
   p.y+=nod*loose;
   p.xz=turn*p.xz;n.xz=turn*n.xz;
   vec3 q=X*p.x+up*p.y+Z*p.z;
@@ -34,13 +35,13 @@ void main(){
   q+=normalize(T*lean.x+B*lean.y+1e-6)*far-up*(y-sqrt(max(y*y-far*far,0.)));
   vec4 m=modelViewMatrix*vec4(P*(uR+stand.x+stand.y),1.);m.xyz+=mat3(modelViewMatrix)*(q*size);
   vec3 N=X*n.x+up*n.y+Z*n.z;
-  // a thread and a small light are turned to the eye, and never thinner than a pixel can show
-  bool isThread=part>2.5&&part<3.5,isSpark=part>4.5&&part<5.5;
+  // a thread and a ball are turned to the eye, and never thinner than a pixel can show
+  bool isThread=part>2.5&&part<3.5,isBall=part>4.5&&part<5.5||part>20.5;
   if(isThread){vec3 e=normalize(cross(mat3(modelViewMatrix)*N,m.xyz)+1e-6);m.xyz+=e*aK.z*max(aL.x*size,-m.z*.0005);}
-  if(isSpark)m.xyz+=vec3(aK.yz,.5)*max(aL.x*size,-m.z*.0009);
-  if(isThread||isSpark)N=-m.xyz*mat3(modelViewMatrix);
+  if(isBall)m.xyz+=vec3(aK.yz,.5)*max(aL.x*size,-m.z*.0009);
+  if(isThread||isBall)N=-m.xyz*mat3(modelViewMatrix);
   gl_Position=projectionMatrix*m;
-  vE=-m.xyz*mat3(viewMatrix);vN=mat3(modelMatrix)*N;vK=vec4(part,aK.yz,aL.y);vL=vec3(isThread||isSpark?1.:aL.x,aL.z,own);
+  vE=-m.xyz*mat3(viewMatrix);vN=mat3(modelMatrix)*N;vK=vec4(part,aK.yz,aL.y);vL=vec3(isThread||isBall?1.:aL.x,aL.z,own);
   // a song climbs from the root to the tips: a flash, and a glow that stays for a while
   float t=song.y-y*.30,late=max(t,0.);
   vF=vec2(song.x*(smoothstep(-.14,.02,t)*exp(-late*3.4)*2.1+smoothstep(-.05,.35,t)*exp(-late*.55)*.42)+song.z*.32,uWet[crop]);
@@ -51,28 +52,40 @@ void main(){
 }`;
 
 const FRAGMENT = `
-uniform float uWake,uHum;uniform vec3 uAirK,uAir,uCtr;uniform samplerCube uSky;
+uniform mat4 modelMatrix;uniform float uWake,uHum,uR;uniform vec3 uAirK,uAir,uCtr;uniform samplerCube uSky;
 varying vec3 vN,vE,vL;varying vec4 vK;varying vec2 vF;
 flat varying vec3 vStem,vLeaf,vLight;flat varying vec4 vAir,vS;
-${PAINT_PARTS}
+${SWELL}${PAINT_PARTS}
+/** what something clear shows of its world: the sky and its stars, by day its air, and below the horizon the ground. day: how light it is */
+vec3 around(vec3 d,vec3 up,vec3 L,float day,vec3 ground){
+  float high=dot(d,up);vec3 stars=textureCube(uSky,d).rgb,air=uAir*uSunlight*day*(.10+.30*pow(1.-max(high,0.),3.));
+  return mix(ground,stars*stars*1.5+glow(d,L)+air,smoothstep(-.12,.05,high));
+}
 void main(){
   float far=length(vE),shade=vL.x,sun=vS.x,night=vS.y,awake=vS.z,near=1.-smoothstep(12.,90.,far);
   vec3 vW=cameraPosition-vE,V=vE/far,N=normalize(vN),L=normalize(uSunP-cameraPosition);
   float outside=step(0.,dot(N,V));if(outside<.5)N=-N;
+  vec3 up=normalize(vW-uCtr);
+  if(vK.x>4.5&&vK.x<5.5||vK.x>20.5){ // a ball
+    N=normalize(vec3(vK.yz,sqrt(max(1.-dot(vK.yz,vK.yz),0.)))*mat3(viewMatrix));shade=.45+.55*smoothstep(-.9,.7,dot(N,up));
+  }
   // close by nothing is quite smooth
   if(near>0.&&vK.x<2.5){vec3 q=vec3(vK.yz*vec2(3.1,5.3),vL.y+vL.z*3.);if(vK.x<.5)q.xy*=vec2(1.4,1.);N=normalize(N+near*(vec3(VOL(q).g,VOL(q+.31).g,VOL(q+.67).g)-.5)*(vK.x<.5?1.5:.22));}
   vec3 alb,tone;float rough,gloss,soft,mirror,lit,song;
   paintPart(vK.x,vK.y,vK.z,vL.y,vL.z,vK.w,N,V,outside,vStem,vLeaf,vLight,alb,rough,gloss,soft,mirror,tone,lit,song);
   float nl=dot(N,L),ndv=clamp(dot(N,V),0.,1.);
-  // in a sea the waves above gather the light in lines that dance over everything
-  if(vF.y>.5){vec3 q=cameraPosition-uCtr-vE;float a=VOL(q*.0190+vec3(0.,uT*.021,0.)).g,b=VOL(q*.0233-vec3(uT*.017,0.,uT*.012)).g;sun*=.45+1.9*pow(max(1.-abs(a-b)*4.2,0.),5.);}
+  if(vF.y>.5){ // in a sea it gets dark with the depth, and the waves above gather the light in lines that dance over everything, just as on the floor, see seabed.js
+    float deep=uR-length(vW-uCtr);alb*=mix(.4,1.,exp(-deep*uSeaFade.b));
+    if(sun>.01){vec3 P=up*mat3(modelMatrix);sun*=mix(1.,.35+.75*dancing(P*uR+L*mat3(modelMatrix)*deep*.7,P),(1.-smoothstep(90.,320.,far))*(1.-smoothstep(60.,240.,deep)*.6));}
+  }
   vec3 bright=uSunlight*sun,sky=ambient(N,L)*mix(vec3(1.1),vec3(1.55,.92,1.10),clamp(uTint.r,0.,1.))*(1.55+.5*ndv)*shade*(1.-.35*night);
   // the sun shines on it, and through it where it is thin
   vec3 through=alb*(alb*1.6+.12)*soft*(max(-nl,0.)*1.1+1.6*pow(max(dot(-V,L),0.),5.));
   vec3 c=alb*(bright*max(nl,0.)*(.45+.55*shade)+sky)+bright*(through*(.4+.6*shade)+shine(N,V,L,rough)*gloss);
-  if(mirror>0.){ // the sky in its sides, and once more what shines through it, broken and in its colour
-    vec3 R=reflect(-V,N),B=refract(-V,N,.68),above=textureCube(uSky,R).rgb,below=textureCube(uSky,B).rgb;float fresnel=.06+.94*pow(1.-ndv,4.);
-    c+=mirror*(.3+.7*shade)*(fresnel*(above*above*1.5+glow(R,L)+bright*(.10+.35*max(R.y,0.))*(1.-night))+(1.-fresnel)*(below*below*1.2+glow(B,L)+bright*.16)*(vLeaf*1.5+.05));
+  if(mirror>0.){ // its world in its sides, and once more what shines through it, broken and in its colour
+    float fresnel=.06+.94*pow(1.-ndv,4.),day=sun*(1.-night);vec3 ground=(uSunlight*day*max(dot(up,L),0.)+ambient(up,L))*mix(vStem,vLeaf,.5)*.45;
+    vec3 outer=around(reflect(-V,N),up,L,day,ground),inner=around(refract(-V,N,.68),up,L,day,ground);
+    c+=mirror*(.3+.7*shade)*(fresnel*outer+(1.-fresnel)*(inner+bright*.05)*(vLeaf*1.6+.06));
   }
   c+=tone*(lit*vS.w*(.06+.94*night)*1.5+song*vF.x*(1.1+1.4*night));
   // asleep it is frozen, as the ground is

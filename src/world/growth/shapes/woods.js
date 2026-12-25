@@ -204,44 +204,47 @@ export function leafTree(/** @type {Shape} */ s) {
     clump(s, /** @type {Point} */ (middle), wide, { phase, number });
   });
 }
-/** a cloud of leaves: a lumpy ball, and close by single leaves that stand out from it */
+/** directions that are spread evenly over a ball: the one with the number i of so many @returns {Point} */
+function spread(i, count) {
+  const y = 1 - (2 * (i + 0.5)) / count;
+  const wide = Math.sqrt(1 - y * y);
+  return [cos(i * GOLDEN) * wide, y, sin(i * GOLDEN) * wide];
+}
+/** a cloud of leaves: hands of leaves that stand out from a dark heart. From farther away balls that the shader turns to the eye */
 function clump(s, middle, wide, { phase, number }) {
-  const toward = (u, v) => /** @type {Point} */ ([sin(u * Math.PI) * cos(v * TAU), cos(u * Math.PI), sin(u * Math.PI) * sin(v * TAU)]);
-  const bumps = ([x, y, z]) => 0.1 * sin(x * 7 + number * 2) * sin(z * 6 + number) + 0.09 * sin(y * 8 + x * 5 + number * 3);
-  const at = (u, v, more = 1) => {
-    const d = toward(u, v);
-    const r = wide * more * (1 + bumps(d)) * (d[1] < 0 ? 0.86 : 1);
-    return add3(middle, [d[0] * r, d[1] * r * 0.82, d[2] * r]);
+  const flex = middle[1] ** 1.7;
+  if (s.fine < 2) {
+    const balls = s.pick(0, 0, 6, 1);
+    for (let i = 0; i < balls; i++) {
+      const d = i ? spread(i - 1, balls - 1) : /** @type {Point} */ ([0, 0, 0]);
+      const look = { part: PART.tuft, flex, phase: dice(number * 7 + i), lamp: 1 };
+      s.ball(add3(middle, d, 0.62 * wide), wide * (i ? 0.62 : s.pick(0, 0, 0.85, 1.12)), look);
+    }
+    return;
+  }
+  const heart = (u, v) => {
+    const r = sin(u * Math.PI) * 0.66 * wide;
+    return add3(middle, [cos(v * TAU) * r, cos(u * Math.PI) * 0.6 * wide, sin(v * TAU) * r]);
   };
-  const look = (u, more = 0) => ({
-    part: PART.foliage,
-    flex: middle[1] ** 1.7 + more,
-    phase,
-    lamp: 1,
-    shade: 0.28 + 0.72 * (1 - u) ** 0.8,
-  });
-  const inner = s.fine > 1 ? 0.9 : 1;
-  s.sheet(
-    (u, v) => at(u, v, inner),
-    s.pick([8, 14], [6, 10], [4, 7], [2, 5]),
-    (u) => look(u),
-  );
-  const leaves = s.pick(150, 46, 0, 0);
-  for (let i = 0; i < leaves; i++) {
-    const u = Math.acos(1 - (1.86 * (i + 0.5)) / leaves) / Math.PI;
-    const v = (i * 0.618034) % 1;
-    const d = toward(u, v);
-    const size = wide * (s.fine > 2 ? 0.17 : 0.27) * (0.7 + 0.6 * dice(i));
-    const place = at(u, v, 0.9 + 0.1 * dice(i + 5));
-    const across = unit3([-d[2] + 0.3 * (dice(i + 1) - 0.5), 0.9 * (dice(i + 2) - 0.5), d[0]]);
-    const out = unit3(add3(d, [dice(i + 3) - 0.5, -0.35, dice(i + 4) - 0.5], 0.9));
-    const normal = unit3(add3(d, [0, 1, 0], 0.5));
-    const own = look(u, 0.01);
-    const k = s.corner(place, normal, 0, 0, own);
-    s.corner(add3(add3(place, out, size * 0.5), across, size * 0.36), normal, 0.5, 1, own);
-    s.corner(add3(add3(place, out, size * 0.5), across, -size * 0.36), normal, 0.5, -1, own);
-    s.corner(add3(place, out, size), normal, 1, 0, own);
-    s.triangles(k, k + 1, k + 3, k, k + 3, k + 2);
+  s.sheet(heart, s.pick([6, 9], [4, 6], null, null), (u) => ({ part: PART.foliage, flex, phase, shade: 0.3 * (1 - u) }));
+  const sprays = s.pick(92, 44, 0, 0);
+  for (let i = 0; i < sprays; i++) {
+    const own = number * 100 + i;
+    const d = spread(i, sprays);
+    const place = add3(middle, d, wide * (0.72 + 0.32 * dice(own)) * (d[1] < 0 ? 0.84 : 1));
+    // each of them lies more or less across the way from the middle, and hangs down a little
+    const face = unit3(add3(add3(d, [dice(own + 0.2) - 0.5, dice(own + 0.4) - 0.5, dice(own + 0.6) - 0.5], 1.5), [0, 1, 0], 0.35));
+    const side = unit3([face[1] + 0.001, -face[0], 0.4 * (dice(own + 0.8) - 0.5)]);
+    const over = unit3([
+      side[1] * face[2] - side[2] * face[1],
+      side[2] * face[0] - side[0] * face[2],
+      side[0] * face[1] - side[1] * face[0],
+    ]);
+    const size = wide * s.pick(0.24, 0.36, 0, 0) * (0.75 + 0.5 * dice(own + 0.1));
+    s.square(place, add3([0, 0, 0], side, size), add3([0, 0, 0], over, size), unit3(add3(d, face, 0.35)), {
+      ...{ part: PART.spray, flex: flex + 0.01, phase: dice(own + 0.3) },
+      shade: 0.38 + 0.62 * Math.min(1, 0.55 + 0.45 * d[1] + 0.5 * dice(own)),
+    });
   }
 }
 

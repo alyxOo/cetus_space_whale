@@ -14,7 +14,7 @@ export const PART = {
   frond: 2, // long, with one vein along its middle
   thread: 3, // a line that is always turned to the eye. Its normal is the way it runs, and v is on which side of it a corner lies, -1 or 1
   lamp: 4, // it shines by itself
-  spark: 5, // a lamp from farther away: a disc that is always turned to the eye. u and v run from -1 to 1 over it
+  spark: 5, // a lamp from farther away: a ball that is always turned to the eye. u and v run from -1 to 1 over it
   petal: 6, // thin and full of light, from its root, u is 0, to its rim
   foliage: 7, // many small leaves
   glass: 8,
@@ -29,7 +29,17 @@ export const PART = {
   frost: 17,
   salt: 18,
   paper: 19, // of a lantern, with the light behind it
+  spray: 20, // seven leaves like the fingers of a hand. u and v run from -1 to 1 over them
+  tuft: 21, // a cloud of leaves from farther away, a ball as a spark is one
 };
+
+/** the corners of a square */
+const SQUARE = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+];
 
 /** how finely it is drawn. Closest is for the few that you nearly touch */
 export const FINE = { far: 0, middle: 1, near: 2, closest: 3 };
@@ -162,17 +172,20 @@ export function createShape(fine) {
         index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
       }
     },
-    /** a small light that the shader turns to the eye. r: its radius @param {Point} place @param {number} r @param {Omit<Look, 'part'>} look */
-    spark(place, r, look) {
+    /** a small light, or another ball that the shader turns to the eye. r: its radius @param {Point} place @param {number} r @param {Partial<Look>} look */
+    ball(place, r, look) {
       const k = places.length / 3;
-      // nobody sees whether a light lies in the shade, so this number says how large it is
-      for (const [u, v] of [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ])
-        shape.corner(place, [0, 1, 0], u, v, { ...look, part: PART.spark, shade: r });
+      // the shader finds out by itself how much sky it sees, so this number says how large it is
+      for (const [u, v] of SQUARE) shape.corner(place, [0, 1, 0], u, v, { part: PART.spark, ...look, shade: r });
+      index.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    },
+    /**
+     * A flat square, for something that the shader cuts out of it. side, over: from its middle to its edges
+     * @param {Point} place @param {Point} side @param {Point} over @param {Point} normal @param {Look} look
+     */
+    square(place, side, over, normal, look) {
+      const k = places.length / 3;
+      for (const [u, v] of SQUARE) shape.corner(add3(add3(place, side, u), over, v), normal, u, v, look);
       index.push(k, k + 1, k + 2, k, k + 2, k + 3);
     },
     /** ready to be drawn many times. most: how many at once */

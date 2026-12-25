@@ -54,7 +54,7 @@ export function glowBells(/** @type {Shape} */ s) {
       const size = 0.066 * (1.25 - 0.62 * ((k + 0.5) / bells));
       const phase = dice(k * 3 + i * 11);
       if (s.fine < 2) {
-        s.spark(add3(from, [0, -1, 0], size), size * 0.85, { flex: flexAt(from), phase, lamp: 0.8 });
+        s.ball(add3(from, [0, -1, 0], size), size * 0.85, { flex: flexAt(from), phase, lamp: 0.8 });
         continue;
       }
       // narrow at its top, then round, and its rim turns outward
@@ -83,54 +83,88 @@ export function glowBells(/** @type {Shape} */ s) {
   }
 }
 
-/** A tuft of grass */
+/** A tuft of grass, and among it a few stalks with seeds that shine */
 export function grass(/** @type {Shape} */ s) {
-  const blades = s.pick(19, 13, 7, 3);
+  const blades = s.pick(34, 20, 9, 4);
   for (let i = 0; i < blades; i++) {
     const k = dice(i * 3 + 2);
-    const foot = 0.13 * dice(i + 31);
+    const foot = 0.2 * dice(i + 31);
     frond(s, {
       root: [foot * cos(i * 4.1), -0.03, foot * sin(i * 4.1)],
       turn: i * GOLDEN,
-      long: 0.62 + 0.5 * k,
-      rise: 1.52 - 0.3 * dice(i),
-      droop: 0.35 + 0.95 * dice(i + 9) ** 1.5,
-      wide: s.pick(0.021, 0.026, 0.036, 0.06),
+      long: 0.42 + 0.62 * k,
+      rise: 1.53 - 0.42 * dice(i),
+      droop: 0.3 + 1.5 * dice(i + 9) ** 1.3,
+      wide: s.pick(0.0125, 0.0165, 0.029, 0.052),
       fold: 0.35,
       phase: k,
     });
   }
+  const stalks = s.pick(4, 3, 1, 0);
+  for (let i = 0; i < stalks; i++) {
+    const [x, z] = [cos(i * GOLDEN + 1), sin(i * GOLDEN + 1)];
+    const high = 1.05 - 0.13 * i;
+    const lean = 0.14 + 0.16 * dice(i + 3);
+    const way = wayThrough([
+      [x * 0.04, 0, z * 0.04],
+      [x * lean * 0.3, high * 0.55, z * lean * 0.3],
+      [x * lean, high * 0.95, z * lean],
+      [x * lean * 1.7, high, z * lean * 1.7],
+    ]);
+    s.thread(
+      way,
+      () => 0.0055,
+      s.pick(8, 5, 2, 0),
+      (u) => ({ part: PART.thread, flex: u ** 1.6, phase: dice(i), lamp: 0.02 }),
+    );
+    const seeds = s.pick(9, 6, 2, 0);
+    for (let k = 0; k < seeds; k++) {
+      const u = 0.66 + (0.34 * (k + 0.5)) / seeds;
+      const a = k * GOLDEN;
+      const at = add3(way(u), [cos(a) * 0.016, 0, sin(a) * 0.016]);
+      s.ball(at, s.pick(0.013, 0.015, 0.024, 0), { flex: u ** 1.6, phase: dice(i + k * 3), lamp: 0.55 });
+    }
+  }
 }
 
-/** Reeds of glass, hollow and clear, with a drop of light in the head of each */
+/** Reeds of glass, hollow and clear, with a thread of light in each and a drop at its end */
 export function glassReeds(/** @type {Shape} */ s) {
-  const reeds = s.pick(9, 8, 5, 3);
+  const reeds = s.pick(13, 11, 8, 4);
   for (let i = 0; i < reeds; i++) {
-    const high = i ? 0.45 + 0.5 * dice(i + 3) : 0.94;
-    const lean = 0.1 + 0.2 * dice(i * 7);
+    const high = i ? 0.38 + 0.56 * dice(i + 3) : 0.95;
+    const lean = 0.08 + 0.25 * dice(i * 7);
     const [x, z] = [cos(i * GOLDEN), sin(i * GOLDEN)];
-    const foot = 0.055 * dice(i + 1);
+    const foot = 0.03 + 0.07 * dice(i + 1);
+    // they rise steeply and bow under their drops
     const way = wayThrough([
       [x * foot, -0.05, z * foot],
-      [x * (foot + lean * 0.12), high * 0.42, z * (foot + lean * 0.12)],
-      [x * (foot + lean * 0.5), high * 0.8, z * (foot + lean * 0.5)],
-      [x * (foot + lean), high, z * (foot + lean)],
+      [x * (foot + lean * 0.1), high * 0.45, z * (foot + lean * 0.1)],
+      [x * (foot + lean * 0.42), high * 0.84, z * (foot + lean * 0.42)],
+      [x * (foot + lean * 0.95), high, z * (foot + lean * 0.95)],
+      [x * (foot + lean * 1.45), high * 0.965, z * (foot + lean * 1.45)],
     ]);
     const phase = dice(i + 11);
-    // knots along the stem, as in bamboo, and a swelling at the top
-    const knot = (u) => 0.22 * exp(-((((u * 7) % 1) - 0.5) ** 2) * 160);
-    const thick = (u) => 0.0125 * (1.05 - 0.45 * u) * (1 + knot(u)) + 0.019 * exp(-(((u - 0.955) / 0.045) ** 2));
+    const flexAt = (place) => max(0, place[1]) ** 1.5;
     s.tube(
       way,
-      (u) => thick(u) * min(1, (1 - u) * 30 + 0.05),
-      s.pick([24, 7], [12, 5], [6, 3], [3, 3]),
-      (u, v, place) => ({
-        ...{ part: PART.glass, phase, shade: 0.6 + 0.4 * u },
-        flex: max(0, place[1]) ** 1.5,
-        lamp: 0.12 + exp(-(((u - 0.94) / 0.07) ** 2)),
-      }),
+      (u) => s.pick(0.0095, 0.0105, 0.013, 0.02) * (1.15 - 0.75 * u),
+      s.pick([22, 9], [12, 6], [6, 3], [4, 3]),
+      (u, v, place) => ({ part: PART.glass, phase, shade: 0.6 + 0.4 * u, flex: flexAt(place) }),
     );
-    if (s.fine < 3) s.spark(way(0.955), 0.022, { flex: high ** 1.5, phase, lamp: 0.7 });
+    // the drop: slender where it hangs, round below
+    const end = way(1);
+    const r = 0.017 + 0.01 * dice(i + 5);
+    if (s.fine < 2) s.ball(end, r * 1.5, { flex: flexAt(end), phase, lamp: 0.8 });
+    else
+      s.sheet(
+        (u, v) => {
+          const wide = r * sin(u * Math.PI) * (0.45 + 0.75 * u);
+          return add3(end, [cos(v * TAU) * wide, r * (1.7 - 3.3 * u), sin(v * TAU) * wide]);
+        },
+        s.pick([10, 14], [6, 9], null, null),
+        (u) => ({ part: PART.glass, phase, flex: flexAt(end), lamp: 0.35 + 0.65 * u, shade: 1 }),
+        true,
+      );
   }
 }
 

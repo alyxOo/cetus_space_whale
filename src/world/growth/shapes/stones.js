@@ -82,19 +82,19 @@ export function crystals(/** @type {Shape} */ s) {
 
 /** Needles of ice, thin and sharp */
 export function iceNeedles(/** @type {Shape} */ s) {
-  const count = s.pick(26, 17, 10, 5);
+  const count = s.pick(34, 23, 12, 5);
   for (let i = 0; i < count; i++) {
     const k = (i + 0.5) / count;
-    const lean = 0.05 + 1.25 * k * (0.7 + 0.5 * dice(i));
+    const lean = 0.05 + 1.3 * k * (0.6 + 0.7 * dice(i));
     const a = i * GOLDEN;
-    const long = (1 - 0.66 * k) * (0.72 + 0.4 * dice(i + 4));
+    const long = (1 - 0.72 * k) * (0.62 + 0.5 * dice(i + 4));
     column(s, {
       from: [cos(a) * 0.09 * k, -0.05, sin(a) * 0.09 * k],
       way: unit3([cos(a) * lean, 1, sin(a) * lean]),
       long,
-      wide: s.pick(0.021, 0.024, 0.03, 0.045) * (0.7 + 0.6 * long),
-      sides: s.pick(5, 4, 3, 3),
-      point: 1,
+      wide: s.pick(0.019, 0.021, 0.029, 0.046) * (0.7 + 0.7 * long),
+      sides: s.pick(6, 5, 3, 3),
+      point: s.pick(0.72, 0.72, 1, 1),
       look: { part: PART.ice, flex: 0, phase: dice(i + 7), lamp: 1 },
     });
   }
@@ -123,46 +123,38 @@ export function frostFlower(/** @type {Shape} */ s) {
   }
 }
 
-/** A pillar that wind and salt have built: rounded layers, one on the other, with cubes of clear salt on its flanks */
+/** Spires that wind and salt have built, as dripstone grows: a tall one and its young, which lean on it, with folds that run down their sides */
 export function saltPillar(/** @type {Shape} */ s) {
-  const layers = 7;
-  const lean = (y) => [0.05 * sin(y * 2.7), 0.04 * sin(y * 3.9 + 1)];
-  const thick = (u, v) => {
-    const layer = u * layers;
-    const f = layer % 1;
-    const own = dice(Math.floor(layer) + 3);
-    const round = 0.8 + 0.2 * sin(Math.PI * min(1, f * 1.04)) ** 0.5; // a notch between two layers
-    const slim = 0.15 * (1 - 0.55 * u) * (0.82 + 0.36 * own) * (1 + 0.7 * (1 - u) ** 5);
-    return slim * round * (1 + 0.1 * cos(v * TAU * 3 + own * 9) + 0.06 * cos(v * TAU * 7 + u * 20)) * min(1, (1 - u) * 14 + 0.02) ** 0.5;
-  };
-  const at = (u, v) => {
-    const y = -0.05 + 1.05 * u;
-    const [x, z] = lean(y);
-    const r = thick(u, v);
-    return /** @type {Point} */ ([x + cos(v * TAU) * r, y, z + sin(v * TAU) * r]);
-  };
-  s.sheet(at, s.pick([49, 22], [28, 13], [14, 8], [6, 5]), (u, v, place) => ({
-    ...{ part: PART.salt, flex: 0, phase: 0.4, lamp: 1 },
-    shade: 0.35 + 0.65 * min(1, thick(u, v) / (0.17 * (1 - 0.45 * place[1]))),
-  }));
-  const cubes = s.pick(18, 9, 3, 0);
-  for (let i = 0; i < cubes; i++) {
-    const u = 0.02 + 0.3 * dice(i) ** 2; // most of them at its foot
-    const v = (i * 0.618) % 1;
-    const place = at(u, v);
-    const out = unit3([cos(v * TAU), 0.3 + 0.8 * dice(i + 2), sin(v * TAU)]);
-    const size = (0.03 + 0.045 * dice(i + 1)) * (1 - 1.6 * u);
-    // a cube is a column with four sides and hardly any point
-    column(s, {
-      from: add3(place, out, -size * 0.6),
-      way: out,
-      long: size * 1.7,
-      wide: size * 0.72,
-      sides: 4,
-      point: 0.03,
-      turn: dice(i + 6) * 3,
-      look: { part: PART.crystal, flex: 0, phase: dice(i + 4), lamp: 0.5 },
-    });
+  const spires = s.pick(6, 5, 4, 3);
+  for (let i = 0; i < spires; i++) {
+    const high = i ? 0.2 + 0.52 * dice(i + 2) : 1;
+    const a = i * GOLDEN + 0.5;
+    const out = i ? 0.07 + 0.085 * dice(i) : 0;
+    const wide = 0.05 + 0.055 * high;
+    const own = dice(i + 7) * 9;
+    /** how far a fold stands out there, -1 to 1 */
+    const foldAt = (u, v) => cos(v * TAU * 7 + own + 1.3 * sin(u * high * 6 + own));
+    const spire = (u, v) => {
+      const rings = sin(u * high * 44 + 1.6 * sin(v * TAU * 2 + own)); // where the wind has bitten into softer layers
+      const slim = (1 - u) ** 0.8 * (1 + 0.85 * Math.exp(-u * high * 9)) + 0.07 * (1 - u) ** 0.3;
+      const r = wide * slim * (1 + 0.17 * foldAt(u, v) + 0.1 * cos(v * TAU * 3 + u * 9 + own) + 0.055 * rings);
+      const lean = out * (1 - 0.45 * u); // the young ones lean on the tall one
+      return /** @type {Point} */ ([
+        cos(a) * lean + 0.035 * sin(u * high * 4 + own) * u + cos(v * TAU) * r,
+        -0.05 + (high + 0.05) * u,
+        sin(a) * lean + 0.03 * sin(u * high * 5 + own * 2) * u + sin(v * TAU) * r,
+      ]);
+    };
+    s.sheet(
+      spire,
+      s.pick([30, 35], [18, 21], [9, 10], [5, 5]),
+      (u, v) => ({
+        ...{ part: PART.salt, flex: 0, phase: dice(i) },
+        lamp: s.fine > 1 ? max(0, -foldAt(u, v)) : 0.45,
+        shade: 0.42 + 0.3 * u + 0.28 * foldAt(u, v),
+      }),
+      true,
+    );
   }
 }
 

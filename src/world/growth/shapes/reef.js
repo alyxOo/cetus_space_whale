@@ -68,12 +68,15 @@ export function staghorn(/** @type {Shape} */ s) {
     const isTip = depth === deepest;
     const line = wayThrough([from, middle, to]);
     const phase = dice(number);
+    // a tip is round, so it has more rings where it ends
+    const along = (u) => (isTip ? 1 - (1 - u) ** 2 : u);
+    const round = (x) => (isTip ? Math.sqrt(max(0, 1 - max(0, (x - 0.84) / 0.165) ** 2)) : 1);
     s.tube(
-      line,
-      (u) => thick * (1 - 0.3 * u) * (isTip ? Math.sqrt(min(1, max(0, 1.004 - u) * 6)) : 1), // blunt at their ends
-      isTip ? s.pick([7, 7], [4, 5], [3, 4], [2, 4]) : s.pick([4, 7], [2, 5], [1, 4], [1, 3]),
+      (u) => line(along(u)),
+      (u) => thick * (1 - 0.3 * along(u)) * round(along(u)),
+      isTip ? s.pick([8, 8], [5, 6], [3, 4], [2, 4]) : s.pick([4, 8], [2, 6], [1, 4], [1, 3]),
       (u, v, place) => {
-        const tip = isTip ? u : 0;
+        const tip = isTip ? along(u) : 0;
         return { part: PART.coral, flex: 0.1 * place[1], phase, lamp: tip, shade: 0.35 + 0.65 * min(1, max(0, place[1]) * 1.6) };
       },
     );
@@ -112,7 +115,7 @@ export function brainCoral(/** @type {Shape} */ s) {
     };
     s.sheet(
       dome,
-      s.pick([10, 24], [7, 15], [4, 9], [2, 6]),
+      s.pick([14, 32], [9, 20], [5, 11], [2, 6]),
       (u, v, place) => ({
         ...{ part: PART.brain, flex: 0, phase: dice(i), lamp: 1 },
         shade: 0.35 + 0.65 * min(1, max(0, place[1] / wide) * 1.4),
@@ -190,6 +193,6 @@ export function anemone(/** @type {Shape} */ s) {
         s.pick(0, 4, 2, 1),
         (u) => ({ ...look(u), part: PART.thread }),
       );
-    if (s.fine > 0) s.spark(way(0.985), s.pick(0.024, 0.027, 0.036, 0), { flex: 0.93, phase, lamp: 0.55 });
+    if (s.fine > 0) s.ball(way(0.985), s.pick(0.024, 0.027, 0.036, 0), { flex: 0.93, phase, lamp: 0.55 });
   }
 }

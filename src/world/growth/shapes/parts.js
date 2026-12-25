@@ -19,13 +19,13 @@ export const dice = (n) => {
  * @param {{ r: number, long?: number, flex: number, phase: number, lamp?: number }} look
  */
 export function lampAt(s, [x, y, z], { r, long = 1.6, flex, phase, lamp = 1 }) {
-  if (s.fine < 3) return s.spark([x, y, z], r * (0.5 + 0.5 * long) * 1.15, { flex, phase, lamp });
+  if (s.fine < 3) return s.ball([x, y, z], r * (0.5 + 0.5 * long) * 1.15, { flex, phase, lamp });
   const outline = (u, v) => {
     const a = u * Math.PI;
     const wide = r * sin(a) * (0.62 + 0.38 * u); // pointed above, round below
     return /** @type {Point} */ ([x + cos(v * TAU) * wide, y + cos(a) * r * long, z + sin(v * TAU) * wide]);
   };
-  s.sheet(outline, [4, 7], (u) => ({ part: PART.lamp, flex, lamp, phase, shade: 0.6 + 0.4 * u }));
+  s.sheet(outline, [6, 9], (u) => ({ part: PART.lamp, flex, lamp, phase, shade: 0.6 + 0.4 * u }));
 }
 
 /** the outline of a long leaf along its length, 0 to 1: narrow at its root and pointed at its tip */
