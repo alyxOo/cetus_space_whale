@@ -100,8 +100,8 @@ function goOnRound(group, planet, world) {
     most = score;
     goal.copy(there).addScaledVector(spot, ground);
   }
-  if (shapeOf(group).low || shapeOf(group).level) return;
-  const depth = chooseDepth(group, planet, world, goal);
+  const { low, level } = shapeOf(group);
+  const depth = chooseDepth(group, planet, world, goal, low || level);
   if (depth === null) return;
   if (group.leaps) goal.copy(outward).addScaledVector(side, leapOf(group) / planet.radius);
   else goal.sub(planet.position);

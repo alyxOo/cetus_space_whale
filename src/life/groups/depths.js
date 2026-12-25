@@ -13,6 +13,8 @@ import { share } from '../steering.js';
  * far down, as shares of the free water, leaps: how far ahead and how high it comes up with a leap, in lengths, again: how often it falls back in right after it
  */
 const DIVES = { chance: 0.3, stays: 0.45, deep: [0.12, 0.6], leaps: { ahead: 5, high: [1.1, 2] }, again: 0.35 };
+/** How often it comes up that way, for those that do not do so every time: a blue whale hardly ever breaches, and the other three stay in the water */
+const LEAPS = { bluewhale: 0.15, narwhal: 0, whaleshark: 0, hammerhead: 0 };
 const CROSSES = 0.4; // so many depths of a body it has to be beyond the surface, and it has gone through
 const HOLE = { over: 0.45, beyond: 2.5 }; // radii of a hole from its middle, and it may go through. So many depths of a body behind the ice it has got through
 
@@ -71,16 +73,16 @@ export function watchSurface(member, planet, { world, events }) {
 const keeps = ({ L, depth }) => 14 + 0.6 * L + depth;
 /**
  * How high the next place lies to which a wild group swims, in units above the radius of its planet, or null, if it stays above the water. there: a place
- * straight above it
+ * straight above it. isBusy: it has something to do up there, such as eating or sleeping
  * @param {Group} group
  */
-export function chooseDepth(group, planet, world, there) {
-  const { random, L, wide, depth, centre } = group;
+export function chooseDepth(group, planet, world, there, isBusy = false) {
+  const { random, L, wide, depth, centre, dives, leaps, species } = group;
   const { deep, ice, wake, radius } = planet;
+  group.dives = group.leaps = false; // whatever it did until now is over, also when it has come to a world without a sea
   if (!deep || !(wake >= 1) || !world.clearance) return null;
-  const wasDown = group.dives || isUnder(world, centre, planet);
-  const fallsBack = group.leaps && random() < DIVES.again;
-  group.dives = group.leaps = false;
+  const wasDown = dives || isUnder(world, centre, planet);
+  const fallsBack = leaps && random() < DIVES.again;
   up.copy(there).sub(planet.position).normalize();
   spot.copy(planet.position).addScaledVector(up, radius + (ice ? planet.roof : 0));
   const water = min(world.clearance(spot, planet) - keeps(group), deep * 0.7); // so far down it may go
@@ -90,9 +92,10 @@ export function chooseDepth(group, planet, world, there) {
     group.dives = true;
     return planet.roof - keeps(group) - max(0, water - keeps(group)) * random();
   }
+  if (isBusy) return null;
   group.dives = water > L + depth && (fallsBack || random() < (wasDown ? DIVES.stays : DIVES.chance));
   if (group.dives) return -max(0.6 * L + depth, water * random.span(...DIVES.deep));
-  if (!wasDown) return null;
+  if (!wasDown || random() >= (LEAPS[species] ?? 1)) return null;
   group.leaps = true; // up again, with all its force
   return random.span(...DIVES.leaps.high) * L + 0.3 * wide;
 }

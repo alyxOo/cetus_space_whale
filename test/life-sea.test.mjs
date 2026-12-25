@@ -7,7 +7,8 @@ import { createRandom } from '../src/core/random.js';
 import { at, openWorld, R } from './card.mjs';
 
 const { camera } = await import('../src/render/stage.js');
-const { attend, createGroup, createScene, lift, settle, updateGroup } = await import('../src/life/groups.js');
+const { attend, begin, createGroup, createScene, lift, settle, updateGroup } = await import('../src/life/groups.js');
+const { chooseGoal } = await import('../src/life/groups/goals.js');
 const { createVoices } = await import('../src/life/life/voices.js');
 const { createShoals } = await import('../src/life/shoals.js');
 const { createGhost, spinBody } = await import('../src/life/steering.js');
@@ -113,6 +114,37 @@ test('wild groups at a sea dive now and then, leap out again, and are above it m
   }
   assert.ok(dives >= 12 && leaps >= 4, `${dives} times somebody went in, ${leaps} leaps`);
   assert.ok(below / looks > 0.05 && below / looks < 0.6, `${((below / looks) * 100).toFixed(0)} % of the time below`);
+});
+
+test('only those that breach in nature leap out of a sea, and nobody races on in its sleep after a leap', async () => {
+  /** how often of 100 times a group that is down there comes up with a leap */
+  function leapsOf(species) {
+    const { scene, group } = stage(pond, { species, from: at(0, 0, -60) });
+    let [ups, leaps] = [0, 0];
+    while (ups < 100) {
+      Object.assign(group, { mood: 'travel', shape: 'loose', restless: 1e9, dives: true, leaps: false });
+      chooseGoal(group, scene);
+      if (group.dives) continue;
+      ups++;
+      if (group.leaps) leaps++;
+    }
+    return leaps;
+  }
+  for (const species of ['narwhal', 'whaleshark', 'hammerhead']) assert.equal(leapsOf(species), 0, species);
+  for (const species of ['humpback', 'orca', 'dolphin', 'spermwhale', 'manta']) assert.equal(leapsOf(species), 100, species);
+  assert.ok(leapsOf('bluewhale') < 40, 'a blue whale does it seldom');
+  // sperm whales fall asleep on their way up
+  const { scene, player, group } = stage(pond, { species: 'spermwhale', from: at(0, 0, -20) });
+  scene.follow(DT, player, null);
+  Object.assign(group, { restless: 1e9, leaps: true, speed: group.cruise });
+  begin(group, 'rest', 60);
+  chooseGoal(group, scene);
+  assert.equal(group.shape, 'upright');
+  for (let t = 0; t < 12; t += DT) updateGroup(group, DT, scene);
+  assert.ok(
+    group.speed < group.cruise * 0.3,
+    `asleep they swim ${group.speed.toFixed(1)} units a second, usually ${group.cruise.toFixed(1)}`,
+  );
 });
 
 test('whoever swims with you comes through the hole in the ice after you, and out again', async () => {
