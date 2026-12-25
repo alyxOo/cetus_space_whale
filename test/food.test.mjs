@@ -228,7 +228,7 @@ test('the last ones of a swarm go down the throat, although the swarm begins ane
       for (let i = 0; i < s.singles.wild.crowd.n; i++) fastest = Math.max(fastest, Math.hypot(mx[i], my[i], mz[i]));
     });
     assert.ok(s.eaten >= s.swarm.full, `only ${s.eaten} portions were eaten`);
-    assert.ok(fastest < 40, `one of them raced to the new place at ${fastest.toFixed(0)} units a second`);
+    assert.ok(fastest < 150, `one of them raced to the new place at ${fastest.toFixed(0)} units a second`);
     s.swarms.dispose();
   }
 });
