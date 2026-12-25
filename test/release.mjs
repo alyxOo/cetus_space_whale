@@ -43,4 +43,4 @@ console.log([...new Set(problems)].join('\n') || 'console clean');
 await browser.close();
 server.kill();
 release();
-process.exit(0);
+process.exit(problems.length ? 1 : 0);

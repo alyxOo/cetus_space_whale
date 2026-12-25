@@ -4,6 +4,7 @@ import { texts } from '../../data/texts.js';
 import { at, createLabel, restart, setClass } from '../page/elements.js';
 import { roundFar } from '../page/voyage.js';
 
+const NEWS_ENDS = 176; // pixels from the top. Above it the news of a phone lies over the name of a world, see display.css
 const move = (element, x, y) => (element.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
 /** from -1..1 to pixels */
 const toPixels = ({ x, y }) => [(x * 0.5 + 0.5) * innerWidth, (0.5 - y * 0.5) * innerHeight];
@@ -54,6 +55,7 @@ export function createTarget() {
     target.classList.toggle('edge', !isInside);
     if (!isInside) arrow.style.transform = `rotate(${spot.angle}rad)`;
     if (target.dataset.side !== spot.side) target.dataset.side = spot.side;
+    setClass(target, 'high', spot.y < NEWS_ENDS);
     move(target, spot.x, spot.y);
   }
   return {

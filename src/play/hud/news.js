@@ -37,6 +37,9 @@ export function createNews(announce) {
   let left = 0;
   let age = 0;
   return {
+    get isShown() {
+      return left > 0;
+    },
     say(text, seconds = 4) {
       if (waiting.some((n) => n.text === text) || (left > 0 && news.textContent === text)) return;
       waiting.push({ text, seconds });

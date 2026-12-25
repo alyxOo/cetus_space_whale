@@ -459,6 +459,28 @@ test('phone: the way back from an entry of the logbook leads to its list first',
   assert.equal((await open())[0], 'pause', 'the button at the top leaves the logbook');
 });
 
+test('phone: the news does not lie over the name of a world', { skip }, async () => {
+  const { page } = phone;
+  await swim(page);
+  const name = () => page.evaluate(() => getComputedStyle(document.querySelector('#target p')).opacity);
+  const boxOf = (selector) => page.evaluate((selector) => document.querySelector(selector).getBoundingClientRect().toJSON(), selector);
+  await page.evaluate(() => {
+    ui.hud.forget();
+    Object.assign(ui.view.target, { x: 0, y: 0.74, behind: false }); // high up, where the news stands
+  });
+  await wait(page, 500);
+  assert.equal(await name(), '1');
+  await page.evaluate(() => ui.hud.say('Diphda is asleep. Sing to it', 30));
+  await wait(page, 500);
+  const [news, plate] = [await boxOf('#news'), await boxOf('#target p')];
+  assert.ok(news.top < plate.bottom && plate.top < news.bottom, `they would touch: ${JSON.stringify([news, plate])}`);
+  assert.equal(await name(), '0');
+  await page.evaluate(() => (ui.view.target.y = 0));
+  await wait(page, 500);
+  assert.equal(await name(), '1', 'farther down there is room for both');
+  await page.evaluate(() => ui.hud.forget());
+});
+
 test('touch: losing the window lets go of the finger too', { skip: oneFinger }, async () => {
   const { page } = phone;
   await swim(page);
