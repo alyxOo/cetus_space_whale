@@ -1,0 +1,50 @@
+export const KINDS = {
+  pillars: {
+    star: [0.05, 0.42, 0], seed: [0.1, 0.4, 0.7], radial: 1, grain: [0.55, 0.9, 4.5], wobble: 0.4,
+    bells: [0.0, 0.2, 0.68, 0.24], amps: [1.3, 2.0], opacity: 1.3, dustOpacity: 40,
+    tex: 0.2, line: [0, 0.6, 0.5, 3.2],
+    dust: [-0.4, 0.31, 28, 0.78], dustLine: [1, 0.14, 0.05, 0.25],
+    hue: [-0.2, 1.0, 0, 0.8], ink: ['#20d0ff', '#ff2f74', '#a80c30'], light: [0.25, 2.2, 7],
+    rim: '#ff8a50', rimlight: 6, skin: 0.35,
+  },
+  silk: {
+    axis: [0.75, 0.5, 0.35], comb: 0.94, seed: [0.3, 0.9, 0.2], grain: [0.7, 2.0, 7], wobble: 1.1, shell: 1,
+    bells: [0.45, 0.09, 0.0, 0.3], amps: [2.2, 0.5], opacity: 0.5,
+    tex: 0.35, line: [0.3, 0.7, 0.6, 1.8], base: 0.12, ridge: [9, 1.3, 9, 1.4],
+    hue: [0.0, 0.95, 0, 0.5], ink: ['#d8ecff', '#3f8cff', '#1a2ad0'], light: [0.5, 1.8, 7],
+  },
+  dark: {
+    seed: [0.62, 0.13, 0.35], grain: [0.4, 1.2, 5], bells: [0.0, 0.62, 0.9, 1], amps: [0.35, 0], opacity: 0.4, dustOpacity: 44,
+    tex: 0.35, line: [0.9, 0.3, 0.2, 1.2],
+    dust: [0.33, -0.72, 22, 0.86], dustLine: [1.6, 0.08, 0.04, 0.45],
+    hue: [0.1, 0.8, 0, 0.5], ink: ['#ff4a28', '#b01838', '#241060'], light: [0.2, 0, 0],
+    rim: '#ff9a58', rimlight: 7, sunny: 1, skin: 5,
+  },
+  rings: {
+    seed: [0.2, 0.5, 0.9], radial: 1.7, grain: [0.6, 2.0, 6], wobble: 0.16, shell: 1,
+    bells: [0.5, 0.05, 0.78, 0.06], amps: [2.6, 0.9], opacity: 1.0,
+    tex: 0.42, line: [1.8, 0.35, 0.25, 0.8],
+    hue: [-1.35, 3.2, 0.5, 0.2], ink: ['#0898e0', '#50ffb0', '#ff2048'], light: [0.4, 1.0, 6],
+    stretch: [1, 1.12, 0.94],
+  },
+  web: {
+    seed: [0.5, 0.1, 0.8], radial: 2, grain: [0.6, 1.1, 4], wobble: 0.5, shell: 1,
+    bells: [0.7, 0.035, 0, 0.6], amps: [2.6, 0.02], opacity: 0.4,
+    tex: 0.45, line: [0, 0.6, 0.8, 2.4], base: 0.02, ridge: [34, 2.6, 22, 2.2],
+    hue: [0.5, 0, 13, 0.9], ink: ['#ff2040', '#ffb060', '#20c8ff'], light: [1, 0, 0],
+  },
+  hourglass: {
+    axis: [0.35, 0.9, 0.2], seed: [0.4, 0.2, 0.6], radial: 2, grain: [0.7, 1.4, 5], wobble: 0.45, shell: 1, form: [1, 0.014, 0.42],
+    bells: [1, 0.09, 0.3, 0.45], amps: [3.6, 0.45], opacity: 1.0, dustOpacity: 30,
+    tex: 0.34, line: [1.8, 0.4, 0.3, 1.6],
+    dust: [-0.75, 0.36, 14, 0.2], dustLine: [0.6, 0.1, 0.05, 0.5],
+    hue: [-0.5, 0.75, 1.4, 0.8], ink: ['#ffe2a0', '#ff6a1c', '#a81890'], light: [0.3, 2.4, 8],
+    rim: '#ff5a28', rimlight: 1.6, skin: 0.6,
+  },
+  bubble: {
+    seed: [0.7, 0.3, 0.1], radial: 2, grain: [0.35, 0.9, 5], wobble: 0.14, shell: 1,
+    bells: [0.7, 0.012, 0.86, 0.05], amps: [6, 0.25], opacity: 0.35,
+    tex: 0.42, line: [1.4, 0.2, 0.2, 1.0],
+    hue: [0.35, 0.0, 2.2, 1.4], ink: ['#70f0ff', '#4878ff', '#ff58c8'], light: [0.7, 0, 0],
+  },
+};

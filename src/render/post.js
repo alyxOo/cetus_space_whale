@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { max, min, round, smoothstep, v3 } from '../core/math.js';
 import { drawPass, FLAT } from './bake.js';
 import { enterFog, FOG, FOG_FROM, isShut } from './fog.js';
-import { GAS, HIDDEN, MAX_CLOUDS } from './gas.js';
+import { GAS, gasUniforms, HIDDEN, showClouds } from './gas.js';
 import { COMMON } from './glsl.js';
 import { PLUMES, plumeUniforms, showPlumes } from './plumes.js';
 import { camera, renderer, scene, shared } from './stage.js';
@@ -25,8 +25,6 @@ const pass = (fs, uniforms, o = {}) =>
 /** what the player can choose without a new size: see dressPicture() */
 const style = { uGlowing: { value: 1 }, uFilm: { value: 1 }, uBright: { value: 1 }, uSmooth: { value: 1 } };
 let hasShafts = true;
-const N = MAX_CLOUDS,
-  vecs = () => ({ value: Array.from({ length: N }, () => v3()) });
 /** where the eye is and what it sees: the picture so far, the axes of the camera, and how wide it looks */
 const view = {
   uMain: tx(),
@@ -40,31 +38,24 @@ const view = {
 // march through the clouds, nearest first, and stop at whatever stands in the way. Behind a black hole they fade away as its own picture takes over
 const gas = pass(
   COMMON +
+    'uniform vec3 uCam;uniform float uSteps;' +
     GAS +
     HIDDEN +
-    'uniform vec3 uCam;' +
     PLUMES +
-    `uniform sampler2D uMain;uniform vec4 uHole;uniform int uCount;uniform float uKind[${N}];uniform vec3 uRt,uUp,uFw;uniform vec2 uTan;uniform vec4 uN[${N}];uniform vec3 uNs[${N}],uNa[${N}],uNb[${N}];uniform float uSteps;
-        void main(){vec3 rd=normalize(uFw+uRt*(vU.x*2.-1.)*uTan.x+uUp*(vU.y*2.-1.)*uTan.y),C=vec3(0.);float T=1.,far=texture2D(uMain,vU).a*1000.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    `uniform sampler2D uMain;uniform vec4 uHole;uniform vec3 uRt,uUp,uFw;uniform vec2 uTan;
+    void main(){
+      vec3 rd=normalize(uFw+uRt*(vU.x*2.-1.)*uTan.x+uUp*(vU.y*2.-1.)*uTan.y),C=vec3(0.);
+      float T=1.,far=texture2D(uMain,vU).a*1000.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
       vec3 h=uHole.xyz-uCam;float R=uHole.w,hole=dot(h,rd),left=R>0.?1.-hidden(length(h-rd*hole)/R,hole/R,length(h)/R):1.;
       plumes(rd,far,j,C,T);
-      for(int c=0;c<uCount;c++){if(T<.03)break;vec3 k=uNs[c]/uN[c].w,o=(uCam-uN[c].xyz)*k,d=rd*k;float A=dot(d,d),B=dot(o,d),D=B*B-A*(dot(o,o)-1.);if(D<=0.)continue;D=sqrt(D);float t0=max((-B-D)/A,0.),t1=min((-B+D)/A,far);if(t1<=t0)continue;
-        vec3 L=normalize(uSunP-uN[c].xyz),s1=L*uN[c].w*.12,s2=L*uN[c].w*.34;float dt=(t1-t0)/uSteps,t=t0+dt*j,fw=pow(max(dot(rd,L),0.),6.);
-        for(float i=0.;i<uSteps;i++){float seen=t>hole?left:1.;if(seen<.004)break;vec3 p=uCam+rd*t,q=o+d*t;float g=gas(p,q,uKind[c])*smoothstep(12.,uN[c].w*.16,t);
-          if(g>.004){float sh=exp(-thinGas(p+s1,q+s1*k,uKind[c])*2.3-thinGas(p+s2,q+s2*k,uKind[c])*2.1),al=seen*(1.-exp(-g*dt*4.1/uN[c].w));
-            vec3 e=uNb[c]*(.60+.9*(1.-sh))+uNa[c]*SUNLIGHT*sh*(.13+.34*fw)+uNa[c].zxy*.09*g;e+=uNa[c]*pow(g,3.)*.16;C+=T*al*e;T*=1.-al;if(T<.03)break;}
-          t+=dt;}}
-      gl_FragColor=vec4(C,T);}`,
+      clouds(rd,far,j,hole,left,C,T);
+      gl_FragColor=vec4(C,T);
+    }`,
   {
     ...view,
-    uN: { value: Array.from({ length: N }, () => new THREE.Vector4()) },
-    uNs: vecs(),
-    uNa: vecs(),
-    uNb: vecs(),
-    uCount: { value: 0 },
-    uKind: { value: new Array(N).fill(0) },
     uHole: { value: new THREE.Vector4() },
     uPlumeSteps: { value: 16 },
+    ...gasUniforms,
     ...plumeUniforms,
     ...shared,
     ...SEA,
@@ -252,19 +243,7 @@ export function drawPicture({ clouds: all, plumes = [], water = null, mist = nul
     .copy(forward)
     .addScaledVector(view.uRt.value, p[8] / p[0])
     .addScaledVector(view.uUp.value, p[9] / p[5]);
-  // nearest cloud first
-  const near = clouds
-    .map((cloud) => ({ cloud, far: cloud.position.distanceTo(camera.position) - cloud.radius }))
-    .sort((a, b) => a.far - b.far)
-    .slice(0, MAX_CLOUDS);
-  g.uCount.value = near.length;
-  near.forEach(({ cloud: c }, i) => {
-    g.uN.value[i].set(c.position.x, c.position.y, c.position.z, c.radius);
-    g.uNs.value[i].copy(c.stretch);
-    g.uNa.value[i].copy(c.light);
-    g.uNb.value[i].copy(c.shade);
-    g.uKind.value[i] = c.kind;
-  });
+  showClouds(clouds, camera.position);
   g.uHole.value.w = 0;
   if (blackHole) g.uHole.value.set(...blackHole.position.toArray(), blackHole.radius);
   showPlumes(isAlone ? [] : plumes, camera.position);
