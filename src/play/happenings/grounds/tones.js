@@ -44,25 +44,28 @@ function frozen(colour) {
     .multiply(v3(0.24, 0.36, 0.56));
 }
 
-const kept = new Map();
+/** the same for the floor of a sea: its sand, its rocks and what glows down there, see bodies/medium.js */
+const floorOf = ({ medium }) => [0, 1, 3].map((i) => medium.uniforms.uFloor.value[i].clone());
+
+const kept = new WeakMap(); // by world. A name alone comes again in other endless skies
 /**
  * what flies up from this ground of a world: its usual colour, one that is mixed in, and what glows. Linear light. shines: how much the ground lights it from
  * below at night. Real worlds are dark then
  * @param {import('../../../world/bodies/record.js').Body} body
- * @param {import('../../../world/surfaces.js').Stuff} stuff
+ * @param {import('../../../world/surfaces.js').Stuff | 'floor'} stuff  floor: that of a sea
  * @returns {{ usual: import('three').Vector3, other: import('three').Vector3, glow: import('three').Vector3, shines: number }}
  */
 export function tonesOf(body, stuff) {
   const sleeps = body.wake < 0.5;
-  const key = [body.id, stuff, sleeps].join();
-  if (!kept.has(key)) kept.set(key, mix(body, stuff, sleeps));
-  return kept.get(key);
+  if (!kept.has(body.spec)) kept.set(body.spec, {});
+  return (kept.get(body.spec)[[stuff, sleeps].join()] ??= mix(body, stuff, sleeps));
 }
 function mix(body, stuff, sleeps) {
   // a real planet wears a photograph. The ink of the ground that stands in for it is close to its colours
   const ink = body.spec.fallback?.ink ?? body.spec.ink ?? [];
   const paints = OWN[stuff] ?? PAINTS[groundOf(body)] ?? GASES;
-  const [usual, other, glow] = paints.map((paint) => linear(typeof paint === 'number' ? (ink[paint] ?? ink[1] ?? '#a09890') : paint));
+  const colourOf = (paint) => linear(typeof paint === 'number' ? (ink[paint] ?? ink[1] ?? '#a09890') : paint);
+  const [usual, other, glow] = stuff === 'floor' ? floorOf(body) : paints.map(colourOf);
   // nothing is so dark that it could not be seen against the ground that it comes from
   for (const colour of [usual, other]) colour.multiplyScalar(max(1, 0.05 / max(colour.x, colour.y, colour.z, 1e-3)));
   if (sleeps) for (const colour of [usual, other, glow]) frozen(colour);

@@ -145,10 +145,12 @@ export function createPlumes(effects, sun) {
   let who = null; // the animal, and
   let touch = null; // what it touches, while a burst is thrown up
 
+  /** on the floor of a sea */
+  const isSunk = ({ body, stuff, place }) => stuff === 'sand' && !!body.deep && place.distanceTo(body.position) < body.radius - 2;
   /** the jets of the ground right there */
-  function* jetsOf({ body, stuff, place }) {
-    const isSunk = stuff === 'sand' && !!body.deep && place.distanceTo(body.position) < body.radius - 2;
-    const changes = isSunk ? SUNK : body.spec.air || body.stuff === 'gas' || stuff === 'water' ? null : AIRLESS;
+  function* jetsOf(there) {
+    const { body, stuff } = there;
+    const changes = isSunk(there) ? SUNK : body.spec.air || body.stuff === 'gas' || stuff === 'water' ? null : AIRLESS;
     for (const one of PLUMES[stuff]) yield { one, look: changes?.[one.kind] ? { ...one, ...changes[one.kind] } : one };
   }
   /**
@@ -159,7 +161,7 @@ export function createPlumes(effects, sun) {
     const { up, body, stuff, place } = touch;
     const { spec, girth, length, forward, speed } = who;
     const { view } = spec;
-    const tones = tonesOf(body, stuff);
+    const tones = tonesOf(body, isSunk(touch) ? 'floor' : stuff);
     side.crossVectors(forward, up).normalize();
     fall.copy(up).multiplyScalar(-STONE * view ** 0.8 * look.fall);
     const dark = 1 - smoothstep(NIGHT[1], NIGHT[0], spot.subVectors(sun(), place).normalize().dot(up));

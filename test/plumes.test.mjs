@@ -6,6 +6,7 @@ import { advanceClock } from './bodies.mjs'; // and a stand-in for the graphics 
 import { fakeAnimal } from './standins.mjs';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
 
+const { createMedium } = await import('../src/world/bodies/medium.js');
 const { createCracks } = await import('../src/play/happenings/grounds/cracks.js');
 const { createPlumes } = await import('../src/play/happenings/grounds/plumes.js');
 const { tonesOf } = await import('../src/play/happenings/grounds/tones.js');
@@ -80,6 +81,36 @@ test('every ground answers in its own way, on both sides of the animal, and noth
     looks.add([...new Set(thrown.map(({ kind }) => kind))].sort().join());
   }
   assert.ok(looks.size >= 7, 'they all look the same');
+});
+
+test('what flies up from the floor of a sea has the colours of that floor, and not those of the land', () => {
+  const deep = 200;
+  for (const id of ['thetaCeti', 'xiCeti', 'diphda']) {
+    const medium = createMedium(specOf(id), deep);
+    const [sand, rock] = medium.uniforms.uFloor.value;
+    const net = catchGrains();
+    const { animal, touch } = lie('humpback', 'sand', { body: bodyOf(id, { deep, medium }) });
+    touch.place.setY(R - deep * 0.7);
+    stirFor(2, net, { animal, touch });
+    assert.ok(net.thrown.length > 20, `${id}: only ${net.thrown.length}`);
+    for (const axis of ['x', 'z']) {
+      const shareOf = (colour) => colour[axis] / (colour.x + colour.y + colour.z);
+      const [least, most] = [sand, rock].map(shareOf).sort((a, b) => a - b);
+      for (const { colour } of net.thrown) {
+        const share = shareOf(colour);
+        assert.ok(
+          share > least - 0.01 && share < most + 0.01,
+          `${id}: ${share.toFixed(2)} of ${axis}, the floor has ${least.toFixed(2)} to ${most.toFixed(2)}`,
+        );
+      }
+    }
+  }
+});
+
+test('two worlds of the same name, in two endless skies, keep their own colours', () => {
+  const [one, other] = ['iotaCeti', 'xiCeti'].map((id) => bodyOf(id, { name: 'Lunael' }));
+  assert.notDeepEqual(tonesOf(one, 'sand').usual, tonesOf(other, 'sand').usual);
+  assert.equal(tonesOf(one, 'sand'), tonesOf(one, 'sand'), 'they are mixed once');
 });
 
 test('much flies up where somebody is fast, heavy or rolls about, little from a dolphin that glides along, and nothing from a light touch', () => {
