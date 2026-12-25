@@ -170,20 +170,23 @@ test('every shower of shooting stars begins with a few', () => {
   const thing = meteors({ scale: 4 });
   const { aStart: start } = thing.group.children[0].geometry.attributes;
   const me = { position: v3(), forward: v3(0, 0, 1), voice: 0 };
-  let showers = 0;
+  const showers = []; // how many stars fall in the first second of each
   let since = 0; // seconds of a shower
-  while (showers < 4) {
+  for (let seconds = 0; seconds < 1200 && showers.length < 5; seconds += DT) {
     advanceClock(DT);
     thing.update(DT, me.position, me, () => {
-      showers++;
+      showers.push(0);
       since = 0;
     });
     since += DT;
-    if (!showers || since > 0.2) continue;
+    if (!showers.length || since > 1) continue;
     const now = Math.fround(shared.uT.value);
     const born = Array.from({ length: start.count }, (_, i) => start.getW(i)).filter((time) => time === now);
-    assert.ok(born.length < 7, `${born.length} shooting stars at the same moment in shower ${showers}`);
+    assert.ok(born.length < 7, `${born.length} shooting stars at the same moment in shower ${showers.length}`);
+    showers[showers.length - 1] += born.length;
   }
+  const begun = showers.slice(0, 4); // the fifth has only just begun
+  assert.ok(begun.length === 4 && begun.every((count) => count > 0), `that many in the first second of each shower: ${begun}`);
 });
 
 test('the whale of the finale is drawn to its end, also if you swim on at once', () => {
@@ -259,12 +262,16 @@ test('nobody swims into something solid, however fast', () => {
   const middleOf = (name) => () => find(name).thing.group.position;
   const planets = find('nursery').thing.group.children.filter((part) => part.scale.x > 1);
   assert.equal(planets.length, 3);
+  // the core of the comet is a stone. Its shader makes it larger, and its highest lumps stick out half as far again
+  const core = find('comet').thing.group.children[0];
+  const lumps = core.geometry.attributes.position;
+  const highest = Math.max(...Array.from({ length: lumps.count }, (_, i) => v3().fromBufferAttribute(lumps, i).length()));
   const solid = [
     ['earendel', 64, middleOf('earendel')],
     ['nursery', 95, middleOf('nursery')],
     ['flower', 26, middleOf('flower')],
     ['visitor', 52, middleOf('visitor')],
-    ['comet', 45, middleOf('comet')],
+    ['comet', highest * Number(/position\*([\d.]+),1\./.exec(core.material.vertexShader)[1]), middleOf('comet')],
     ...planets.map((planet) => ['nursery', planet.scale.x, () => planet.getWorldPosition(v3())]),
   ];
   for (const [name, size, place] of solid)
@@ -276,8 +283,12 @@ test('nobody swims into something solid, however fast', () => {
       const flight = createFlight({ world, phenomena, on: silent });
       const animal = fakeAnimal(species);
       flight.take(animal);
+      // whatever travels comes toward you, and that is when you meet it fastest
       const target = place().clone();
-      flight.put(target.clone().add(v3(0.3, 0.8, 0.5).setLength(radius * 0.4)), target);
+      see(target, 0.1);
+      const ahead = place().clone().sub(target);
+      if (!ahead.lengthSq()) ahead.set(0.3, 0.8, 0.5);
+      flight.put(target.clone().add(ahead.setLength(radius * 0.4)), target);
       let least = Infinity;
       for (let i = 0; i < 25 * pictures; i++) {
         flight.boost = 1; // as after some gates
@@ -286,9 +297,10 @@ test('nobody swims into something solid, however fast', () => {
         flight.step(1 / pictures, { ...flight.toward(v3().subVectors(target, animal.position).normalize()), fast: true });
         least = Math.min(least, animal.position.distanceTo(target) / scale);
       }
+      const nose = least - animal.spec.length / 2 / scale;
       assert.ok(
-        least > size,
-        `a ${species} comes ${least.toFixed(0)} units close to the middle of something in ${name} that is ${size} large`,
+        nose > size + 4,
+        `the nose of a ${species} is ${nose.toFixed(1)} units from the middle of ${name}, which is ${size.toFixed(1)} large`,
       );
       assert.ok(least < size * 4 + 60, `it never got near: ${name}, ${least.toFixed(0)}`);
     }

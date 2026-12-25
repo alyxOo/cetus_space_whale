@@ -99,6 +99,10 @@ Object.assign(globalThis, {
   addEventListener: listen,
   requestAnimationFrame: (draw) => void (nextPicture = draw),
   localStorage: {
+    get length() {
+      return kept.size;
+    },
+    key: (i) => [...kept.keys()][i] ?? null,
     getItem: (key) => kept.get(key) ?? null,
     setItem: (key, value) => kept.set(key, value),
     removeItem: (key) => kept.delete(key),

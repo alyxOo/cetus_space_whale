@@ -28,6 +28,7 @@ test('whoever leaves you swims on and does not turn round', () => {
           turn = way.angleTo(group.members[0].body.forward);
         },
       });
+      assert.notEqual(turn, null, `${mood}, seed ${seed}: they never leave`);
       assert.ok(turn < 1.3, `${mood}, seed ${seed}: they turn by ${((turn * 180) / Math.PI).toFixed(0)} degrees`);
     }
 });

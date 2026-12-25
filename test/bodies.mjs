@@ -8,7 +8,8 @@ import { SPECIES } from '../src/data/species.js';
 const STANDINS = {
   '/src/render/stage.js': `import { PerspectiveCamera, Scene, Vector3 } from 'three';
     import { time } from '../core/clock.js';
-    export const scene = new Scene(), camera = new PerspectiveCamera(60, 16 / 9, 0.6, 400000), canvas = {}, renderer = {};
+    export const scene = new Scene(), camera = new PerspectiveCamera(60, 16 / 9, 0.6, 400000), canvas = {};
+    export const renderer = { getRenderTarget: () => null, setRenderTarget() {}, clear() {}, render() {} }; // a wormhole takes pictures of its other side
     export const device = { phone: false, chip: '', tier: 'mid', anisotropy: 1 };
     export const byTier = (low, mid, high) => mid;
     export const shared = Object.fromEntries(['uLife', 'uBeat', 'uHaze', 'uOnce'].map((k) => [k, { value: 0 }]));

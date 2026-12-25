@@ -12,7 +12,7 @@ import { createTail } from './parts/tail.js';
 
 const SPEED = 165; // units a second
 const CORE = 38;
-const SOLID = { radius: CORE * 2.2, speed: 160, solid: CORE * 1.3 }; // how it keeps you out, with the highest lumps on it
+const SOLID = { radius: CORE * 2.2, speed: 160, solid: CORE * 1.53 }; // how it keeps you out, with the highest lumps on it
 const GAS = 7200; // how long the tails are
 const DUST = 5200;
 const QUIET = 12; // seconds outside of the tails, before coming back into one counts as another ride

@@ -1,28 +1,40 @@
 // Every word on screen: complete, spelled one way, and without the signs that ARCHITECTURE.md rules out.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { tokenize } from 'espree';
 import { COMPANIONS, PHENOMENA, VISITORS } from '../src/data/phenomena.js';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { GROUNDS } from '../src/data/voyages/endless/grounds.js';
 import { VOYAGES } from '../src/data/voyages.js';
 
-/** [where it stands, the text] of everything in there. What is put together from pieces is a function and has to be read with some pieces */
+/** [where it stands, the text] of every text in there */
 function* linesOf(thing, path) {
   if (typeof thing === 'string') yield [path, thing];
   else if (thing && typeof thing === 'object') for (const [key, value] of Object.entries(thing)) yield* linesOf(value, `${path}.${key}`);
 }
+/** The same for the code of a file. News, lessons and much else only come together in functions, so their pieces are read where they are written */
+function piecesOf(name) {
+  const code = readFileSync(new URL('../src/data/texts/' + name, import.meta.url), 'utf8');
+  const words = tokenize(code, { ecmaVersion: 'latest', sourceType: 'module', loc: true }).filter(({ type }) =>
+    /String|Template/.test(type),
+  );
+  return words.map(({ value, loc }) => [`${name}, line ${loc.start.line}`, value.replace(/^['"`}]|(['"`]|\$\{)$/g, '')]);
+}
+const pieces = readdirSync(new URL('../src/data/texts/', import.meta.url)).flatMap(piecesOf);
 const landmarks = [...Object.values(PHENOMENA).flat(), ...VISITORS, ...COMPANIONS];
 const worlds = Object.values(VOYAGES).flatMap((voyage) => voyage.bodies);
 const all = [
   ...linesOf(texts, 'texts'),
+  ...pieces,
   ...worlds.flatMap(({ id, name, line, facts }) => [...linesOf({ name, line, facts }, id)]),
   ...landmarks.flatMap(({ id, name, todo, facts }) => [...linesOf({ name, todo, facts }, id ?? name)]),
   ...linesOf(GROUNDS, 'grounds').filter(([path]) => path.includes('.lines.')),
 ].filter(([, text]) => !text.startsWith('https://'));
 
 test('No text on screen uses a semicolon or a long dash', () => {
+  assert.ok(pieces.length > [...linesOf(texts, '')].length, 'the texts stand in other files now');
   for (const [path, text] of all) assert.doesNotMatch(text, /[;–—]/, path);
 });
 

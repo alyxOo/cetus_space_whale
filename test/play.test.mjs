@@ -35,16 +35,20 @@ test('a journey between neighbours takes between 10 and 45 seconds', () => {
 });
 
 test('it never ends up inside a world, even at full speed straight down', () => {
-  const world = fakeWorld();
-  const flight = flightIn(world);
-  const body = world.bodies[0];
-  flight.put(body.position.clone().add(new Vector3(6000, 300, 0)), body.position);
-  let lowest = Infinity;
-  for (let i = 0; i < 60 * 60; i++) {
-    flight.step(DT, { x: 0, y: 0, fast: true });
-    lowest = Math.min(lowest, world.altitude(flight.animal.position, body));
-  }
-  assert.ok(lowest > 5, 'lowest ' + lowest);
+  for (const species of ['humpback', 'dolphin', 'bluewhale'])
+    for (const pictures of [60, 20]) {
+      const world = fakeWorld();
+      const flight = flightIn(world, species);
+      const body = world.bodies[0];
+      flight.put(body.position.clone().add(new Vector3(6000, 300, 0)), body.position);
+      let lowest = Infinity;
+      for (let i = 0; i < 60 * pictures; i++) {
+        flight.boost = 1; // as after some gates
+        flight.step(1 / pictures, { x: 0, y: 0, fast: true });
+        lowest = Math.min(lowest, world.altitude(flight.animal.position, body));
+      }
+      assert.ok(lowest > 5 && lowest < 60, `${species} at ${pictures} pictures a second: ${lowest} units above the ground at its lowest`);
+    }
 });
 
 test('straight on near the ground follows the curve of the world', () => {

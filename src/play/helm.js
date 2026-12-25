@@ -101,7 +101,6 @@ export function createHelm({ trip, player, input, hud, roll }) {
     const isSky = goal.kind === 'spot' && !state.auto;
     if (!isSky) input.ring(place);
     goTo(isSky ? null : goal);
-    hud.learned('mark');
   }
 
   /** what your hands want */

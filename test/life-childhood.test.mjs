@@ -151,7 +151,7 @@ test('whether it copies a roll of its mother or only watches, in the end it lies
 
 /* ---------------------------------------------------------------- the whole of it, in the sea */
 const ahead = new Vector3();
-/** You swim in wide bends and eat now and then, seen from behind. run(): haste says how many times faster your calf grows than it should */
+/** You swim in wide bends and eat now and then, seen from behind. run(): haste says how many times faster your calf grows than it should, step the time */
 async function swim(me, childhood) {
   const world = worldOf(VOYAGES.cetus);
   const voices = [];
@@ -177,21 +177,21 @@ async function swim(me, childhood) {
     camera.updateMatrixWorld();
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
   };
-  s.run = (seconds, { haste = 1, each = null } = {}) => {
-    for (let t = 0; t < seconds; t += DT) {
-      s.time += DT;
-      advanceClock(DT);
+  s.run = (seconds, { haste = 1, each = null, step = DT } = {}) => {
+    for (let t = 0; t < seconds; t += step) {
+      s.time += step;
+      advanceClock(step);
       player.speed = 40;
       player.gape = s.time % 20 < 2 ? 1 : 0;
       const yaw = 0.25 * Math.sin(s.time * 0.2);
-      spinBody(player, yaw * DT, 0.1 * Math.sin(s.time * 0.13) * DT, 0);
-      player.swim(DT, { yaw });
-      player.position.addScaledVector(player.forward, player.speed * DT);
+      spinBody(player, yaw * step, 0.1 * Math.sin(s.time * 0.13) * step, 0);
+      player.swim(step, { yaw });
+      player.position.addScaledVector(player.forward, player.speed * step);
       player.place();
       // the picture of the last moment is what you see while this one is worked out
-      life.raise(DT * haste);
-      life.update(DT, player);
-      each?.();
+      life.raise(step * haste);
+      life.update(step, player);
+      each?.(step);
       s.look();
     }
   };
@@ -303,7 +303,7 @@ test('whoever is still saying goodbye when you become somebody else is a wild on
 
 /** the open makes you faster and faster. This is about as fast as you get between the outer planets */
 const FASTEST = 20000;
-const raceAt = (s, speed) => () => s.player.position.addScaledVector(s.player.forward, speed * DT);
+const raceAt = (s, speed) => (step) => s.player.position.addScaledVector(s.player.forward, speed * step);
 test('nobody says goodbye while you race through the open', async () => {
   for (const speed of [2000, FASTEST]) {
     const s = await swim('humpback', { age: 0.9999, number: 1 });
@@ -318,19 +318,21 @@ test('nobody says goodbye while you race through the open', async () => {
 });
 
 test('friends come along on the longest journey, also on a slow machine', async () => {
-  const s = await swim('humpback', { age: 0.5, number: 1 });
-  const friends = s.life.groups.find(({ species }) => species === 'dolphin');
-  friends.centre.copy(s.player.position);
-  friends.members.forEach(({ body }, i) => body.position.copy(s.player.position).addScaledVector(s.player.right, 20 + 4 * i));
-  s.run(0.1);
-  attend(friends, 'follow', Infinity);
-  friends.until = 1e9;
-  s.run(5);
-  s.run(5, { each: raceAt(s, FASTEST) });
-  s.run(0.1);
-  assert.equal(s.events.filter(({ event }) => event === 'leave').length, 0, 'they have said goodbye');
-  for (const { body } of friends.members) assert.ok(farFrom(s, body) < 4, `${farFrom(s, body)} lengths away`);
-  s.life.dispose();
+  for (const step of [DT, 1 / 20]) {
+    const s = await swim('humpback', { age: 0.5, number: 1 });
+    const friends = s.life.groups.find(({ species }) => species === 'dolphin');
+    friends.centre.copy(s.player.position);
+    friends.members.forEach(({ body }, i) => body.position.copy(s.player.position).addScaledVector(s.player.right, 20 + 4 * i));
+    s.run(0.1, { step });
+    attend(friends, 'follow', Infinity);
+    friends.until = 1e9;
+    s.run(5, { step });
+    s.run(5, { each: raceAt(s, FASTEST), step });
+    s.run(0.1, { step });
+    assert.equal(s.events.filter(({ event }) => event === 'leave').length, 0, 'they have said goodbye');
+    for (const { body } of friends.members) assert.ok(farFrom(s, body) < 4, `${farFrom(s, body)} lengths away with steps of ${step} s`);
+    s.life.dispose();
+  }
 });
 
 test('the wait for the next one goes on where it was when you come back', async () => {

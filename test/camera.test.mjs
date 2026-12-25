@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
+import { advanceClock } from '../src/core/clock.js';
 import { prefs } from '../src/core/store.js';
 import { createCamera } from '../src/play/camera.js';
 import { createFlight } from '../src/play/flight.js';
@@ -32,6 +33,7 @@ function setUp({ species = 'humpback', away = 3 } = {}) {
   const swim = (seconds, wish = {}, stick = { x: 0, y: 0 }, moved = () => {}) => {
     jump = turned = 0;
     for (let t = 0; t < seconds; t += DT) {
+      advanceClock(DT);
       flight.step(DT, stick);
       moved();
       view.update(DT, { ...how, ...wish });
@@ -165,7 +167,7 @@ test('two animals side by side change places, and the camera stays where it is',
 
 test('at the end it turns round the animal, or shows the whole constellation, and leaves softly', () => {
   for (const voyage of ['solar', 'cetus']) {
-    const { swim, seen, view, world, turned } = setUp({ species: 'orca', away: 1.4 });
+    const { swim, seen, view, world, camera, animal, turned } = setUp({ species: 'orca', away: 1.4 });
     world.voyage.id = voyage;
     swim(2, {}, { x: 0, y: 0, fast: true });
     view.startFinale();
@@ -175,7 +177,11 @@ test('at the end it turns round the animal, or shows the whole constellation, an
       assert.ok(seen().far < 60 && seen().aim > 0.8, `after ${second + 1} s it has lost the animal: ${JSON.stringify(seen())}`);
       assert.ok(jump < 1.5 && turned() < 3, `${jump} units and ${turned()} degrees in one step`);
     }
+    const side = () => camera.position.clone().sub(animal.position).setY(0);
+    const before = side();
+    swim(3, { mode: 'finale' });
     if (voyage === 'cetus') assert.ok(seen().far > 100000, 'all of its stars');
+    else assert.ok(before.angleTo(side()) > 0.25, `it stands still, only ${before.angleTo(side()).toFixed(2)} radians in 3 seconds`);
   }
 });
 
@@ -216,11 +222,13 @@ test('it is never inside a world, wherever you turn it', () => {
   }
 });
 
-test('calm motion keeps it still', () => {
-  prefs.calm = true;
-  const { swim, view } = setUp();
-  swim(1);
-  view.shake(1);
-  assert.ok(swim(0.5) < 0.3);
-  prefs.calm = false;
+test('it shakes when something heavy happens, but calm motion keeps it still', () => {
+  for (const calm of [true, false]) {
+    prefs.calm = calm;
+    const { swim, view } = setUp();
+    swim(1);
+    view.shake(1);
+    const jump = swim(0.5);
+    assert.equal(jump < 0.3, calm, `${jump.toFixed(2)} units in one step`);
+  }
 });

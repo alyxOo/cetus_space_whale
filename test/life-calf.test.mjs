@@ -54,7 +54,8 @@ for (const species of Object.keys(SPECIES).filter((s) => SOCIAL[s].calf))
       const mother = createGhost(species);
       const calf = createCalf(mother, createGhost(species, { age: 'calf' }), { seed: 7, age: 0 });
       const dt = 1 / 60;
-      let far = -Infinity; // beyond the water that a calf of its age leaves between them, in lengths of its mother
+      let far = -Infinity; // beyond the water that a calf of its age leaves between them, in lengths of its mother, while it is at her side
+      let beside = 0; // seconds that it is there
       let near = Infinity;
       let inside = Infinity;
       let hurries = 0; // seconds without a pause on the way back to its place
@@ -75,12 +76,14 @@ for (const species of Object.keys(SPECIES).filter((s) => SOCIAL[s].calf))
         if (['beside', 'drink', 'hide'].includes(calf.mode) && i > 60) {
           const { near: more, apart } = temperAt(calf.age);
           far = Math.max(far, calf.gap / mother.length - Math.max(widest, widest * more + apart));
+          beside += dt;
         }
         if (i % 7 === 0) inside = Math.min(inside, depthInside(mother, calf.animal));
       }
       assert.ok(near > 0, `overlap of ${near}`);
       assert.ok(inside > 0.97, `inside her body: ${inside}`);
       assert.ok(far < 0.35, `too far away: ${far} of her length more than it should be`);
+      assert.ok(beside > SECONDS / 3, `only ${beside.toFixed(0)} seconds at her side`);
       assert.ok(longest < 15, `for ${longest} seconds it did not find back to its place`);
       assert.ok(Number.isFinite(calf.animal.position.x));
     });

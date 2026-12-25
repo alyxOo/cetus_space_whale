@@ -11,6 +11,7 @@ import { createSoundCard } from './soundcard.mjs';
 const nothing = new Proxy({}, { get: () => () => {} });
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const nameOf = (note) => NAMES[((note % 12) + 12) % 12];
+const noteOf = (hertz) => Math.round(69 + 12 * Math.log2(hertz / 440));
 const namesIn = ({ bass, notes }) => [bass, ...notes].map(nameOf);
 /** half a tone beside a note of the chord, and none of its notes */
 const rubs = (chord, note) => !namesIn(chord).includes(nameOf(note)) && [1, -1].some((k) => namesIn(chord).includes(nameOf(note + k)));
@@ -32,11 +33,7 @@ function playAll(listen) {
           wave: 0,
         };
         for (const name of ['kick', 'snare', 'hat']) passage[name] = piece[name][0];
-        const { play } = createArrangement(
-          { ...nothing, ...BAND, ...listen({ id, part, piece, chords }) },
-          { plays: () => true, dip() {} },
-          1,
-        );
+        const { play } = createArrangement({ ...BAND, ...listen({ id, part, piece, chords }) }, { plays: () => true, dip() {} }, 1);
         for (let at = 0; at < 128; at++) play({ at, bar: at >> 4, beat: at % 16, open: 0.5, mood: 'finale', passage });
       }
 }
@@ -78,18 +75,22 @@ test('the music has recovered from one kick drum before the next one makes it di
 });
 
 test('the choir never holds a note that hurts when the next chord comes, and it is never silent', () => {
+  const songs = [];
   playAll(({ id, part, chords }) => {
-    let until = 0;
+    const song = { where: `${id} ${part}`, until: 0 };
+    songs.push(song);
     return {
       choir(at, seconds, notes) {
-        assert.ok(at - until < 1, `${id} ${part}: silence before bar ${(at >> 4) + 1}`);
-        until = at + seconds;
-        for (let bar = at >> 4; bar * 16 < until; bar++)
+        assert.ok(at - song.until < 1, `${song.where}: silence before bar ${(at >> 4) + 1}`);
+        song.until = at + seconds;
+        for (let bar = at >> 4; bar * 16 < song.until; bar++)
           for (const note of notes)
-            assert.ok(!rubs(chords[bar], note), `${id} ${part}, bar ${bar + 1}: ${nameOf(note)} over ${namesIn(chords[bar])}`);
+            assert.ok(!rubs(chords[bar], note), `${song.where}, bar ${bar + 1}: ${nameOf(note)} over ${namesIn(chords[bar])}`);
       },
     };
   });
+  assert.ok(songs.length > 10);
+  for (const { where, until } of songs) assert.ok(until > 127, `${where}: silence from bar ${Math.ceil(until / 16) + 1} on`);
 });
 
 test('the fanfare of a gate fits the music, however many gates come in a row', () => {
@@ -111,8 +112,7 @@ test('the fanfare of a gate fits the music, however many gates come in a row', (
       for (let n = 1; n <= 8; n++) {
         card.sources.length = 0;
         sounds.gate(n);
-        const top = Math.max(...played());
-        const note = Math.round(69 + 12 * Math.log2(top / 440));
+        const note = noteOf(Math.max(...played()));
         const fits = [...music.chord(), ...[0, 1, 2, 3, 4, 5, 6].map(music.degree)].map(nameOf);
         assert.ok(fits.includes(nameOf(note)), `${id}, gate ${n} in a row: ${nameOf(note)} beside ${fits}`);
         assert.ok(n > 6 ? note === last : note > last, `gate ${n} is not higher than the one before`);
@@ -125,28 +125,36 @@ test('the fanfare of a gate fits the music, however many gates come in a row', (
 test('the chord that others ask for is the one that sounds, up to the last sixteenth of a part', () => {
   const card = createSoundCard();
   const music = createMusic(createEngine(card), 'cetus');
-  const chords = [];
+  music.layers(1, true); // the pulse is gone and the bass is silent in this mood, so whatever plays a saw plays the chord: the pads and the choir
+  const namesOf = (notes) => [...new Set(notes.map(nameOf))].sort().join(' ');
+  const heard = [];
   for (let step = 0; step < 129; step++) {
-    // the first note is planned for 0.12
-    music.schedule(0.12 + (step + 0.5) * music.sixteenth);
-    chords.push(music.chord().join());
+    card.sources.length = 0;
+    music.schedule(0.12 + (step + 0.5) * music.sixteenth); // the first note is planned for 0.12
+    const saws = card.sources.filter(({ type }) => type === 'sawtooth');
+    if (saws.length) heard.push(namesOf(saws.map(({ frequency }) => noteOf(frequency.goal))));
+    assert.equal(heard.length, (step >> 4) + 1);
+    assert.equal(namesOf(music.chord()), heard.at(-1), `bar ${(step >> 4) + 1}, sixteenth ${(step % 16) + 1}`);
   }
-  for (let bar = 0; bar < 8; bar++)
-    assert.equal(new Set(chords.slice(bar * 16, bar * 16 + 16)).size, 1, `it changes within bar ${bar + 1}`);
-  assert.notEqual(chords[127], chords[128]);
+  assert.notEqual(heard[7], heard[8]); // or nobody would notice that it is late
 });
 
 test('a piece that is over is not heard any more, not even in the deep water or in the echo', () => {
-  const card = createSoundCard();
-  const music = createMusic(createEngine(card), 'cetus');
-  music.layers(6, true);
-  for (let t = 0; t < 30; t += 0.2) music.schedule((card.currentTime = t) + 0.22);
-  /** the notes that sound right now and find a way to the loudspeaker */
-  const heard = () => {
-    const closed = new Set(card.gains.filter(({ gain }) => gain.goalAt(card.currentTime) === 0));
-    return card.sources.filter((source) => source.until > card.currentTime && card.isHeard(source, closed)).length;
-  };
-  assert.ok(heard() > 5);
-  music.stop();
-  assert.equal(heard(), 0);
+  for (const mood of ['drift', 'travel', 'near', 'finale'])
+    for (const parts of [0, 1, 2, 3.5]) {
+      const card = createSoundCard();
+      const music = createMusic(createEngine(card), 'cetus');
+      music.layers(6, true);
+      music.mood(mood);
+      const end = 0.62 + parts * 128 * music.sixteenth; // half a second after a part has begun, when its crash still rings, or in the middle of it
+      for (let t = 0; t < end; t += 0.2) music.schedule((card.currentTime = t) + 0.22);
+      /** the notes that sound right now and find a way to the loudspeaker */
+      const heard = () => {
+        const closed = new Set(card.gains.filter(({ gain }) => gain.goalAt(card.currentTime) === 0));
+        return card.sources.filter((source) => source.until > card.currentTime && card.isHeard(source, closed)).length;
+      };
+      assert.ok(heard() > 3);
+      music.stop();
+      assert.equal(heard(), 0, `${mood}, after ${parts} parts`);
+    }
 });
