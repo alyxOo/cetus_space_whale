@@ -1,11 +1,21 @@
 // Who is close to whom: everybody looks at its closest neighbours and lists those it could touch soon. The hottest code of the game, thousands of
 // bodies with twenty neighbours each. So it goes through a grid instead of asking everybody, and takes each pair only once.
-import { sqrt } from '../math.js';
+import { max, min, sqrt } from '../math.js';
+import { JET } from './swim.js';
+
+const LATER = 1.4; // times as long as until the next look. A little more, because bodies get faster meanwhile
+const TOUCH = { size: 0.55, slack: 0.25 }; // how close two bodies come before they are listed, in body lengths of each, and of the kind
+const RUSH = 3; // times its usual speed. Whoever gets faster than that comes farther than it can see before the next look
+const GAIN = 0.36; // so much of the speed that it still lacks a body has gained until then, on average. A jet begins from one step to the next
+const FARTHEST = 6; // so many times its sight it looks ahead at most
+const RUSHING = 40; // so many of them look ahead at most. It takes time, and where everybody rushes nobody can tell who touches whom
 
 /* The cells of the grid are as wide as a body can see. It repeats itself, so it needs no limits: bodies far apart may share a cell, their distance
    tells them apart */
 const CELLS = 32 * 32 * 8;
 const cellOf = (x, y, z) => ((x + 4096) & 31) | (((z + 4096) & 31) << 5) | (((y + 4096) & 7) << 10);
+/** the cell that is so many cells aside, up and ahead of cell c */
+const cellBeside = (c, step) => ((c + step[0]) & 31) | ((((c >> 5) + step[2]) & 31) << 5) | ((((c >> 10) + step[1]) & 7) << 10);
 const amount = new Uint16Array(CELLS); // how many bodies are in each cell
 const start = new Uint16Array(CELLS); // where they begin in `packed`
 const next = new Uint16Array(CELLS);
@@ -34,6 +44,7 @@ export function look(crowd, habit, time) {
   sums.fill(0, 0, crowd.n * WIDE);
   crowd.touching = 0;
   for (let u = 0; u < cells; u++) compare(used[u], crowd, habit, time);
+  lookAhead(crowd, habit, time);
   takeIn(crowd, habit.together);
   for (let u = 0; u < cells; u++) amount[used[u]] = 0;
 }
@@ -82,13 +93,9 @@ const firsts = new Uint16Array(1 + AROUND.length);
 const lasts = new Uint16Array(1 + AROUND.length);
 /** finds the bodies in the cells around one. Returns how many ranges there are */
 function findRanges(c) {
-  const cx = c & 31;
-  const cz = (c >> 5) & 31;
-  const cy = c >> 10;
   let ranges = 1;
   for (let k = 0; k < AROUND.length; k++) {
-    const step = AROUND[k];
-    const other = ((cx + step[0]) & 31) | (((cz + step[2]) & 31) << 5) | (((cy + step[1]) & 7) << 10);
+    const other = cellBeside(c, AROUND[k]);
     if (amount[other] === 0) continue;
     firsts[ranges] = start[other];
     lasts[ranges++] = start[other] + amount[other];
@@ -103,8 +110,8 @@ function compare(c, crowd, habit, time) {
   const sight = habit.sight * habit.size;
   const far = sight * sight;
   const longer = habit.before - beside;
-  const slack = 0.25 * habit.size;
-  const later = 1.4 * time;
+  const slack = TOUCH.slack * habit.size;
+  const later = LATER * time;
   const most = pairs.length;
   let count = crowd.touching;
   const ranges = findRanges(c);
@@ -171,7 +178,7 @@ function compare(c, crowd, habit, time) {
         if (fright > sums[j + 7]) sums[j + 7] = fright;
         // do they come closer?
         const away = (dx * (packed[j + 8] - ux) + dy * (packed[j + 9] - uy) + dz * (packed[j + 10] - uz)) * inverse;
-        if (d + (away < 0 ? away * later : 0) < 0.55 * both + slack && count < most) {
+        if (d + (away < 0 ? away * later : 0) < TOUCH.size * both + slack && count < most) {
           pairs[count++] = who[a];
           pairs[count++] = who[b];
         }
@@ -187,6 +194,58 @@ function compare(c, crowd, habit, time) {
     if (worst > sums[i + 7]) sums[i + 7] = worst;
   }
   crowd.touching = count;
+}
+
+const EVERYWHERE = [[0, 0, 0], ...AROUND, ...AROUND.map((step) => step.map((n) => -n))]; // a cell and the 26 around it
+let met = new Uint16Array(0); // the last one that rushed and has met this body on its way: its number + 1
+/**
+ * Whoever rushes, for example after its portion, gets farther than it can see before the next look, and could come out right in the middle of somebody.
+ * So it also looks into the cells that lie on its way, and lists whom it could run into there. Nobody else pays for that
+ */
+function lookAhead(crowd, habit, time) {
+  const { n, x, y, z, hx, hy, hz, speed, want, pace, push } = crowd;
+  const sight = habit.sight * habit.size;
+  const slack = TOUCH.slack * habit.size;
+  const later = LATER * time;
+  const fine = 1 / sight;
+  const hasty = max(RUSH * habit.speed, (sight - 2 * TOUCH.size * habit.size - slack) / later);
+  const burst = habit.pulses ? JET : 1;
+  let rushing = 0;
+  for (let i = 0; i < n && rushing < RUSHING; i++) {
+    const now = speed[i];
+    const most = want[i] * pace[i] * (push[i] > burst ? push[i] : burst);
+    const v = most > now ? now + (most - now) * GAIN : now;
+    if (v < hasty) continue;
+    if (rushing++ === 0) met = met.length < n ? new Uint16Array(n) : met.fill(0);
+    const reach = { v, later, slack };
+    const last = min(FARTHEST * sight, v * later + sight);
+    for (let far = 0; far < last; far += sight) {
+      const c = cellOf((x[i] + hx[i] * far) * fine, (y[i] + hy[i] * far) * fine, (z[i] + hz[i] * far) * fine);
+      for (const step of EVERYWHERE) meetIn(cellBeside(c, step), crowd, i, reach);
+    }
+  }
+}
+/** lists those in one cell whom body i could run into. If compare() has listed a pair already, twice does no harm */
+function meetIn(c, crowd, i, { v, later, slack }) {
+  const { x, y, z, hx, hy, hz, mx, my, mz, size, pairs } = crowd;
+  // where its nose points, because its last step may have been a push to the side
+  const ux = hx[i] * v;
+  const uy = hy[i] * v;
+  const uz = hz[i] * v;
+  const end = start[c] + amount[c];
+  for (let k = start[c]; k < end; k++) {
+    const j = who[k];
+    if (j === i || met[j] === i + 1) continue;
+    met[j] = i + 1;
+    const dx = x[j] - x[i];
+    const dy = y[j] - y[i];
+    const dz = z[j] - z[i];
+    const d = sqrt(dx * dx + dy * dy + dz * dz) + 1e-5;
+    const away = (dx * (mx[j] - ux) + dy * (my[j] - uy) + dz * (mz[j] - uz)) / d;
+    if (d + min(0, away) * later > TOUCH.size * (size[i] + size[j]) + slack || crowd.touching >= pairs.length) continue;
+    pairs[crowd.touching++] = i;
+    pairs[crowd.touching++] = j;
+  }
 }
 
 /** what everybody has seen becomes a wish, and fright */
