@@ -43,8 +43,7 @@ for (const id of SPECIES_IDS) {
   audio.singStop();
   timed(id + ' eats', () => (audio.gulp(id), audio.strain(id), audio.snap(id), audio.blow(id), audio.blow(id, { distance: 80, pan: 1 })));
 }
-for (const name of ['suck', 'blip', 'roll', 'bump', 'gate', 'awake', 'friend', 'discover', 'comet', 'pulsar'])
-  timed(name, () => audio[name]());
+for (const name of ['suck', 'roll', 'bump', 'gate', 'awake', 'friend', 'discover', 'comet', 'pulsar']) timed(name, () => audio[name]());
 audio.splash(1, true);
 for (let i = 0; i < 30; i++) {
   for (const place of ['blackhole', 'wind', 'ice', 'star', 'pulsar']) timed(place, () => audio.near(place, 0.8, 0.2));

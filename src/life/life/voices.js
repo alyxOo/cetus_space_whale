@@ -63,7 +63,7 @@ export function createVoices({ scene, groups, effects, audio, chance }) {
       body.blow = 1;
       later(0.5, () => (body.blow = 0));
       effects.blow(body, strength);
-      audio.blow(body.species, { ...placeInEar(body), strength });
+      audio.blow(body.species, { ...placeInEar(body), strength, size: body.length / body.spec.length });
     },
     /** what a calf does, yours and the wild ones, see createCalf() */
     young: {

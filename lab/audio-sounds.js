@@ -19,7 +19,6 @@ const SETS = {
     (p) => p.sounds.snap('orca'),
     (p) => p.sounds.snap('dolphin'),
     (p) => p.sounds.suck(),
-    (p) => [0, 1, 2, 3, 4, 5, 6, 7].forEach((i) => setTimeout(() => p.sounds.blip(), i)),
   ],
   breath: ['humpback', 'bluewhale', 'spermwhale', 'orca', 'dolphin', 'narwhal'].map((id) => (p) => p.sounds.blow(id)),
   news: ['gate', 'awake', 'friend', 'discover', 'comet', 'pulsar', 'splash', 'roll', 'bump'].map((name) => (p) => p.sounds[name](1)),

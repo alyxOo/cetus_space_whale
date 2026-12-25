@@ -23,6 +23,7 @@ export function createLunge({ swarms, hunter, mouth, effects, audio, fill }) {
     mouth.state = 'closed';
     if (!isWorthIt) return;
     stage = 'open';
+    audio.gulp(animal.species); // the water rushes in
     mouth.clock = 0;
     mouth.portions = 0;
     flight.boost = max(flight.boost, hunter.called > 0 ? BURST.ball : BURST.swarm);
@@ -39,9 +40,7 @@ export function createLunge({ swarms, hunter, mouth, effects, audio, fill }) {
     stage = 'straining';
     mouth.clock = 0;
     toStrain = mouth.portions;
-    if (!toStrain) return;
-    audio.gulp(animal.species);
-    audio.strain(animal.species);
+    if (toStrain) audio.strain(animal.species);
   }
 
   /** lips almost closed: the water runs out through the baleen, the swarms stays inside */

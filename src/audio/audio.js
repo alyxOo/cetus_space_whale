@@ -130,8 +130,6 @@ export const audio = {
     wish.mood = name;
     music?.mood(name);
   },
-  /** the tune of a world by itself, for example when you return to it */
-  motif: (index) => music?.motif(index),
 
   /* ---------- where you are ---------- */
   inCloud: (inside) => engine?.muffle(inside),
@@ -158,7 +156,6 @@ export const audio = {
   snap: once('snap'),
   suck: once('suck'),
   filterRush: sound('filterRush'),
-  blip: once('blip'),
   blow: once('blow'),
   splash: once('splash'),
   roll: once('roll'),

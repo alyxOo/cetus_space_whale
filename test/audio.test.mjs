@@ -189,12 +189,6 @@ test('every sound ends by itself', () => {
     wait(8);
     assert.equal(sounding(), 0, `${name} ${options.join()} is still heard after 8 seconds`);
   }
-  for (let i = 0; i < 40; i++) {
-    sounds.blip();
-    wait(0.06);
-  }
-  wait(3);
-  assert.equal(sounding(), 0, 'krill is still heard');
 });
 
 test('the wind and the water in your mouth stop when nobody asks for them any more: another animal, another voyage, the title', () => {
@@ -326,7 +320,6 @@ const REQUESTS = {
   piece: ['solar', 3],
   layers: [4],
   mood: ['travel'],
-  motif: [2],
   inCloud: [true],
   speed: [400],
   near: ['star', 0.6, 0.2],
@@ -340,7 +333,6 @@ const REQUESTS = {
   snap: ['dolphin'],
   suck: [],
   filterRush: [0.5],
-  blip: [],
   blow: ['humpback', { distance: 20, pan: 0.5, strength: 0.8 }],
   splash: [0.45, false],
   roll: [],
@@ -354,20 +346,7 @@ const REQUESTS = {
 };
 
 /** these go on or are only planned, everything else is heard once */
-const GOES_ON = [
-  'piece',
-  'layers',
-  'mood',
-  'motif',
-  'inCloud',
-  'speed',
-  'near',
-  'prepare',
-  'singStart',
-  'singMove',
-  'singStop',
-  'filterRush',
-];
+const GOES_ON = ['piece', 'layers', 'mood', 'inCloud', 'speed', 'near', 'prepare', 'singStart', 'singMove', 'singStop', 'filterRush'];
 
 test('audio.js takes everything at any time: before the first click, while it plays, while it sleeps, and without any sound', async (t) => {
   const warnings = t.mock.method(console, 'warn', () => {});
@@ -431,4 +410,15 @@ test('audio.js takes everything at any time: before the first click, while it pl
     wait(5);
   }
   assert.equal(card.endless(), left, 'something goes on for ever');
+});
+
+test('the breath of a calf is shorter than that of its mother', () => {
+  const lasts = (options) => {
+    const { sounds, sounding, wait } = createDesk();
+    sounds.blow('humpback', options);
+    let seconds = 0;
+    for (; sounding() > 0 && seconds < 9; seconds += 0.05) wait(0.05);
+    return seconds;
+  };
+  assert.ok(lasts({ size: 0.33 }) < 0.65 * lasts({}), `${lasts({ size: 0.33 })} against ${lasts({})} seconds`);
 });

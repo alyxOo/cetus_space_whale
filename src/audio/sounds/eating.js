@@ -50,16 +50,13 @@ function paintClap(strip) {
  * @param {import('../engine.js').Engine} engine
  * @param {ReturnType<typeof import('./tones.js').createTones>} tones
  * @param {ReturnType<typeof import('./shelf.js').createShelf>} painted
- * @param {() => import('../music.js').Music} currentMusic
  */
-export function createEating(engine, { wet, echoing, ping, bubbles }, painted, currentMusic) {
+export function createEating(engine, { wet, ping, bubbles }, painted) {
   const { context, random, gain, filter, play, whileAsked, hiss, thud, noise, out } = engine;
   const flow = gain(0, out.effects.clear);
   play(noise, { to: filter('bandpass', 620, 0.8, flow), loop: true, speed: 0.8 });
   play(noise, { to: filter('highpass', 3800, 0.5, gain(0.22, flow)), loop: true, speed: 1.1 });
 
-  let run = 0; // how many bites came quickly after each other
-  let lastBite = -9;
   return {
     /** a lunge: tons of water rush into the throat pouch */
     gulp(species = 'humpback') {
@@ -127,16 +124,5 @@ export function createEating(engine, { wet, echoing, ping, bubbles }, painted, c
     },
     /** water that runs through an open mouth, 0..1. Call it in every frame, it runs dry by itself when you stop */
     filterRush: (amount) => whileAsked(flow.gain, 0.09 * clamp(amount), 0.15),
-    /** One bite. Quick ones after each other climb a scale that fits the music */
-    blip() {
-      const at = context.currentTime;
-      if (at - lastBite < 0.05) return;
-      if (at - lastBite > 1.6) run = 0;
-      lastBite = at;
-      const note = currentMusic().sweet((run < 11 ? run : 5 + (run % 7)) - 2);
-      run++;
-      ping({ at, note, seconds: 0.16, level: 0.1, to: echoing });
-      ping({ at, note: note + 12, seconds: 0.06, level: 0.03, type: 'triangle' });
-    },
   };
 }

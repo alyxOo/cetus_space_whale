@@ -10,6 +10,7 @@ import { texts } from '../src/data/texts.js';
 
 const { createSwarms } = await import('../src/world/swarms.js');
 const { createFeeding } = await import('../src/play/feeding.js');
+const { createBites } = await import('../src/play/feeding/bites.js');
 const { FOODS } = await import('../src/world/swarms/habits.js');
 const { findPlace } = await import('../src/world/swarms/places.js');
 
@@ -359,4 +360,17 @@ test('nobody touches out in the water, nor in the ball before the nose', () => {
     assert.ok(round <= ball.crowd.n * 0.004, `${round} overlaps in the ball`);
     s.swarms.dispose();
   }
+});
+
+test('a toothed whale near food clicks or buzzes, and one row of clicks never begins in the middle of another', () => {
+  const animal = createAnimal('spermwhale', { detail: 'low' });
+  const swarm = { center: animal.position.clone().add(new Vector3(0, 0, 12)), radius: 6 };
+  const heard = [];
+  let time = 0;
+  const audio = { voice: (_, kind) => (heard.push({ kind, at: time }), 1.4), suck() {} };
+  const bites = createBites({ swarms: { inReach: 0, drawn: 0, nearest: () => swarm }, hunter: {}, mouth: {}, audio });
+  for (; time < 30; time += 1 / 60) bites.step(1 / 60, { animal, singing: false });
+  assert.ok(heard.length > 15, `only ${heard.length} in half a minute`);
+  assert.ok(heard.every(({ kind }) => kind === 'buzz'));
+  heard.slice(1).forEach(({ at }, i) => assert.ok(at - heard[i].at >= 1.39, `one began ${(at - heard[i].at).toFixed(2)} s after the last`));
 });

@@ -16,7 +16,7 @@ export function createSounds(engine, currentMusic) {
   const painted = createShelf(engine);
   return {
     ...createSwimming(engine, tones),
-    ...createEating(engine, tones, painted, currentMusic),
+    ...createEating(engine, tones, painted),
     ...createBreathing(engine),
     ...createFanfares(engine, tones, currentMusic),
     ...createPlaces(engine, tones, painted),

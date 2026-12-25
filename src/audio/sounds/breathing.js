@@ -1,7 +1,7 @@
 // The blow of the whales: a burst of air, then a deep breath in. Fish have none.
 import { clamp, exp } from '../../core/math.js';
 
-/** How each animal breathes out: seconds, pitch of the rush in Hz, strength. The larger the animal, the longer and deeper */
+/** How each grown animal breathes out: seconds, pitch of the rush in Hz, strength. The larger the animal, the longer and deeper */
 const BREATH = {
   humpback: [1.0, 430, 0.5],
   bluewhale: [1.7, 270, 0.6],
@@ -10,6 +10,7 @@ const BREATH = {
   dolphin: [0.27, 1500, 0.3],
   narwhal: [0.45, 950, 0.32],
 };
+const BY_SIZE = 0.85; // how closely length and pitch of a breath follow the size, in the table from the dolphin up to the humpback and within a species
 
 /** @param {import('../engine.js').Engine} engine */
 export function createBreathing({ context, gain, filter, panner, hiss, out }) {
@@ -66,10 +67,12 @@ export function createBreathing({ context, gain, filter, panner, hiss, out }) {
   }
 
   return {
-    blow(species = 'humpback', { distance = 0, pan = 0, strength = 1 } = {}) {
-      const breath = BREATH[species];
-      if (!breath) return;
-      const [seconds, , level] = breath;
+    /** size: 1 is a grown one. A calf blows shorter and higher */
+    blow(species = 'humpback', { distance = 0, pan = 0, strength = 1, size = 1 } = {}) {
+      if (!BREATH[species]) return;
+      const [usual, deep, level] = BREATH[species];
+      const seconds = usual * size ** BY_SIZE;
+      const breath = /** @type {[number, number]} */ ([seconds, deep / size ** BY_SIZE]);
       const loud = (level * strength) / (1 + distance / 60);
       if (loud < 0.01) return;
       const at = context.currentTime;
