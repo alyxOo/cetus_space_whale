@@ -10,13 +10,17 @@ export function drawFinale() {
   const { heading, line } = words[state.voyage] ?? words.endless;
   at('finaleHeading').textContent = heading;
   at('finaleLine').textContent = line;
-  const stats = [
-    [words.time(state.seconds), words.stats.time],
-    [round(state.krill).toLocaleString('en-US'), words.stats.krill],
-    [here.voyage ? countWorlds(here.voyage).done : state.awake.size, words.stats.worlds],
-    [friends().length, words.stats.friends],
+  const { stats } = words;
+  const bites = round(state.krill);
+  const worlds = here.voyage ? countWorlds(here.voyage).done : state.awake.size;
+  const species = friends().length;
+  const lines = [
+    [words.time(state.seconds), stats.time()],
+    [bites.toLocaleString('en-US'), stats.krill(bites)],
+    [worlds, stats.worlds(worlds)],
+    [species, stats.friends(species)],
   ];
-  at('finaleStats').replaceChildren(...stats.map(([value, what]) => make('div', {}, make('dt', {}, what), make('dd', {}, String(value)))));
+  at('finaleStats').replaceChildren(...lines.map(([value, what]) => make('div', {}, make('dt', {}, what), make('dd', {}, String(value)))));
 }
 export function drawCredits() {
   const entry = ([what, who, licence, address]) => {

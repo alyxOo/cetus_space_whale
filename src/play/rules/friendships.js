@@ -4,7 +4,7 @@ import { SPECIES } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
 import { feeling, MANNERS } from '../../life/social.js';
 import { isFriend, noteExchange, noteMeeting, state } from '../state.js';
-import { nameOf, pluralOf } from './names.js';
+import { groupName, nameOf } from './names.js';
 
 const PAUSE = 2.5; // seconds between two exchanges that count, however many answer at once
 
@@ -34,6 +34,6 @@ export function watchFriendships({ life, hud, audio }) {
       audio.friend();
     });
   });
-  life.on('join', ({ group }) => hud.say(news.join(pluralOf(group.species)), 4));
-  life.on('leave', ({ group }) => hud.say(news.leave(pluralOf(group.species)), 4));
+  for (const event of ['join', 'leave'])
+    life.on(event, ({ group }) => hud.say(news[event](groupName(group), group.members.length === 1), 4));
 }

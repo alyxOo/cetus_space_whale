@@ -8,8 +8,11 @@ const AGES = [
   { below: Infinity, words: 'nearly grown' },
 ];
 const withArticle = (animal) => `${/^[aeio]/i.test(animal) ? 'an' : 'a'} ${animal.toLowerCase()}`;
+/** 'The Sun' and 'A pulsar' are names as well, but in the middle of a sentence they have a small letter */
+const within = (name) => name.replace(/^(The|An?) /, (article) => article.toLowerCase());
 /** something you have pointed at, see play/pointing.js. Places have names of their own, the others are only one of many */
-const theOne = ({ kind, name }) => (kind === 'world' || kind === 'sight' ? name : `the ${name.toLowerCase().replace('arctic', 'Arctic')}`);
+const theOne = ({ kind, name }) =>
+  kind === 'world' || kind === 'sight' ? within(name) : `the ${name.toLowerCase().replace('arctic', 'Arctic')}`;
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 /** what the swarms are made of, by the kinds in world/swarms/habits.js */
@@ -192,8 +195,9 @@ export const swimming = {
     answer: (animal) => `The ${animal.toLowerCase()} answers`,
     felt: (animal) => `The ${animal.toLowerCase()} feels your voice and turns to you`,
     friend: (animal) => `The ${animal.toLowerCase()} trusts you. You can now swim as one`,
-    join: (animals) => `${animals} are swimming with you`,
-    leave: (animals) => `${animals} are off on their own way`,
+    /** who: 'Orcas', or 'The whale shark' if it is alone */
+    join: (who, isAlone) => `${who} ${isAlone ? 'is' : 'are'} swimming with you`,
+    leave: (who, isAlone) => `${who} ${isAlone ? 'is off on its' : 'are off on their'} own way`,
     back: (animals) => `${animals} are back`,
     /** the great moments in the life of your calf */
     calf: {
@@ -209,7 +213,7 @@ export const swimming = {
     autoOff: 'You are steering again',
     /** goal: what you have marked, see play/pointing.js */
     onTheWay: (goal) => (goal.name ? `On the way to ${theOne(goal)}` : 'On the way there'),
-    marked: (goal) => `${capital(theOne(goal))} is marked. The autopilot would swim there`,
+    marked: (goal) => `You have marked ${theOne(goal)}. The autopilot would swim there`,
     saved: 'Your voyage is saved',
     meteors: 'Look up, shooting stars',
     record: 'The golden record of Voyager 1 is playing. The song of a humpback whale is really on it',

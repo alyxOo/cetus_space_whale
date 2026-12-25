@@ -4,10 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { tokenize } from 'espree';
 import { COMPANIONS, PHENOMENA, VISITORS } from '../src/data/phenomena.js';
-import { SPECIES_IDS } from '../src/data/species.js';
+import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { GROUNDS } from '../src/data/voyages/endless/grounds.js';
 import { VOYAGES } from '../src/data/voyages.js';
+import { watchFriendships } from '../src/play/rules/friendships.js';
 
 /** [where it stands, the text] of every text in there */
 function* linesOf(thing, path) {
@@ -53,6 +54,46 @@ test('Sentences end with a full stop and nothing is doubled', () => {
   for (const { id, facts = [], line } of worlds) for (const text of [...facts, line]) assert.match(text, /[^ .]\.$/, `${id}: ${text}`);
   for (const { id, name, facts } of landmarks) for (const text of facts) assert.match(text, /[^ .]\.$/, `${id ?? name}: ${text}`);
   for (const [path, text] of all) assert.doesNotMatch(text, / {2}|\b(\w+) \1\b/, path);
+});
+
+test('Sentences that are put together from parts are right for one and for many, and for names with an article', () => {
+  const { news, food, finale } = texts;
+  const goals = [
+    ...worlds.map(({ name }) => ({ kind: 'world', name })),
+    ...landmarks.map(({ name }) => ({ kind: 'sight', name })),
+    ...Object.values(food).map((name) => ({ kind: 'food', name })),
+    ...Object.values(SPECIES).map(({ name }) => ({ kind: 'animal', name })),
+  ];
+  for (const goal of goals)
+    for (const line of [news.onTheWay(goal), news.marked(goal)]) {
+      assert.doesNotMatch(line, /[a-z] (The|An?) /, line);
+      assert.doesNotMatch(line, /(lights|curtains|sardines) is /, line);
+    }
+  assert.equal(news.onTheWay({ kind: 'world', name: 'The Sun' }), 'On the way to the Sun');
+  assert.equal(news.onTheWay({ kind: 'world', name: 'Theta Ceti' }), 'On the way to Theta Ceti');
+
+  // a whale shark comes alone, orcas do not
+  const said = [];
+  const heard = {};
+  watchFriendships({
+    life: { on: (event, listener) => (heard[event] = listener) },
+    hud: /** @type {any} */ ({ say: (text) => said.push(text) }),
+    audio: {},
+  });
+  for (const group of [
+    { species: 'whaleshark', members: [1] },
+    { species: 'orca', members: [1, 2, 3] },
+  ])
+    for (const event of ['join', 'leave']) heard[event]({ group });
+  assert.deepEqual(said, [
+    'The whale shark is swimming with you',
+    'The whale shark is off on its own way',
+    'Orcas are swimming with you',
+    'Orcas are off on their own way',
+  ]);
+  const { krill, worlds: many, friends } = finale.stats;
+  assert.deepEqual([krill(1), many(1), friends(1)], ['bite taken', 'world', 'species that trusts you']);
+  assert.deepEqual([krill(0), many(2), friends(2)], ['bites taken', 'worlds', 'species that trust you']);
 });
 
 test('Something true is said about every real place and every animal', () => {

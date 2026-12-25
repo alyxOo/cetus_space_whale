@@ -8,3 +8,5 @@ export function pluralOf(species) {
   const { plural } = texts.species[species];
   return plural[0].toUpperCase() + plural.slice(1);
 }
+/** those who swim together. Whale sharks and grown male whales come alone */
+export const groupName = ({ species, members }) => (members.length > 1 ? pluralOf(species) : `The ${nameOf(species).toLowerCase()}`);

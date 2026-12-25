@@ -215,7 +215,13 @@ export const menus = {
     endless: { heading: 'This sky is awake', line: 'No one else has swum here, unless you give away its number.' },
     keep: 'Keep swimming',
     leave: 'Another voyage',
-    stats: { time: 'on the way', krill: 'bites taken', worlds: 'worlds', friends: 'species that trust you' },
+    /** below each number */
+    stats: {
+      time: () => 'on the way',
+      krill: (n) => (n === 1 ? 'bite taken' : 'bites taken'),
+      worlds: (n) => (n === 1 ? 'world' : 'worlds'),
+      friends: (n) => (n === 1 ? 'species that trusts you' : 'species that trust you'),
+    },
     time: (seconds) =>
       seconds < 3600 ? count(Math.max(1, Math.round(seconds / 60)), 'minute', 'minutes') : `${(seconds / 3600).toFixed(1)} hours`,
   },
