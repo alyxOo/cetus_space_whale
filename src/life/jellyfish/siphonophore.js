@@ -12,7 +12,7 @@ const SEEN = SIGHT * 1.8; // units, up to here it is drawn
 const LONG = [170, 250]; // units
 const SPEED = 1.4; // units a second
 
-// aI: where on the stem a body sits, and a number of its own. uPhase: a number of the stem, uAlong: which way it swims
+// aI: where on the stem a body sits, from its front (0) to its end (1), and a number of its own. uPhase: a number of the stem, uAlong: which way it swims
 const VERTEX = `
   attribute vec4 aK;
   attribute vec2 aI;
@@ -25,7 +25,7 @@ const VERTEX = `
   // the stem: a long lazy line that never stops winding
   vec3 stem(float s){
     vec3 F=uAlong,S=normalize(cross(vec3(0.,1.,0.),F)+1e-4),U=cross(F,S);
-    float x=(s-.5)*uLong,k=uPhase;
+    float x=(.5-s)*uLong,k=uPhase;
     return F*x*(.80+.1*sin(k))+S*(sin(s*6.2+uT*.10+k)*uLong*.105+sin(s*15.-uT*.17)*uLong*.013)
       +U*(cos(s*4.9-uT*.08+k*2.)*uLong*.085+cos(s*17.+uT*.21)*uLong*.010);
   }
@@ -55,7 +55,7 @@ const VERTEX = `
       vec3 p=position;
       p.xz*=1.-.25*q*u;
       mat3 B=mat3(normalize(cross(R,d)),R,d);
-      if(front>.5)B=mat3(normalize(cross(R,d)),d,R);
+      if(front>.5)B=mat3(normalize(cross(R,d)),-d,R); // the swimming bells pull the others along: they lead, and open backward
       w=o+R*(front>.5?1.3:.45)+B*p*size;
       vN=B*normal;
     }
