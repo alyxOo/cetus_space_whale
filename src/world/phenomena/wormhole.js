@@ -39,6 +39,7 @@ function createMouth(at, tunnel, random) {
     {
       ...VEIL,
       depthWrite: true,
+      side: THREE.DoubleSide, // so that the other side stays before your eyes when you are inside already, until you come out there
       uniforms,
       vs: 'varying vec3 vE,vN;void main(){vN=normal;vE=position-uEye;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       // straight through the middle nothing is bent, toward the rim the whole sky of the other side is squeezed in
