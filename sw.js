@@ -1,6 +1,6 @@
 // Built by build.mjs from src/sw.js
 // Lets the game run without a connection. The page itself comes fresh from the net when there is one, the maps of the planets are kept.
-const STORE = 'cetus-' + "bd849c663520";
+const STORE = 'cetus-' + "9473fcd1bf6c";
 const MAPS = 'cetus-maps';
 
 self.addEventListener('install', (event) => {
@@ -40,7 +40,7 @@ async function fresh(request) {
   try {
     const answer = await fetch(request);
     if (answer.ok) store.put(request, answer.clone());
-    return answer;
+    return answer.status >= 500 ? ((await store.match(request)) ?? answer) : answer; // a server in trouble is as good as no connection
   } catch {
     return (await store.match(request)) ?? (await store.match('./')) ?? Response.error();
   }
