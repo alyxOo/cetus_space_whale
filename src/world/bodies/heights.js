@@ -1,14 +1,19 @@
 // Reads the painted heights of a world back from the graphics card, so that nobody swims through a mountain.
-import { abs, clamp, max } from '../../core/math.js';
+import { abs, clamp } from '../../core/math.js';
 import { renderer } from '../../render/stage.js';
 
 /**
- * Every pixel becomes as high as the highest one around it. What you see close by is painted much finer than this map: a wall, a bank or a small island may
- * lie between two of its pixels, and an animal would swim right through
+ * Every pixel becomes as high as the higher one of its two neighbours, along a row (step 1) or along a column (step size). What you see close by is painted
+ * much finer than this map: a wall, a bank or a small island may lie between two of its pixels, and an animal would swim right through
  */
-function widen(heights, size) {
-  const rows = heights.map((height, k) => max(height, heights[k % size ? k - 1 : k], heights[(k + 1) % size ? k + 1 : k]));
-  return rows.map((height, k) => max(height, rows[k - size] ?? 0, rows[k + size] ?? 0));
+function widen(heights, size, step) {
+  const wide = heights.slice();
+  for (let k = 0, next = step; next < heights.length; k++, next++) {
+    if (step === 1 && next % size === 0) continue; // it stands in the next row
+    if (heights[next] > wide[k]) wide[k] = heights[next];
+    if (heights[k] > wide[next]) wide[next] = heights[k];
+  }
+  return wide;
 }
 
 /** the red channel of all six sides of a cube map */
@@ -19,7 +24,7 @@ const readRed = (target, size) =>
       await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size, pixels, face);
       const red = new Uint8Array(size * size);
       for (let i = 0; i < red.length; i++) red[i] = pixels[i * 4];
-      return widen(red, size);
+      return widen(widen(red, size, 1), size, size);
     }),
   );
 
