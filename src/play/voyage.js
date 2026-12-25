@@ -70,7 +70,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
     round: state.again, // it may be begun anew on another device meanwhile
     dispose() {
       forgetPlans();
-      audio.inCloud(false); // perhaps you leave from inside a cloud, and the next voyage begins in the open
+      audio.inCloud(false); // perhaps you leave from inside a cloud or a sea, and the next voyage begins in the open
       for (const part of [life, constellation, phenomena, swarms, gates, rocks, world]) part?.dispose?.();
     },
   };

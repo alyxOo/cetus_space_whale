@@ -110,6 +110,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   const solidOf = (at, p) => at(spin.inward(toEye.copy(p).sub(position))) * radius;
   const heightOf = (at, p) => (recipe.sea ? Math.max(0, solidOf(at, p)) : solidOf(at, p));
   return Object.assign(record, {
+    weather: clouds.source,
     axis: spin.axis,
     highest: lift * radius,
     stuff: spec.stuff ?? recipe.stuff,

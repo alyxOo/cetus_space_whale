@@ -264,6 +264,24 @@ The bodies stand in `src/world/prey.js`, their skins in `src/world/swarms/single
 - **Copepods.** One eye in the middle of the head, usually bright red, and a body of 1 to 2 mm ([Wikipedia](https://en.wikipedia.org/wiki/Copepod)). In the game they are about a hundred times as large, or nobody would see them.
 - **Krill.** Heavier than water: they have to beat their swimming legs to stay up, and pause at times when they are full ([Tarling and Thorpe](https://nora.nerc.ac.uk/518977/1/TarlingThorpe_Main%20text_final_response_resubmission.pdf)). A school in a laboratory made about 2 body lengths a second ([study of its structure](https://pmc.ncbi.nlm.nih.gov/articles/PMC6344640)). In the game it is 1.7 on average (measured).
 
+## What they do with the ground, the ice and the surface
+
+As of 25 December 2026. Pages and summaries were read with a tool that answers questions about them, not line by line. The last column is what the autopilot plays at a world that has the right ground, `games` in `src/play/autopilot/temper.js`.
+
+| Species     | In the sea                                                                                                                                                                                                                                                        | In the game                        |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Humpback    | Slides head first into fine sand or rubble in up to 49 m of water and rolls onto its side or right over, to get rid of old skin and barnacles, while fish pick at the skin ([Meynecke 2023][sandrolling], [EurekAlert][sandnews]). Breaches take off some as well | rolls on the ground, leaps         |
+| Blue whale  | not found                                                                                                                                                                                                                                                         | long dives, hardly ever a leap     |
+| Sperm whale | not found                                                                                                                                                                                                                                                         | the longest dives                  |
+| Orca        | Northern fish eaters rub their bodies on smooth pebble beaches ([COSEWIC 2008][cosewicorca])                                                                                                                                                                      | rolls on the ground, leaps, rams   |
+| Dolphin     | Indo-Pacific bottlenose dolphins in the Red Sea line up to rub themselves on certain corals and sponges, which give off substances against microbes ([EurekAlert on Morlock 2022][coralrubbing])                                                                  | leaps three times, dives, rubs     |
+| Narwhal     | Winters under ice with only a few cracks to breathe in. Where the ice is thin it pushes it up from below, which leaves small mounds ([NOAA, picture by Kristin Laidre][hummocks]). Swims on its back when the sea floor is in view ([Dietz 2007][dietz])          | breaks through ice, long dives     |
+| Whale shark | not found                                                                                                                                                                                                                                                         | calm dives                         |
+| Hammerhead  | Scalloped hammerheads swim close over a patch of sand at the Galápagos, and one brushed over it ([Charles Darwin Foundation][chafing])                                                                                                                            | long dives low over the sand, rubs |
+| Reef manta  | Visits fixed cleaning places on the reef every day ([Manta Trust][mantatrust])                                                                                                                                                                                    | dives to the reef, leaps           |
+
+How often each of them does it in the game is my choice.
+
 ## The 36 pairs
 
 Twelve pairs have a source. For the other 24 the opened pages say nothing. They hold a placeholder in `social.json`: "never" with the Arctic narwhal, "together" for whale shark and manta, where I rely on general knowledge alone, "ignores" for the rest.
@@ -518,3 +536,8 @@ Found by search and read in excerpts only, for the table of food, the tusks and 
 [noaasperm]: https://www.fisheries.noaa.gov/species/sperm-whale/science
 [noaadolphin]: https://www.fisheries.noaa.gov/species/common-bottlenose-dolphin/conservation-management
 [tusks]: https://polarresearch.net/index.php/polar/article/download/8343/14642
+[sandrolling]: https://doi.org/10.3390/jmse11030600
+[sandnews]: https://www.eurekalert.org/news-releases/986899
+[coralrubbing]: https://www.eurekalert.org/news-releases/952463
+[hummocks]: https://www.noaa.gov/media/digital-library-photo/pl23anim1117jpg
+[chafing]: https://www.darwinfoundation.org/en/news/stories/when-a-sandy-patch-becomes-a-shark-scratching-post-learning-about-chafing-behavior/

@@ -73,6 +73,10 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
     get goal() {
       return errand.goal;
     },
+    /** it plays with the ground, the sea or the ice of a world */
+    get isPlaying() {
+      return !!games.current;
+    },
     /** what it is doing, so that the film shows it: go, eat, look, meet, rest */
     get scene() {
       if (tricks.current) return tricks.current === 'loop' ? 'go' : 'rest';
@@ -114,6 +118,12 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
       games.stop();
       if (thing.species) meetings.join(thing);
       else errand.goTo(thing, true);
+    },
+    /** plays one of its games with the world below it right away, for tests and pictures. Returns whether that is possible here */
+    play(name) {
+      const { near, animal } = flight;
+      errand.admire(near);
+      return games.begin(near, { ...TEMPER[animal.species], games: { [name]: 1 } });
     },
     /** a world woke up: a wide look at it, a trick for joy, then on */
     admire(body) {

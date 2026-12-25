@@ -106,6 +106,7 @@ export function createRelief(code, { ingredients, radius, lift, deep = 0, shell 
   let sharp = null;
   let heightAt = null;
   let closeUp = null; // the heights of the sharp map around the eye
+  let mask = null; // read once, for whoever asks first
   let gone = false;
 
   async function paint() {
@@ -165,7 +166,7 @@ export function createRelief(code, { ingredients, radius, lift, deep = 0, shell 
     /** whether paint() is through */
     isReady: () => !!coarse && (!lift || !!heightAt),
     /** see heights.js. Only once it is ready */
-    readMask: () => readMask(coarse.target, coarseSize),
+    readMask: () => (mask ??= readMask(coarse.target, coarseSize)),
     /** altitude: radii above the ground. allowed: this world may have a sharp surface */
     stream(altitude, allowed) {
       const wanted = allowed && !!coarse && altitude < SHARPEN_WITHIN;

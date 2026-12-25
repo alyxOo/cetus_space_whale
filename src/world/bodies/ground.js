@@ -9,6 +9,7 @@ import { ICE } from './ice.js';
 import { MARKS } from './marks.js';
 import { RELIEF } from './relief.js';
 import { SEABED } from './seabed.js';
+import { cast, SHADE } from './shade.js';
 import { WAVES } from './waves.js';
 
 const vertex = `${DOME}${RELIEF}
@@ -23,7 +24,7 @@ uniform mat4 modelMatrix;
 uniform float uWake,uHum,uR,uFine,uCloud,uAirH;uniform vec3 uDir,uAir,uAirK,uCtr,uInk[6],uEye;uniform vec4 uMix;
 varying vec3 vP,vW;
 ${RELIEF}${map ? 'uniform sampler2D uMap,uExtra,uNight;' + CHART : ''}${hasAir ? AIR : ''}${CLOUDS ? COVER : ''}${RINGS ? RING_SHADOW : ''}
-${SEA || SHELL ? SEABED.head : ''}${SHELL ? ICE.head : ''}${MARKS.head}${WAVES}
+${SEA || SHELL ? SEABED.head : ''}${SHELL ? ICE.head : ''}${MARKS.head}${SHADE.head}${WAVES}
 // craggy noise and its slope
 float crag(vec3 q){float n=VOL(q).g;return n*.45+.55-1.1*abs(n-.5);}
 vec3 slope(vec3 q){float a=crag(q);return vec3(crag(q+vec3(.012,0.,0.)),crag(q+vec3(0.,.012,0.)),crag(q+vec3(0.,0.,.012)))-a;}
@@ -60,8 +61,9 @@ ${SHELL ? ICE.code : ''}
 #endif
 #ifdef SOLID_GROUND
   ${MARKS.code}
+  ${SHADE.code}
 #endif
-  if(uRings>.5&&far<4000.)glow+=(uAir*.5+alb)*songAt(vW)*(.25+.75*night);
+  vec3 song=uSongs>.5&&far<6000.?songOn(vW,P*uR,alb,uAir,wet,night):vec3(0.);glow+=song;
   vec3 t=normalize(cross(vec3(0.,1.,0.),P)+1e-5),b=cross(P,t);
 #ifdef SOLID_GROUND
   float hollow=clamp(1.+(m.r-ground(P,.10).r)*1.5,.55,1.25);
@@ -81,7 +83,7 @@ ${SHELL ? ICE.code : ''}
   vec3 c=alb*(SUNLIGHT*nl*shade*mix(1.,hollow,.5)+soft)+SUNLIGHT*shine(N,V,L,rough)*gloss*shade*smoothstep(-.02,.1,gl)+glow;
   // asleep: the same ground, frozen and without a light on
   float grey=dot(alb,vec3(.25,.45,.30));
-  vec3 z=vec3(.46,.54,.76)*(pow(grey,.8)*.72+.030)*(SUNLIGHT*nl*vec3(.17,.28,.46)*shade+ambient(N,L)*1.55*hollow)+uAir*(.05+.20*uHum)*pow(1.-ndv,3.4);
+  vec3 z=vec3(.46,.54,.76)*(pow(grey,.8)*.72+.030)*(SUNLIGHT*nl*vec3(.17,.28,.46)*shade+ambient(N,L)*1.55*hollow)+uAir*(.05+.20*uHum)*pow(1.-ndv,3.4)+song*vec3(.45,.65,.95);
 #ifdef SEA
   // a sleeping sea is frozen: plates of old ice, white cracks between them, and dark water shining through
   if(uWake<1.&&wet>0.&&far<uR*1.6){
@@ -105,4 +107,4 @@ ${SHELL ? ICE.code : ''}
 
 /** recipe: that of the ground, see surfaces.js. uniforms and defines: all those of the world */
 export const createGroundMaterial = (recipe, { uniforms, defines }) =>
-  createMaterial({ uniforms, defines, vs: vertex, fs: fragment(recipe, defines) });
+  createMaterial({ uniforms: { ...uniforms, ...cast }, defines, vs: vertex, fs: fragment(recipe, defines) });

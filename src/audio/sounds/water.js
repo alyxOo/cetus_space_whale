@@ -1,0 +1,122 @@
+// Into a sea and out of it, and how it sounds in there: the slap of the water and the bubbles that rush past, the roar of a leap and the drops that rain down
+// after it, and the dark of the deep, which is more felt than heard.
+import { clamp } from '../../core/math.js';
+import { clicks, BRIGHT } from '../synth.js';
+
+const RAIN = 3.2; // seconds for which drops fall after a leap
+const HUM = { shallow: 0.035, deep: 0.075 }; // how loud the dark is, right below the surface and far down
+const BY_SIZE = 0.35; // how much higher the splash of a small animal sounds
+
+/** Drops that fall back: every one of them a small, bright plop, many at first and then fewer and fewer */
+function paintRain(strip, random) {
+  for (const [pitch, share] of [
+    [1150, 1],
+    [1900, 0.8],
+    [2900, 0.55],
+    [4300, 0.35],
+  ]) {
+    const list = [];
+    for (let t = 0.02; t < RAIN - 0.1; t += random.span(0.006, 0.05) * (1 + 2.2 * t))
+      list.push({ at: t, level: random() ** 3 * share * (1 - t / RAIN) ** 1.4 });
+    clicks(strip, [{ pitch: pitch * random.span(0.9, 1.1), decay: 0.0045, level: 1 }], list);
+  }
+}
+
+/**
+ * @param {import('../engine.js').Engine} engine
+ * @param {ReturnType<typeof import('./tones.js').createTones>} tones
+ * @param {ReturnType<typeof import('./shelf.js').createShelf>} painted
+ */
+export function createWater({ context, random, noise, gain, filter, swing, play, whileAsked, hiss, thud, out }, { wet, bubbles }, painted) {
+  let dark = null; // built when you dive for the first time, and quiet whenever you are out of the water
+  function buildDark() {
+    const level = gain(0, out.effects.clear);
+    const swell = gain(1, level);
+    swing(0.11, gain(0.35, swell.gain));
+    play(noise, { to: filter('lowpass', 95, 0.9, gain(2.6, swell)), loop: true, speed: 0.35 });
+    // water that moves past, far away
+    const drift = filter('bandpass', 260, 2.4, gain(0.5, swell));
+    swing(0.07, gain(110, drift.frequency));
+    play(noise, { to: drift, loop: true, speed: 0.5 });
+    return level.gain;
+  }
+
+  return {
+    /** in the water. deep: 0 right below the surface, 1 far down. Call it in every frame, it fades by itself when you stop */
+    sea(deep) {
+      dark ??= buildDark();
+      whileAsked(dark, HUM.shallow + (HUM.deep - HUM.shallow) * clamp(deep), 0.9);
+    },
+    /** into the water. strength: 0 to 1, size: 1 is a humpback */
+    plunge(strength = 1, size = 1) {
+      const at = context.currentTime;
+      const power = clamp(strength, 0.12, 1);
+      const high = size ** -BY_SIZE;
+      const slap = 0.42 * power;
+      hiss({
+        at,
+        shape: [
+          [0.006, slap],
+          [0.09, slap * 0.45],
+          [0.34 + 0.3 * power, 0],
+        ],
+        pitch: 2300 * high,
+        q: 0.45,
+        to: wet,
+        sweep: [[0.3, 900 * high]],
+      });
+      // and then it closes above you
+      hiss({
+        at: at + 0.05,
+        shape: [
+          [0.09, 0.4 * power],
+          [0.45, 0.2 * power],
+          [0.8 + 0.9 * power, 0],
+        ],
+        type: 'lowpass',
+        pitch: 2600 * high,
+        q: 0.6,
+        to: wet,
+        sweep: [[0.7, 210]],
+      });
+      thud({ at, high: 105 * high, low: 33 * high, seconds: 0.5 + 0.6 * power, level: 0.55 * power, to: wet });
+      bubbles(at + 0.16, 4 + Math.round(12 * power), 1.5, 0.034 * (0.5 + 0.5 * power));
+    },
+    /** out of the water. The ears come up into the open, and what was carried up with it falls back */
+    breach(strength = 1, size = 1) {
+      const at = context.currentTime;
+      const power = clamp(strength, 0.12, 1);
+      const high = size ** -BY_SIZE;
+      hiss({
+        at,
+        shape: [
+          [0.07, 0.42 * power],
+          [0.4, 0.2 * power],
+          [0.8 + 1.1 * power, 0],
+        ],
+        type: 'lowpass',
+        pitch: 420,
+        q: 0.5,
+        to: wet,
+        sweep: [
+          [0.2, 6400],
+          [1.4, 2400],
+        ],
+      });
+      hiss({
+        at: at + 0.03,
+        shape: [
+          [0.12, 0.2 * power],
+          [0.9 * power + 0.3, 0],
+        ],
+        pitch: 760 * high,
+        q: 1.4,
+        to: wet,
+        sweep: [[0.5, 1500 * high]],
+      });
+      thud({ at, high: 85 * high, low: 38 * high, seconds: 0.45 + 0.3 * power, level: 0.34 * power, to: wet });
+      const rain = painted('rain', { seconds: RAIN, rate: BRIGHT, level: 0.12 }, (strip) => paintRain(strip, random));
+      play(rain, { at: at + 0.35 + 0.35 * power, speed: 0.85 * high ** 0.6 + 0.1, to: gain(0.5 * power, ...wet) });
+    },
+  };
+}

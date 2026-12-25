@@ -11,6 +11,7 @@ import { PIECES } from '../src/audio/music/pieces.js';
 import { createSounds } from '../src/audio/sounds.js';
 import { createVoices } from '../src/audio/voices.js';
 import { familyOf, SPECIES_IDS } from '../src/data/species.js';
+import { createDesk } from './desk.mjs';
 import { createSoundCard } from './soundcard.mjs';
 
 // the one thing that audio.js wants from the picture: how strong the machine is
@@ -21,10 +22,7 @@ registerHooks({
       : next(url, context),
 });
 
-mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); // nothing here takes real time, wait() moves all clocks
-
 const KINDS = ['call', 'answer', 'song', 'click', 'buzz', 'whisper'];
-const GROUNDS = ['sand', 'dust', 'ash', 'earth', 'salt', 'snow', 'leaves', 'ice', 'crystal', 'metal', 'water', 'gas', 'fire'];
 const PLACES = ['blackhole', 'wind', 'ice', 'star', 'pulsar', 'geyser', 'volcano', 'whirl', 'sparks'];
 /** everything the game asks audio.js for, once. Whatever is new in audio.js needs a line here */
 const REQUESTS = {
@@ -32,6 +30,8 @@ const REQUESTS = {
   layers: [4],
   mood: ['travel'],
   inCloud: [true],
+  inSea: [true],
+  sea: [0.5],
   speed: [400],
   near: ['star', 0.6, 0.2],
   voice: ['orca', 'song', { seed: 3, distance: 40 }],
@@ -46,6 +46,8 @@ const REQUESTS = {
   filterRush: [0.5],
   blow: ['humpback', { distance: 20, pan: 0.5, strength: 0.8 }],
   splash: [0.45, false],
+  plunge: [0.7, 0.19],
+  breach: [1, 1.4],
   roll: [],
   bump: [],
   gate: [3],
@@ -61,6 +63,7 @@ const REQUESTS = {
   crack: [1, 0.3],
   shatter: [1],
   pulsar: [0.7],
+  chimes: [[{ rings: 'glass', wait: 0.4, size: 0.5, distance: 80, pan: 0.3, strength: 1 }]],
 };
 
 const between = (value, low, high, what) => assert.ok(value >= low && value <= high, `${what}: ${value}, expected ${low} to ${high}`);
@@ -97,31 +100,6 @@ test('an hour of every piece: the kicks come in order, and never more notes at o
     assert.equal(card.sounding(), 0, `${id} goes on after its end`);
   }
 });
-
-/** a sound desk with its clock in our hands. sounding(): how much more is heard than in silence */
-function createDesk({ light = false } = {}) {
-  const card = createSoundCard();
-  const engine = createEngine(card, { light });
-  const music = createMusic(engine, 'cetus');
-  const sounds = createSounds(engine, () => music);
-  const voices = createVoices(engine);
-  const silence = card.sounding();
-  return {
-    card,
-    sounds,
-    voices,
-    sounding: () => card.sounding() - silence,
-    wait(seconds) {
-      for (let t = 0; t < seconds; t += 0.04) {
-        card.currentTime += 0.04;
-        mock.timers.tick(40);
-        voices.tick();
-        sounds.tick();
-        engine.tick(0.04);
-      }
-    },
-  };
-}
 
 test('music, animals and all other sounds have a fader each, and no sound finds a way round it', () => {
   const card = createSoundCard();
@@ -242,11 +220,6 @@ test('every sound ends by itself', () => {
     ['speed', 9000],
     ['filterRush', 0],
     ['filterRush', 1],
-    ...GROUNDS.flatMap((stuff) => [0, 1].map((power) => ['land', stuff, power, 0.19 + power])),
-    ['crack', 0, -1],
-    ['crack', 1, 1],
-    ['shatter', 0.19],
-    ['shatter', 1.4],
   ];
   for (const [name, ...options] of list) {
     sounds[name](...options);
@@ -295,38 +268,6 @@ test('a place that hums is built once and only when you come near, and it falls 
     assert.ok(isHeard(), `${place} is silent when you come back`);
     assert.equal(sounding(), after, `${place} was built twice`);
   }
-});
-
-test('whoever slides over a ground is heard as long as it slides, each ground in its own way, and a purr when it rolls about', () => {
-  const { card, sounds, sounding, wait } = createDesk();
-  const slide = (stuff, how, seconds = 0.4) => {
-    for (let t = 0; t < seconds; t += 0.04) {
-      sounds.scrape(stuff, { strength: 1, pace: 1, size: 1, ...how });
-      wait(0.04);
-    }
-  };
-  /** the loops that somebody hears right now */
-  const heard = () => {
-    const closed = new Set(card.gains.filter(({ gain }) => gain.goalAt(card.currentTime) === 0));
-    return card.sources.filter((source) => source.loop && card.isHeard(source, closed)).map(({ buffer }) => buffer);
-  };
-  const silence = heard().length;
-  const own = new Map();
-  for (const stuff of GROUNDS) {
-    slide(stuff);
-    const loops = heard();
-    assert.equal(loops.length, silence + 1, `${stuff}: one loop`);
-    own.set(stuff, loops.at(-1));
-    slide(stuff, { rub: 1 });
-    assert.equal(heard().length, silence + 2, `${stuff}: and a purr`);
-    wait(3);
-    assert.equal(heard().length, silence, `${stuff} is still heard after three seconds`);
-  }
-  assert.ok(new Set(own.values()).size >= 5, 'they all sound the same');
-  const built = sounding();
-  for (const stuff of GROUNDS) slide(stuff, { rub: 0.5, size: 0.19, pace: 2.4 });
-  wait(3);
-  assert.equal(sounding(), built, 'a loop was built twice');
 });
 
 test('every voice ends, and never more of them at once than the machine can take', () => {
@@ -439,6 +380,8 @@ const GOES_ON = [
   'layers',
   'mood',
   'inCloud',
+  'inSea',
+  'sea',
   'speed',
   'near',
   'prepare',

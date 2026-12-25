@@ -6,6 +6,8 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { shapeOf } from './bodies.mjs';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
 import { createCamera } from '../src/play/camera.js';
+import { createWaters } from '../src/play/happenings/waters.js';
+import { strengthOf } from '../src/play/happenings/splash.js';
 
 const EVERYBODY = ['humpback', 'dolphin', 'bluewhale'];
 const up = new Vector3();
@@ -230,4 +232,52 @@ test('the picture does not flicker while somebody swims along the surface or por
     });
     assert.ok(least > 0.9, `${species}: in and out within ${least.toFixed(2)} s`);
   }
+});
+
+/** what is seen and heard when an animal goes through the surface at so many units a second */
+function goThrough(pond, species, what, speed) {
+  const one = swimmer(pond, species, at(0, 0, 2), at(0, 100, 2));
+  const told = { drops: 0, highest: 0, largest: 0, bubbles: 0, foam: 0, sounds: [] };
+  const effects = {
+    grains(count, { kind }, make) {
+      for (let i = 0; i < count; i++) {
+        const [place, way, seconds, colour, size] = make(i);
+        for (const number of [place.x, way.y, seconds, colour.z, size]) assert.ok(Number.isFinite(number));
+        if (kind !== 'drop') continue;
+        told.drops++;
+        told.highest = Math.max(told.highest, way.dot(up.copy(place).normalize()) ** 2 / 44);
+        told.largest = Math.max(told.largest, size);
+      }
+    },
+    sparks: (count, make) => count && make(0),
+    bubbles: (place, count) => (told.bubbles += count),
+    ring() {},
+  };
+  const marks = { add: (body, place, { kind, wide }) => kind === 'foam' && (told.foam = Math.max(told.foam, wide)) };
+  const world = { ...pond.world, marks, sun: { position: at(0, 0, 9e6) } };
+  const trip = { world, flight: one.flight, view: { shake() {} } };
+  const audio = new Proxy({}, { get: (known, name) => (value) => told.sounds.push([name, value]) });
+  const waters = createWaters({ trip: () => trip, player: () => one.animal, effects, audio, blowSoon() {} });
+  waters.on[what](pond.body, speed);
+  return told;
+}
+
+test('a splash is as large as the animal and as hard as it hits the water', async () => {
+  const pond = await openWorld(SEA, () => -DEEP);
+  assert.deepEqual([strengthOf(0, 1), strengthOf(200, 1)], [0, 1]);
+  assert.ok(strengthOf(30, 0.31) > strengthOf(30, 1), 'the same speed is much for a dolphin');
+  for (const what of ['plunge', 'breach']) {
+    const [soft, hard] = [6, 90].map((speed) => goThrough(pond, 'humpback', what, speed));
+    assert.ok(hard.drops > 4 * soft.drops && hard.highest > 3 * soft.highest && hard.foam > 1.5 * soft.foam, what);
+    const [small, large] = [
+      ['dolphin', 28],
+      ['bluewhale', 113],
+    ].map(([species, speed]) => goThrough(pond, species, what, speed));
+    assert.ok(large.highest > 3 * small.highest && large.largest > 3 * small.largest && large.foam > 5 * small.foam, what);
+    assert.ok(goThrough(pond, 'humpback', what, 0).drops === 0, 'nothing splashes when somebody is put there');
+  }
+  const leap = goThrough(pond, 'humpback', 'breach', 90);
+  assert.ok(leap.highest > 15 && leap.highest < 32, `a fountain of ${leap.highest.toFixed(0)} units`);
+  assert.deepEqual(goThrough(pond, 'humpback', 'plunge', 0).sounds, [['inSea', true]]);
+  assert.deepEqual(goThrough(pond, 'humpback', 'breach', 0).sounds, [['inSea', false]]);
 });

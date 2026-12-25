@@ -46,7 +46,7 @@ const STANDINS = {
       return {
         ...{ voyage, bodies, clouds, group: standins.group(), first: [], sky: { size: { value: 1 } } },
         ...{ sun: voyage.sun, start: { position: v3().copy(start.position), lookAt: v3().copy(start.lookAt) } },
-        ...{ ...createSurvey(bodies, clouds), openNext: async () => false, update() {}, dispose() {} },
+        ...{ ...createSurvey(bodies, clouds), openNext: async () => false, dive: () => null, echo: () => [], update() {}, dispose() {} },
       };
     }`,
   '/src/world/effects.js': `const trails = () => ({ fill() {}, set() {}, step() {}, shift() {} });

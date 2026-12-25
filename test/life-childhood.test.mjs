@@ -155,7 +155,7 @@ const ahead = new Vector3();
 async function swim(me, childhood) {
   const world = worldOf(VOYAGES.cetus);
   const voices = [];
-  const audio = { voice: (species, kind, options) => voices.push({ species, kind, ...options }), blow() {} };
+  const audio = { voice: (species, kind, options) => voices.push({ species, kind, ...options }), blow() {}, chimes() {} };
   const life = createLife(world, nothing, audio);
   const player = createAnimal(me, { seed: SPECIES[me].seed, detail: 'low' });
   const home = world.bodies.find((body) => body.id === 'tauCeti');
