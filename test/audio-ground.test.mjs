@@ -49,6 +49,31 @@ test('whoever slides over a ground is heard as long as it slides, each ground in
   assert.equal(sounding(), built, 'a loop was built twice');
 });
 
+test('no loop falls silent for a moment where it begins anew', () => {
+  const { card, sounds } = createDesk();
+  for (const stuff of ['sand', 'snow', 'ice', 'metal', 'leaves']) sounds.scrape(stuff, { strength: 1, rub: 1 });
+  const loops = card.sources.filter(({ loop, buffer }) => loop && buffer.duration > 5);
+  assert.equal(loops.length, 6, 'five grounds and the purr');
+  for (const [i, { buffer }] of loops.entries()) {
+    const samples = buffer.getChannelData(0);
+    const count = samples.length;
+    const part = Math.round((count / buffer.duration) * 0.02);
+    /** how strong 20 milliseconds are, from any sample on. After the last one comes the first one again */
+    const strengthFrom = (from) => {
+      let sum = 0;
+      for (let k = 0; k < part; k++) sum += samples[(from + k) % count] ** 2;
+      return Math.sqrt(sum / part);
+    };
+    const quietest = (from, to) => {
+      let least = Infinity;
+      for (let k = from; k < to; k += part >> 2) least = Math.min(least, strengthFrom(k));
+      return least;
+    };
+    const [seam, elsewhere] = [quietest(count - 10 * part, count + 10 * part), quietest(12 * part, count - 12 * part)];
+    assert.ok(seam > 0.5 * elsewhere, `loop ${i}: ${seam.toFixed(4)} at the seam, ${elsewhere.toFixed(4)} elsewhere`);
+  }
+});
+
 test('landings, cracks and ice that breaks end by themselves', () => {
   const { sounds, sounding, wait } = createDesk();
   const list = [

@@ -1,6 +1,6 @@
 // Bodies on a ground: sand that hisses, snow that crunches, crystals that ring, metal that grinds, ice that creaks and breaks, a thump when somebody lands, and
 // the low hum of an animal that rolls about and likes it.
-import { clamp, exp, floor, min, PI, sin, TAU } from '../../core/math.js';
+import { clamp, exp, floor, lerp, min, PI, sin, TAU } from '../../core/math.js';
 import { clicks, DEEP, falling, pulses, rush, tone, wander } from '../synth.js';
 
 /** @typedef {import('../synth.js').Strip} Strip */
@@ -75,10 +75,23 @@ function paintGrind(strip, random) {
 /** leaves and twigs: many soft strokes over each other */
 function paintRustle(strip, random) {
   const seconds = strip.samples.length / strip.rate;
-  for (let t = 0; t < seconds - 0.25; t += random.span(0.015, 0.06)) {
+  for (let t = 0; t < seconds; t += random.span(0.015, 0.06)) {
     const loud = 0.6 * random.span(0.2, 1) ** 2;
     const low = random.span(1300, 3800);
-    rush(strip, { at: t, seconds: random.span(0.06, 0.2), level: (u) => loud * sin(PI * u) ** 1.5, low, high: low * 2.2, random });
+    const long = random.span(0.06, 0.2);
+    /** paints it from one moment of the stroke to another */
+    const stroke = (at, from, to) =>
+      rush(strip, {
+        at,
+        seconds: to - from,
+        level: (u) => loud * sin((PI * lerp(from, to, u)) / long) ** 1.5,
+        low,
+        high: low * 2.2,
+        random,
+      });
+    const fits = min(long, seconds - t);
+    stroke(t, 0, fits);
+    if (fits < long) stroke(0, fits, long); // the loop goes round, and without this all leaves would be silent for a moment there
   }
 }
 /** a big animal that hums to itself: a tone so low that one hears its single beats */
