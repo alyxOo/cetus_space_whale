@@ -24,7 +24,7 @@ const WORLDS = [
     line: 'Warm seas under pink woods. The whales say the water tastes of rain.',
     facts: [
       'Diphda is the brightest star in Cetus, an orange giant about 96 light-years away.',
-      'It shines about 140 times as brightly as the Sun.',
+      'It shines about 150 times as brightly as the Sun.',
       'Its name comes from Arabic and means the second frog.',
     ],
   },
@@ -56,7 +56,7 @@ const WORLDS = [
     ink: ['#04205a', '#175a9c', '#3fb0c4', '#cfeaf2', '#e0608c', '#e8ecf8'],
     air: { colour: '#58c8ff', height: 0.013 },
     line: 'Storms inside storms. Dive in, and the clouds carry you up again.',
-    facts: ['Baten Kaitos is Arabic for the belly of the whale.', 'The star is an orange giant about 235 light-years away.'],
+    facts: ['Baten Kaitos is Arabic for the belly of the whale.', 'The star is an orange giant about 250 light-years away.'],
   },
   {
     id: 'mira',
@@ -122,7 +122,7 @@ const WORLDS = [
     ink: ['#1c181d', '#3a2f36', '#6a5560', '#ff3a08', '#ff8a1c', '#ffd860'],
     air: { colour: '#ff8a5a', height: 0.012, thick: 0.6 },
     line: 'Black rock and rivers of fire. Good for warming your belly.',
-    facts: ['Eta Ceti is an orange giant about 124 light-years away.', 'Two planets heavier than Jupiter are known to circle it.'],
+    facts: ['Eta Ceti is an orange giant about 120 light-years away.', 'Two planets heavier than Jupiter are known to circle it.'],
   },
   {
     id: 'thetaCeti',
@@ -136,7 +136,7 @@ const WORLDS = [
     clouds: { cover: 0.2, kind: 1, colour: '#f0d8e4' },
     line: 'Woods without end. At night they glow, and the rivers glow back.',
     facts: [
-      'Theta Ceti is an orange giant about 114 light-years away.',
+      'Theta Ceti is an orange giant about 112 light-years away.',
       'It marks the body of the whale together with Eta, Zeta and Tau Ceti.',
     ],
   },
@@ -152,7 +152,7 @@ const WORLDS = [
     clouds: { cover: 0.12, kind: 2, colour: '#f0c8a0' },
     line: 'Dunes like a sea that forgot to move, and canyons cut in steps.',
     facts: [
-      'Iota Ceti is an orange giant about 270 light-years away.',
+      'Iota Ceti is an orange giant about 280 light-years away.',
       'Its old name Deneb Kaitos Shemali means the northern tail of the whale.',
     ],
   },
@@ -191,7 +191,7 @@ const WORLDS = [
     ink: ['#0a0a14', '#1c1830', '#402a60', '#ff60a0', '#40d0ff', '#ffc060'],
     air: { colour: '#a0a0ff', height: 0.01, thick: 0.4 },
     line: 'Dark glass that is every colour at once, depending on where you swim.',
-    facts: ['Mu Ceti is a white star about 84 light-years away.', 'The Moon passes in front of it from time to time.'],
+    facts: ['Mu Ceti is a white star about 87 light-years away.', 'The Moon passes in front of it from time to time.'],
   },
   {
     id: 'lambdaCeti',
@@ -267,7 +267,7 @@ const WORLDS = [
     flares: 22,
     line: 'Quiet, quiet, quiet, and then all of a sudden not.',
     facts: [
-      'UV Ceti is a red dwarf 8.7 light-years away that flares up without warning.',
+      'UV Ceti is a red dwarf 8.8 light-years away that flares up without warning.',
       'In 1952 it became 75 times brighter within 20 seconds.',
       'It circles a second red dwarf that looks almost the same.',
     ],
@@ -283,7 +283,7 @@ const WORLDS = [
     air: { colour: '#ffa850', height: 0.03, thick: 2.2 },
     clouds: { colour: '#d89858', cover: 0.34, kind: 1 },
     line: 'Lakes as dark as ink under a sky of orange fog.',
-    facts: ['Upsilon Ceti is a red giant almost 300 light-years away.'],
+    facts: ['Upsilon Ceti is a red giant about 320 light-years away.'],
   },
   {
     id: 'epsilonCeti',

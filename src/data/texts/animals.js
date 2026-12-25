@@ -51,7 +51,7 @@ export const animals = {
       home: (world) => `Families live in the deep of ${world}. Grown males travel alone.`,
       facts: [
         'Grown males reach 16 metres, females about 11. Swim as a sperm whale and you are a mother.',
-        'Its clicks carry about 60 kilometres. With their echo it finds squid in the dark.',
+        'The slow clicks of males carry about 60 kilometres. With the echo of faster ones sperm whales find squid in the dark.',
         'Families talk in short rhythms of clicks called codas. Each clan has its own.',
         'Now and then a whole group naps upright in the water for a few minutes.',
         'Its blowhole sits at the front of the head and off centre, so the blow leans forward and to the left.',

@@ -285,7 +285,7 @@ export const WORLDS = [
     fallback: { surface: 'ice', ink: ['#b8c8d8', '#f0f6fc', '#60a0b8', '#000000', '#000000', '#6079ad'], mix: [1, 0.4, 0, 1] },
     line: 'White as milk, with fountains at the south pole.',
     facts: [
-      'Enceladus is only 504 kilometres wide, but a warm ocean lies under its ice.',
+      'Enceladus is only 504 kilometres wide, but a whole ocean of salt water lies under its ice.',
       'Fountains of water shoot out of cracks near its south pole and feed one of the rings of Saturn.',
       'No other world in the solar system reflects as much light.',
     ],

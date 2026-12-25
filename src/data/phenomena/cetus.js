@@ -13,7 +13,7 @@ const LANDMARKS = [
     position: place(40.67, -0.01, -9500),
     facts: [
       'A spiral galaxy in Cetus, about 35 million light-years away.',
-      'In its heart sits a black hole as heavy as several million suns.',
+      'In its heart sits a black hole about as heavy as ten million suns.',
       'In 2022 a detector in the ice of the South Pole reported neutrinos from it.',
     ],
   },
@@ -36,7 +36,7 @@ const LANDMARKS = [
     radius: 900,
     todo: 'Warm yourself at the oldest light on this map',
     facts: [
-      'The farthest single star seen so far. Hubble found it in 2022.',
+      'Perhaps the farthest single star seen so far. Hubble found it in 2022.',
       'Its light has travelled for 12.9 billion years.',
       'The name is Old English for morning star. Some astronomers think it may be a small star cluster.',
     ],
