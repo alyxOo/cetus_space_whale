@@ -91,7 +91,7 @@ export const BEND = `
       else{p.x-=q;n.y+=2.*q*n.x*p.y/(p.y*p.y+1e-6);}
       n=normalize(n);
     } // the tips arrive late
-    if(part>2.5&&part<3.5)p.x-=uTurn.x*.05*u*u+uTurn.w*u*u*L*.02;
+    if(part>2.5&&part<3.5)p.x+=(uTurn.w*L*.02-uTurn.x*.05)*u*u; // the water holds the tip of the back fin back while the body rolls
     {
       float g=clamp((p.z-(uForm.x-L*.30))/(L*.30),0.,1.);
       g=g*g*(3.-2.*g);
