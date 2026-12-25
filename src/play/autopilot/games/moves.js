@@ -166,7 +166,7 @@ export function createMoves({ world, flight, ways, taps }) {
         if (flight.touch.strength > 0.25) {
           next(game, 'roll');
           if (!flight.onBack) taps.push(chance() < 0.5 ? 'rollRight' : 'rollLeft');
-        } else if (game.since > 14) return null;
+        } else if (game.since > SINKS.above) return null; // it may be the floor of a sea
         return lean(-0.8);
       }
       if (game.phase === 'roll') {
