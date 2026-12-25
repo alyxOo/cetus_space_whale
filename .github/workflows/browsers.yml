@@ -28,13 +28,13 @@ jobs:
       - run: npm ci && npm install --no-save playwright
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run build -- --test
-      - run: node test/release.mjs
+      - run: xvfb-run -a node test/release.mjs
       - if: always()
-        run: node test/game.mjs test/plays/keys.mjs
+        run: xvfb-run -a node test/game.mjs test/plays/keys.mjs
       - if: always()
-        run: node test/game.mjs test/plays/touch.mjs 390 844 touch=1
+        run: xvfb-run -a node test/game.mjs test/plays/touch.mjs 390 844 touch=1
       - if: always()
-        run: node --test --test-concurrency=1 test/ui/*.test.mjs
+        run: xvfb-run -a node --test --test-concurrency=1 test/ui/*.test.mjs
       - if: always()
         uses: actions/upload-artifact@v7
         with:

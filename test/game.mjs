@@ -49,7 +49,8 @@ const ready = await page
   })
   .then(() => true)
   .catch(() => false);
-console.log(ready ? `ready after ${((Date.now() - began) / 1000).toFixed(1)} s` : 'NEVER READY');
+if (ready) console.log(`ready after ${((Date.now() - began) / 1000).toFixed(1)} s`);
+else problems.push('NEVER READY');
 const game = (fn, ...args) => page.evaluate(fn, ...args);
 const tools = {
   page,

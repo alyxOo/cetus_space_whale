@@ -22,7 +22,10 @@ export const BROWSER = process.env.BROWSER ?? 'chrome';
 export const isMissing = BROWSER === 'chrome' && !hasChrome && 'needs Chrome';
 const FLAGS = ['--use-angle=vulkan', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 /** real: with the graphics card, or a good stand-in for it. Interfaces do not need it */
-export const launch = ({ real = false } = {}) =>
-  BROWSER === 'chrome' ? playwright.chromium.launch({ ...place, args: real ? FLAGS : [] }) : playwright[BROWSER].launch();
+export function launch({ real = false } = {}) {
+  if (BROWSER === 'chrome') return playwright.chromium.launch({ ...place, args: real ? FLAGS : [] });
+  // without a screen Firefox has no WebGL. On a machine that has none: xvfb-run -a node test/game.mjs ...
+  return playwright[BROWSER].launch({ headless: BROWSER !== 'firefox' || !process.env.DISPLAY });
+}
 /** a screen for fingers. Firefox can have one, but it cannot pretend to be a phone */
 export const fingers = (touch) => ({ hasTouch: touch, ...(BROWSER === 'firefox' ? {} : { isMobile: touch }) });
