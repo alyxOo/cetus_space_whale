@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { Group } from 'three';
 import { advanceClock } from './bodies.mjs'; // brings a stand-in for the graphics card
 import { v3 } from '../src/core/math.js';
+import { createRandom } from '../src/core/random.js';
 import { LINKS, STARS } from '../src/data/constellation.js';
 import { VOYAGES } from '../src/data/voyages.js';
 import { placeOfPlanet } from '../src/data/voyages/solar/planets.js';
@@ -144,4 +145,36 @@ test('the Sun leans as it really does, and turns the way its planets go', () => 
   star.update(10, v3(), 0);
   assert.ok(before.cross(spotAt(v3(1, 0, 0))).dot(sun.axis) > 0);
   star.dispose();
+});
+
+test('no current and no free space changes from one moment to the next', () => {
+  const random = createRandom(5);
+  for (const id of ['cetus', 'solar']) {
+    const { phenomena, see } = visit(id);
+    see(VOYAGES[id].start.position);
+    for (const { id: name, kind, radius, scale, position, thing } of phenomena.list) {
+      if (kind === 'meteors') continue;
+      const { group, current = (p, out) => out, room = () => 0 } = thing;
+      const middle = group.position;
+      for (let i = 0; i < 6000; i++) {
+        // two places close to each other, near the middle of its space or near the one where you meet it. Right in the middle everything turns round
+        const p = random.ball(v3()).multiplyScalar(radius * 2.2 * random() ** 2);
+        p.add(i % 2 ? middle : position);
+        const q = p.clone().add(
+          random
+            .ball(v3())
+            .normalize()
+            .multiplyScalar(2 * scale),
+        );
+        if (p.distanceTo(middle) < 420 * scale) continue;
+        const [a, b] = [p, q].map((place) => ({
+          flow: current(group.worldToLocal(place.clone()), v3()),
+          free: room(group.worldToLocal(place.clone())),
+        }));
+        const where = `${name}, ${Math.round(p.distanceTo(middle) / scale)} from its middle`;
+        assert.ok(a.flow.distanceTo(b.flow) < 25, `${where}: the current jumps from ${a.flow.length()} to ${b.flow.length()}`);
+        assert.ok(Math.abs(a.free - b.free) < 2.5, `${where}: the free space jumps from ${a.free} to ${b.free}`);
+      }
+    }
+  }
 });

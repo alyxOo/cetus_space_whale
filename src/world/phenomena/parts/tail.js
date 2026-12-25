@@ -1,5 +1,5 @@
 // A long tail of sparks that you can swim in: Mira's, and those of comets. It begins in the middle of its group.
-import { lerp, max, min, PI, sin, smoothstep, TAU, v3 } from '../../../core/math.js';
+import { clamp, lerp, max, min, PI, sin, smoothstep, TAU, v3 } from '../../../core/math.js';
 import { byTier } from '../../../render/stage.js';
 import { createGrains } from './grains.js';
 import { createStream, createTube } from './streams.js';
@@ -63,16 +63,15 @@ export function createTail(
     uniforms,
     /** how the grains move, in units a second */
     drift,
-    /** the point of the middle line next to p, and how deep p is inside: 0 outside, 1 in the middle */
+    /** the point of the middle line next to p, and how deep p is inside: 0 outside, 1 in the middle. It begins and ends softly, as its light does */
     at(p, out = middle) {
       const t = p.dot(axis) / axis.lengthSq();
-      if (t < 0 || t > 1) return { t, depth: 0, distance: p.distanceTo(place(t < 0 ? 0 : 1, out)) };
-      const distance = p.distanceTo(place(t, out));
-      const radius = lerp(wide[0], wide[1], t);
+      const distance = p.distanceTo(place(clamp(t), out));
+      const radius = lerp(wide[0], wide[1], clamp(t));
       return {
         t,
         distance: max(0, distance - radius),
-        depth: (1 - smoothstep(0.6, 1.05, distance / radius)) * (1 - smoothstep(0.85, 1, t)),
+        depth: (1 - smoothstep(0.6, 1.05, distance / radius)) * smoothstep(0, 0.02, t) * (1 - smoothstep(0.85, 1, t)),
       };
     },
     /** direction of the flow at t */
