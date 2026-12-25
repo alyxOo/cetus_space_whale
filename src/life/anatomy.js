@@ -73,9 +73,10 @@ function buildBody(build, form, fine) {
   const jaws = createJaws(form, skin);
   buildTube(build, form, skin, jaws, fine.tube);
   buildMouth(build, form, skin, jaws, fine);
-  const hub = growFins(build, form, createHull(form, skin, jaws.swell), fine);
+  const hull = createHull(form, skin, jaws.swell);
+  const hub = growFins(build, form, hull, fine);
   if (form.tusk) buildTusk(build, form.tusk, fine.tusk);
-  if (form.hammer) buildHammer(build, form.hammer, fine.hammer);
+  if (form.hammer) buildHammer(build, form.hammer, hull, fine.hammer);
   const eyes = buildEyes(build, eye, eye.at ?? skin(eye.s, eye.f), fine.eye);
   return {
     hub,
