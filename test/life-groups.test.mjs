@@ -216,17 +216,19 @@ test('dolphins flee from an orca, humpbacks go for it, sperm whales close ranks'
   assert.ok(calf.animal.position.distanceTo(middle) < group.L * 0.5, 'the calf is not in the middle');
 });
 
-test('groups merge, and split when they are too large', () => {
-  const { group: a, scene } = stage('orca', 'humpback', { count: 6 });
-  const { group: b } = stage('orca', 'humpback', { count: 6, seed: 9 });
-  a.mood = b.mood = 'travel';
-  b.centre.copy(a.centre).x += 30;
+test('groups merge unless they are too many together, and split again', () => {
+  const { group: a, scene } = stage('orca', 'humpback', { count: 5 });
+  const { group: b } = stage('orca', 'humpback', { count: 5, seed: 9 });
+  const { group: large } = stage('orca', 'humpback', { count: 6, seed: 4 });
+  a.mood = b.mood = large.mood = 'travel';
+  for (const other of [b, large]) other.centre.copy(a.centre).x += 30;
+  assert.ok(a.members.length + large.members.length > a.social.largest);
+  assert.equal(meet(a, large, scene), '');
   assert.equal(meet(a, b, scene), 'merge');
   merge(a, b);
-  assert.equal(a.members.length, 12);
-  assert.ok(a.members.length > a.social.largest);
+  assert.equal(a.members.length, 10);
   // one half swims off while two of them touch: nobody trails after the other
-  const [stays, leaves] = [a.members[0], a.members[11]];
+  const [stays, leaves] = [a.members[0], a.members[9]];
   a.contact = {
     a: leaves,
     b: stays,
@@ -246,7 +248,7 @@ test('groups merge, and split when they are too large', () => {
   const c = split(a);
   assert.equal(a.contact, null);
   assert.equal(stays.close, 0);
-  assert.equal(a.members.length + c.members.length, 12);
+  assert.equal(a.members.length + c.members.length, 10);
   assert.ok(c.members.every((m) => m.group === c));
 });
 

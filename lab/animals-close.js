@@ -1,4 +1,4 @@
-// close looks at heads and skins, from 5 units or less. options: species=, part=head,eye,hole,flank,belly
+// close looks at heads and skins, from 5 units or less: head, eye, blowhole, flank and belly on one sheet. options: species=, seed=, skin=, age=, glow=
 import { camera, canvas, done, draw, look, options, renderer, shared } from './kit.js';
 import { paintCube } from '../src/render/bake.js';
 import { createAnimal } from '../src/life/animal.js';
