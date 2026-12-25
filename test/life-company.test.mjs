@@ -6,6 +6,8 @@ import { SPECIES } from '../src/data/species.js';
 import { logbook } from '../src/play/state.js';
 
 const { closestStranger } = await import('../src/life/life/eyes.js');
+const { createHosts } = await import('../src/life/life/hosts.js');
+const { SOCIAL } = await import('../src/life/social.js');
 const { createDisplay } = await import('../src/play/rules/display.js');
 const { camera } = await import('../src/render/stage.js');
 
@@ -50,4 +52,24 @@ test('the sign over somebody to talk to does not vanish behind friends, hunters 
   assert.equal(partnerAmong('spermwhale', [groupOf('orca', 90), groupOf('manta', 200)]), SPECIES.manta.name, 'behind a silent hunter');
   assert.equal(partnerAmong('humpback', [groupOf('dolphin', 12), groupOf('humpback', 20)]), null, 'nobody is a stranger');
   assert.equal(partnerAmong('humpback', [groupOf('spermwhale', 600)]), null, 'too far away');
+});
+
+test('small fish do not jump from one manta to the next while a train of them swims beside you', () => {
+  camera.position.set(0, 0, 0);
+  const [first, second, far] = [20, 24, 130].map((ahead) => groupOf('manta', ahead, { dressed: true, social: SOCIAL.manta }));
+  const hosts = [];
+  const escorts = { attach: (body) => hosts.push(body), release: (body) => assert.equal(body, hosts.at(-1)) };
+  const serve = createHosts({ scene: { player: null }, groups: [first, second, far], escorts });
+  const [a, b, c] = [first, second, far].map(({ members }) => members[0].body);
+  for (let seconds = 0; seconds < 60; seconds += 0.5) {
+    // the two swim now one, now the other in front
+    a.position.z = -22 - 6 * Math.sin(seconds);
+    b.position.z = -22 + 6 * Math.sin(seconds);
+    serve(0.5);
+  }
+  assert.ok(hosts.length === 1 && hosts[0] === a, `${hosts.length} times`);
+  // but whoever is left behind loses its company to the one that you have come to
+  a.position.z = b.position.z = -300;
+  serve(2);
+  assert.ok(hosts.length === 2 && hosts[1] === c, 'the one that is close now has none');
 });

@@ -384,7 +384,7 @@ export const SOCIAL = {
     own: { stray: [0.5, 0.3, 0.22], slow: 16, late: 1.1, every: [16, 40], whims: ['soar', 'tilt', 'swap', 'lag'], pairs: 0 },
     calf: null, // one pup, on its own at once
     escorts: [
-      { kind: 'remora', where: 'back', count: [2, 2] },
+      { kind: 'remora', where: 'belly', count: [2, 2] }, // only the giant manta carries them on its back
       { kind: 'trevally', where: 'mouth', count: [2, 4] },
     ],
   },

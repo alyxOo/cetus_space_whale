@@ -3,6 +3,7 @@ import { camera } from '../../render/stage.js';
 
 const EVERY = 1.5; // seconds between two looks around
 const NEAR = 160; // units, and four lengths of its own more
+const STAYS = 60; // units that another one has to be closer, or the small fish would jump from one to the next before your eyes
 
 /** Returns update(dt), which gives the closest wild host its company and takes it from the last one */
 export function createHosts({ scene, groups, escorts }) {
@@ -14,7 +15,7 @@ export function createHosts({ scene, groups, escorts }) {
     for (const g of groups) {
       if (!g.dressed || !g.social.escorts.length) continue;
       for (const { body } of g.members) {
-        const d = body.position.distanceTo(camera.position) - body.length * 4;
+        const d = body.position.distanceTo(camera.position) - body.length * 4 - (body === host ? STAYS : 0);
         if (d < least) [best, least] = [body, d];
       }
     }

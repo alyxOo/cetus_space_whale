@@ -17,10 +17,14 @@ const q = v3();
 export function moveCloser(shoal, eye, world, landmarks) {
   const away = shoal.centre.distanceTo(eye);
   if (away <= (shoal.place?.body ? AWAY : NEARBY) && (shoal.place || away <= shoal.seen)) return;
-  shoal.place = moveIn(shoal, eye, gatheringPlace(world, landmarks, eye, NEARBY));
+  shoal.place = moveIn(shoal, eye, world, gatheringPlace(world, landmarks, eye, NEARBY));
+}
+/** lifts a point near a world until a school has free water below it, also over a mountain */
+function clearGround(point, { radius }, world, body) {
+  point.addScaledVector(q.copy(point).sub(body.position).normalize(), max(0, LOWEST + radius - world.altitude(point, body)));
 }
 /** puts a school close enough to a place to be met, but out of sight. Returns the place, or null if that did not work out */
-function moveIn(shoal, eye, place) {
+function moveIn(shoal, eye, world, place) {
   if (!place) return null;
   const { random } = shoal;
   for (let i = 0; i < 12; i++) {
@@ -34,6 +38,7 @@ function moveIn(shoal, eye, place) {
         .sub(place.position)
         .normalize();
       p.multiplyScalar(place.radius + random.span(30, 170) + shoal.radius).add(place.position);
+      clearGround(p, shoal, world, place.body);
     } else
       p.copy(q)
         .multiplyScalar(place.radius * 0.95)
@@ -69,7 +74,7 @@ export function wander(shoal, world) {
     p.normalize()
       .multiplyScalar(place.radius + high)
       .add(place.position);
-    p.addScaledVector(q.copy(p).sub(place.position).normalize(), max(0, lowest - world.altitude(p, place.body)));
+    clearGround(p, shoal, world, place.body);
     shoal.goal.copy(p);
   } else if (shoal.goal.distanceTo(place.position) > place.radius) shoal.goal.lerp(place.position, 0.5);
 }
