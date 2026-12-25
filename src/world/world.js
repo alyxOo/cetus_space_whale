@@ -68,10 +68,11 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
   });
   const bodies = homes.map(({ body }) => body);
   const waiting = order.map((spec) => homes[voyage.bodies.indexOf(spec)]);
-  /** the next world gets its ground and is shown. Resolves to false when there is none left */
+  const growth = createGrowth({ bodies, waves, parent: group });
+  /** the next world gets its ground and is shown, and when all of them are there, what grows on them. Resolves to false when there is nothing left */
   async function openNext() {
     const next = waiting.shift();
-    if (!next) return false;
+    if (!next) return growth.openNext();
     await Promise.all([next.body.paint(), appear(next.home)]);
     return true;
   }
@@ -80,7 +81,6 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
   await Promise.all(first.map((job) => job.then(() => onProgress(0.3 + (0.7 * ++opened) / first.length))));
 
   const survey = createSurvey(bodies, clouds);
-  const growth = createGrowth({ bodies, waves, parent: group });
   const byHeight = bodies.map((body) => ({ body, height: 0 }));
   return {
     voyage,
@@ -98,6 +98,8 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     marks,
     /** songs that run over the ground */
     waves,
+    /** what grows on it */
+    growth,
     /** @param {number} dt @param {import('three').Vector3} eye @param {import('./growth.js').Swimmer} [swimmer] */
     update(dt, eye, swimmer) {
       marks.update(dt, eye);
@@ -114,6 +116,7 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     /** paints what is near p with all its detail at once. For tests and pictures */
     async sharpen(p, faces) {
       await survey.nearest(p).finish(faces);
+      growth.finish(p);
     },
     dispose() {
       for (const body of bodies) body.dispose();

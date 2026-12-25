@@ -1,0 +1,206 @@
+// What stands around the eye: the cells of the grid become beds with sixteen places each, and what grows on them depends only on the world and the cell. So the
+// same plants stand at the same place whenever you come back. Beds are taken from a pool as you swim along and given back behind you. No drawing here either.
+import { abs, acos, max, min, smoothstep, sqrt, TAU, v3 } from '../../core/math.js';
+import { createRandom } from '../../core/random.js';
+import { noiseAt } from '../../render/noise.js';
+import { createGrid } from './grid.js';
+
+const ROW = 4; // places along each edge of a bed
+export const PLACES = ROW * ROW;
+export const NUMBERS = 8; // that are known about each plant, see below
+const LOOSE = 0.86; // how far a plant may stand away from the middle of its place, as a share of the way to the next one
+const AGAIN = 0.25; // widths of a bed. When the eye is so much farther on, it looks which beds are needed
+const KEEP = 1.12; // a bed is kept until it is so much farther away than it has to be, so that nobody at the border has it dug up again and again
+const FARTHEST = 0.5; // radians. No circle around the eye is larger, not even on the smallest moon
+const LONG_AGO = -100; // seconds. What was sown then has grown
+
+/** @typedef {ReturnType<typeof createBeds>} Beds */
+/**
+ * @typedef {object} Bed
+ * @property {number} first  the number of its first plant. The others follow
+ * @property {number} count  how many plants stand on it
+ * @property {number} cell  its number in the grid, or -1
+ * @property {number} crop  what grows on it, the number of an entry in the list that settle() got
+ * @property {import('three').Vector3} at  the direction of its middle
+ * @property {number} height  how high the ground is there, in units above the radius
+ * @property {number} seen
+ */
+
+/** every world, every crop and every cell has numbers of its own */
+function seedOf(world, crop, cell) {
+  let h = Math.imul(world + 1, 0x9e3779b1) ^ Math.imul(crop + 1, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35) ^ Math.imul(cell + 1, 0x27d4eb2f);
+  return (h ^ (h >>> 13)) | 0;
+}
+
+/**
+ * How high a place lies, as the recipes of the grounds count: -1 the deepest sea, 0 the shore or the plain, 1 the highest peak. The same as high() in the shaders,
+ * see bodies/relief.js. height: in units above the radius
+ */
+export function shareOf(height, { highest, deep }) {
+  if (height > 0) return highest > 0 ? (height / highest) ** 1.6 : 0;
+  return deep > 0 ? -((-height / deep) ** 1.6) : 0;
+}
+
+/** most: so many beds at once */
+export function createBeds(most) {
+  /**
+   * For each plant: x, y, z of the direction in which it stands, seen from the middle of the world, and its height in units. Then how it is turned round itself in
+   * radians, 0 to 1 for its colour, the number of its crop with 0 to 1 behind the point that is its own, and when it was sown
+   */
+  const plants = new Float32Array(most * PLACES * NUMBERS);
+  /** @type {Bed[]} */
+  const pool = Array.from({ length: most }, (_, i) => ({ first: i * PLACES, count: 0, cell: -1, crop: 0, at: v3(), height: 0, seen: 0 }));
+  /** @type {Bed[]} */
+  const free = [...pool].reverse(); // the first ones are taken first
+  /** @type {Bed[]} */
+  const list = [];
+  const fresh = []; // beds that were sown and that the graphics card has not heard of
+  let body = null;
+  let crops = []; // { kind, high, many, grove, grid, beds, waiting, last }
+  let stamp = 0;
+  const eye = v3();
+  const middle = v3();
+  const p = v3();
+  const q = v3();
+
+  /** how high the ground is in a direction, from the coarse map. It is the same wherever the eye is, so nobody comes or goes when the sharp one is there */
+  const heightAt = (d) => body.floor(q.copy(d).applyQuaternion(body.group.quaternion).multiplyScalar(body.radius).add(body.position));
+
+  /** Would it like to live there? Only roughly, because the map is coarse: the shader looks once more and closely, see roots.js */
+  function likes({ kind, high: [low, top] }, height) {
+    const share = shareOf(height, body);
+    if (kind.wet) return share < 0.3 * top && share > 1.4 * low - 0.1;
+    return share >= 0.25 * low && share < 1.4 * top + 0.05;
+  }
+  /** how many of the places are taken there. Groves with clearings between them */
+  function densityAt({ many, grove }, d) {
+    if (!grove) return many;
+    const k = body.radius / (4 * grove.wide);
+    return many * smoothstep(0.5 - grove.open, 0.5 + 0.12 - grove.open, noiseAt(d.x * k + 0.37, d.y * k + 0.11, d.z * k + 0.73));
+  }
+  function sow(bed, crop, time) {
+    const { grid, kind } = crop;
+    const random = createRandom(seedOf(body.spec.seed ?? 1, crop.number, bed.cell));
+    grid.placeIn(bed.cell, 0.5, 0.5, bed.at);
+    bed.height = heightAt(bed.at);
+    bed.count = 0;
+    for (let k = 0; k < PLACES; k++) {
+      const x = ((k % ROW) + 0.5 + (random() - 0.5) * LOOSE) / ROW;
+      const y = ((k >> 2) + 0.5 + (random() - 0.5) * LOOSE) / ROW;
+      // everybody draws the same number of times, so that none of them changes when its neighbour does
+      const [size, turn, hue, own, luck] = [random(), random(), random(), random(), random()];
+      grid.placeIn(bed.cell, x, y, p);
+      if (luck > densityAt(crop, p) || !likes(crop, heightAt(p))) continue;
+      const i = (bed.first + bed.count++) * NUMBERS;
+      const [least, largest] = kind.tall;
+      plants[i] = p.x;
+      plants[i + 1] = p.y;
+      plants[i + 2] = p.z;
+      plants[i + 3] = least + (largest - least) * size * size; // most are small, a few tower above them
+      plants[i + 4] = turn * TAU;
+      plants[i + 5] = hue;
+      plants[i + 6] = crop.number + 0.001 + 0.998 * own;
+      plants[i + 7] = time;
+    }
+    // the places that stay empty have no size, so nothing is drawn there
+    for (let k = bed.count; k < PLACES; k++) plants[(bed.first + k) * NUMBERS + 3] = 0;
+    fresh.push(bed);
+  }
+  function dig(crop, cell, time) {
+    const bed = free.pop();
+    if (!bed) return false;
+    Object.assign(bed, { cell, crop: crop.number, seen: stamp });
+    crop.beds.set(cell, bed);
+    list.push(bed);
+    sow(bed, crop, time);
+    return true;
+  }
+  function giveBack(bed) {
+    crops[bed.crop].beds.delete(bed.cell);
+    bed.cell = -1;
+    bed.count = 0;
+    free.push(bed);
+  }
+
+  /** how far on the ground this crop reaches, in radians. height: that of the eye above the ground */
+  const angleOf = ({ kind }, height) => min(FARTHEST, sqrt(max(0, kind.reach ** 2 - height ** 2)) / body.radius);
+
+  /** which beds does it need now, and which ones not any more? */
+  function look(crop, height) {
+    const { grid, beds, waiting, last } = crop;
+    last.copy(eye);
+    crop.lastHeight = height;
+    waiting.length = 0;
+    const angle = angleOf(crop, height);
+    stamp++;
+    if (angle > 0)
+      grid.around(eye, angle, middle, (cell, closeness) => {
+        const bed = beds.get(cell);
+        if (bed) bed.seen = stamp;
+        else waiting.push({ cell, closeness });
+      });
+    waiting.sort((a, b) => a.closeness - b.closeness); // the closest one stands at the end
+    const farthest = angle * KEEP + grid.corner;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const bed = list[i];
+      if (bed.crop !== crop.number || bed.seen === stamp || acos(min(1, bed.at.dot(eye))) < farthest) continue;
+      giveBack(bed);
+      list[i] = list.at(-1);
+      list.pop();
+    }
+  }
+
+  return {
+    plants,
+    /** the beds that are planted now */
+    list,
+    /** those that have changed. Whoever has handed them on empties this list */
+    fresh,
+    /**
+     * Another world, or none
+     * @param {import('../bodies/record.js').Body | null} next
+     * @param {import('./kinds.js').Crop[]} planted  what grows on it
+     */
+    settle(next, planted = []) {
+      for (const bed of list) giveBack(bed);
+      list.length = fresh.length = 0;
+      body = next;
+      crops = planted.map(({ kind, high, many = 1, grove = null }, number) => ({
+        ...{ kind, high, many, grove, number, lastHeight: Infinity },
+        grid: createGrid(body.radius, sqrt(kind.each * PLACES)),
+        beds: new Map(),
+        waiting: [],
+        last: v3(),
+      }));
+    },
+    /**
+     * Once in every frame. here: the eye, seen from the middle of the world and in its space. time: seconds. count: so many beds may be sown now
+     * @param {import('three').Vector3} here
+     */
+    tend(here, time, count) {
+      if (!body?.isCharted()) return;
+      const distance = here.length();
+      eye.copy(here).divideScalar(distance);
+      const floor = heightAt(eye);
+      for (const crop of crops) {
+        const height = max(0, distance - body.radius - (crop.kind.wet ? floor : max(0, floor)));
+        const moved = crop.last.distanceTo(eye) * body.radius;
+        const wide = sqrt(crop.kind.each) * ROW;
+        if (moved > AGAIN * wide || abs(height - crop.lastHeight) > 0.05 * crop.kind.reach) look(crop, height);
+      }
+      for (let left = count, isBusy = true; isBusy && left > 0;) {
+        isBusy = false;
+        for (const crop of crops) {
+          if (!crop.waiting.length || left <= 0) continue;
+          left--;
+          isBusy = dig(crop, crop.waiting.pop().cell, time) || isBusy;
+        }
+      }
+    },
+    /** everything at once and full grown, for tests and pictures */
+    finish(here) {
+      this.tend(here, LONG_AGO, Infinity);
+    },
+  };
+}

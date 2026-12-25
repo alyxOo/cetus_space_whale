@@ -27,8 +27,12 @@ import { v3 } from '../../core/math.js';
  * @property {(p: Vector3) => boolean} isOpen whether one gets through its surface under p: into a sea or into clouds, once it is awake, and through a hole in the ice.
  *   A world that sleeps is frozen hard, its clouds as well
  * @property {{ inner: number, outer: number, axis: Vector3 } | null} ring in units
+ * @property {import('three').Group} [group] it turns with the ground. Worlds that have none grow nothing
+ * @property {number} [weather] where its clouds come from, see COVER in clouds.js
+ * @property {Record<string, { value: any }>} [uniforms] what the shaders know about it, for whatever stands on it
  * @property {Vector3} [axis] toward its north pole
  * @property {any} spec its description in data/voyages.js
+ * @property {() => boolean} isCharted whether the heights of its ground are known already. Until then the next four say 0
  * @property {(p: Vector3) => number} ground how high the ground is under the place p, in units above the radius. Beside a steep wall it is as high as the wall
  * @property {(p: Vector3) => number} exactGround the same just as it is drawn, for whoever touches it. Only close to the eye, elsewhere it is ground()
  * @property {(p: Vector3) => number} floor how high the solid ground is. The same as ground(), but in a sea and under a shell of ice it is the floor, below 0
@@ -62,6 +66,7 @@ export const createRecord = (spec, { air, awake }) => ({
   deep: 0,
   ice: null,
   isOpen: () => false,
+  isCharted: () => false,
   ring: null,
   spec,
 });

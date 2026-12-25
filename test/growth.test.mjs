@@ -1,0 +1,210 @@
+// What grows on worlds, as far as it can be tried without a picture: the grid over a world, and that the same plants stand at the same place for ever.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Group, Vector3 } from 'three';
+import './bodies.mjs';
+import { createRandom } from '../src/core/random.js';
+
+const { createBeds, NUMBERS, PLACES, shareOf } = await import('../src/world/growth/beds.js');
+const { createGrid } = await import('../src/world/growth/grid.js');
+
+const R = 3750;
+/** directions of all kinds: the middles, edges and corners of the cube, and some by chance */
+function directions(count) {
+  const random = createRandom(5);
+  const list = [];
+  for (const x of [-1, 0, 1])
+    for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) list.push(new Vector3(x, y, z).normalize());
+  while (list.length < count) list.push(random.ball().normalize());
+  return list;
+}
+
+test('the cells around a place are exactly those that a circle touches, also across the edges and corners of the cube', () => {
+  for (const [radius, wide, reach] of [
+    [R, 220, 480],
+    [700, 60, 330],
+    [9900, 500, 600],
+  ]) {
+    const grid = createGrid(radius, wide);
+    const angle = reach / radius;
+    const middle = new Vector3();
+    for (const eye of directions(60)) {
+      const found = new Map();
+      grid.around(eye, angle, middle, (cell, closeness) => {
+        assert.ok(!found.has(cell), 'a cell was found twice');
+        assert.ok(Math.abs(closeness - middle.dot(eye)) < 1e-9);
+        found.set(cell, middle.clone());
+      });
+      // places all over the circle, and the cells in which they lie: every one of them has to be there
+      const random = createRandom(9);
+      const [side, over] = [new Vector3(), new Vector3()];
+      side.crossVectors(eye, Math.abs(eye.y) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)).normalize();
+      over.crossVectors(eye, side);
+      for (let i = 0; i < 300; i++) {
+        const [far, way] = [angle * Math.sqrt(random()), random() * 7];
+        const p = eye.clone().multiplyScalar(Math.cos(far));
+        p.addScaledVector(side, Math.sin(far) * Math.cos(way)).addScaledVector(over, Math.sin(far) * Math.sin(way));
+        const close = [...found.values()].some((at) => at.angleTo(p) <= grid.corner + 1e-6);
+        assert.ok(close, `nothing around ${p.toArray().map((x) => x.toFixed(3))}`);
+      }
+      for (const at of found.values()) assert.ok(at.angleTo(eye) <= angle + grid.corner + 1e-6, 'a cell that is too far away');
+    }
+  }
+});
+
+test('all cells of a world are nearly equally large, and no two of them lie on each other', () => {
+  const grid = createGrid(R, 400);
+  const middle = new Vector3();
+  const all = new Map();
+  for (const eye of directions(400)) grid.around(eye, 0.3, middle, (cell) => all.set(cell, middle.clone()));
+  const share = (4 * Math.PI * R * R) / all.size; // so much ground belongs to each of them
+  assert.ok(share > 0.7 * 400 ** 2 && share < 1.05 * 400 ** 2, `${share.toFixed(0)} square units each`);
+  const list = [...all.entries()];
+  const [a, b] = [new Vector3(), new Vector3()];
+  for (const [cell, at] of list.slice(0, 200)) {
+    // from one corner to the opposite one it is never much more than the diagonal of a square
+    const wide = grid.placeIn(cell, 0, 0, a).distanceTo(grid.placeIn(cell, 1, 1, b)) * R;
+    assert.ok(wide > 380 && wide < 660, `${wide.toFixed(0)} units from corner to corner`);
+    for (const [other, there] of list)
+      if (other !== cell) assert.ok(there.distanceTo(at) * R > 230, `${cell} and ${other} lie on each other`);
+  }
+});
+
+/** a world without a picture. height(direction): that of its ground in units, below 0 in a sea */
+function worldOf(height, { radius = R, highest = 90, deep = 100, seed = 7 } = {}) {
+  const group = new Group();
+  group.position.set(30000, -8000, 12000);
+  group.quaternion.set(0.1, 0.5, -0.2, 0.6).normalize(); // it has turned
+  const back = group.quaternion.clone().invert();
+  const position = group.position;
+  const floor = (p) => height(p.clone().sub(position).applyQuaternion(back).normalize());
+  return { spec: { seed }, radius, highest, deep, group, position, floor, isCharted: () => true };
+}
+const tree = { kind: { tall: [15, 30], wide: 0.4, each: 170, reach: 480, steep: 1 }, high: [0.01, 0.6] };
+/** what stands around, as { place, size }, sorted. Only what is closer to the eye than the whole reach, because at the border it depends on the way */
+function standing({ plants, list }, here, reach) {
+  const all = [];
+  for (const { first, count } of list)
+    for (let i = first; i < first + count; i++) {
+      const [x, y, z, size, turn, hue, own] = plants.subarray(i * NUMBERS, (i + 1) * NUMBERS);
+      const place = new Vector3(x, y, z);
+      if (place.clone().multiplyScalar(R).distanceTo(here) < reach * 0.9)
+        all.push([x, y, z, size, turn, hue, own].map((k) => k.toFixed(5)).join(' '));
+    }
+  return all.sort();
+}
+/** swims from one place over the ground to another. perFrame: so many beds are sown in a step */
+function wander(beds, from, to, { height = 20, steps = 200, perFrame = 12 } = {}) {
+  const here = new Vector3();
+  for (let i = 0; i <= steps; i++) {
+    here.lerpVectors(from, to, i / steps).setLength(R + height);
+    beds.tend(here, i / 60, perFrame);
+  }
+  return here;
+}
+
+test('the same plants stand at the same place, wherever you come from', () => {
+  const world = worldOf(() => 8);
+  const goal = new Vector3(0.7, 0.72, 0.1).normalize();
+  const ways = [new Vector3(0.6, 0.9, 0.1), new Vector3(0.75, 0.6, 0.3), new Vector3(0.9, 0.5, -0.3)].map((from) => {
+    const beds = createBeds(640);
+    beds.settle(world, [tree]);
+    return standing(beds, wander(beds, from.normalize(), goal), tree.kind.reach);
+  });
+  assert.ok(ways[0].length > 1800, `only ${ways[0].length} trees`);
+  assert.deepEqual(ways[1], ways[0]);
+  assert.deepEqual(ways[2], ways[0]);
+  // and another world has others
+  const beds = createBeds(640);
+  beds.settle(
+    worldOf(() => 8, { seed: 8 }),
+    [tree],
+  );
+  assert.notDeepEqual(standing(beds, wander(beds, goal, goal), tree.kind.reach), ways[0]);
+});
+
+test('they stand as close to each other as they should, on every side of a world', () => {
+  const world = worldOf(() => 8);
+  const beds = createBeds(640);
+  beds.settle(world, [tree]);
+  for (const eye of directions(40)) {
+    const here = eye.clone().multiplyScalar(R + 5);
+    beds.finish(here);
+    const reach = 300;
+    const { length } = standing(beds, here, reach / 0.9);
+    const each = (Math.PI * reach ** 2) / length;
+    assert.ok(
+      each > 0.62 * 170 && each < 1.2 * 170,
+      `${each.toFixed(0)} square units for each tree at ${eye.toArray().map((x) => x.toFixed(2))}`,
+    );
+  }
+});
+
+test('nothing grows in water, and nothing on dry land that lives in the sea', () => {
+  // one half is a sea with a slope to the shore
+  const world = worldOf((d) => Math.max(-90, Math.min(40, d.x * 900)));
+  const weed = { kind: { ...tree.kind, wet: true, each: 60, reach: 200 }, high: [-0.9, -0.02] };
+  const beds = createBeds(1024);
+  beds.settle(world, [tree, weed]);
+  beds.finish(new Vector3(0, 0, 1).multiplyScalar(R + 10));
+  const found = [0, 0];
+  const place = new Vector3();
+  for (const { first, count, crop } of beds.list)
+    for (let i = first; i < first + count; i++) {
+      place.fromArray(beds.plants, i * NUMBERS);
+      const share = shareOf(Math.max(-90, Math.min(40, place.x * 900)), world);
+      assert.equal(Math.floor(beds.plants[i * NUMBERS + 6]), crop);
+      assert.ok(crop ? share < 0 : share > 0, `${crop ? 'weed' : 'a tree'} at a height of ${share.toFixed(3)}`);
+      found[crop]++;
+    }
+  assert.ok(
+    found.every((count) => count > 200),
+    found.join(),
+  );
+});
+
+test('beds are used again, and those that stay are left alone', () => {
+  const world = worldOf(() => 8);
+  const beds = createBeds(400);
+  beds.settle(world, [tree]);
+  const from = new Vector3(1, 0.1, 0.2).normalize();
+  const here = from.clone().multiplyScalar(R + 20);
+  beds.finish(here);
+  const before = beds.list.length;
+  const kept = new Map(beds.list.map((bed) => [bed.cell, bed.first]));
+  beds.fresh.length = 0;
+  here.add(new Vector3(0, 60, 0));
+  beds.finish(here);
+  assert.ok(beds.fresh.length > 10 && beds.fresh.length < before / 3, `${beds.fresh.length} of ${before} were sown after 60 units`);
+  for (const bed of beds.list) if (kept.has(bed.cell)) assert.equal(bed.first, kept.get(bed.cell), 'a bed has moved');
+  // once round half of the world nothing gets lost
+  for (let a = 0; a < 3; a += 0.02)
+    beds.finish(
+      from
+        .clone()
+        .applyAxisAngle(new Vector3(0, 0, 1), a)
+        .multiplyScalar(R + 20),
+    );
+  assert.ok(Math.abs(beds.list.length - before) < before * 0.3, `${beds.list.length} beds, and there were ${before}`);
+  const places = beds.list.map(({ first }) => first);
+  assert.equal(new Set(places).size, places.length, 'two cells share a bed');
+  assert.ok(places.every((first) => first % PLACES === 0 && first < 400 * PLACES));
+  beds.settle(null);
+  assert.equal(beds.list.length, 0);
+});
+
+test('far above the ground nothing has to be there, and only a few beds are sown in one step', () => {
+  const beds = createBeds(640);
+  beds.settle(
+    worldOf(() => 8),
+    [tree],
+  );
+  const up = new Vector3(0.2, 1, 0.4).normalize();
+  beds.finish(up.clone().multiplyScalar(R + 600));
+  assert.equal(beds.list.length, 0);
+  beds.tend(up.clone().multiplyScalar(R + 30), 1, 12);
+  assert.equal(beds.list.length, 12);
+  // the closest ones come first
+  const close = beds.list.map(({ at }) => at.angleTo(up) * R);
+  assert.ok(Math.max(...close) < 160, `${Math.max(...close).toFixed(0)} units away`);
+});

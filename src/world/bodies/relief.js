@@ -118,6 +118,8 @@ export function createRelief(code, { ingredients, lift, deep = 0, shell = false,
     uniforms,
     /** the ground as it looks from afar. Resolves when it is there and nobody can swim through its mountains any more */
     paint,
+    /** whether its heights are known already. Until then the next four say 0 */
+    isCharted: () => !!heightAt,
     /** how far the ground stands out in direction d, as a share of the radius. A little wider beside steep walls, for whoever asks for one place only */
     at: (d) => (heightAt ? liftedTo(heightAt(d)) : 0),
     /** the same just as it is drawn, but only around the eye. Farther away it is at() */

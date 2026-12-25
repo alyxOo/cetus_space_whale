@@ -104,6 +104,8 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   const solidOf = (at, p) => at(spin.inward(toEye.copy(p).sub(position))) * radius;
   const heightOf = (at, p) => (recipe.sea ? Math.max(0, solidOf(at, p)) : solidOf(at, p));
   return Object.assign(record, {
+    group: spin.group,
+    weather: clouds.source,
     axis: spin.axis,
     highest: lift * radius,
     stuff: spec.stuff ?? recipe.stuff,
@@ -112,6 +114,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     isOpen: (p) => deep > 0 && record.wake >= 1 && (!ice || ice.openAt(toEye.copy(p).sub(position)) > 0),
     ring: rings && { inner: rings.inner, outer: rings.outer, axis: spin.axis },
     uniforms,
+    isCharted: relief.isCharted,
     ground: (p) => heightOf(relief.at, p),
     exactGround: (p) => heightOf(relief.exactAt, p),
     floor: (p) => solidOf(relief.floorAt, p),
