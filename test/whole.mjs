@@ -47,11 +47,13 @@ const STANDINS = {
         ...{ voyage, bodies, clouds, group: standins.group(), first: [], sky: { size: { value: 1 } } },
         ...{ sun: voyage.sun, start: { position: v3().copy(start.position), lookAt: v3().copy(start.lookAt) } },
         ...{ ...createSurvey(bodies, clouds), openNext: async () => false, dive: () => null, echo: () => [], update() {}, dispose() {} },
+        vents: { list: [], on() {}, clouds: () => [], current: (p, push) => push, celebrate() {} },
+        marks: { shade() {}, add() {} },
       };
     }`,
   '/src/world/effects.js': `const trails = () => ({ fill() {}, set() {}, step() {}, shift() {} });
     export const createEffects = () => ({
-      ...{ meshes: [], trails, update() {}, ring() {}, sonar() {}, bubbles() {}, sparks: (count, make) => void make() },
+      ...{ meshes: [], trails, update() {}, ring() {}, sonar() {}, bubbles() {}, grains() {}, sparks: (count, make) => void make() },
       blow: (animal, strength) => standins.note('blow', animal, strength),
     });`,
   '/src/audio/audio.js': 'export const audio = standins.audio;',
