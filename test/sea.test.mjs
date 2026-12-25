@@ -384,7 +384,8 @@ test('whoever leaves in the middle of a leap is dry when the voyage begins again
   const animal = createAnimal('orca', { detail: 'low' });
   const pondThere = { position: new Vector3(), radius: R, level: 0, stuff: 'sand', medium: { top: up, glow: up }, isOpen: () => true };
   const flight = { near: pondThere, sea: null, sunk: 1, speed: 0, brisk: 1, fast: 0, velocity: new Vector3() };
-  const trip = { world: { marks: { add() {} }, sun: { position: at(0, 0, 9e6) } }, flight, view: { shake() {} } };
+  const world = { marks: { add() {} }, sun: { position: at(0, 0, 9e6) }, sunk: () => -200 };
+  const trip = { world, flight, view: { shake() {} } };
   let drops = 0;
   const effects = { grains: (count, { kind }) => kind === 'drop' && (drops += count), sparks() {}, bubbles() {}, ring() {} };
   const audio = new Proxy({}, { get: () => () => {} });
