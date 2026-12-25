@@ -192,15 +192,6 @@ test('a whole ball goes in with one gulp, at 20, 60 and 144 frames a second', ()
   }
 });
 
-/** swims from one swarm into the next, so many times */
-function feast(s, meals, each) {
-  for (let k = 0; k < meals; k++) {
-    s.animal.position.copy(s.closest().center).add(new Vector3(0, 0, -75 * s.size ** 0.6));
-    s.swim(0.6, 0);
-    s.swim(4, 42, { each });
-  }
-}
-
 test('whoever swims on with a song leaves its ball behind, and the next swarm still is more than lights', () => {
   const s = meet('humpback');
   s.swim(3, 14, { singing: true });
@@ -224,10 +215,19 @@ test('the last ones of a swarm go down the throat, although the swarm begins ane
     const s = meet(species);
     const { mx, my, mz } = s.singles.wild.crowd;
     let fastest = 0;
-    feast(s, 4, () => {
+    let eatenUp = 0;
+    const each = () => {
+      eatenUp += s.swarms.list.filter(({ left }) => !left).length;
       for (let i = 0; i < s.singles.wild.crowd.n; i++) fastest = Math.max(fastest, Math.hypot(mx[i], my[i], mz[i]));
-    });
-    assert.ok(s.eaten >= s.swarm.full, `only ${s.eaten} portions were eaten`);
+    };
+    // from one swarm into the next, until one of them is eaten up
+    for (let meals = 0; meals < 3 || (!eatenUp && meals < 20); meals++) {
+      s.animal.position.copy(s.closest().center).add(new Vector3(0, 0, -75 * s.size ** 0.6));
+      s.swim(0.6, 0);
+      s.swim(4, 42, { each });
+    }
+    assert.ok(eatenUp, `${s.eaten} portions were eaten, but no swarm was eaten up`);
+    // those that were not caught in time swim home, which is not far
     assert.ok(fastest < 150, `one of them raced to the new place at ${fastest.toFixed(0)} units a second`);
     s.swarms.dispose();
   }
