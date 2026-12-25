@@ -51,12 +51,12 @@ export function createSpores(parent) {
   function letGo({ body, crops, beds: { plants }, night }, i, way = null) {
     if (left < 1) return;
     left--;
-    const tall = plants[i + 3];
     const number = plants[i + 6];
     const { kind, tones, glows = 1 } = crops[floor(number)];
     body.own.outward(out.fromArray(plants, i));
     place.copy(out).multiplyScalar(body.radius).add(body.position);
     const height = kind.wet ? body.exactFloor(place) : body.exactGround(place);
+    const tall = kind.wet ? min(plants[i + 3], -height * 0.9) : plants[i + 3]; // in shallow water it is not drawn any higher either
     place.addScaledVector(out, height + tall * chance.span(0.45, 0.95)).add(chance.ball(speed).multiplyScalar(tall * kind.wide));
     chance.ball(speed).multiplyScalar(0.8).addScaledVector(out, chance.span(0.5, 1.9));
     if (way) speed.addScaledVector(way, 0.12);
