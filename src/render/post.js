@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { max, min, PI, round, smoothstep, tan, v3 } from '../core/math.js';
 import { drawPass, FLAT } from './bake.js';
+import { enterFog, FOG, FOG_FROM, isShut } from './fog.js';
 import { GAS, HIDDEN, MAX_CLOUDS } from './gas.js';
 import { COMMON } from './glsl.js';
 import { PLUMES, plumeUniforms, showPlumes } from './plumes.js';
@@ -71,6 +72,19 @@ const gas = pass(
 );
 // under water light comes down in shafts instead
 const beams = pass(COMMON + BEAMS, { ...view, ...shared, ...SEA, ...BEAMS_FROM });
+// the clouds of a giant lie before everything else, so they cover what is in the picture of the gas already
+const fog = pass(
+  COMMON + FOG,
+  { ...view, ...shared, ...SEA, ...FOG_FROM },
+  {
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.SrcAlphaFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.SrcAlphaFactor,
+  },
+);
 const soft = pass(
   `uniform sampler2D uMain,uGas;uniform vec2 uGp;void main(){vec4 s=vec4(0.);float w=0.,z=texture2D(uMain,vU).a;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 o=vec2(x,y),u=vU+uGp*o;float d=texture2D(uMain,u).a,k=exp(-dot(o,o)*.55)*exp(-abs(log((d+.001)/(z+.001)))*6.)+1e-5;s+=texture2D(uGas,u)*k;w+=k;}gl_FragColor=s/w;}`,
   { uMain: tx(), uGas: tx(), uGp: px() },
@@ -147,7 +161,7 @@ let main = null,
   glow = [];
 
 /** everything drawPicture() uses, to compile it early */
-export const pictureMaterials = [gas, beams, soft, first, down, rise, last, smooth];
+export const pictureMaterials = [gas, beams, fog, soft, first, down, rise, last, smooth];
 
 /** width, height: size of the 3D picture. outWidth, outHeight: size of the canvas. gasScale: resolution of the gas compared with the picture */
 export function resizePictures({ width, height, samples, gasScale, outWidth, outHeight, steps }) {
@@ -202,11 +216,12 @@ export function rehearse(object) {
 }
 
 const sunlight = v3();
-/** the solid world. Under water the light of the sun is weaker, and everything sinks into the sea. water: what the eye swims in, or null */
-function drawWorld(water) {
+/** the solid world. In a sea everything sinks into the water, and there as well as in the clouds of a giant the light of the sun is weaker */
+function drawWorld(water, mist) {
   shared.uUnder.value = water ? 1 : 0;
   sunlight.copy(shared.uSunlight.value);
   if (water) dive(water, camera.position, shared.uSunlight.value);
+  if (mist) enterFog(mist, camera.position, shared.uSunlight.value);
   renderer.setRenderTarget(main);
   renderer.clear();
   renderer.render(scene, camera);
@@ -214,12 +229,14 @@ function drawWorld(water) {
 }
 
 /**
- * clouds: the gas clouds of the world. plumes: steam and ash close by, see plumes.js. water: what the eye swims in, see water.js, or null.
+ * clouds: the gas clouds of the world. plumes: steam and ash close by, see plumes.js. water: the sea that the eye swims in, see water.js, or null. mist: the
+ * clouds of a giant around the eye or right below it, see fog.js, or null.
  * blackHole: { position, radius } of the picture around it, if there is one. rush: 0..1, how fast it feels. crisp: sharpen a picture that is drawn smaller than the screen
  */
-export function drawPicture({ clouds: all, plumes = [], water = null, blackHole = null, rush, crisp }) {
-  const clouds = water ? [] : all; // nothing of them can be seen from in there
-  drawWorld(water);
+export function drawPicture({ clouds: all, plumes = [], water = null, mist = null, blackHole = null, rush, crisp }) {
+  drawWorld(water, mist);
+  const isAlone = !!water || (!!mist && isShut(mist.height)); // nothing out there can be seen from in here
+  const clouds = isAlone ? [] : all;
   const g = gas.uniforms,
     e = camera.matrixWorld.elements,
     t = tan((camera.fov * PI) / 360);
@@ -244,8 +261,9 @@ export function drawPicture({ clouds: all, plumes = [], water = null, blackHole 
   });
   g.uHole.value.w = 0;
   if (blackHole) g.uHole.value.set(...blackHole.position.toArray(), blackHole.radius);
-  if (!water) showPlumes(plumes, camera.position);
+  showPlumes(isAlone ? [] : plumes, camera.position);
   drawPass(water ? beams : gas, gasRaw);
+  if (mist) drawPass(fog, gasRaw);
   let u = soft.uniforms;
   u.uMain.value = main.texture;
   u.uGas.value = gasRaw.texture;

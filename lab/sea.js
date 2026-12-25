@@ -48,7 +48,7 @@ if (options.sharp !== '0') {
   const face = x >= y && x >= z ? (d.x > 0 ? 0 : 1) : y >= z ? (d.y > 0 ? 2 : 3) : d.z > 0 ? 4 : 5;
   await body.finish([face]);
 }
-const depth = -Math.max(-1e4, body.floor(under));
+const depth = body.stuff === 'gas' ? body.deep : -body.floor(under);
 console.log(only, 'radius', R, 'deep', body.deep.toFixed(0), 'here', depth.toFixed(0), 'in', Math.round(performance.now() - t), 'ms');
 
 const toSun = v3().subVectors(world.sun.position, under).normalize();
@@ -98,7 +98,7 @@ for (const view of views.split(',')) {
   camera.near = 0.6 * size;
   camera.updateProjectionMatrix();
   for (let i = 0; i < 2; i++) world.update(0.001, eye);
-  drawPicture({ clouds: world.clouds, water: world.dive(eye), rush: 0, crisp: 0 });
+  drawPicture({ clouds: world.clouds, ...world.dive(eye), rush: 0, crisp: 0 });
   await window.saveShot(`${name}-${view}`, canvas.toDataURL('image/jpeg', 0.92));
   console.log(view, 'sunk', world.sunk(eye, body).toFixed(1), 'above the floor', world.clearance(eye, body).toFixed(1));
 }

@@ -86,7 +86,7 @@ function swim(seconds, climb, { fast = false, until = () => false } = {}) {
 }
 async function snap(what) {
   if (!shots.includes(what)) return;
-  drawPicture({ clouds: world.clouds, water: world.dive(camera.position), rush: 0, crisp: 0 });
+  drawPicture({ clouds: world.clouds, ...world.dive(camera.position), rush: 0, crisp: 0 });
   await window.saveShot(`${name}-${what}`, canvas.toDataURL('image/jpeg', 0.92));
   const eye = world.sunk(camera.position, body);
   console.log(what, 'animal', flight.sunk.toFixed(1), 'eye', eye.toFixed(1), 'speed', flight.speed.toFixed(0), flight.sea?.id ?? 'out');
@@ -94,7 +94,7 @@ async function snap(what) {
 for (let i = 0; i < 4; i++) trails.set(i, v3(0.05, 0.62, 1.05), 0.22 * size);
 swim(0.5, 0);
 if (options.sharp !== '0') await world.sharpen(player.position, [0, 1, 2, 3, 4, 5].slice(0, 6));
-const deep = -body.floor(player.position);
+const deep = body.stuff === 'gas' ? body.deep : -body.floor(player.position);
 console.log(only, 'deep', deep.toFixed(0));
 await snap('before');
 if (shots.includes('glide')) {

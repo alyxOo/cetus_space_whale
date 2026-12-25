@@ -1,5 +1,6 @@
 // Into the sea of a world and out of it, as you see and hear it: the splash, bubbles that stream off the skin, the fountain of a leap and the water that runs
-// off a body after it, and the trail of whoever glides along the surface. What a splash is made of stands in splash.js.
+// off a body after it, and the trail of whoever glides along the surface. And in the clouds of a giant, thunder. What a splash is made of stands in splash.js.
+import { later } from '../../core/clock.js';
 import { abs, clamp, cos, floor, max, sin, TAU, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 import { createSplash, strengthOf } from './splash.js';
@@ -10,6 +11,8 @@ const SIGHS = [9, 17]; // seconds between two breaths of bubbles down there
 /** whoever is so close to the surface, in girths, cuts through it. foam: its radius for a humpback, every: seconds, drops: a second, high: units they fly */
 const SKIM = { within: 1.15, foam: 3.2, every: 0.22, drops: 46, high: 1.7, slowest: 0.15 };
 
+const THUNDER = { slow: 420, far: 420 }; // units a second at which it comes, and units from which it is only a murmur
+
 /** so many of something that comes at a rate a second */
 const share = (rate, dt) => floor(rate * dt + chance());
 
@@ -19,6 +22,7 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
   const { up, down, spot, side, white, dropSize } = splash;
   const left = { off: 0, bubbles: 0, foam: 0, sigh: SIGHS[0] }; // seconds
   let strength = 0; // of the last dive or leap
+  let struck = 0; // how many flashes of lightning have been heard
   const push = v3();
   const torn = (slow) => push.copy(trip().flight.velocity).multiplyScalar(slow);
 
@@ -88,6 +92,12 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
       return [place, speed, splash.airtime(lift) + 0.2, white, dropSize(size, 0.13)];
     });
   }
+  /** thunder comes later than the light, and it is softer and darker the farther away it was */
+  function listen({ lightning }) {
+    if (!lightning || lightning.count === struck) return;
+    struck = lightning.count;
+    later(lightning.far / THUNDER.slow, () => audio.thunder(1 - lightning.far / THUNDER.far));
+  }
   /** how far the middle of the body is from the surface, in girths, below or above it */
   function farFrom(body) {
     const { position, girth } = player();
@@ -145,6 +155,7 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
       const { near, sea, sunk } = flight;
       const body = sea ?? near;
       if (!body?.medium || !body.isOpen(player().position)) return;
+      if (body.stuff === 'gas') return sea ? listen(sea) : undefined;
       splash.look(body);
       if (sea) {
         audio.sea(sunk / sea.deep);

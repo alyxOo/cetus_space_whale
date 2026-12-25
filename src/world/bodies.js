@@ -99,7 +99,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   const defines = definesFor(recipe, { clouds: clouds.source, air: spec.air, ring: spec.ring, shell });
 
   const ground = add(new THREE.Mesh(dome.geometry, createGroundMaterial(recipe, { uniforms, defines })), 0, spin.group);
-  sea.draw({ uniforms, defines, geometry: dome.geometry, parent: spin.group });
+  sea.draw(ground, { uniforms, defines, geometry: dome.geometry, parent: spin.group });
   clouds.addShell({ uniforms, defines, geometry: dome.geometry, parent: spin.group });
   air.addShell(uniforms, radius, spin.group);
   const { stand, sense } = spin;
@@ -132,7 +132,6 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     },
     floor: sea.floorFrom((p) => solidOf(relief.floorAt, p)),
     exactFloor: sea.floorFrom((p) => solidOf(relief.exactFloorAt, p)),
-    /** the eye is in its sea, so the surface is seen from below */
     dive: sea.show,
     paint: relief.paint,
     stream: relief.stream,
@@ -143,7 +142,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
       spin.inward(toEye).normalize();
       waking.update(spin.group.quaternion);
       ground.geometry = dome.aim(toEye, distance);
-      sea.follow(ground.geometry);
+      sea.update(dt, { eye, wake: record.wake });
       clouds.update(time, distance, ground.geometry, waking.uniforms.uWake.value > 0);
       relief.update(dt, distance / radius, toEye);
       ice?.update(dt);
