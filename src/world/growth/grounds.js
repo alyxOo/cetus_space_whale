@@ -46,7 +46,7 @@ const GROUNDS = {
     ...reef({ warm: 2, pale: 5, bright: 0, cool: 3, weed: 3 }).slice(0, 5),
   ],
   reef: [
-    { kind: KINDS.palm, high: [0.05, 0.75], grove: { wide: 120, open: 0.16 }, tones: ['#6a4632', 3, 0, 5, 4] },
+    { kind: KINDS.palm, high: [0.05, 0.95], grove: { wide: 120, open: 0.24 }, tones: ['#6a4632', 3, 0, 5, 4] },
     { kind: KINDS.grass, high: [0.09, 0.85], grove: { wide: 50, open: 0.14 }, tones: [3, 3, 0, 5, 4], glows: 0.6 },
     ...reef({ warm: 4, pale: 5, bright: 2, cool: 0, weed: 3 }),
   ],
