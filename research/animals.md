@@ -180,7 +180,7 @@ More on calves, all from [Edwards 2002][edwards], a NOAA report that collects st
 - **Group.** By day up to 700 around seamounts and islands. At night they split into smaller groups or hunt alone ([Save Our Seas][saveourseas]). In the Gulf of California all head the same way, scatter at dusk, and the same sharks came back for up to seven weeks. There are 1.6 to 34 females for each male. In some schools the large sharks keep to one part, probably because females fight over places ([Klimley 1983][klimley]).
 - **Closeness.** 2.32 m to the nearest neighbour at one seamount, the same at the edge and in the middle. At another site the gaps grew toward the bottom of the school. The sharks measured 0.88 to 3.71 m ([Klimley 1983][klimley]), so this is about 1.2 body lengths (computed with 1.9 m).
 - **Young.** 12 to 41 pups after 8 to 12 months, born alive in shallow water near the coast. They stay in the region of their birth for the first few years ([Save Our Seas][saveourseas]). Length at birth: not found.
-- **Eyes.** Each eye sees 182 degrees to its side. Ahead both overlap by 32 degrees, three times as much as in a lemon shark or a blacknose shark (computed), which should make them good at judging distance. It is blind close before the snout and for 28 degrees behind the head. Swinging the head by 17 degrees while swimming makes up for a part of the blind spot in front. From top to bottom the two eyes together cover the full circle, but close above the head lies a large blind spot, and small fish have been seen swimming there ([McComb 2009][mccomb]). Measured on young sharks of 56 cm.
+- **Eyes.** Each eye sees 182 degrees to its side. Ahead both overlap by 32 degrees, three times as much as in a lemon shark or a blacknose shark (computed), which should make them good at judging distance. It is blind close before the snout and for 28 degrees behind the head. Swinging the head by 17 degrees while swimming makes up for a part of the blind spot in front. From top to bottom the two eyes together cover the full circle, but close above the head lies a large blind spot, and small fish have been seen swimming there ([McComb 2009][mccomb]). Measured on young sharks of 56 cm. The pupil is nearly round, only a little wider than high ([McComb 2010][mccombpupil]).
 - **On its side.** At night they tilt about 60 degrees and spend 82 percent of the time more than 30 degrees over. By day it is 48 percent. One round from left to right and back takes about 12 min at night. The likely gain is saved strength. By day the tilting may help the school to stay together ([Animal Biotelemetry 2020][royer]).
 - **The night.** Up to seven steep dives to 600 to 900 m with hard strokes. The tail beats faster and more evenly at night than by day ([Animal Biotelemetry 2020][royer]).
 - **Food.** Sardines, herring, mackerel, rays, other sharks, squid, crabs and their kin. The wide head has room for more sensors that feel electric fields ([Save Our Seas][saveourseas]).
@@ -398,6 +398,7 @@ Opened and used:
 35. [Jet propulsion in marine invertebrates, Journal of Experimental Biology 2021][jets]
 36. [Jellyfish and Comb Jellies, Smithsonian Ocean][smithsonian]
 37. [Bartashevich et al. 2024, how sardines escape marlins, Communications Biology][fountain]
+38. [McComb, Frank, Hueter and Kajiura 2010, eyes of three coastal sharks, Physiological and Biochemical Zoology][mccombpupil]
 
 Found by search and read in excerpts only, for the table of food and the tusks:
 
@@ -442,6 +443,7 @@ Found by search and read in excerpts only, for the table of food and the tusks:
 [klimley]: https://escholarship.org/content/qt2qg6s9t5/qt2qg6s9t5_noSplash_940fa5640b7c1d2669358db7a1f6c62d.pdf
 [saveourseas]: https://saveourseas.com/worldofsharks/species/scalloped-hammerhead-shark
 [mccomb]: https://www.fau.edu/science/documents/mtk09.pdf
+[mccombpupil]: https://www.fau.edu/science/documents/mfhk10.pdf
 [royer]: https://link.springer.com/10.1186/s40317-020-00196-x
 [stevens]: https://etheses.whiterose.ac.uk/16981/1/Guy%20Stevens_Doctoral%20Thesis_Conservation%20and%20Population%20Ecology%20of%20Manta%20Rays%20in%20the%20Maldives_2016.pdf
 [hitchhiker]: https://pmc.ncbi.nlm.nih.gov/articles/PMC8279400
