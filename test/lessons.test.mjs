@@ -24,13 +24,33 @@ const ALL = Object.keys(texts.lessons).sort();
 test('every lesson is taught at some moment, and learned by doing it', () => {
   const taught = new Set();
   const hud = /** @type {any} */ ({ teach: (id) => taught.add(id), say() {} });
-  const flight = { animal: { position: new Vector3(), spec: SPECIES.humpback } };
+  const flight = {
+    animal: { position: new Vector3(), spec: SPECIES.humpback },
+    near: null,
+    altitude: 5000,
+    sea: null,
+    touch: { strength: 0, rub: 0 },
+  };
+  const world = { vents: { list: [] } };
   // the first minutes of a voyage: there is food, half a song and a world that hears it
-  const { step } = createMoments({ flight, hud, swarms: { nearest: () => ({ food: { kind: 'krill' } }) }, voice: { hearing: {} } });
+  const { step } = createMoments({ world, flight, hud, swarms: { nearest: () => ({ food: { kind: 'krill' } }) }, voice: { hearing: {} } });
   Object.assign(state, { song: 35, seconds: 0 });
   step();
   assert.ok(!taught.has('roll') && !taught.has('autopilot'), 'everything at once');
   for (; state.seconds < 180; state.seconds++) step();
+  // then low over a world that sleeps, over a sea, over ice and close to a geyser, and down to the ground
+  assert.ok(!taught.has('dive'));
+  const sea = { radius: 3000, wake: 0.4, deep: 100, ice: null };
+  Object.assign(flight, { near: sea, altitude: 60 });
+  step();
+  assert.ok(!taught.has('dive'), 'it is frozen');
+  sea.wake = 1;
+  step();
+  assert.ok(taught.has('dive') && !taught.has('ram') && !taught.has('ride') && !taught.has('rub'));
+  flight.near = { ...sea, ice: {} };
+  world.vents.list.push({ place: new Vector3(200, 0, 0), power: 0.03 });
+  flight.touch.strength = 0.5;
+  step();
   // and an animal that listens
   const life = {};
   watchFriendships({ life: { on: (event, listener) => (life[event] = listener) }, hud, audio: {} });
