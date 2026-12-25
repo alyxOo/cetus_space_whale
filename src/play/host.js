@@ -4,7 +4,7 @@
 /**
  * @typedef {object} App everything may be missing
  * @property {() => void} [quit]
- * @property {(name: string, text: string) => boolean} [save] puts a file into the downloads
+ * @property {(name: string, text: string) => boolean} [save] puts a file into the downloads, or writes the one from last time again
  * @property {(on: boolean) => void} [keepAwake] the screen stays on
  */
 const app = () => /** @type {App} */ (globalThis.app ?? {});

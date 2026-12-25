@@ -102,7 +102,7 @@ Everything that steers ends in a stick, `{ x, y, fast, rest, sing }`, and `play/
 `story.js` says which worlds a voyage is about and how much of a song each needs. `rules.js` puts together `voice`, `waking`, `arrivals`, `friendships`, `childhood`, `course`, `display`, `lessons` and `progress` from its folder.
 `state.js` holds what is going on, and what outlives the page: the logbook and how old your calves are.
 
-`savefile.js` makes one small JSON file of everything in `core/store.js` and reads it back. Chrome and Edge get one file that is written again and again, other browsers a new download at a good moment, an app writes it by itself, and where nothing works there is a text to copy.
+`savefile.js` makes one small JSON file of everything in `core/store.js` and reads it back. Chrome and Edge get one file that is written again and again, other browsers a new download at a good moment, the Android app keeps one file in the downloads, and where nothing works there is a text to copy.
 `check()` takes over only what the game knows, `merge()` unites it with what is here, so nobody loses anything by loading. What the same game writes in another tab comes in as well. A new setting has to be added to `CHECKS.prefs` or to `STAYS_HERE`, a test reminds you.
 
 `host.js` is the only place that knows about the apps around the page.

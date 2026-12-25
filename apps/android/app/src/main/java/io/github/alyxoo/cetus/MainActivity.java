@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
@@ -111,11 +113,16 @@ public final class MainActivity extends ComponentActivity {
   /** What the page may ask of the app, see src/play/host.js. It calls these on a thread of its own */
   private final class App {
     /**
-     * Puts a file into the downloads. If there is one of this name, Android puts a number behind it.
-     * It only counts to 32 and then throws, so the page tries another name when it hears false
+     * Keeps one file in the downloads: the one from last time is written again, as long as it is there. Which one that is
+     * goes together with everything else that the app knows, so whoever has lost the progress does not lose the file too.
+     * If there is another file of this name, Android puts a number behind it. It only counts to 32 and then throws,
+     * so the page tries another name when it hears false
      */
     @JavascriptInterface
     public boolean save(String name, String text) {
+      SharedPreferences notes = getSharedPreferences("save", MODE_PRIVATE);
+      String last = notes.getString("file", null);
+      if (last != null && isThere(Uri.parse(last)) && write(Uri.parse(last), text)) return true;
       ContentResolver resolver = getContentResolver();
       ContentValues about = new ContentValues();
       about.put(MediaStore.Downloads.DISPLAY_NAME, name);
@@ -127,12 +134,30 @@ public final class MainActivity extends ComponentActivity {
         return false;
       }
       if (file == null) return false;
-      try (OutputStream out = resolver.openOutputStream(file)) {
-        if (out == null) throw new IOException("no way to write");
+      if (!write(file, text)) {
+        resolver.delete(file, null, null);
+        return false;
+      }
+      notes.edit().putString("file", file.toString()).apply();
+      return true;
+    }
+
+    /** neither deleted nor in the bin, which a list of all downloads leaves out */
+    private boolean isThere(Uri file) {
+      Uri all = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+      String[] id = {file.getLastPathSegment()};
+      try (Cursor found = getContentResolver().query(all, null, "_id=?", id, null)) {
+        return found != null && found.getCount() > 0;
+      }
+    }
+
+    /** "wt": nothing of a longer text from before stays behind this one */
+    private boolean write(Uri file, String text) {
+      try (OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
+        if (out == null) return false;
         out.write(text.getBytes(StandardCharsets.UTF_8));
         return true;
-      } catch (IOException e) {
-        resolver.delete(file, null, null);
+      } catch (IOException | SecurityException e) {
         return false;
       }
     }

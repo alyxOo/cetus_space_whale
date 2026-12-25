@@ -31,11 +31,20 @@ async function tryApp() {
   console.log(`the page is there: ${await page.evaluate(() => navigator.userAgent)}`);
   await page.waitForFunction(() => !document.getElementById('lost').hidden, null, { timeout: 120000, polling: 500 });
   await take(path.join(pictures, 'without-webgl.jpg'));
-  const isSaved = await page.evaluate(() => window.app.save('cetus-trial.json', '{}'));
-  if (!isSaved || !(await shell('ls /sdcard/Download')).includes('cetus-trial.json')) throw new Error('no file came into the downloads');
+  const files = async () => (await shell('ls /sdcard/Download')).split(/\s+/).filter((name) => name.includes('cetus-trial'));
+  const save = async (text) => {
+    if (!(await page.evaluate((all) => window.app.save('cetus-trial.json', all), text))) throw new Error('no file came into the downloads');
+    const names = await files();
+    const content = await shell('cat /sdcard/Download/cetus-trial.json');
+    if (names.length !== 1 || content !== text) throw new Error(`it should be one file with ${text}, but ${names} holds ${content}`);
+  };
+  await save('{"awake":["mira","menkar"]}');
+  await save('{}');
+  await shell('rm /sdcard/Download/cetus-trial.json');
+  await save('{"awake":["mira"]}');
   await page.evaluate(() => window.app.keepAwake(true));
   if (await page.evaluate(() => fetch('https://example.com/').then(Boolean, () => false))) throw new Error('it can go online');
-  console.log('it writes files and stays offline');
+  console.log('it keeps one file up to date, makes a new one when that has gone, and stays offline');
   await page.evaluate((prefs) => localStorage.setItem('cetus2-prefs', JSON.stringify(prefs)), WEAK);
   await page.waitForTimeout(10000); // it reaches the disk a little later
   // on this screen there is nowhere to go back to, so the app steps aside
