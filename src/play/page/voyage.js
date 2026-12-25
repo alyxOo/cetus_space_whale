@@ -14,6 +14,9 @@ export function countWorlds(voyage, { awake, visited } = /** @type {{ awake: Set
   return { done: list.filter((body) => found.has(body.id)).length, total: list.length };
 }
 
+/** units from where you are to the edge of a place, as the display counts them too. 0 if nobody knows */
+export const farTo = ({ position, radius }) => (here.position && position ? max(0, here.position.distanceTo(position) - radius) : 0);
+
 const FATHOM = 1.83 / 1.1; // units. The game counts in units of 1.1 metres and shows fathoms
 /** a distance as a rounded number of fathoms: 2 digits count, so that it does not flicker */
 export function roundFar(units) {

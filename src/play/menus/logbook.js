@@ -2,7 +2,7 @@
 import { SPECIES, SPECIES_IDS } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
 import { at, make, shape } from '../page/elements.js';
-import { here, isSleeper, roundFar } from '../page/voyage.js';
+import { farTo, here, isSleeper, roundFar } from '../page/voyage.js';
 import { isFriend, logbook, state } from '../state.js';
 import { trustDots } from './animals.js';
 import { drawChart } from './chart.js';
@@ -52,8 +52,6 @@ export function countFound() {
   const all = TABS.flatMap((tab) => ENTRIES[tab]());
   return { known: all.filter((entry) => entry.known).length, all: all.length };
 }
-/** units from where you are, or 0 if nobody knows */
-const farFrom = ({ position }) => (here.position && position ? here.position.distanceTo(position) : 0);
 
 /** setCourse(id) offers "Swim there", and resume() goes back to the water. Without setCourse there is no such button */
 export function createLogbook({ screens, setCourse, resume }) {
@@ -101,7 +99,7 @@ export function createLogbook({ screens, setCourse, resume }) {
   }
 
   /** what stands at the end of a line: how things are, or how far it still is */
-  const endOf = (entry) => (entry.known ? entry.status : farFrom(entry) ? words.far(roundFar(farFrom(entry))) : '');
+  const endOf = (entry) => (entry.known ? entry.status : farTo(entry) ? words.far(roundFar(farTo(entry))) : '');
   const makeLine = (entry) =>
     make(
       'li',
@@ -121,7 +119,7 @@ export function createLogbook({ screens, setCourse, resume }) {
     );
   /** what you know comes first, and whatever is close comes first among the rest */
   function makeList(entries) {
-    const hidden = entries.filter((entry) => !entry.known).sort((a, b) => farFrom(a) - farFrom(b));
+    const hidden = entries.filter((entry) => !entry.known).sort((a, b) => farTo(a) - farTo(b));
     const known = entries.filter((entry) => entry.known);
     return [
       make('ul', {}, ...known.map(makeLine)),
@@ -138,7 +136,7 @@ export function createLogbook({ screens, setCourse, resume }) {
       make('h3', {}, known ? entry.name : '?'),
       known && entry.line && line(entry.line),
       entry.waits && line(words.awaken),
-      species ? line(whereItLives(species)) : !known && line(lookFor(entry.position)),
+      species ? line(whereItLives(species)) : !known && line(lookFor(entry)),
       species && known && line(texts.eats(Object.keys(SPECIES[species].eats))),
       species && !isFriend(species) && trustDots(species),
       known && make('ul', {}, ...entry.facts.map((fact) => make('li', {}, fact))),

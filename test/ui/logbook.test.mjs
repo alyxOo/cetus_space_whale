@@ -1,0 +1,61 @@
+// What the logbook says about places has to be true: how far they are, where to look, and who lives there. With the real worlds of Cetus.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { PHENOMENA } from '../../src/data/phenomena.js';
+import { texts } from '../../src/data/texts.js';
+import { VOYAGES } from '../../src/data/voyages.js';
+import { isMissing as skip } from '../chrome.mjs';
+import { claimSlot } from '../slots.mjs';
+import { createPage, open } from './page.mjs';
+
+const plain = ({ x, y, z }) => ({ x, y, z });
+const { id, homes, main } = VOYAGES.cetus;
+const bodies = VOYAGES.cetus.bodies.map(({ at, line, ...body }) => ({ ...body, position: plain(at), gloss: line, sleeps: true }));
+/** as world/phenomena.js hands them over. A shower that does not fall waits far away from everything, see world/phenomena/meteors.js */
+const sights = PHENOMENA.cetus.map(({ position, ...sight }) => ({
+  ...sight,
+  position: sight.kind === 'meteors' ? { x: 0, y: 1e8, z: 0 } : plain(position ?? { x: 5000, y: 0, z: 9000 }),
+}));
+
+let browser;
+let page;
+const problems = [];
+before(async () => {
+  if (skip) return;
+  await claimSlot();
+  ({ browser, page } = await open(await createPage(), { size: [1200, 700], problems }));
+});
+after(async () => {
+  await browser?.close();
+  assert.deepEqual(problems, []);
+});
+
+/** opens the logbook in the middle of a voyage, with an entry of one of its lists. known: ids of worlds that were found. Returns what stands there */
+const openAt = (tab, entry, known = []) =>
+  page.evaluate(
+    ({ voyage, sights, tab, entry, known }) => {
+      Object.assign(ui.logbook, { worlds: Object.fromEntries(known.map((id) => [id, {}])) });
+      ui.scene('logbook'); // you are at 9000, 1000, 12000
+      ui.menus.setVoyage(voyage, sights);
+      ui.menus.show('logbook');
+      document.querySelector(`#logbookTabs [data-tab="${tab}"]`).click();
+      const line = document.querySelector(`#entries [data-id="${entry}"]`);
+      line.click();
+      return {
+        line: line.querySelector('small').textContent,
+        words: [...document.querySelectorAll('#entry .line')].map((e) => e.textContent),
+        canSwim: !!document.querySelector('#entry .plate'),
+        marks: document.querySelectorAll('.chart .spot').length,
+      };
+    },
+    { voyage: { id, homes, main, bodies }, sights, tab, entry, known },
+  );
+
+test('a world is as far away as the display says: to its ground, not to its middle', { skip }, async () => {
+  const world = bodies.find((body) => body.id === 'menkar');
+  const far = Math.hypot(world.position.x - 9000, world.position.y - 1000, world.position.z - 12000) - world.radius;
+  const fathoms = Number(((far * 1.1) / 1.83).toPrecision(2)).toLocaleString('en-US');
+  const { line, words } = await openAt('worlds', 'menkar');
+  assert.equal(line, `${fathoms} fathoms`);
+  assert.ok(words[0].includes(`about ${fathoms} fathoms`), words[0]);
+});

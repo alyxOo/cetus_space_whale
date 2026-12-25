@@ -2,12 +2,12 @@
 import { atan2, hypot, PI, round } from '../../core/math.js';
 import { SPECIES } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
-import { here, roundFar } from '../page/voyage.js';
+import { farTo, here, roundFar } from '../page/voyage.js';
 import { logbook, state } from '../state.js';
 
 const SECTORS = ['ahead', 'aheadRight', 'right', 'behindRight', 'behind', 'behindLeft', 'left', 'aheadLeft'];
 
-/** direction and distance of a place from where you are, or null on the title. Up is up, however you roll */
+/** in which direction a place lies from where you are, or null on the title. Up is up, however you roll */
 function bearing(position) {
   const { position: from, forward } = here;
   if (!from || !position) return null;
@@ -18,16 +18,15 @@ function bearing(position) {
   const { compass } = texts;
   const level = hypot(ahead, right);
   const height = atan2(up, level);
-  const far = hypot(level, up);
-  if (height > 1) return { where: compass.above, far };
-  if (height < -1) return { where: compass.below, far };
+  if (height > 1) return compass.above;
+  if (height < -1) return compass.below;
   const where = compass[SECTORS[(round(atan2(right, ahead) / (PI / 4)) + 8) % 8]];
-  return { where: where + (height > 0.35 ? compass.andAbove : height < -0.35 ? compass.andBelow : ''), far };
+  return where + (height > 0.35 ? compass.andAbove : height < -0.35 ? compass.andBelow : '');
 }
-/** where to look for something that is not found yet */
-export function lookFor(position) {
-  const found = bearing(position);
-  return found ? texts.logbook.look(found.where, roundFar(found.far)) : texts.logbook.lookLater;
+/** where to look for a world or a landmark that is not found yet */
+export function lookFor(place) {
+  const where = bearing(place.position);
+  return where ? texts.logbook.look(where, roundFar(farTo(place))) : texts.logbook.lookLater;
 }
 export function whereItLives(species) {
   const { home: lives } = texts.species[species];
@@ -38,6 +37,6 @@ export function whereItLives(species) {
   if (!place) return roams;
   const { id } = place;
   if (id in logbook.worlds || id in logbook.phenomena || state.awake.has(id) || state.visited.has(id)) return lives(place.name);
-  const found = bearing(place.position);
-  return found ? texts.logbook.livesUnknown(found.where) : roams;
+  const where = bearing(place.position);
+  return where ? texts.logbook.livesUnknown(where) : roams;
 }
