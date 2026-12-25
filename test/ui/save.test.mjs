@@ -203,6 +203,12 @@ test('what was done in another tab is here at once, so that an old tab does not 
   await page.waitForFunction(() => document.getElementById('titleLine').textContent === '3 of 14 worlds awake');
   assert.equal(await page.textContent('#pickAnimal b'), 'Orca');
   assert.deepEqual(await page.evaluate(() => [...ui.state.awake].sort()), ['diphda', 'menkar', 'mira']);
+  await scene(page, 'steer');
+  await page.waitForTimeout(700);
+  assert.ok(
+    await page.evaluate(() => document.getElementById('lesson').classList.contains('away')),
+    'what was learned there is known here',
+  );
 });
 
 test('the game hears of a loaded save at once, and then everything goes on as usual', { skip }, async () => {
