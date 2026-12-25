@@ -113,14 +113,14 @@ export const audio = {
   },
 
   /* ---------- music ---------- */
-  /** cetus, solar or endless. seed: which endless sky */
+  /** cetus, solar or endless, for every voyage that begins. The music goes on if it is the same one again. seed: which endless sky */
   piece(id, seed = 1) {
-    if (wish.piece === id && wish.seed === seed) return;
+    const isSame = wish.piece === id && wish.seed === seed;
     Object.assign(wish, { piece: id, seed });
-    if (!music) return;
+    voices?.setSea(seaOf(wish));
+    if (isSame || !music) return;
     music.stop();
     startMusic();
-    voices.setSea(seaOf(wish));
   },
   /** how many worlds are awake: each of the first six brings another player. now: without a fade */
   layers(count, now) {

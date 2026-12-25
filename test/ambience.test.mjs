@@ -7,6 +7,7 @@ import { advanceClock } from './bodies.mjs'; // the modules that need a picture 
 import { texts } from '../src/data/texts.js';
 import { VOYAGES } from '../src/data/voyages.js';
 import { loadVoyage } from '../src/play/state.js';
+import { createSoundCard } from './soundcard.mjs';
 import { worldOf } from './standins.mjs';
 
 const { createAmbience } = await import('../src/play/ambience.js');
@@ -106,6 +107,32 @@ test('a voyage begins with a mood of its own and not with the finale of the last
   assert.deepEqual(moods, ['near'], 'too early');
   for (let t = 0; t < 0.2; t += 1 / 60) ambience.update(1 / 60, 'play');
   assert.deepEqual(moods, ['near', 'drift']);
+});
+
+test('nobody sings on from before when the same voyage begins anew', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+  const card = createSoundCard();
+  globalThis.window = /** @type {any} */ ({
+    AudioContext: function AudioContext() {
+      return card;
+    },
+  });
+  const { audio } = await import('../src/audio/audio.js');
+  /** lets seconds pass, and counts the parts of a song that begin meanwhile. Nobody else plays a painted sound here */
+  const listen = (seconds) => {
+    const before = card.sources.length;
+    for (let s = 0; s < seconds; s += 0.04) {
+      card.currentTime += 0.04;
+      t.mock.timers.tick(40);
+    }
+    return card.sources.slice(before).filter(({ buffer, loop }) => buffer && !loop).length;
+  };
+  audio.start();
+  audio.piece('cetus', 1);
+  audio.voice('humpback', 'song', { seed: 3, distance: 40 });
+  assert.ok(listen(4) >= 2, 'it sings');
+  audio.piece('cetus', 1); // loaded once more
+  assert.equal(listen(8), 0, 'it is not here any more');
 });
 
 test('three breaths, the later ones softer, and none of them in the middle of a song, in a cloud, with an open mouth or on its back', () => {
