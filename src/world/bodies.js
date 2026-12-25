@@ -7,6 +7,7 @@ import { airSteps, createAir } from './bodies/air.js';
 import { createClouds } from './bodies/clouds.js';
 import { createDome } from './bodies/dome.js';
 import { createGroundMaterial } from './bodies/ground.js';
+import { createIce } from './bodies/ice.js';
 import { createPhotographs } from './bodies/photographs.js';
 import { createRecord } from './bodies/record.js';
 import { createRelief } from './bodies/relief.js';
@@ -73,8 +74,10 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     shell,
     photographs,
   });
+  const ice = shell ? createIce({ radius, inward: spin.inward }) : null;
   const uniforms = {
     ...relief.uniforms,
+    ...ice?.uniforms,
     ...waking.uniforms,
     ...dome.uniforms,
     ...clouds.uniforms,
@@ -105,7 +108,8 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     highest: lift * radius,
     stuff: spec.stuff ?? recipe.stuff,
     deep: deep * radius,
-    shell,
+    ice,
+    isOpen: (p) => deep > 0 && record.wake >= 1 && (!ice || ice.openAt(toEye.copy(p).sub(position)) > 0),
     ring: rings && { inner: rings.inner, outer: rings.outer, axis: spin.axis },
     uniforms,
     ground: (p) => heightOf(relief.at, p),
@@ -123,6 +127,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
       ground.geometry = dome.aim(toEye, distance);
       clouds.update(time, distance, ground.geometry, waking.uniforms.uWake.value > 0);
       relief.update(dt, distance / radius, toEye);
+      ice?.update(dt);
       rings?.update(eye);
     },
     dispose() {

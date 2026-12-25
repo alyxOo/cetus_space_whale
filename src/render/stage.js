@@ -52,5 +52,6 @@ export const shared = {
   uVol: { value: null }, // the block of tileable noise
   uSky: { value: null }, // the painted sky, a cube map holding the square root of the colour
   uOnce: { value: 1 }, // always 1, see PAINT in render/glsl.js
+  uUnder: { value: 0 }, // 1 while the eye is below the surface of a sea or in the clouds of a giant
   uSize: { value: 1 }, // how large the animal is that you are, 1 is a humpback. What fades close to the eye does so at a distance that fits it
 };

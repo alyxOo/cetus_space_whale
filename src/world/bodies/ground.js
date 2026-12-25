@@ -5,6 +5,7 @@ import { RING_SHADOW } from '../rings.js';
 import { CHART } from '../surfaces/photographed.js';
 import { COVER } from './clouds.js';
 import { DOME } from './dome.js';
+import { ICE } from './ice.js';
 import { MARKS } from './marks.js';
 import { RELIEF } from './relief.js';
 import { SEABED } from './seabed.js';
@@ -17,12 +18,12 @@ void main(){
   vP=P;vW=(modelMatrix*q).xyz;gl_Position=projectionMatrix*modelViewMatrix*q;
 }`;
 
-const fragment = ({ colour, map }, { CLOUDS, AIR: hasAir, RINGS }) => `
+const fragment = ({ colour, map }, { CLOUDS, AIR: hasAir, RINGS, SHELL }) => `
 uniform mat4 modelMatrix;
 uniform float uWake,uHum,uR,uFine,uCloud,uAirH;uniform vec3 uDir,uAir,uAirK,uCtr,uInk[6],uEye;uniform vec4 uMix;
 varying vec3 vP,vW;
 ${RELIEF}${map ? 'uniform sampler2D uMap,uExtra,uNight;' + CHART : ''}${hasAir ? AIR : ''}${CLOUDS ? COVER : ''}${RINGS ? RING_SHADOW : ''}
-${SEABED.head}${MARKS.head}${WAVES}
+${SEABED.head}${SHELL ? ICE.head : ''}${MARKS.head}${WAVES}
 // craggy noise and its slope
 float crag(vec3 q){float n=VOL(q).g;return n*.45+.55-1.1*abs(n-.5);}
 vec3 slope(vec3 q){float a=crag(q);return vec3(crag(q+vec3(.012,0.,0.)),crag(q+vec3(0.,.012,0.)),crag(q+vec3(0.,0.,.012)))-a;}
@@ -42,6 +43,7 @@ void main(){
   float far=length(E);vec3 V=E/far;
   float ndv=clamp(dot(G,V),0.,1.),gl=dot(G,L),night=1.-smoothstep(-.12,.16,gl);
   float face=smoothstep(.02,.30,ndv),mid=(1.-smoothstep(uR*1.6,uR*4.5,far))*face,near=(1.-smoothstep(240.,1300.,far))*face,nearer=(1.-smoothstep(60.,360.,far))*face,close=(1.-smoothstep(16.,95.,far))*face;
+${SHELL ? ICE.code : ''}
   vec4 m=uSharpen>.999?textureCube(uSharp,P):uSharpen>.001?mix(textureCube(uBase,P),textureCube(uSharp,P),uSharpen):textureCube(uBase,P);
   vec2 s=m.gb*2.-1.;
   vec3 D=P*uFine,alb=vec3(.2),glow=vec3(0.),fine=vec3(0.);
