@@ -15,7 +15,7 @@ CORE.addScaledVector(BAND, -CORE.dot(BAND)).normalize();
 const PAINTED = `
 uniform vec3 uCool[2],uWarm[2];uniform float uNatural;uniform vec3 uBand,uCore;
 vec4 paint(vec3 d){
-  vec3 p=d*1.55+vec3(4.,1.,7.),s=normalize(uSunP);
+  vec3 p=d*1.55+vec3(4.,1.,7.),s=normalize(uSunP+1e-4); // our own Sun stands right in the middle, and nothing has no direction
   vec3 q=vec3(fb(p+1.7,5),fb(p+9.2,5),fb(p+17.3,5)),r=vec3(fb(p*1.3+1.9*q+3.1,5),fb(p*1.3+1.9*q+8.4,5),fb(p*1.3+1.9*q+15.,5));
   float n=.5+.62*fb(p*1.15+2.3*r,7),f=pow(max(0.,1.-abs(fb(p*2.1+1.6*r+5.,6))),9.),sd=.5+.5*dot(d,s);
   float off=dot(d,uBand),band=exp(-pow(off*2.3+.35*q.x,2.)),gas=smoothstep(.50,.98,n*(.70+.62*band));
