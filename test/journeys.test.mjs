@@ -343,3 +343,23 @@ test('the autopilot sings until a large world is awake, which takes the whole so
   assert.ok(diphda.awake, `${Math.round(diphda.wake * 100)} percent after ${Math.round(seconds)} s`);
   game.leave();
 });
+
+test('the autopilot swims through a wormhole once, and then it goes on', async () => {
+  for (const species of ['orca', 'narwhal']) {
+    await game.start({ voyage: 'cetus', species, auto: true, fresh: true });
+    const { pilot, flight } = game.parts;
+    const hole = placeOf('wormhole');
+    const before = hole.position.clone();
+    flight.put(before.clone().addScaledVector(before.clone().normalize(), hole.radius * 1.5), before);
+    before.copy(game.player.position);
+    pilot.goTo(hole);
+    let jumps = 0;
+    run(60, () => {
+      if (before.distanceTo(game.player.position) > 100000) jumps++;
+      before.copy(game.player.position);
+    });
+    assert.equal(jumps, 1, species);
+    assert.notEqual(pilot.goal.thing, hole);
+    game.leave();
+  }
+});
