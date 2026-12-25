@@ -9,6 +9,7 @@ const time = (t) => (number(t) >= 0 ? t : refuse(`the time ${t}`));
 /** something that can be turned while it sounds */
 class Param {
   lowest = Infinity; // of all values that anybody has asked for
+  plan = []; // what was asked for and when, [seconds, value] in the order of time
   constructor(value, most = Infinity) {
     this.now = this.goal = value; // goal: what was asked for last
     this.most = most;
@@ -25,26 +26,33 @@ class Param {
     this.ask(x);
     this.now = x;
   }
-  setValueAtTime(x, t) {
+  askAt(x, t) {
     this.ask(x);
-    time(t);
+    const { plan } = this;
+    let i = plan.length;
+    while (i > 0 && plan[i - 1][0] > time(t)) i--;
+    plan.splice(i, 0, [t, x]);
+  }
+  /** where it is or where it is going at that time */
+  goalAt(t) {
+    return this.plan.findLast(([at]) => at <= t)?.[1] ?? this.now;
+  }
+  setValueAtTime(x, t) {
+    this.askAt(x, t);
   }
   linearRampToValueAtTime(x, t) {
-    this.ask(x);
-    time(t);
+    this.askAt(x, t);
   }
   exponentialRampToValueAtTime(x, t) {
     if (x === 0) refuse('a curve that would never get to 0');
-    this.ask(x);
-    time(t);
+    this.askAt(x, t);
   }
   setTargetAtTime(x, t, slow) {
-    this.ask(x);
-    time(t);
+    this.askAt(x, t);
     time(slow);
   }
   cancelScheduledValues(t) {
-    time(t);
+    while (this.plan.at(-1)?.[0] >= time(t)) this.plan.pop();
   }
 }
 

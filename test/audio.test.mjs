@@ -215,6 +215,23 @@ test('every sound ends by itself', () => {
   assert.equal(sounding(), 0, 'krill is still heard');
 });
 
+test('the wind and the water in your mouth stop when nobody asks for them any more: another animal, another voyage, the title', () => {
+  const card = createSoundCard();
+  const engine = createEngine(card);
+  const music = createMusic(engine, 'cetus');
+  const sounds = createSounds(engine, () => music);
+  const open = () => card.gains.filter(({ gain }) => gain.goalAt(card.currentTime) > 0).length;
+  const silence = open();
+  for (let frame = 0; frame < 120; frame++) {
+    sounds.speed(2000);
+    sounds.filterRush(1);
+    assert.equal(open(), silence + 2, 'both are heard as long as somebody asks');
+    card.currentTime += 1 / 30;
+  }
+  card.currentTime += 0.5;
+  assert.equal(open(), silence, 'and then they stop');
+});
+
 test('a place that hums is built once, and only when you come near', () => {
   const { sounds, sounding, wait } = createDesk();
   for (const place of PLACES) sounds.near(place, 0.01);

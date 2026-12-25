@@ -1,6 +1,8 @@
 // The nodes a sound is built from, one line for each: made, set, and connected to where it goes.
 // A target is another node, or a parameter of one that shall move.
 
+const PATIENCE = 0.4; // seconds. Whoever has not asked for something for so long does not want it any more
+
 /** @param {BaseAudioContext} context */
 export function createNodes(context) {
   const gain = (value, ...targets) => {
@@ -62,10 +64,21 @@ export function createNodes(context) {
     if (seconds) source.stop(at + seconds);
     return source;
   };
+  /**
+   * For what is asked for in every frame, such as the wind of your speed. It goes to 0 by itself as soon as nobody asks any more: another animal, another
+   * voyage or a pause. slow: about how many seconds it takes to get there
+   * @param {AudioParam} level
+   */
+  const whileAsked = (level, value, slow) => {
+    const now = context.currentTime;
+    level.cancelScheduledValues(now);
+    level.setTargetAtTime(value, now, slow);
+    level.setTargetAtTime(0, now + PATIENCE, slow);
+  };
   const bufferOf = (samples, rate) => {
     const buffer = context.createBuffer(1, samples.length, rate);
     buffer.copyToChannel(samples, 0);
     return buffer;
   };
-  return { gain, filter, panner, delay, swing, play, bufferOf };
+  return { gain, filter, panner, delay, swing, play, whileAsked, bufferOf };
 }
