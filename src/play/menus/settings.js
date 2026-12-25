@@ -12,7 +12,7 @@ export function createSettings({ handlers, change, saveRow }) {
   const words = texts.settings;
   const pages = {
     controls: createControls({ change }).rows,
-    graphics: createGraphics({ change, fullscreen: handlers.fullscreen, redraw: drawPage }).rows,
+    graphics: createGraphics({ change, fullscreen: handlers.fullscreen }).rows,
     sound: createVolume({ setVolume: handlers.setVolume, tryVolume: handlers.tryVolume, change }).rows,
     file: () => [saveRow()],
   };
@@ -27,12 +27,9 @@ export function createSettings({ handlers, change, saveRow }) {
       at('settingsPage').scrollTop = 0;
     },
   });
-  function drawPage() {
-    redrawRows(at('settingsPage'), pages[open]().filter(Boolean));
-  }
   function draw() {
     tabs.draw(open);
-    drawPage();
+    redrawRows(at('settingsPage'), pages[open]().filter(Boolean));
     handlers.listen(open === 'sound'); // so that every fader can be heard, even in a pause
   }
   return {
@@ -40,9 +37,6 @@ export function createSettings({ handlers, change, saveRow }) {
     /** the next time the settings begin with this page. id: controls, graphics, sound or file */
     turnTo(id) {
       open = id;
-    },
-    get open() {
-      return open;
     },
   };
 }

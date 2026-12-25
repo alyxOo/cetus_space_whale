@@ -85,6 +85,13 @@
   background: linear-gradient(#59c8ff 8%, #eafaff 44%, #fff 52%, #ffc4e4 60%, #ff5fb0 96%);
   background-clip: text;
 }
+@media (forced-colors: active) {
+  .sheet h2,
+  #lost h2 {
+    color: CanvasText;
+    background: none;
+  }
+}
 /* what is longer than the screen slides under both of its ends */
 .page {
   overflow: hidden auto;
