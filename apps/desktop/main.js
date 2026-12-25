@@ -85,8 +85,9 @@ function openWindow() {
 function start() {
   protocol.handle('cetus', answer);
   session.defaultSession.setPermissionRequestHandler((contents, permission, decide) => decide(ALLOWED.has(permission)));
-  // only a Mac has a menu outside of the window, and there it is needed for Cmd+Q
-  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'windowMenu' }]) : null);
+  // only a Mac has a menu outside of the window, and there it is needed for Cmd+Q, and for Cmd+C and Cmd+V with the number of a sky
+  const menu = ['appMenu', 'editMenu', 'windowMenu'].map((role) => ({ role }));
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate(menu) : null);
   openWindow();
 }
 if (!app.requestSingleInstanceLock()) app.quit();
