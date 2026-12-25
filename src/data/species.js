@@ -5,10 +5,13 @@
  * @typedef {object} Species
  * @property {string} name
  * @property {'mammal' | 'fish'} kind
- * @property {number} seed which of its kind you are. It decides over your skin, your voice, and whether you are a bull or a cow. Your calf swims beside its
- *   mother, so the orca with this number is a cow. The narwhal has a tusk, as a few of the females do
+ * @property {number} seed which of its kind you are. It decides over your skin, your voice, and whether you look like a bull or a cow. Your calf swims beside
+ *   its mother, so the orca with this number is a cow. The narwhal has a tusk, as a few of the females do
  * @property {number} length nose to tail in units. One unit is 1.1 metres, and all of them are as large as in the sea. Of the whales up to the notch between
- *   the flukes, of the narwhal without its tusk. A manta is measured from the tips of its head fins to the root of its tail, its wings are 3.6 units wide
+ *   the flukes, of the narwhal without its tusk. A manta is measured from the tips of its head fins to the root of its tail, its wings are 3.6 units wide.
+ *   Where males grow larger this is a female, because you are one
+ * @property {{ share?: number, longer?: number }} [males] share: how many of the grown ones in a group are males, 0 to 1, where they look different.
+ *   longer: how many times as long as a female they are, where that is easy to see
  * @property {number} [young] how long a newborn is, as a share of its mother. Fish leave theirs alone
  * @property {number} [grown] and how long it is when it is weaned or leaves her. Where these come from stands in research/animals.md
  * @property {number} view how large it is as a whole, 1 is the humpback. Whoever you are fills the picture: the camera, the light behind your fins, the rings
@@ -57,10 +60,11 @@ export const SPECIES = {
     name: 'Sperm whale',
     kind: 'mammal',
     seed: 171,
-    length: 14,
-    young: 0.33,
+    length: 10,
+    males: { longer: 1.45 }, // the families have none, see life/social.js
+    young: 0.35,
     grown: 0.61,
-    view: 1.02,
+    view: 0.73,
     swim: { speed: 0.95, turn: 0.78, stroke: 0.75 },
     feeding: 'suction',
     eats: { squid: 1 },
@@ -71,10 +75,11 @@ export const SPECIES = {
     name: 'Orca',
     kind: 'mammal',
     seed: 70,
-    length: 6.3,
+    length: 5.7,
+    males: { share: 0.45, longer: 1.14 },
     young: 0.37,
     grown: 0.7,
-    view: 0.46,
+    view: 0.42,
     swim: { speed: 1.2, turn: 1.3, stroke: 1.35 },
     feeding: 'snap',
     eats: { salmon: 3, herring: 2 },
@@ -100,6 +105,7 @@ export const SPECIES = {
     kind: 'mammal',
     seed: 120,
     length: 4.2,
+    males: { share: 0.62 },
     young: 0.36,
     grown: 0.62,
     view: 0.29,

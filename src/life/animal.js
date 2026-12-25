@@ -12,6 +12,7 @@ import { createPose } from './motion/bend.js';
 import { createEyes } from './motion/eyes.js';
 import { paintSkin, reliefOf, skinWidths } from './skins.js';
 import { BODIES } from './species/index.js';
+import { isBull, usualLength } from './steering.js';
 
 /** @typedef {ReturnType<typeof createAnimal>} Animal */
 
@@ -22,8 +23,6 @@ function shapeOf(species, detail, variant) {
   if (!shapes.has(key)) shapes.set(key, buildAnimal(species, SPECIES[species].length, detail, variant));
   return shapes.get(key);
 }
-/** bulls and cows differ only in some species. The seed decides */
-const isBull = (species, seed) => createRandom(seed * 31 + 5)() < (BODIES[species].bulls ?? 0);
 
 const Z = v3(0, 0, 1);
 const spin = new THREE.Quaternion();
@@ -37,17 +36,19 @@ const local = v3();
  * @param {'high' | 'low'} [options.detail]
  * @param {'adult' | 'calf'} [options.age]
  * @param {number} [options.youth]  of a calf: 1 is built and coloured like a newborn, 0 like a grown one
- * @param {number} [options.scale]
+ * @param {number} [options.scale]  how long it is, as a share of what is usual for one like it
+ * @param {boolean} [options.bull]  a grown male or not. If nobody says it, the seed decides
  * @param {THREE.Object3D} [options.parent]
  * @param {number | true} [options.skin]  how wide the picture of its skin is, true for the largest. Without it the detail decides
  */
-export function createAnimal(species, { seed = 1, detail = 'high', age = 'adult', youth = 1, scale = 1, parent = scene, skin } = {}) {
+export function createAnimal(species, options = {}) {
+  const { seed = 1, detail = 'high', age = 'adult', youth = 1, scale = 1, parent = scene, skin, bull = isBull(species, seed) } = options;
   const spec = SPECIES[species];
   const { flesh, gait } = BODIES[species];
   const isCalf = age === 'calf';
   const young = isCalf ? youth : 0;
-  const size = scale * (isCalf ? (spec.young ?? 0.4) : 1);
-  const variant = { bull: !isCalf && isBull(species, seed), young }; // the tall fin and the tusk come later in life
+  const size = scale * (isCalf ? (spec.young ?? 0.4) : usualLength(species, bull) / spec.length);
+  const variant = { bull: bull && !isCalf && !!spec.males?.share, young }; // the tall fin and the tusk come later in life
   const shape = shapeOf(species, detail, variant);
   const widths = skinWidths(detail, young, skin);
   const paint = paintSkin(species, shape, seed, young, widths.colour);
@@ -85,7 +86,7 @@ export function createAnimal(species, { seed = 1, detail = 'high', age = 'adult'
     seed,
     age,
     youth: young,
-    bull: variant.bull,
+    bull: bull && !isCalf,
     length: spec.length * size,
     girth: shape.girth * size,
     depth: shape.depth * size,

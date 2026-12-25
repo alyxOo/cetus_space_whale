@@ -2,6 +2,7 @@
 // code.
 import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, PI } from '../../core/math.js';
+import { createRandom } from '../../core/random.js';
 import { SPECIES } from '../../data/species.js';
 import { NOSE } from './skin.js';
 
@@ -27,7 +28,7 @@ const BUILD = {
  * @property {number} seed
  * @property {string} age       adult or calf
  * @property {boolean} [ghost]  it is not drawn
- * @property {boolean} [bull]   a male with longer fins or a tusk
+ * @property {boolean} bull     a grown male, for those that look different or grow larger
  * @property {number} length    in units, like girth and depth
  * @property {number} girth     half its width
  * @property {number} depth     half its height
@@ -53,10 +54,21 @@ const BUILD = {
  * @property {() => void} dispose
  */
 
-/** @returns {Body} */
-export function createGhost(species, { seed = 1, age = 'adult', scale = 1 } = {}) {
+/** bulls and cows differ only in some species. If nobody says what somebody is, the seed decides */
+export const isBull = (species, seed) => createRandom(seed * 31 + 5)() < (SPECIES[species].males?.share ?? 0);
+/** how long a grown one is as a rule, in units */
+export const usualLength = (species, bull) => SPECIES[species].length * ((bull && SPECIES[species].males?.longer) || 1);
+
+/**
+ * scale: how long it is, as a share of what is usual for one like it
+ * @param {string} species
+ * @param {{ seed?: number, age?: string, scale?: number, bull?: boolean }} [options]
+ * @returns {Body}
+ */
+export function createGhost(species, { seed = 1, age = 'adult', scale = 1, bull = isBull(species, seed) } = {}) {
   const spec = SPECIES[species];
-  const length = spec.length * scale * (age === 'calf' ? (spec.young ?? 0.4) : 1);
+  const isCalf = age === 'calf';
+  const length = scale * (isCalf ? spec.length * (spec.young ?? 0.4) : usualLength(species, bull));
   const [girth, depth] = BUILD[species];
   const ghost = {
     ghost: true,
@@ -64,6 +76,7 @@ export function createGhost(species, { seed = 1, age = 'adult', scale = 1 } = {}
     spec,
     seed,
     age,
+    bull: bull && !isCalf,
     length,
     girth: girth * length,
     depth: depth * length,

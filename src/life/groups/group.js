@@ -266,15 +266,18 @@ function takePosition(group) {
  * @param {object} options
  * @param {string} options.species
  * @param {number} options.count
- * @param {number} [options.young]  how many of them have a calf
+ * @param {number} [options.young]  how many of them have a calf. These are cows
+ * @param {boolean} [options.bulls]  true: all others are grown males. If nothing is said, everybody is what its seed says
  * @param {Place} options.home
  * @param {number} options.seed
- * @param {(species: string, options: { seed: number, scale?: number, age?: string }) => Body} [options.makeBody]  ghosts, unless you want to see them
+ * @param {(species: string, options: { seed: number, scale?: number, age?: string, bull?: boolean }) => Body} [options.makeBody]  ghosts, unless you want
+ *   to see them
  */
-export function createGroup({ species, count, young = 0, home, seed, makeBody = createGhost }) {
+export function createGroup({ species, count, young = 0, bulls, home, seed, makeBody = createGhost }) {
   const group = createEmpty(species, home, seed);
   for (let i = 0; i < count; i++) {
-    const body = makeBody(species, { seed: seed * 31 + i * 7 + 1, scale: (i ? 0.93 : 1.03) + group.random() * 0.05 });
+    const bull = i < young ? false : bulls;
+    const body = makeBody(species, { seed: seed * 31 + i * 7 + 1, scale: (i ? 0.93 : 1.03) + group.random() * 0.05, bull });
     const member = createMember(group, body, i);
     if (i < young && group.social.calf) giveCalf(member, makeBody, seed * 57 + i);
     group.members.push(member);

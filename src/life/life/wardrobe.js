@@ -5,19 +5,20 @@ import { byTier } from '../../render/stage.js';
 import { createAnimal } from '../animal.js';
 import { bodyAt, youthAt } from '../calf/growing.js';
 import { prepareSkins } from '../skins.js';
-import { copyPose, createGhost } from '../steering.js';
+import { copyPose, createGhost, usualLength } from '../steering.js';
 
 const VISIBLE = 320; // an animal is drawn up to this many of its own lengths away
 const DRESS = 1750; // units: closer than this a group gets its drawn bodies
 const UNDRESS = 5500;
 const ONE_EVERY = 0.1; // seconds from one new body to the next, so that nothing stutters
-const TWO_SHAPES = new Set(['orca', 'narwhal']); // males and females look different
 
 /** so far away an animal of this group can be seen, in units */
 export const sightOf = (group) => group.L * VISIBLE;
 /** the first ones of a group are drawn best */
 const detailOf = (group, i) => (byTier(false, group.members.length <= 6 && i < 3, i < 6) ? 'high' : 'low');
 const skinOf = (detail) => (detail === 'high' ? 1024 : undefined); // pixels
+/** what another body needs to know to be the same animal */
+const sameAs = ({ species, seed, bull, length }) => ({ seed, bull, scale: length / usualLength(species, bull) });
 /** those that are only carried along still beat their tails */
 function paddle(animal, dt) {
   animal.swim(dt, { fast: 0.2 });
@@ -33,8 +34,7 @@ export function createWardrobe(groups, parent) {
       if (m.body.ghost) {
         const old = m.body;
         const detail = detailOf(group, i);
-        const scale = old.length / SPECIES[group.species].length;
-        m.body = copyPose(old, createAnimal(group.species, { seed: old.seed, detail, skin: skinOf(detail), scale, parent }));
+        m.body = copyPose(old, createAnimal(group.species, { ...sameAs(old), detail, skin: skinOf(detail), parent }));
         if (m.calf) m.calf.dress(m.body, m.calf.animal);
         m.body.place();
         return true;
@@ -56,7 +56,7 @@ export function createWardrobe(groups, parent) {
     for (const m of group.members) {
       if (!m.body.ghost) {
         const old = m.body;
-        m.body = copyPose(old, createGhost(species, { seed: old.seed, scale: old.length / SPECIES[species].length }));
+        m.body = copyPose(old, createGhost(species, sameAs(old)));
         old.gone = true;
         old.dispose();
       }
@@ -82,15 +82,16 @@ export function createWardrobe(groups, parent) {
   /** Shapes are shared by all animals of a kind, but the first of its kind has to build them. Better now than when you meet it */
   function* shapesOf(species) {
     const known = new Set();
-    const both = TWO_SHAPES.has(species);
+    const both = !!SPECIES[species].males?.share; // males and females look different
     for (const group of groups) {
       if (group.species !== species) continue;
       for (const [i, m] of group.members.entries()) {
         const detail = detailOf(group, i);
-        if (!known.has(detail + false) || (both && !known.has(detail + true))) {
-          const animal = createAnimal(species, { seed: m.body.seed, detail, skin: 64, parent });
-          known.add(detail + animal.bull);
-          animal.dispose();
+        const { seed, bull } = m.body;
+        const shape = detail + (both && bull);
+        if (!known.has(shape)) {
+          known.add(shape);
+          createAnimal(species, { seed, bull, detail, skin: 64, parent }).dispose();
           yield;
         }
         const stage = m.calf && 'calf' + youthAt(m.calf.age);

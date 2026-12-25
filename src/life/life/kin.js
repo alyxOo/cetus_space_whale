@@ -4,6 +4,7 @@ import { later } from '../../core/clock.js';
 import { abs, min, v3 } from '../../core/math.js';
 import { growTo, shareAt } from '../calf/growing.js';
 import { attend, createGroup, measure, merge } from '../groups.js';
+import { usualLength } from '../steering.js';
 import { waysOf } from './herds.js';
 import { turnHeads } from './reactions.js';
 
@@ -87,7 +88,7 @@ export function createKin({ scene, groups, voices, yearsOf }) {
     let hasGrown = false;
     for (const member of staying.members) {
       const { body } = member;
-      const length = shareAt(body.species, yearsOf(body)) * body.spec.length;
+      const length = shareAt(body.species, yearsOf(body)) * usualLength(body.species, body.bull);
       if (abs(length / body.length - 1) < GREW) continue;
       growTo(body, length);
       member.outline = null; // the others look again how large it is

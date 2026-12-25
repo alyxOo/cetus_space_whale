@@ -75,7 +75,14 @@ export function populate(world, landmarks, random, chance) {
     const route = routeOf(species, roves);
     const own = roves || social.life === 'nomad' ? null : homeOf(species);
     const home = route.length ? chance.pick(route) : own && hasWoken(own) ? own.place : camp(species);
-    const group = createGroup({ species, count, young: count > 1 && social.calf ? 1 : 0, home, seed });
+    const group = createGroup({
+      species,
+      count,
+      young: count > 1 && social.calf ? 1 : 0,
+      bulls: (roves && social.bulls) || undefined,
+      home,
+      seed,
+    });
     if (route.length) wander(group, route, chance);
     return Object.assign(group, { own });
   }

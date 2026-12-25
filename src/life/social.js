@@ -31,7 +31,7 @@ export const ABOVE = PI / 2;
  * habitat   the grounds it likes (world/surfaces.js), the best first. feeds: those of them where a nomad finds its food in the cold. It goes back and
  *           forth between these and the warm ones, where the males sing
  * likes     what residents keep to at home: the highest 'peak' around, or the 'shore'
- * rovers    how many swim together in groups of its kind that have no home at all
+ * rovers    how many swim together in groups of its kind that have no home at all. bulls: all of these are grown males
  * talk      its voice in the wild. every: seconds of silence between two conversations, calls: how many calls one of them has, pause: seconds from one
  *           call to the next. Fish have no voice
  *
@@ -140,7 +140,8 @@ export const SOCIAL = {
   spermwhale: {
     life: 'resident',
     habitat: ['bands', 'storms', 'ember', 'opal', 'haze', 'eyeball', 'ocean'],
-    rovers: [1, 1], // grown males travel alone
+    rovers: [1, 1],
+    bulls: true, // grown males travel alone, and none of them lives with a family
     talk: { every: [100, 190], calls: [4, 6], pause: [1.9, 3.2] },
     cast: [5, 6],
     largest: 12,
@@ -392,6 +393,6 @@ export const SOCIAL = {
 /**
  * What the table says about one species. Not all of them have everything
  * @typedef {typeof SOCIAL.humpback & {
- *   likes?: 'peak' | 'shore', gesture?: 'roll' | 'tilt' | 'loop', breathesInTurn?: boolean, calf: { side?: number, minded?: boolean },
+ *   likes?: 'peak' | 'shore', bulls?: boolean, gesture?: 'roll' | 'tilt' | 'loop', breathesInTurn?: boolean, calf: { side?: number, minded?: boolean },
  * }} Habits
  */

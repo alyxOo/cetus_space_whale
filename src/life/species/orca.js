@@ -4,7 +4,6 @@ import { createFin } from '../anatomy/fins.js';
 
 /** @type {import('./index.js').Body} */
 export const orca = {
-  bulls: 0.45,
   gait: { beat: [2.3, 8.4], sweep: 0.088, hold: 3.0, neck: 0.05, bend: 1.05, row: 0.6, glide: 0.45, head: 0.1 },
   flesh: { iris: ['#2c1d16', '#18222e'], gum: '#c08a86', throat: '#46181c', horn: '#000000', grain: 0.1, slit: 0.85 },
 

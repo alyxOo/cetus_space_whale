@@ -4,7 +4,6 @@ import { createFin } from '../anatomy/fins.js';
 
 /** @type {import('./index.js').Body} */
 export const narwhal = {
-  bulls: 0.62,
   gait: { beat: [2.4, 8.6], sweep: 0.088, hold: 3.0, neck: 0.055, bend: 1.2, row: 0.6, glide: 0.4, head: 0.2 },
   flesh: { iris: ['#2b2018', '#161c24'], gum: '#b57f7c', throat: '#3a181c', horn: '#000000', grain: 0.22, slit: 0.8 },
 

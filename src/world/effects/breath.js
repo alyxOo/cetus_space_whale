@@ -11,12 +11,13 @@ import { createPool } from './pool.js';
  * lean     how far forward it goes, left: how far to its left
  * puffs    how many, size: how large each one grows, in body depths
  * seconds  how long it hangs
- * The blue whale has the tallest column, the humpback a bushy one, the sperm whale's single hole sits front left, so it blows low, forward and to the left
+ * The blue whale has the tallest column, the humpback a bushy one, the sperm whale's single hole sits front left, so it blows forward and to the left. As it
+ * leans that far, its breath rises to three fifths of its height
  */
 const BREATH = {
   humpback: { height: 2.6, spread: 0.34, lean: 0.12, left: 0, puffs: 16, size: 0.9, seconds: 3.2 },
   bluewhale: { height: 6, spread: 0.13, lean: 0.06, left: 0, puffs: 26, size: 0.8, seconds: 4.2 },
-  spermwhale: { height: 2.1, spread: 0.36, lean: 1.0, left: 0.75, puffs: 16, size: 0.75, seconds: 3 },
+  spermwhale: { height: 4.4, spread: 0.36, lean: 1.0, left: 0.75, puffs: 16, size: 0.75, seconds: 3 },
   orca: { height: 2.2, spread: 0.36, lean: 0.1, left: 0, puffs: 11, size: 0.65, seconds: 2.2 },
   dolphin: { height: 1.7, spread: 0.3, lean: 0.1, left: 0, puffs: 6, size: 0.5, seconds: 1.1 },
   narwhal: { height: 1.4, spread: 0.45, lean: 0.05, left: 0, puffs: 7, size: 0.55, seconds: 1.6 },
