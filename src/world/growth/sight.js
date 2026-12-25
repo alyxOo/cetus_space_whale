@@ -1,6 +1,6 @@
 // Which plants are in the picture, and how finely each of them is drawn: closer ones with more corners. Whatever lies behind you is left out.
 import { Quaternion } from 'three';
-import { max, PI, sqrt, tan, v3 } from '../../core/math.js';
+import { max, sqrt, v3 } from '../../core/math.js';
 import { NUMBERS } from './beds.js';
 import { FINE } from './shape.js';
 
@@ -23,19 +23,39 @@ export function createSight({ beds, picture, camera, fineness }) {
   const [closest, near, middle] = Object.values(FARTHEST);
   const fineAt = (far) => (far < closest ** 2 ? FINE.closest : far < near ** 2 ? FINE.near : far < middle ** 2 ? FINE.middle : FINE.far);
 
-  /** the sides of the picture in the space of the world. group: it turns with the world */
+  /**
+   * The sides of the picture in the space of the world. The matrix of the camera says how far it sees to each of them, for every unit ahead: that is not the same to
+   * the left and to the right while a menu has moved the picture aside, see play/camera/room.js. group: it turns with the world
+   */
   function lookAround(group) {
     const slack = SLACK + TURNS * before.angleTo(camera.quaternion);
     before.copy(camera.quaternion);
-    const high = tan((camera.fov * PI) / 360) * (1 + slack) + slack;
-    const wide = high * camera.aspect;
     back.copy(group.quaternion).invert();
     camera.matrixWorld.extractBasis(right, above, ahead);
     for (const axis of [right, above, ahead.negate()]) axis.applyQuaternion(back);
-    borders[0].copy(ahead).multiplyScalar(wide).add(right).normalize();
-    borders[1].copy(ahead).multiplyScalar(wide).sub(right).normalize();
-    borders[2].copy(ahead).multiplyScalar(high).add(above).normalize();
-    borders[3].copy(ahead).multiplyScalar(high).sub(above).normalize();
+    const { elements } = camera.projectionMatrix;
+    /** how far it sees to a side. way: -1 to the left or down, 1 to the right or up. moved, narrow: the two numbers of the matrix for that direction */
+    const reach = (way, moved, narrow) => ((1 + way * moved) / narrow) * (1 + slack) + slack;
+    borders[0]
+      .copy(ahead)
+      .multiplyScalar(reach(-1, elements[8], elements[0]))
+      .add(right)
+      .normalize();
+    borders[1]
+      .copy(ahead)
+      .multiplyScalar(reach(1, elements[8], elements[0]))
+      .sub(right)
+      .normalize();
+    borders[2]
+      .copy(ahead)
+      .multiplyScalar(reach(-1, elements[9], elements[5]))
+      .add(above)
+      .normalize();
+    borders[3]
+      .copy(ahead)
+      .multiplyScalar(reach(1, elements[9], elements[5]))
+      .sub(above)
+      .normalize();
   }
 
   return {
