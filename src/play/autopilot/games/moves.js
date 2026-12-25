@@ -1,10 +1,12 @@
 // How the autopilot carries out each of its games with a world, step by step and with the stick: down to the floor of a sea, out of it again, over the
 // ground on its back, through the ice, up with a geyser.
-import { clamp, max, min, v3 } from '../../../core/math.js';
+import { abs, clamp, max, min, v3 } from '../../../core/math.js';
 import { chance } from '../../../core/random.js';
 
 const DOWN = 0.95; // how steep it goes down: so much down for each part ahead
+const SINKS = 28; // seconds at most until it is down there. Small animals are slow and take most of them
 const FLOOR = 1.1; // body lengths above the floor of a sea, where it swims along
+const NEARLY = { off: 30, counts: 0.3 }; // so many units for a humpback above that it is not there yet, and a second counts only so much of its time down there
 const AFTER = 2.2; // seconds that a leap goes on once it is out
 const WAY_OUT = 20; // seconds in which it looks for the hole in the ice. Then it makes another one
 const BELOW = { fast: 90, slow: 9, brakes: 0.6 }; // units a second for a humpback on the way there. The closer it is the slower it swims, or it would circle round it
@@ -91,15 +93,17 @@ export function createMoves({ world, flight, ways, taps }) {
     clearance,
     /** down to the floor of a sea, or into the clouds, a while along there and up again */
     dive(game) {
-      const { animal, sunk, sea } = flight;
+      const { animal, sunk, sea, brisk } = flight;
       const low = FLOOR * animal.length;
       if (game.phase === 'down') {
-        if (sunk > game.depth || (sea && clearance() < low) || game.since > 16) next(game, 'along');
+        if (sunk > game.depth || (sea && clearance() < low) || game.since > SINKS) next(game, 'along');
         return lean(-DOWN);
       }
       if (game.phase === 'along') {
+        const missing = game.isGas ? sunk - game.depth : low - clearance();
+        if (abs(missing) > NEARLY.off * brisk) game.since -= game.dt * (1 - NEARLY.counts);
         if (game.since > game.stays || !sea) next(game, 'up');
-        return lean(clamp((game.isGas ? sunk - game.depth : low - clearance()) / 30, -0.5, 0.7));
+        return lean(clamp(missing / 30, -0.5, 0.7));
       }
       return comeUp(game, game.isLively);
     },
