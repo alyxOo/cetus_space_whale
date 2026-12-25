@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 const artifactName = 'cetus-space-whale-${version}-${os}-${arch}.${ext}';
+// GitHub hands over a secret that does not exist as an empty text, and electron-builder would look for a certificate with an empty name
+for (const name of ['CSC_LINK', 'CSC_KEY_PASSWORD', 'APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID'])
+  if (!process.env[name]) delete process.env[name];
 
 export default {
   appId: 'io.github.alyxoo.cetus',
