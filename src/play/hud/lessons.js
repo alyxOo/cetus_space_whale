@@ -8,6 +8,7 @@ const SHOWS = 22; // seconds until a lesson that nobody follows steps back
 const RESTS = 45; // and until it may come again
 const GLAD = 0.9; // a learned one still shines for so long
 const BETWEEN = 0.5; // a short pause before the next one
+const BY_ITSELF = ['feed', 'sing', 'call', 'roll', 'talk']; // the autopilot does these as well, and nobody learns anything from that
 
 /** isBusy(): something else stands where the lessons are shown */
 export function createLessons({ announce, isBusy }) {
@@ -61,6 +62,7 @@ export function createLessons({ announce, isBusy }) {
       queue.push({ id, about });
     },
     learned(id) {
+      if (state.alone && BY_ITSELF.includes(id)) return;
       if (!known.has(id)) {
         know(id);
         store.set('lessons', [...known]);
