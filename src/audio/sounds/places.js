@@ -69,7 +69,7 @@ const ringing = ({ gain, swing }, to, loud, tones) =>
 const HUMS = {
   /** the lowest, slowest sound of all, with a voice in it that is none */
   blackhole: {
-    level: 0.3,
+    level: 0.17,
     build({ random, noise, gain, filter, swing, play }, to) {
       for (const [pitch, level] of [
         [36.7, 0.7],
@@ -102,7 +102,7 @@ const HUMS = {
     },
   },
   ice: {
-    level: 0.3,
+    level: 0.23,
     build({ random, gain, play }, to, painted) {
       const cracks = painted('ice', { seconds: 9, rate: DEEP }, (strip) => paintIce(strip, random));
       play(cracks, { to: gain(1.4, to), loop: true });
@@ -110,7 +110,7 @@ const HUMS = {
   },
   /** a star boils */
   star: {
-    level: 0.3,
+    level: 0.28,
     build({ random, noise, gain, filter, play }, to, painted) {
       play(noise, { to: filter('lowpass', 150, 0.8, gain(2.4, to)), loop: true, speed: 0.4 });
       const crackle = painted('crackle', { seconds: 5, rate: DEEP }, (strip) => paintCrackle(strip, random));
@@ -119,7 +119,7 @@ const HUMS = {
   },
   /** a column of steam */
   geyser: {
-    level: 0.34,
+    level: 0.21,
     build({ noise, gain, filter, swing, play }, to) {
       const steam = filter('bandpass', 1500, 0.5, gain(0.8, to));
       swing(0.9, gain(260, steam.frequency));
@@ -129,7 +129,7 @@ const HUMS = {
   },
   /** a throat full of lava, and the stones that fall round it */
   volcano: {
-    level: 0.46,
+    level: 0.25,
     build({ random, noise, gain, filter, swing, play }, to, painted) {
       const throat = filter('lowpass', 95, 2.2, gain(3.2, to));
       swing(0.33, gain(28, throat.frequency));

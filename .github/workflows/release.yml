@@ -1,5 +1,5 @@
 # Builds the apps for Linux, Windows, macOS and Android, starts each of them and plays for a moment.
-# A tag like v2.5.1 also makes a draft of a release with all files, which nobody sees before you publish it. By hand it only builds and tries them.
+# A tag like v2.5.2 also makes a draft of a release with all files, which nobody sees before you publish it. By hand it only builds and tries them.
 # What you need for that, and the keys for Android and macOS, stands in docs/releasing.md
 name: release
 on:

@@ -60,13 +60,13 @@ export function createFanfares({ context, gain, filter, panner, swing, hiss, thu
       const at = context.currentTime;
       const music = currentMusic();
       const root = music.degree(0) - 24;
-      brass(at, [root, root + 7, root + 12, ...[2, 4, 7].map((k) => music.degree(k) - 12)], 2.2, 0.06);
-      thud({ at, high: 118, low: 28, seconds: 2.4, level: 0.62, to: wet });
+      brass(at, [root, root + 7, root + 12, ...[2, 4, 7].map((k) => music.degree(k) - 12)], 2.2, 0.028);
+      thud({ at, high: 118, low: 28, seconds: 2.4, level: 0.3, to: wet });
       hiss({
         at,
         shape: [
-          [0.02, 0.2],
-          [0.8, 0.09],
+          [0.02, 0.1],
+          [0.8, 0.045],
           [3.2, 0],
         ],
         type: 'highpass',
@@ -81,19 +81,19 @@ export function createFanfares({ context, gain, filter, panner, swing, hiss, thu
       const at = context.currentTime;
       const { degree } = currentMusic();
       const steps = [0, 2, 4, 7];
-      steps.forEach((k, i) => ping({ at: at + i * 0.13, note: degree(k), seconds: 0.7, level: 0.1, type: 'triangle', to: echoing }));
+      steps.forEach((k, i) => ping({ at: at + i * 0.13, note: degree(k), seconds: 0.7, level: 0.075, type: 'triangle', to: echoing }));
       brass(
         at + 0.5,
         steps.map((k) => degree(k) - 12),
         1.7,
-        0.07,
+        0.05,
       );
     },
     /** something you have never seen before */
     discover() {
       const at = context.currentTime;
       const { degree } = currentMusic();
-      [4, 8, 11, 9].forEach((k, i) => ping({ at: at + i * 0.24, note: degree(k), seconds: 1.5, level: 0.075, to: echoing }));
+      [4, 8, 11, 9].forEach((k, i) => ping({ at: at + i * 0.24, note: degree(k), seconds: 1.5, level: 0.045, to: echoing }));
       hiss({
         at,
         shape: [

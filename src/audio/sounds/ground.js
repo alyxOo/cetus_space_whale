@@ -117,22 +117,22 @@ const LONG = 5.5; // seconds of a loop
  *   thump: number }>}
  */
 const GROUNDS = {
-  sand: { loop: 'grit', pitch: 2100, loud: 0.3, body: 0.45, thump: 900 },
-  dust: { loop: 'grit', pitch: 640, loud: 0.26, body: 0.8, thump: 320 }, // where there is no air only the bones hear it
-  ash: { loop: 'grit', pitch: 1050, loud: 0.28, body: 0.6, thump: 520 },
-  earth: { loop: 'grit', pitch: 800, loud: 0.3, body: 0.8, thump: 420 },
-  salt: { loop: 'crunch', pitch: 2700, loud: 0.34, body: 0.35, thump: 1900 },
-  snow: { loop: 'crunch', pitch: 1150, loud: 0.42, body: 0.4, thump: 700 },
-  leaves: { loop: 'rustle', pitch: 2900, loud: 0.34, body: 0.3, thump: 1500 },
-  ice: { loop: 'glide', pitch: 3400, loud: 0.22, body: 0.3, thump: 1700 },
-  crystal: { loop: 'glide', pitch: 4300, loud: 0.26, body: 0.25, rings: 5, thump: 2600 },
-  metal: { loop: 'grind', pitch: 1500, loud: 0.26, body: 0.35, thump: 1200 },
-  water: { loop: 'rustle', pitch: 1300, loud: 0.3, body: 0.3, thump: 1400 },
-  gas: { loop: 'glide', pitch: 700, loud: 0.3, body: 0.2, thump: 300 },
-  fire: { loop: 'grind', pitch: 420, loud: 0.3, body: 0.9, thump: 260 },
+  sand: { loop: 'grit', pitch: 2100, loud: 0.16, body: 0.45, thump: 900 },
+  dust: { loop: 'grit', pitch: 640, loud: 0.15, body: 0.8, thump: 320 }, // where there is no air only the bones hear it
+  ash: { loop: 'grit', pitch: 1050, loud: 0.16, body: 0.6, thump: 520 },
+  earth: { loop: 'grit', pitch: 800, loud: 0.17, body: 0.8, thump: 420 },
+  salt: { loop: 'crunch', pitch: 2700, loud: 0.21, body: 0.35, thump: 1900 },
+  snow: { loop: 'crunch', pitch: 1150, loud: 0.25, body: 0.4, thump: 700 },
+  leaves: { loop: 'rustle', pitch: 2900, loud: 0.18, body: 0.3, thump: 1500 },
+  ice: { loop: 'glide', pitch: 3400, loud: 0.13, body: 0.3, thump: 1700 },
+  crystal: { loop: 'glide', pitch: 4300, loud: 0.115, body: 0.25, rings: 5, thump: 2600 },
+  metal: { loop: 'grind', pitch: 1500, loud: 0.16, body: 0.35, thump: 1200 },
+  water: { loop: 'rustle', pitch: 1300, loud: 0.18, body: 0.3, thump: 1400 },
+  gas: { loop: 'glide', pitch: 700, loud: 0.18, body: 0.2, thump: 300 },
+  fire: { loop: 'grind', pitch: 420, loud: 0.16, body: 0.9, thump: 260 },
 };
-const HUM = { loud: 0.2, pitch: 420 }; // the purr of whoever rolls about
-const BONES = { pitch: 150, loud: 0.34 };
+const HUM = { loud: 0.12, pitch: 420 }; // the purr of whoever rolls about
+const BONES = { pitch: 150, loud: 0.19 };
 const SLOW = 0.09; // about how many seconds a change takes
 
 /* ---------- ice ---------- */
@@ -142,8 +142,8 @@ const SLOW = 0.09; // about how many seconds a change takes
 const BREAKS = {
   ...{ type: 'lowpass', pitch: 7000, q: 0.4, sweep: [[0.8, 420]] },
   shape: [
-    [0.006, 0.34],
-    [0.16, 0.2],
+    [0.006, 0.17],
+    [0.16, 0.1],
     [1.1, 0],
   ],
 };
@@ -151,8 +151,8 @@ const BREAKS = {
 const GUSHES = {
   ...{ pitch: 900, q: 0.5 },
   shape: [
-    [0.3, 0.2],
-    [1, 0.12],
+    [0.3, 0.1],
+    [1, 0.06],
     [2.4, 0],
   ],
   sweep: [
@@ -222,7 +222,7 @@ export function createGround(engine, { wet, ping, bubbles }, painted, currentMus
     if (now < ringAt) return;
     ringAt = now + random.span(0.4, 1.6) / (GROUNDS.crystal.rings * (0.3 + strength));
     const note = currentMusic().sweet(random.pick([5, 6, 7, 8, 9, 10, 12])) + (size < 0.5 ? 12 : 0);
-    const level = 0.035 * strength * random.span(0.35, 1);
+    const level = 0.015 * strength * random.span(0.35, 1);
     ping({ at: now + 0.01, note, seconds: random.span(0.5, 1.3), level });
     ping({ at: now + 0.01, note: note + 17.6, seconds: 0.35, level: level * 0.4 }); // glass is a little out of tune with itself
   }
@@ -263,7 +263,7 @@ export function createGround(engine, { wet, ping, bubbles }, painted, currentMus
       const { thump } = GROUNDS[stuff];
       const at = context.currentTime;
       const small = clamp(size, 0.15, 1.6) ** -0.35;
-      const loud = 0.18 + 0.42 * clamp(power);
+      const loud = 0.11 + 0.31 * clamp(power);
       thud({ at, high: 104 * small, low: 32 * small, seconds: (0.35 + 0.4 * power) / small ** 0.5, level: loud, to: wet });
       hiss({
         at,
@@ -286,7 +286,7 @@ export function createGround(engine, { wet, ping, bubbles }, painted, currentMus
             at: at + i * 0.045 * random.span(0.6, 1.4),
             note: currentMusic().sweet(6 + i),
             seconds: 1.2,
-            level: 0.07 * loud * random.span(0.5, 1),
+            level: 0.04 * loud * random.span(0.5, 1),
           });
     },
     /** ice gives way a little. power: 0 to 1, pan: -1 to 1, where the crack runs */
@@ -294,25 +294,25 @@ export function createGround(engine, { wet, ping, bubbles }, painted, currentMus
       const at = context.currentTime;
       const side = aside(pan, 0.6);
       const strong = clamp(power);
-      play(crack(`crack ${floor(random() * 3)}`, 0.36, false), { at, to: gain(0.16 + 0.3 * strong, side), speed: random.span(0.72, 1.3) });
+      play(crack(`crack ${floor(random() * 3)}`, 0.36, false), { at, to: gain(0.05 + 0.33 * strong, side), speed: random.span(0.72, 1.3) });
       if (strong > 0.35 || random() < 0.35)
-        play(crack('creak', 0.8, false), { at: at + 0.03, to: gain(0.12 + 0.25 * strong, side), speed: random.span(0.75, 1.25) });
+        play(crack('creak', 0.8, false), { at: at + 0.03, to: gain(0.04 + 0.27 * strong, side), speed: random.span(0.75, 1.25) });
     },
     /** it breaks open: a blow, slabs that split, water that comes up, and one deep crack that rolls away over the whole shell. size: 1 is a humpback */
     shatter(size = 1) {
       const at = context.currentTime;
       const small = clamp(size, 0.15, 1.6) ** -0.3;
-      thud({ at, high: 150 * small, low: 24 * small, seconds: 1.7, level: 0.62, to: wet });
+      thud({ at, high: 150 * small, low: 24 * small, seconds: 1.7, level: 0.27, to: wet });
       hiss({ at, ...BREAKS, to: wet });
       for (let i = 0; i < 7; i++)
         play(crack(`crack ${i % 3}`, 0.36, false), {
           at: at + 0.02 + i * 0.06 * random.span(0.5, 1.5),
-          to: gain(random.span(0.12, 0.34), aside(random.span(-0.7, 0.7), 0.4)),
+          to: gain(random.span(0.06, 0.17), aside(random.span(-0.7, 0.7), 0.4)),
           speed: random.span(0.5, 1.2),
         });
       hiss({ at: at + 0.12, ...GUSHES, to: wet });
-      bubbles(at + 0.5, 12, 1.6, 0.04);
-      const far = panner(0, gain(1, out.effects.water, gain(0.9, out.effects.reverb)));
+      bubbles(at + 0.5, 12, 1.6, 0.027);
+      const far = panner(0, gain(0.55, out.effects.water, gain(0.9, out.effects.reverb)));
       far.pan.setValueAtTime(0, at);
       far.pan.linearRampToValueAtTime(random() < 0.5 ? -0.8 : 0.8, at + 3.6);
       thud({ at: at + 0.35, high: 74, low: 26, seconds: 3.2, level: 0.3, to: far });
