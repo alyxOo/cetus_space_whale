@@ -7,6 +7,7 @@ import { VOYAGES } from '../src/data/voyages.js';
 import { loadVoyage } from '../src/play/state.js';
 import { worldOf } from './standins.mjs';
 
+const { createAmbience } = await import('../src/play/ambience.js');
 const { createArrivals } = await import('../src/play/rules/arrivals.js');
 const { createProgress } = await import('../src/play/rules/progress.js');
 
@@ -37,4 +38,23 @@ test('in the solar system the band grows with every planet that you visit, altho
     arrivals.step();
   }
   assert.deepEqual(joined, [1, 1, 2, 3], 'a moon does not belong to the story, and nobody counts twice');
+});
+
+test('worlds of ice crack, giants blow and the Sun boils, also those that are painted from photographs', () => {
+  const { world, flight, goTo } = visit('solar');
+  const near = [];
+  const audio = { near: (kind, closeness) => near.push([kind, closeness]), mood() {} };
+  const ambience = createAmbience({ world, phenomena: {}, flight, audio, hud: nothing });
+  const soundOf = (id) => {
+    near.length = 0;
+    goTo(id, 100);
+    ambience.update(1 / 60, 'play');
+    for (const [, closeness] of near) assert.ok(closeness > 0.8 && closeness <= 1, `${id}: ${closeness}`);
+    return near.map(([kind]) => kind).join();
+  };
+  // "There is a sea under the ice. Listen closely", says the line about Europa
+  for (const id of ['europa', 'enceladus', 'triton', 'pluto']) assert.equal(soundOf(id), 'ice', id);
+  for (const id of ['jupiter', 'saturn', 'uranus', 'neptune']) assert.equal(soundOf(id), 'wind', id);
+  assert.equal(soundOf('sun'), 'star');
+  for (const id of ['earth', 'mars', 'io', 'titan']) assert.equal(soundOf(id), '', id);
 });

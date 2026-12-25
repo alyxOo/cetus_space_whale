@@ -2,6 +2,7 @@
 import { clamp, v3 } from '../core/math.js';
 import { later, now } from '../core/clock.js';
 import { texts } from '../data/texts.js';
+import { groundOf } from '../life/homes.js';
 import { camera } from '../render/stage.js';
 
 /** landmarks with a voice of their own, by their kind in data/phenomena.js */
@@ -41,7 +42,7 @@ export function createAmbience({ world, phenomena, flight, audio, hud }) {
       const { near, altitude } = flight;
       if (near && altitude < near.radius * 1.4) {
         const close = 1 - altitude / (near.radius * 1.4);
-        const voice = SOUNDS[near.kind] ?? SOUNDS[near.spec.surface];
+        const voice = SOUNDS[near.kind] ?? SOUNDS[groundOf(near)];
         if (voice) audio.near(voice, close, pan(near.position));
       }
       const landmark = phenomena.nearest?.(p);

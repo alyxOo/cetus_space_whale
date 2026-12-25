@@ -13,7 +13,7 @@ const STAY = [150, 330]; // seconds a nomad stays at a world
 
 const placeOf = (body) => body.position ?? body.at;
 /** what the ground of a world is made of. For a photographed one that is the recipe that stands in for its photograph */
-const groundOf = (body) => {
+export const groundOf = (body) => {
   const { surface, fallback } = body.spec ?? body;
   return fallback?.surface ?? surface;
 };
