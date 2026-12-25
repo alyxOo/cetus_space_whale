@@ -43,7 +43,9 @@ export function createEffects() {
     update(dt, { velocity } = {}) {
       rings.update(dt);
       sonar.update(dt);
-      if (velocity) dust.velocity.copy(velocity);
+      if (!velocity) return;
+      dust.velocity.copy(velocity);
+      grains.glide.copy(velocity);
     },
     dispose() {
       ribbons.forEach((trails) => trails.dispose());

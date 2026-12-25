@@ -1,5 +1,6 @@
 // What flies up from a ground or a sea and falls back: sand, snow, ash, leaves, splinters of ice, drops of water, and clouds of dust and spray.
 // The sun shines on it, so it is dark at night. Only sparks glow by themselves, and what glows and does not fall is in sparks.js.
+import { v3 } from '../../core/math.js';
 import { VEIL } from '../../render/material.js';
 import { byTier, shared } from '../../render/stage.js';
 import { createPool } from './pool.js';
@@ -25,7 +26,7 @@ const is = (/** @type {Grain[]} */ ...names) => `(${names.map((name) => `abs(kin
 
 const drags = NAMES.map((name, i) => `kind<${i}.5?${KINDS[name].toFixed(2)}:`).join('') + '1.';
 
-const vertex = `attribute vec4 aPlace,aSpeed,aColour,aFall;varying vec2 vQ;varying vec4 vC;varying vec4 vK;varying float vHigh;varying vec3 vN,vL,vAir;
+const vertex = `uniform vec3 uGlide;attribute vec4 aPlace,aSpeed,aColour,aFall;varying vec2 vQ;varying vec4 vC;varying vec4 vK;varying float vHigh;varying vec3 vN,vL,vAir;
   // turns v round an axis of length 1
   vec3 spun(vec3 v,vec3 a,float w){return v*cos(w)+cross(a,v)*sin(w)+a*dot(a,v)*(1.-cos(w));}
   void main(){
@@ -44,8 +45,10 @@ const vertex = `attribute vec4 aPlace,aSpeed,aColour,aFall;varying vec2 vQ;varyi
       vec3 axis=normalize(vec3(sin(own*91.),cos(own*57.),sin(own*33.+1.))),p=spun(vec3(q*vec2(.55+.45*fract(own*7.),1.),0.),axis,t*(3.+9.*fract(own*13.))*(${is('leaf')}?.45:1.)+own*40.)*size;
       vN=mat3(viewMatrix)*spun(vec3(0.,0.,1.),axis,t*(3.+9.*fract(own*13.))*(${is('leaf')}?.45:1.)+own*40.);m.xyz+=mat3(viewMatrix)*p;
     }else if(fast){
-      vec2 dash=(modelViewMatrix*vec4(rush,0.)).xy;float l=length(dash);dash=l>1e-3?dash/l:vec2(0.,1.);
-      float longer=1.+min(l*(${is('sheet')}?.05:.022)/max(size,.01),${is('sheet')}?1.6:9.);
+      // drops fly along with whoever leaps out of the water, and so does the eye. What stands still for the eye leaves no streak
+      vec2 dash=(modelViewMatrix*vec4(${is('drop')}?rush-uGlide:rush,0.)).xy;float l=length(dash);dash=l>1e-3?dash/l:vec2(0.,1.);
+      float longer=1.+min(l*(${is('sheet')}?.05:${is('drop')}?.012:.022)/max(size,.01),${is('sheet')}?1.6:${is('drop')}?2.6:9.);
+      if(${is('drop')})vN=vec3(dash,longer);
       if(${is('sheet')}){size*=.55+1.5*sqrt(k);vN.z=clamp(size/uSize*17./(-m.z/uSize),.8,4.);} // the closer it is, the finer its grains are drawn
       m.xy+=(dash*q.y*longer+vec2(dash.y,-dash.x)*q.x)*size;
     }else{float turn=own*40.+t*(own-.5)*1.1,c=cos(turn),s=sin(turn);vQ=q;m.xy+=mat2(c,s,-s,c)*q*size;}
@@ -58,7 +61,7 @@ const vertex = `attribute vec4 aPlace,aSpeed,aColour,aFall;varying vec2 vQ;varyi
     vC=vec4(aColour.rgb,(1.-smoothstep(${is('spark')}?.8:.5,1.,k))*smoothstep(0.,soft?.16:.03,t)*seen);
   }`;
 
-const fragment = `varying vec2 vQ;varying vec4 vC;varying vec4 vK;varying float vHigh;varying vec3 vN,vL,vAir;
+const fragment = `uniform samplerCube uSky;varying vec2 vQ;varying vec4 vC;varying vec4 vK;varying float vHigh;varying vec3 vN,vL,vAir;
   void main(){
     float r=dot(vQ,vQ),kind=vK.x,own=vK.y,lit=vK.z,k=vK.w,a=1.;vec2 q=vQ;
     if(vC.a<.004||r>1.&&!${is('chip', 'leaf')})discard;
@@ -98,25 +101,36 @@ const fragment = `varying vec2 vQ;varying vec4 vC;varying vec4 vK;varying float 
     }else if(${is('spark')}){
       float hot=1.-k;hot*=hot;a=exp(-q.x*q.x*7.)*(1.-smoothstep(.2,1.,abs(q.y)));
       c=mix(vC.rgb*vec3(1.,.28,.10),mix(vC.rgb,vec3(1.,.93,.8),.55),hot)*(1.2+9.*hot);a*=smoothstep(0.,.12,hot);
+    }else if(${is('drop')}){
+      // a ball of water, thinner behind while it is fast. The sky stands upside down in it, its rim mirrors, and the sun burns in one point on this side and in
+      // a softer one on the other
+      q.x/=1.-.4*clamp(vN.z-1.,0.,1.)*(.5-.5*q.y);r=dot(q,q);if(r>1.)discard;
+      vec3 n=vec3(vN.xy*q.y+vec2(vN.y,-vN.x)*q.x,sqrt(1.-r)),h=normalize(L+vec3(0.,0.,1.));float rim=pow(1.-n.z,2.5);
+      vec3 through=textureLod(uSky,vec3(-n.xy*.9,-1.)*mat3(viewMatrix),2.).rgb,off=textureLod(uSky,reflect(vec3(0.,0.,-1.),n)*mat3(viewMatrix),2.).rgb;
+      c=vC.rgb*mix(through*through+air*.7,off*off*1.3+air*1.3+sun*.30,rim)+sun*(pow(max(dot(n,h),0.),110.)*3.+vC.rgb*pow(max(dot(normalize(vec3(-n.xy,.55)),L),0.),9.)*.7);
+      a=mix(.38,.95,rim)*(1.-smoothstep(.80,1.,r));
     }else{
-      vec3 n=vec3(q,sqrt(1.-r)),h=normalize(L+vec3(0.,0.,1.));float nl=max(dot(n,L),0.);
+      vec3 n=vec3(q,sqrt(1.-r));float nl=max(dot(n,L),0.);
       c=vC.rgb*(sun*(.34+.66*nl)+air);a=1.-smoothstep(.35,1.,r);
-      if(${is('drop')}){a=(1.-smoothstep(.6,1.,r))*(.30+.62*r);c+=sun*pow(max(dot(n,h),0.),40.)*1.3+sun*pow(max(dot(-n,L),0.),6.)*.45;}
       if(${is('flake')}){float glint=pow(max(0.,sin(uT*(5.+own*7.)+own*80.)),30.);c+=sun*glint*1.7;a*=.9;}
     }
     gl_FragColor=vec4(c,vC.a*a);
   }`;
 
 export function createGrains() {
+  const glide = v3();
   const pool = createPool(byTier(420, 800, 1300), ['aPlace', 'aSpeed', 'aColour', 'aFall'], {
     order: 4,
     light: VEIL,
+    uniforms: { uGlide: { value: glide } },
     vs: vertex,
     fs: fragment,
   });
   const { aSpeed, aColour, aFall } = pool.slots;
   return {
     mesh: pool.mesh,
+    /** how fast the eye flies along, in units a second */
+    glide,
     /**
      * kind: one of the KINDS. fall: the way down, times how fast things fall there in units a second squared
      * @param {number} count
