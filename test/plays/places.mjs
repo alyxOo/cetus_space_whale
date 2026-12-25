@@ -1,6 +1,6 @@
 // Goes to places and takes a picture of each. options: voyage, species, seed, at=id,id,... of worlds and landmarks, far (radii from the middle),
 // side (degrees away from the line to the sun), high (degrees above the plane)
-export default async ({ game, run, shot, log, options }) => {
+export default async ({ game, run, shot, check, options }) => {
   const { voyage = 'solar', species = 'humpback', seed = 1, at = 'earth,jupiter,saturn', far = 3.4, side = 50, high = 12 } = options;
   await game(
     async ({ voyage, species, seed }) => {
@@ -36,7 +36,7 @@ export default async ({ game, run, shot, log, options }) => {
       },
       { id, far: Number(far), side: Number(side), high: Number(high) },
     );
-    log(id, JSON.stringify(found));
+    check(`${id} is in this voyage`, !!found, found ?? 'nobody knows it');
     if (found) await shot(id);
   }
 };
