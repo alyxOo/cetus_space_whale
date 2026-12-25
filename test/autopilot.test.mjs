@@ -131,6 +131,31 @@ test('a dolphin does not chat with orcas, it swims away from them', () => {
   assert.ok(after > before * 1.8, `from ${before.toFixed(0)} to ${after.toFixed(0)} units, ${closest.toFixed(0)} at the closest`);
 });
 
+test('nobody interrupts a game with a world, and one that it has to leave is over', () => {
+  const orca = Object.assign(fakeAnimal('orca'), { speed: 14 });
+  const { pilot, flight, run } = setUp({
+    at: (first) => first.position.clone().add(new Vector3(first.radius + 300, 0, 0)),
+    groups: [{ species: 'orca', near: true, members: [{ body: orca }] }],
+  });
+  pilot.start();
+  assert.ok(pilot.play('rub'));
+  let seconds = 0;
+  run(40, () => {
+    orca.position.copy(flight.animal.position).add(new Vector3(200, 60, 300));
+    if (!pilot.isPlaying) return;
+    seconds += DT;
+    assert.equal(pilot.goal.kind, 'world', `it left with the stranger after ${seconds.toFixed(0)} s`);
+  });
+  assert.ok(seconds > 5, `it played for ${seconds.toFixed(1)} s`);
+  // something carries it off in the middle of the next one
+  pilot.play('rub');
+  run(0.5);
+  assert.ok(pilot.isPlaying);
+  flight.put(flight.near.position.clone().add(new Vector3(flight.near.radius * 4, 0, 0)), flight.near.position);
+  run(0.5);
+  assert.equal(pilot.isPlaying, false);
+});
+
 test('whoever sends it somewhere gets there, strangers on the way have to wait', () => {
   const orca = Object.assign(fakeAnimal('orca'), { speed: 14 });
   const { pilot, flight, world, run } = setUp({

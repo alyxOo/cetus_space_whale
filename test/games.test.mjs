@@ -121,6 +121,21 @@ test('into the clouds of a giant and out again', async () => {
   }
 });
 
+test('over land it swims to the closest water that is deep enough, and where there is none it does something else', async () => {
+  const beach = (x, y) => Math.max(-DEEP, Math.min(24, -(y + 60) * 0.5)); // land up to y = -60, and from there on it goes down
+  const pond = await openWorld('eyeball', beach);
+  for (const name of ['dive', 'leap'])
+    for (const species of ['humpback', 'orca', 'dolphin', 'bluewhale']) {
+      const { heard, flight, seconds } = await play(pond, species, name, { from: at(0, -300, 70) });
+      assert.ok(
+        heard[0]?.what === 'plunge' && !flight.sea,
+        `${species} ${name}: ${heard.map(({ what }) => what)} in ${seconds.toFixed(0)} s`,
+      );
+    }
+  const island = await openWorld('eyeball', () => 24);
+  assert.equal((await play(island, 'humpback', 'dive')).hasBegun, false);
+});
+
 test('it also gets into a sea from where it usually swims along above a world', async () => {
   const pond = await openWorld('eyeball', floor);
   for (const species of Object.keys(SPECIES)) {

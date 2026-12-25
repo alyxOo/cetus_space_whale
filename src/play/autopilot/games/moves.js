@@ -25,6 +25,7 @@ const RIDE = { sings: 300, calls: 9, waits: 26, foot: 0.16, top: 0.72 }; // from
  * @property {number} seconds  and in all
  * @property {number} dt  seconds since the last step
  * @property {number} [stays]  seconds that it wants to be at the bottom
+ * @property {import('three').Vector3} [spot]  where the water is deep enough
  * @property {number} [depth]  units below the surface where it goes
  * @property {number} [sinks]  seconds that it has been on its way down below the surface
  * @property {boolean} [isGas]  the clouds of a giant instead of a sea
@@ -91,12 +92,26 @@ export function createMoves({ world, flight, ways, taps }) {
     return { ...lean(game.rises ? 6 : -0.9), fast: true };
   }
 
+  /** The stick to the place where the water is deep, as low over the land as it is already. Null as soon as a slope leads from here down to it */
+  function overWater({ spot, since }) {
+    const { animal, altitude, near, sea, brisk } = flight;
+    out.subVectors(animal.position, near.position).normalize();
+    ahead.subVectors(spot, animal.position);
+    const left = ahead.addScaledVector(out, -ahead.dot(out)).length();
+    if (sea || since > SINKS.above || left < max(0, altitude) + 40 * brisk) return null;
+    return { ...ways.along(near, max(altitude, 40 * brisk), spot), fast: left > 400 * brisk };
+  }
+
   return {
-    clearance,
     /** down to the floor of a sea, or into the clouds, a while along there and up again */
     dive(game) {
       const { animal, sunk, sea, brisk, altitude } = flight;
       const low = FLOOR * animal.length;
+      if (game.phase === 'go') {
+        const stick = overWater(game);
+        if (stick) return stick;
+        next(game, 'down');
+      }
       if (game.phase === 'down') {
         if (sea) game.sinks = (game.sinks ?? 0) + game.dt;
         const isLate = sea ? game.sinks > SINKS.below : game.since > SINKS.above;
@@ -113,6 +128,11 @@ export function createMoves({ world, flight, ways, taps }) {
     },
     /** just below the surface, and out of it: once, or again and again as dolphins do on their way */
     leap(game) {
+      if (game.phase === 'go') {
+        const stick = overWater(game);
+        if (stick) return stick;
+        next(game, 'down');
+      }
       if (game.phase === 'down') {
         if (flight.sunk > game.depth || game.since > 9) next(game, 'up');
         return { ...lean(-0.8), fast: flight.sunk > 0 };

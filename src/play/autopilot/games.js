@@ -1,16 +1,19 @@
 // What the autopilot plays with a world while it is there, each species in its own way: it dives to the floor of a sea and leaps out of it, rolls on the
 // ground, breaks through ice, swims into the clouds of a giant, and lets a geyser throw it up. How it does that stands in games/moves.js.
-import { max, min } from '../../core/math.js';
+import { cos, max, min, sin, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 import { createMoves } from './games/moves.js';
 
 const LONGEST = 95; // seconds on top of those at the bottom. No game takes longer, whatever happens
 /** a dive: a share of the way to the floor, but at most so many units for a humpback. A leap: so many body lengths */
 const DEPTH = { dive: [0.45, 0.9], most: 380, leap: [2.2, 3.6] };
+/** Below it there may be land. It looks for water in circles around it, so many units away for a humpback, ahead first and at last behind. least: how deep it is
+ * for a dive */
+const WATER = { least: 46, rings: [260, 560, 1000, 1600], turns: [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.14] };
 const RUBS = [5, 9]; // seconds on its back, at least and at most
 const RAM = { height: [70, 110], tries: 3 }; // units above the ice from which it comes down, for a humpback, and how often it tries
 const REACH = 2600; // units. So far it swims for a geyser
-const BEGINS = { ram: 'up', ride: 'go' }; // all others go down first
+const BEGINS = { dive: 'go', leap: 'go', ram: 'up', ride: 'go' }; // all others go down first
 
 /** taps: see autopilot.js */
 export function createGames({ world, flight, ways, taps }) {
@@ -28,18 +31,44 @@ export function createGames({ world, flight, ways, taps }) {
     }
     return best;
   }
+  const ahead = v3();
+  const aside = v3();
+  /** the closest place on the surface of a sea that is so deep there, or null. The clouds of a giant are deep everywhere */
+  function findWater(body, deep) {
+    const { animal, brisk } = flight;
+    const isDeep = (p) => body.stuff === 'gas' || -body.floor(p) > deep;
+    const spot = v3();
+    const land = (far, turn) => {
+      spot.copy(animal.position).addScaledVector(ahead, far * cos(turn));
+      spot
+        .addScaledVector(aside, far * sin(turn))
+        .sub(body.position)
+        .setLength(body.radius)
+        .add(body.position);
+      return isDeep(spot);
+    };
+    const up = v3().subVectors(animal.position, body.position).normalize();
+    aside.crossVectors(up, animal.forward);
+    if (aside.lengthSq() < 0.01) aside.crossVectors(up, animal.up);
+    ahead.crossVectors(aside.normalize(), up);
+    if (land(0, 0)) return spot;
+    for (const far of WATER.rings) for (const turn of WATER.turns) if (land(far * max(0.5, brisk), turn)) return spot;
+    return null;
+  }
   /** What each of them needs, or null where it cannot be played. @type {Record<string, (body: any, seconds: number) => object | null>} */
   const needs = {
     dive(body, stays) {
-      if (!isOpen(body)) return null;
+      const spot = isOpen(body) ? findWater(body, WATER.least * max(0.5, flight.brisk)) : null;
+      if (!spot) return null;
       const isGas = body.stuff === 'gas';
-      const depth = min((isGas ? body.deep : max(room(), 20)) * chance.span(...DEPTH.dive), DEPTH.most * flight.brisk);
-      return { depth, stays, isGas, isLively: chance() < 0.6 };
+      const depth = min((isGas ? body.deep : -body.floor(spot)) * chance.span(...DEPTH.dive), DEPTH.most * flight.brisk);
+      return { spot, depth, stays, isGas, isLively: chance() < 0.6 };
     },
     leap(body) {
       const { length } = flight.animal;
       const depth = length * chance.span(...DEPTH.leap);
-      return isOpen(body) && (body.stuff === 'gas' || room() > depth * 1.2) ? { depth, again: length < 6 ? 3 : 1 } : null;
+      const spot = isOpen(body) ? findWater(body, depth * 1.2) : null;
+      return spot && { spot, depth, again: length < 6 ? 3 : 1 };
     },
     rub: ({ kind, stuff }) => (kind === 'star' || stuff === 'gas' ? null : { stays: chance.span(...RUBS) }),
     ram({ ice, wake }, stays) {
@@ -51,10 +80,8 @@ export function createGames({ world, flight, ways, taps }) {
       return vent && { vent, sung: 0 };
     },
   };
-  /** a sea or clouds right below it that let it in. Through ice it has to break first */
+  /** a world with a sea or clouds that let it in. Through ice it has to break first */
   const isOpen = (body) => !body.ice && world.sunk?.(flight.animal.position, body) > -Infinity;
-  /** units from the surface to the floor */
-  const room = () => moves.clearance() - max(0, flight.altitude);
 
   return {
     /** the name of the one that is going on, or null */

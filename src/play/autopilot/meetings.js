@@ -25,13 +25,13 @@ export function createMeetings({ flight, ways, plans, errand, tricks, taps }) {
     },
     /**
      * On the way to somewhere it still notices who swims by, and calls without expecting an answer. Whoever was sent somewhere goes there first, and
-     * wakes the world if it sleeps
+     * wakes the world if it sleeps, and whoever plays with a world plays on
      */
-    greet({ calls }) {
+    greet({ calls }, isPlaying) {
       const { goal, isThere, isWaking } = errand;
       if (goal.kind === 'animal') return;
       const isOnDuty = goal.isWish && (!isThere || (goal.thing.sleeps && !goal.thing.awake));
-      if (lookIn <= 0 && !isWaking && !isOnDuty) {
+      if (lookIn <= 0 && !isWaking && !isOnDuty && !isPlaying) {
         lookIn = LOOK_AROUND;
         const stranger = plans.stranger();
         if (stranger) return meetings.join(stranger.body, stranger.group);

@@ -152,12 +152,13 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
         games.stop();
       }
       if (escape.hunter) return ways.past(escape.step(dt));
-      meetings.greet(temper);
+      meetings.greet(temper, !!games.current);
       if (tricks.current) return tricks.step(dt);
       const wayOut = comeUp(dt);
       if (wayOut) return wayOut;
 
       errand.check();
+      if (games.current && !(errand.isThere && errand.goal.kind === 'world')) games.stop(); // it is on its way to somewhere else
       const activity = errand.isThere ? visits[errand.goal.kind] : journey;
       const stick = activity.step(dt, temper);
       if (tricks.nextIn <= 0 && !games.current && !stick.sing && !(meals.swarm && flight.altitude < 60)) tricks.begin(temper, isBusy());
