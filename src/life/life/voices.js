@@ -3,7 +3,7 @@
 import { FLIGHT } from '../../config.js';
 import { later } from '../../core/clock.js';
 import { clamp, linear, max, v3 } from '../../core/math.js';
-import { SPECIES_IDS } from '../../data/species.js';
+import { familyOf, SPECIES_IDS } from '../../data/species.js';
 import { camera } from '../../render/stage.js';
 import { colourOf } from '../../world/swarms/colours.js';
 import { ALONE, EATS } from '../calf/growing.js';
@@ -19,8 +19,11 @@ const SILENT = new Set(['rest', 'hunt']);
 const ear = v3();
 const from = v3();
 const ahead = v3();
-/** orcas of one family speak the same dialect */
-const podOf = (group) => (group.species === 'orca' ? group.seed % 7 : undefined);
+/**
+ * The family whose dialect a wild orca or sperm whale speaks. It keeps the one with which it was born, whoever it swims with: the seeds within a group differ
+ * by sevens, see createGroup() in life/groups/group.js
+ */
+const bornIn = (body) => (body.seed - 1) % 7;
 /** rings are drawn for a humpback */
 const sizeOf = (body) => body.length / 12.6;
 
@@ -38,13 +41,17 @@ export function createVoices({ scene, groups, effects, audio, chance }) {
     return { distance: body.position.distanceTo(scene.player.position), pan };
   }
 
+  /** your young speak as you do */
+  const yours = () => familyOf(scene.player.seed);
+
   const voices = {
     /** to: seed of the animal it speaks to, if it speaks to one */
     sound(body, group, kind, { strength = 0.8, to = undefined } = {}) {
       const { distance, pan } = placeInEar(body);
       // what you hear now left the animal a moment ago
       const wait = distance / FLIGHT.soundSpeed;
-      audio.voice(body.species, kind, { seed: body.seed, distance, pan, strength, calf: false, to, pod: podOf(group), wait });
+      const pod = group.kin ? yours() : bornIn(body);
+      audio.voice(body.species, kind, { seed: body.seed, distance, pan, strength, calf: false, to, pod, wait });
     },
     ring(body, power) {
       const s = sizeOf(body);
@@ -67,7 +74,8 @@ export function createVoices({ scene, groups, effects, audio, chance }) {
         const calls = age > EATS;
         if ((!calls && distance > WHISPER + body.length * 3) || scene.time < whisperAt) return;
         whisperAt = scene.time + chance.span(...(calls ? ANSWERS : WHISPERS));
-        const how = { seed: body.seed, distance, pan, strength: calls ? 0.65 : 0.45, calf: age < ALONE };
+        // nobody calls the wild ones, so it is yours that answers
+        const how = { seed: body.seed, distance, pan, strength: calls ? 0.65 : 0.45, calf: age < ALONE, pod: yours() };
         audio.voice(body.species, calls ? 'answer' : 'whisper', how);
         if (calls) return voices.ring(body, 0.5);
         const s = sizeOf(body);

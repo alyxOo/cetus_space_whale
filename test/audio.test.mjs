@@ -11,7 +11,7 @@ import { MOODS } from '../src/audio/music/moods.js';
 import { PIECES } from '../src/audio/music/pieces.js';
 import { createSounds } from '../src/audio/sounds.js';
 import { createVoices } from '../src/audio/voices.js';
-import { SPECIES_IDS } from '../src/data/species.js';
+import { familyOf, SPECIES_IDS } from '../src/data/species.js';
 import { createSoundCard } from './soundcard.mjs';
 
 // the one thing that audio.js wants from the picture: how strong the machine is
@@ -74,6 +74,27 @@ test('the calls are what studies of the real animals measured', () => {
   for (const seed of [1, 5, 9]) between(whistleOf(seed).pitch(0.5), 3500, 13500, 'signature whistle');
 });
 
+/** when the clicks of a coda come, as shares of its length */
+function rhythmOf({ samples, rate }) {
+  const times = [];
+  samples.forEach((x, i) => Math.abs(x) > 0.3 && i / rate - (times.at(-1) ?? -1) > 0.06 && times.push(i / rate));
+  return times.map((t) => (t - times[0]) / (times.at(-1) - times[0]));
+}
+test('a family of sperm whales shares one coda, and whoever answers repeats that of the other', () => {
+  const isAlike = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 0.04);
+  const callOf = (seed, pod, turn = 0) => rhythmOf(paintSound('spermwhale', 'call', { seed, pod, turn }));
+  const codas = Array.from({ length: 7 }, (_, pod) => callOf(1, pod));
+  codas.forEach((coda, pod) => {
+    for (const seed of [2, 30, 171, 4000])
+      assert.ok(isAlike(callOf(seed, pod, seed % 5), coda), `family ${pod}: ${seed} has a coda of its own`);
+  });
+  assert.ok(new Set(codas.map((coda) => coda.map((x) => x.toFixed(1)).join())).size > 1, 'all families have the same one');
+  const [me, stranger] = [171, 30];
+  const other = codas.findIndex((coda) => !isAlike(coda, callOf(me)));
+  const answer = rhythmOf(paintSound('spermwhale', 'answer', { seed: stranger, pod: other, to: me }));
+  assert.ok(isAlike(answer, callOf(me)) && !isAlike(answer, codas[other]), 'it answers with something else');
+});
+
 test('an hour of every piece: the kicks come in order, and never more notes at once than a phone can take', () => {
   for (const id of Object.keys(PIECES)) {
     const card = createSoundCard();
@@ -116,6 +137,7 @@ function createDesk({ light = false } = {}) {
   const voices = createVoices(engine);
   const silence = card.sounding();
   return {
+    card,
     sounds,
     voices,
     sounding: () => card.sounding() - silence,
@@ -307,6 +329,19 @@ test('every voice ends, and never more of them at once than the machine can take
     wait(60);
     assert.equal(sounding(), 0, 'somebody is still heard a minute later');
   }
+});
+
+test('an orca answers with the call that it has just heard, in the dialect of the caller and with its own voice', () => {
+  const { card, voices } = createDesk();
+  const you = 70;
+  const lastHeard = () => card.sources.at(-1).buffer.getChannelData(0);
+  for (let k = 0; k < 4; k++) voices.voice('orca', 'call', { seed: you });
+  voices.voice('orca', 'click', { seed: you }); // it is still the fourth call that counts
+  voices.voice('orca', 'answer', { seed: 500, pod: 1, to: you, distance: 50 });
+  // the same one could make this call itself if it belonged to your family: 500 + 3 and 70 + 3 pick the same of five
+  const call = paintSound('orca', 'call', { seed: 500, pod: familyOf(you), turn: 3 });
+  assert.deepEqual(paintSound('orca', 'answer', { seed: 500, pod: 1, to: you, heard: 3, turn: 2 }).samples, call.samples);
+  assert.deepEqual(lastHeard(), paintSound('orca', 'answer', { seed: 500, pod: 1, to: you, heard: 3 }).samples);
 });
 
 test('the player can sing as everybody, and falls silent again', () => {
