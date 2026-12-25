@@ -5,7 +5,8 @@ import { createFin } from '../anatomy/fins.js';
 /** @type {import('./index.js').Body} */
 export const hammerhead = {
   gait: { beat: [2.6, 9.0], sweep: 0.11, hold: 5.0, neck: 0.12, bend: 1.7, row: 0.22, glide: 0.08, head: 0.05 },
-  flesh: { iris: ['#7d6c48', '#4d4530'], gum: '#c49a96', throat: '#3a181c', horn: '#000000', grain: 0.5, slit: -0.7 },
+  // its pupils are nearly round, only a little wider than high
+  flesh: { iris: ['#7d6c48', '#4d4530'], gum: '#c49a96', throat: '#3a181c', horn: '#000000', grain: 0.5, slit: 0.12 },
 
   draw: () => ({
     length: 10,

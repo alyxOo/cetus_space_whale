@@ -58,3 +58,40 @@ test('the tusk of a narwhal is wound to the left, also when it is drawn coarsely
     assert.ok(turns < -5, `${detail}: from ring to ring its ridges make ${turns.toFixed(1)} turns`);
   }
 });
+
+/** the height at which an upright line through x and z meets a triangle, or null */
+function meets([a, b, c], x, z) {
+  const area = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
+  if (Math.abs(area) < 1e-14) return null;
+  const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / area;
+  const v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / area;
+  return u < 0 || v < 0 || u + v > 1 ? null : a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]);
+}
+
+test('the inside of a mouth never sticks out through the skin', () => {
+  for (const [species, detail] of [...SPECIES_IDS.map((id) => [id, 'low']), ['manta', 'high']]) {
+    const { geometry } = createAnimal(species, { detail }).mesh;
+    const { position, aI } = geometry.attributes;
+    const corners = Array.from({ length: geometry.index.count / 3 }, (_, i) => [0, 1, 2].map((k) => geometry.index.getX(i * 3 + k)));
+    const places = (list) => list.map((i) => [position.getX(i), position.getY(i), position.getZ(i)]);
+    const skin = corners.filter(([i]) => aI.getX(i) === PART.body).map(places);
+    let [outside, looked] = [0, 0];
+    for (const list of corners) {
+      const part = aI.getX(list[0]);
+      if (part !== PART.floor && part !== PART.palate) continue;
+      const [across, deep] = [1, 2].map((k) => list.reduce((sum, i) => sum + aI.getComponent(i, k) / 3, 0));
+      if (Math.abs(across) > 0.8 || deep < 0.06) continue; // there it meets the lips
+      const [x, y, z] = [0, 1, 2].map((k) => places(list).reduce((sum, p) => sum + p[k] / 3, 0));
+      // below the floor and above the palate there has to be skin
+      const way = part === PART.floor ? -1 : 1;
+      const isInside = skin.some((triangle) => {
+        const height = meets(triangle, x, z);
+        return height !== null && (height - y) * way > 0;
+      });
+      looked++;
+      if (!isInside) outside++;
+    }
+    assert.ok(looked > 50, `${species}: only ${looked} places to look at`);
+    assert.equal(outside, 0, `${species}, ${detail}: ${outside} of ${looked} pieces of its mouth lie outside of its skin`);
+  }
+});
