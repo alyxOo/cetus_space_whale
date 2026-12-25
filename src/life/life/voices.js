@@ -56,7 +56,8 @@ export function createVoices({ world, scene, groups, effects, audio, chance }) {
       const pod = group.kin ? yours() : bornIn(body);
       const place = () => placeInEar(body); // a song goes on while you turn and swim past
       audio.voice(body.species, kind, { seed: body.seed, distance, pan, strength, calf: false, to, pod, wait, place });
-      if (distance < ECHOES.within) audio.chimes(world.echo(body.position, { ...ECHOES, strength: ECHOES.strength * strength }));
+      if (distance < ECHOES.within)
+        audio.chimes(world.echo(body.position, { ...ECHOES, strength: ECHOES.strength * strength, ear: scene.player.position }));
     },
     ring(body, power) {
       const s = sizeOf(body);

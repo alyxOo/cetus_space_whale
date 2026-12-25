@@ -15,12 +15,13 @@ export function createEcho({ survey, waves, growth }) {
   const from = v3();
   const [side, above, back] = [v3(), v3(), v3()];
   /**
-   * somebody sings or calls at p. strength: 1 for your own voice, less for others. count: how many plants are heard at most
+   * somebody sings or calls at p. strength: 1 for your own voice, less for others. count: how many plants are heard at most. ear: where you are, if it is not
+   * you who sings
    * @param {import('three').Vector3} p
-   * @param {{ strength?: number, count?: number }} [voice]
+   * @param {{ strength?: number, count?: number, ear?: import('three').Vector3 }} [voice]
    * @returns {{ rings: string, wait: number, size: number, distance: number, pan: number, strength: number }[]} who answers, for audio.chimes()
    */
-  return (p, { strength = 1, count = 14 } = {}) => {
+  return (p, { strength = 1, count = 14, ear = p } = {}) => {
     const body = survey.nearest(p);
     if (!body || body.kind === 'star') return [];
     const height = survey.exactAltitude(p, body);
@@ -33,7 +34,7 @@ export function createEcho({ survey, waves, growth }) {
     waves.send(from, { strength: left, reach: min(reach, body.radius * 1.4), speed, wide });
     camera.matrixWorld.extractBasis(side, above, back);
     return growth.answers(from, { speed, reach, strength: left, count }).map(({ place, ...answer }) => {
-      const distance = place.distanceTo(p);
+      const distance = place.distanceTo(ear);
       return { ...answer, distance, pan: clamp(place.sub(camera.position).normalize().dot(side), -1, 1) };
     });
   };

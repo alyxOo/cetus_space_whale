@@ -11,6 +11,7 @@ import { createDesk } from './desk.mjs';
 import { createSoundCard } from './soundcard.mjs';
 
 const { createVoices } = await import('../src/life/life/voices.js');
+const { createEcho } = await import('../src/world/echo.js');
 const nothing = new Proxy({}, { get: () => () => {} });
 const dice = Object.assign(() => 0.5, { span: (least) => least });
 
@@ -83,6 +84,28 @@ test('the splash of a wild animal gets softer with the distance, and from far aw
       for (const i of [1, 2, 3]) assert.ok(loud[i] < 0.9 * loud[i - 1], `${loud.map((x) => x.toFixed(3))}`);
       assert.deepEqual(loud.slice(4), [0, 0], 'farther away nobody hears one');
     }
+});
+
+test('a plant that answers the song of somebody else is as far away as it is from you, not from the singer', () => {
+  const R = 3000;
+  const [you, singer] = [new Vector3(0, R + 20, 0), new Vector3(500, R + 20, 0)];
+  const plants = [you, singer].map((position) => position.clone().add(new Vector3(0, -20, 12)));
+  const planet = { kind: 'planet', position: new Vector3(), radius: R };
+  const growth = { answers: () => plants.map((place) => ({ rings: 'wood', wait: 0.1, size: 0.5, strength: 1, place: place.clone() })) };
+  const echo = createEcho({ survey: { nearest: () => planet, exactAltitude: () => 20 }, waves: nothing, growth });
+  const near = plants[0].distanceTo(you);
+  const far = plants[1].distanceTo(you);
+  assert.deepEqual(
+    echo(you).map(({ distance }) => distance),
+    [near, far],
+    'your own song',
+  );
+  let heard = null;
+  const audio = { voice() {}, chimes: (answers) => (heard = answers.map(({ distance }) => distance)) };
+  const scene = { player: { position: you, seed: 1 }, time: 0 };
+  const voices = createVoices({ world: { echo }, scene, groups: [], effects: nothing, audio, chance: dice });
+  voices.sound({ position: singer, species: 'humpback', seed: 3 }, {}, 'song');
+  assert.deepEqual(heard, [near, far], 'the song of another one');
 });
 
 test('what plants answer to a song fits the chord that sounds, comes on the beat and fades with the distance', () => {
