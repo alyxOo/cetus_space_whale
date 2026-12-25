@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createAnimal } from './bodies.mjs';
-import { SPECIES } from '../src/data/species.js';
+import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { logbook } from '../src/play/state.js';
 
+const { createGroup, repliers } = await import('../src/life/groups.js');
 const { closestStranger } = await import('../src/life/life/eyes.js');
 const { createHosts } = await import('../src/life/life/hosts.js');
-const { SOCIAL } = await import('../src/life/social.js');
+const { feeling, MANNERS, SOCIAL } = await import('../src/life/social.js');
 const { createDisplay } = await import('../src/play/rules/display.js');
 const { camera } = await import('../src/render/stage.js');
 
@@ -52,6 +53,18 @@ test('the sign over somebody to talk to does not vanish behind friends, hunters 
   assert.equal(partnerAmong('spermwhale', [groupOf('orca', 90), groupOf('manta', 200)]), SPECIES.manta.name, 'behind a silent hunter');
   assert.equal(partnerAmong('humpback', [groupOf('dolphin', 12), groupOf('humpback', 20)]), null, 'nobody is a stranger');
   assert.equal(partnerAmong('humpback', [groupOf('spermwhale', 600)]), null, 'too far away');
+});
+
+test('whoever is shown as somebody to talk to does answer', () => {
+  const home = { position: camera.position, radius: 300 };
+  for (const me of SPECIES_IDS)
+    for (const other of SPECIES_IDS) {
+      if (me === other) continue;
+      const [first] = repliers([createGroup({ species: other, count: 1, home, seed: 3 })], home.position, me);
+      assert.equal(!!first, MANNERS[feeling(other, me)].answers > 0, `${other} and a call of a ${me}`);
+    }
+  logbook.animals = {};
+  assert.equal(partnerAmong('orca', [groupOf('spermwhale', 200)]), null, 'sperm whales close ranks before an orca and say nothing');
 });
 
 test('small fish do not jump from one manta to the next while a train of them swims beside you', () => {
