@@ -8,7 +8,8 @@
  * @property {number} seed which of its kind you are. It decides over your skin, your voice, and whether you look like a bull or a cow. Your calf swims beside
  *   its mother, so the orca with this number is a cow. The narwhal has a tusk, as a few of the females do
  * @property {number} length nose to tail in units. One unit is 1.1 metres, and all of them are as large as in the sea. Of the whales up to the notch between
- *   the flukes, of the narwhal without its tusk. A manta is measured from the tips of its head fins to the root of its tail, its wings are 3.6 units wide.
+ *   the flukes, of the narwhal without its tusk. For a manta it is a little more than from the tips of its head fins to the root of its tail, and its wings
+ *   are 3.6 units wide.
  *   Where males grow larger this is a female, because you are one
  * @property {{ share?: number, longer?: number }} [males] share: how many of the grown ones in a group are males, 0 to 1, where they look different.
  *   longer: how many times as long as a female they are, where that is easy to see

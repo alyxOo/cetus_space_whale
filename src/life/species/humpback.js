@@ -3,8 +3,9 @@ import { bump, curve, sin, smoothstep as step } from '../../core/math.js';
 import { createFin } from '../anatomy/fins.js';
 import { lipOfRorquals } from './rorquals.js';
 
-// where the knobs on the front edge of a side fin sit. Each one stands for a joint of the finger below it
-const KNOBS = [0.12, 0.205, 0.29, 0.375, 0.455, 0.53, 0.6, 0.665, 0.725, 0.785, 0.84, 0.89];
+// Where the knobs on the front edge of a side fin sit. Each one stands for a joint of the finger below it, and there are nine to eleven of them
+// (Fish and Battle 1995, https://doi.org/10.1002/jmor.1052250105)
+const KNOBS = [0.12, 0.225, 0.325, 0.42, 0.51, 0.595, 0.675, 0.75, 0.825, 0.89];
 
 /** @type {import('./index.js').Body} */
 export const humpback = {
