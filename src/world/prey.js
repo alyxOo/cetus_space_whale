@@ -9,6 +9,7 @@ import { createBuilder } from './prey/builder.js';
 const FIN = 0.5;
 const LEG = 0.6;
 const FEELER = 0.72;
+const RED_EYE = 0.92;
 const EYE = 0.95;
 
 /** a curled body of overlapping rings with a carapace, a tail fan, combs of legs, feelers and black eyes */
@@ -62,7 +63,7 @@ function copepod(fine) {
     for (let i = 0; i < 4; i++)
       b.blade([s * 0.05, -0.13, 0.26 - i * 0.1], [s * 0.09, -0.27, 0.2 - i * 0.1], { width: 0.013, part: LEG, steps: 3 });
   }
-  b.ball([0, 0.075, 0.42], { radius: 0.03, part: EYE, steps: fine ? 6 : 3 });
+  b.ball([0, 0.125, 0.42], { radius: 0.036, part: RED_EYE, steps: fine ? 6 : 3 });
   return b.finish({ tail: -0.5, head: 0.5, low: -0.17, high: 0.17 });
 }
 
@@ -101,10 +102,10 @@ function fish(fine, { broad, deep, fork, tailTip, fins }) {
 const herring = (fine) => fish(fine, { broad: 0.072, deep: 0.145, fork: 0.19, tailTip: 0.25, fins: [[0.06, 0.09, 0.14], [-0.2, -0.05, 0.12]] }); // prettier-ignore
 /** a strong tail, and the small fat fin before it that only salmon and their relatives have */
 const salmon = (fine) => fish(fine, { broad: 0.098, deep: 0.14, fork: 0.15, tailTip: 0.7, fins: [[0.07, 0.08, 0.16], [-0.3, 0.035, 0.05], [-0.24, -0.06, 0.12]] }); // prettier-ignore
-/** three fins on the back, two on the belly, and a tail that is hardly forked */
-const cod = (fine) => fish(fine, { broad: 0.095, deep: 0.13, fork: 0.11, tailTip: 0.9, fins: [[0.16, 0.08, 0.13], [-0.03, 0.065, 0.15], [-0.24, 0.05, 0.13], [-0.03, -0.055, 0.15], [-0.24, -0.045, 0.13]] }); // prettier-ignore
+/** Arctic cod: three fins on the back, two on the belly like all cod, and unlike the others a tail that is forked like a V */
+const cod = (fine) => fish(fine, { broad: 0.095, deep: 0.13, fork: 0.16, tailTip: 0.4, fins: [[0.16, 0.08, 0.13], [-0.03, 0.065, 0.15], [-0.24, 0.05, 0.13], [-0.03, -0.055, 0.15], [-0.24, -0.045, 0.13]] }); // prettier-ignore
 
-/** a halibut: flat, with both eyes on one side, and it swims lying down */
+/** A Greenland halibut: flat, and it swims lying down. One eye looks up, the other sits on the edge of the head and has not come all the way round */
 function flatfish(fine) {
   const b = createBuilder();
   const profile = (u) => pow(sin(PI * min(1, 0.05 + pow(u, 0.85) * 0.91)), 0.75);
@@ -118,7 +119,7 @@ function flatfish(fine) {
   const steps = fine ? 5 : 1;
   for (const s of [-1, 1]) {
     b.blade([s * 0.02, 0, -0.45], [s * 0.09, 0, -0.66], { width: 0.05, part: FIN, tip: 0.8, steps });
-    if (fine) b.ball([0.02 + s * 0.055, 0.032, 0.36 - s * 0.03], { radius: 0.026, part: EYE, steps: 6 });
+    if (fine) b.ball([0.07 + s * 0.09, 0.024 - s * 0.01, 0.36 - s * 0.03], { radius: 0.026, part: EYE, steps: 6 });
   }
   b.blade([0.12, 0.03, 0.16], [0.2, 0.09, 0.02], { width: 0.03, part: FIN, across: 'z', steps });
   return b.finish({ tail: -0.66, head: 0.5, low: -0.05, high: 0.05 });

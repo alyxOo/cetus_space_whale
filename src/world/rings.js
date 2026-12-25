@@ -18,20 +18,37 @@ import { createStones, STONE, TURN } from './stone.js';
 
 /* ---------- how dense it is ---------- */
 
+/** thin threads in faint dust. Each stands at a share of the way from the inner to the outer edge, so dense and so wide to both sides */
+const threads = (list, dust) => ({
+  at: [0, ...list.flatMap(([k, , wide]) => [k - wide, k, k + wide]), 1],
+  density: [0, ...list.flatMap(([, dense]) => [dust, dense, dust]), 0],
+});
 /** at: places from the inner to the outer edge, density: how much dust there is. grain: how much finer ringlets disturb that */
 const PROFILES = {
-  // C ring, B ring, Cassini division, A ring with the Encke gap
+  // C ring, B ring, Cassini division, A ring with the Encke gap, where they really are: https://pds-rings.seti.org/saturn/saturn_rings_table.html
   saturn: {
-    at: [0, 0.02, 0.1, 0.262, 0.27, 0.36, 0.5, 0.685, 0.695, 0.7, 0.755, 0.765, 0.85, 0.905, 0.912, 0.92, 0.985, 1],
+    at: [0, 0.02, 0.1, 0.272, 0.28, 0.36, 0.5, 0.685, 0.695, 0.7, 0.755, 0.765, 0.85, 0.94, 0.948, 0.956, 0.985, 1],
     density: [0, 0.1, 0.18, 0.24, 0.7, 0.93, 0.97, 0.95, 0.25, 0.06, 0.12, 0.66, 0.72, 0.6, 0.03, 0.58, 0.5, 0],
     grain: 1.35,
   },
-  // eleven thin threads, the outermost is the brightest
+  // the ten narrow ones: 6, 5 and 4, alpha, beta, eta, gamma, delta, lambda, and epsilon as the brightest, from
+  // https://pds-rings.seti.org/uranus/uranus_rings_table.html
   uranus: {
-    at: [0, 0.1, 0.105, 0.11, 0.2, 0.205, 0.21, 0.36, 0.365, 0.37, 0.5, 0.505, 0.51, 0.66, 0.665, 0.67, 0.965, 0.98, 0.995, 1],
-    density: [0, 0.03, 0.4, 0.03, 0.03, 0.4, 0.03, 0.04, 0.5, 0.04, 0.04, 0.45, 0.04, 0.05, 0.5, 0.05, 0.05, 0.95, 0.1, 0],
+    ...threads(
+      [
+        ...[[0.088, 0.35, 0.005], [0.125, 0.45, 0.005], [0.156, 0.35, 0.005], [0.356, 0.45, 0.005], [0.444, 0.4, 0.005]], // prettier-ignore
+        ...[[0.585, 0.4, 0.005], [0.627, 0.4, 0.005], [0.69, 0.5, 0.005], [0.85, 0.15, 0.005], [0.955, 0.95, 0.015]], // prettier-ignore
+      ],
+      0.008,
+    ),
     grain: 0.3,
   },
+};
+/** straight from one place to the next. A smooth curve swings far beyond its points at a sharp edge, and that wiped out most of the C ring */
+const straight = (at, density) => (k) => {
+  let i = 0;
+  while (i < at.length - 2 && k > at[i + 1]) i++;
+  return lerp(density[i], density[i + 1], clamp((k - at[i]) / (at[i + 1] - at[i])));
 };
 /** a few broad bands with gaps between some of them */
 function inventProfile(random) {
@@ -56,8 +73,9 @@ function inventProfile(random) {
  */
 function paintProfile({ profile, seed = 5 }) {
   const random = createRandom(seed);
-  const { at, density, grain } = PROFILES[profile] ?? inventProfile(random);
-  const dust = curve(at, density);
+  const real = PROFILES[profile];
+  const { at, density, grain } = real ?? inventProfile(random);
+  const dust = real ? straight(at, density) : curve(at, density);
   const width = byTier(1024, 2048, 2048);
   const pixels = new Uint8Array(width * 4);
   const shift = random() * 9;
@@ -119,11 +137,14 @@ function createDisc({ inner, outer }, uniforms) {
   return new THREE.Mesh(flat, createMaterial({ ...VEIL, uniforms, side: THREE.DoubleSide, ...DUST }));
 }
 
-const BOULDERS = `${TURN}uniform vec4 uPatch;uniform float uR;uniform vec2 uRingSize;uniform sampler2D uRing;
+const ORBIT = 1.6; // units a second, how fast the boulders circle
+const BOULDERS = `${TURN}uniform vec4 uPatch;uniform float uR,uOrbit;uniform vec2 uRingSize;uniform sampler2D uRing;
 attribute vec4 aA,aS;centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;
 void main(){
   // uPatch: radius and angle of the camera in the ring, width of the belt in units, angle of the belt
-  float wide=uPatch.z,r=uPatch.x+(mod(aA.x-uPatch.x/(2.*wide),1.)-.5)*2.*wide,a=uPatch.y+(mod(aA.y+uT*1.6/uPatch.x/uPatch.w-uPatch.y/uPatch.w,1.)-.5)*uPatch.w;
+  float wide=uPatch.z,r=uPatch.x+(mod(aA.x-uPatch.x/(2.*wide),1.)-.5)*2.*wide;
+  // how far each has come follows from its own radius, not from that of the camera, or all of them would slide aside when you swim outward
+  float a=uPatch.y+(mod(aA.y+uT*uOrbit/r/uPatch.w-uPatch.y/uPatch.w,1.)-.5)*uPatch.w;
   float k=(r/uR-uRingSize.x)/(uRingSize.y-uRingSize.x),there=k>0.&&k<1.?step(.12+.75*fract(aS.x*7.31),textureLod(uRing,vec2(k,.5),0.).r*1.15):0.;
   vec4 at=vec4(cos(a)*r,aA.z,sin(a)*r,1.),seen=modelViewMatrix*at;
   float show=there*(1.-smoothstep(wide*.72,wide*.98,length(seen.xyz)));
@@ -155,13 +176,18 @@ function createBoulders(seed, uniforms, patch) {
 }
 
 /**
- * radius, position, stand: those of the planet. uniforms: all those of the planet, with ringUniforms() among them
+ * radius, position, stand, sense: those of the planet, see bodies/spin.js. A ring circles the way its planet turns. uniforms: all those of the planet, with
+ * ringUniforms() among them
  * @param {Ring} ring
  */
-export function createRings(ring, { radius, position, stand, uniforms, parent }) {
+export function createRings(ring, { radius, position, stand, sense, uniforms, parent }) {
   const inner = ring.inner * radius;
   const outer = ring.outer * radius;
-  const own = { ...uniforms, uTones: { value: (ring.ink ?? ['#cf7c93', '#ffd9b4', '#bbaae6']).map(linear) } };
+  const own = {
+    ...uniforms,
+    uTones: { value: (ring.ink ?? ['#cf7c93', '#ffd9b4', '#bbaae6']).map(linear) },
+    uOrbit: { value: -ORBIT * sense }, // from x to z is the way of those that turn backwards
+  };
   const patch = new THREE.Vector4();
   const disc = add(createDisc(ring, own), 4, parent);
   disc.scale.setScalar(radius);

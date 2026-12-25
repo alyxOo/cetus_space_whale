@@ -40,7 +40,8 @@ export const standOf = ({ axis, tilt = 14, lean = 8 }) =>
 export function createSpin(spec, { position, toSun, still = false }) {
   const { radius, show = null, isBackwards = false } = spec;
   const stand = standOf(spec);
-  const speed = still ? 0 : turningOf(radius) * (isBackwards ? -1 : 1);
+  const sense = isBackwards ? -1 : 1;
+  const speed = still ? 0 : turningOf(radius) * sense;
   let angle = show ? turnToDay(globe(show[0], show[1]), stand, toSun) : 0;
   const group = new THREE.Group();
   group.position.copy(position);
@@ -53,6 +54,8 @@ export function createSpin(spec, { position, toSun, still = false }) {
     stand,
     /** toward its north pole */
     axis: v3(0, 1, 0).applyQuaternion(stand),
+    /** 1: seen from above that pole it turns counterclockwise, as most worlds do, -1: clockwise */
+    sense,
     turn(dt) {
       angle += speed * dt;
       settle();

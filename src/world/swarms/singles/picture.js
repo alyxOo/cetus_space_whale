@@ -56,18 +56,19 @@ const SKINS = {
   // the same with a row of dark spots
   spotted: `float speck=smoothstep(.30,.16,length(vec2(fract(vK.x*17.)-.5,(vK.z-.030)*17.)))*step(.09,vK.x);
     vec3 skin=mix(vec3(.66,.72,.78),vec3(.03,.10,.16),smoothstep(.0,.075,vK.z))*(1.-.85*speck);${LIT}`,
-  // a band of pink between the silver belly and the dark back
-  salmon: `vec3 skin=mix(vec3(.74,.72,.70),vec3(.80,.30,.28),smoothstep(-.06,.0,vK.z));skin=mix(skin,vec3(.04,.08,.09),smoothstep(.015,.075,vK.z));
+  // as in the sea: silver with a blue-green back and black spots on it. Only a shimmer of pink on the flank, they turn red in the rivers
+  salmon: `vec3 skin=mix(vec3(.74,.74,.74),vec3(.76,.62,.62),smoothstep(-.06,.0,vK.z));skin=mix(skin,vec3(.03,.09,.11),smoothstep(.015,.075,vK.z));
     skin*=1.-.7*step(.03,vK.z)*step(.93,h21(floor(vec2(vK.x*70.,vK.z*110.))));${LIT}`,
-  // brown and mottled, with a pale line along the flank
-  cod: `float spots=h21(floor(vec2(vK.x*46.,vK.z*64.)+floor(vK.y*9.)));vec3 skin=mix(vec3(.60,.55,.44),mix(vec3(.17,.13,.06),vec3(.36,.29,.15),spots),smoothstep(-.05,.02,vK.z));
+  // a brown and mottled back over silver, with a pale line along the flank
+  cod: `float spots=h21(floor(vec2(vK.x*46.,vK.z*64.)+floor(vK.y*9.)));vec3 skin=mix(vec3(.66,.67,.68),mix(vec3(.17,.13,.06),vec3(.36,.29,.15),spots),smoothstep(.0,.05,vK.z));
     skin=mix(skin,vec3(.75,.72,.62),.8*exp(-pow((vK.z-.012)/.006,2.)));${LIT}`,
   // dark above and only a little paler below
   halibut: `float spots=h21(floor(vec2(vK.x*34.,vK.y*7.+vK.z*30.)));vec3 skin=mix(vec3(.30,.27,.26),mix(vec3(.09,.075,.07),vec3(.17,.14,.12),spots),smoothstep(-.008,.012,vK.z));${LIT}`,
   // red, with bands that light up and go out
   squid: `c=mix(vec3(.5,.10,.12),t,.4)*(.16+.55*rim)+t*pow(max(0.,sin(vK.x*90.+uT*4.)),12.)*.5+SUNLIGHT*(nl*.05+shine(n,V,L,.3)*.5);`,
 };
-const EYE = 'c=vec3(.004)+vec3(.9)*pow(clamp(dot(reflect(-V,n),normalize(vec3(.2,.9,.3))),0.,1.),40.);';
+// black, only that of a copepod is red
+const EYE = 'c=(vK.x<.935?vec3(.55,.02,.01):vec3(.004))+vec3(.9)*pow(clamp(dot(reflect(-V,n),normalize(vec3(.2,.9,.3))),0.,1.),40.);';
 const FIN = 'c=t*.55+SUNLIGHT*.03;';
 const FRAGMENT = `${TINT}uniform float uSkin,uClear;centroid varying vec3 vW,vN;varying vec4 vK;
 void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(uSunP-vW);if(dot(n,V)<0.)n=-n;
