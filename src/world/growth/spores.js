@@ -114,7 +114,7 @@ export function createSpores(parent) {
       };
       idle += dt * IDLE * night;
       for (; idle > 1; idle--) letGo(scene, anybody());
-      if (waves.uniforms.uRings.value)
+      if (waves.uniforms.uSongs.value)
         for (let k = 0; k < SUNG.plants; k++) {
           const i = anybody();
           body.own.outward(place.fromArray(beds.plants, i)).multiplyScalar(body.radius).add(body.position);

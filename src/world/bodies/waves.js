@@ -8,32 +8,32 @@ const AFTER = 5; // seconds. So long after the last ring has passed something ma
 
 /**
  * Shader code, for the ground and for all that stands on it.
- * uRing: where each of them began and how far it has come, uRingOf: how strong it began, how wide it is, units a second, and its reach. All in units
+ * uSongAt: where each of them began and how far it has come, uSongOf: how strong it began, how wide it is, units a second, and its reach. All in units
  *   songAt(w)        0 to 1 and a little more, how strongly rings pass the place w in space right now
  *   songOn(w, q, alb, air, wet, night)  the light that they bring to a ground of the colour alb. q: the place in units from the middle of the world, in its
  *                    space, air: the colour of its air, wet: 1 on water, night: 1 on the dark side
  *   songSince(w, after)  how strong the last one was that has passed w, and how many seconds ago. It says -0.2 up to 0 while it is about to come.
  *                    after: how much is left of those before it
  */
-export const WAVES = `uniform vec4 uRing[${MOST}],uRingOf[${MOST}];uniform float uRings;
+export const WAVES = `uniform vec4 uSongAt[${MOST}],uSongOf[${MOST}];uniform float uSongs;
 // how strong a ring still is when it comes to a place so far away
 float carried(vec4 ring,float far){return ring.x*exp(-far/ring.w*${FADES.toFixed(2)})*(1.-smoothstep(.72*ring.w,ring.w,far));}
 float songAt(vec3 w){
   float all=0.;
-  if(uRings<.5)return all;
+  if(uSongs<.5)return all;
   for(int i=0;i<${MOST};i++){
-    if(uRingOf[i].x<=0.)continue;
+    if(uSongOf[i].x<=0.)continue;
     // steep in front, and behind it a glimmer that dies away
-    float far=distance(w,uRing[i].xyz),behind=(uRing[i].w-far)/uRingOf[i].y;
-    all+=carried(uRingOf[i],far)*(behind<0.?exp(-behind*behind*9.):exp(-behind*1.6));
+    float far=distance(w,uSongAt[i].xyz),behind=(uSongAt[i].w-far)/uSongOf[i].y;
+    all+=carried(uSongOf[i],far)*(behind<0.?exp(-behind*behind*9.):exp(-behind*1.6));
   }
   return min(all,1.6);
 }
 vec3 songOn(vec3 w,vec3 q,vec3 alb,vec3 air,float wet,float night){
   float crest=0.,trail=0.;
   for(int i=0;i<${MOST};i++){
-    if(uRingOf[i].x<=0.)continue;
-    float far=distance(w,uRing[i].xyz),behind=(uRing[i].w-far)/uRingOf[i].y,much=carried(uRingOf[i],far);
+    if(uSongOf[i].x<=0.)continue;
+    float far=distance(w,uSongAt[i].xyz),behind=(uSongAt[i].w-far)/uSongOf[i].y,much=carried(uSongOf[i],far);
     crest+=much*exp(-behind*behind*(behind<0.?26.:7.));
     trail+=much*step(0.,behind)*exp(-behind*.42);
   }
@@ -47,12 +47,12 @@ vec3 songOn(vec3 w,vec3 q,vec3 alb,vec3 air,float wet,float night){
 float left(float seconds){return exp(-max(seconds,0.)*.6);}
 vec2 songSince(vec3 w,out float after){
   vec2 last=vec2(0.,99.);after=0.;
-  if(uRings<.5)return last;
+  if(uSongs<.5)return last;
   for(int i=0;i<${MOST};i++){
-    if(uRingOf[i].x<=0.)continue;
-    float far=distance(w,uRing[i].xyz),since=(uRing[i].w-far)/uRingOf[i].z;
+    if(uSongOf[i].x<=0.)continue;
+    float far=distance(w,uSongAt[i].xyz),since=(uSongAt[i].w-far)/uSongOf[i].z;
     if(since<-.2)continue;
-    vec2 here=vec2(carried(uRingOf[i],far),since);
+    vec2 here=vec2(carried(uSongOf[i],far),since);
     if(since<last.y){after=max(after,last.x*left(last.y));last=here;}
     else after=max(after,here.x*left(since));
   }
@@ -64,9 +64,9 @@ vec2 songSince(vec3 w,out float after){
 export function createWaves() {
   const rings = Array.from({ length: MOST }, () => ({ from: v3(), age: 0, strength: 0, wide: 1, speed: 1, reach: 1 }));
   const uniforms = {
-    uRing: { value: rings.map(() => new Vector4()) },
-    uRingOf: { value: rings.map(() => new Vector4(0, 1, 1, 1)) },
-    uRings: { value: 0 }, // how many there are
+    uSongAt: { value: rings.map(() => new Vector4()) },
+    uSongOf: { value: rings.map(() => new Vector4(0, 1, 1, 1)) },
+    uSongs: { value: 0 }, // how many there are
   };
   /** how strong it still is when it comes to a place so far away. The same as carried() above */
   const carried = ({ strength, reach }, far) => strength * exp((-far / reach) * FADES) * (1 - smoothstep(0.72 * reach, reach, far));
@@ -105,10 +105,10 @@ export function createWaves() {
           if (ring.age > ring.reach / ring.speed + AFTER) ring.strength = 0;
           else count++;
         }
-        uniforms.uRing.value[i].set(ring.from.x, ring.from.y, ring.from.z, ring.speed * ring.age);
-        uniforms.uRingOf.value[i].set(ring.strength, ring.wide, ring.speed, ring.reach);
+        uniforms.uSongAt.value[i].set(ring.from.x, ring.from.y, ring.from.z, ring.speed * ring.age);
+        uniforms.uSongOf.value[i].set(ring.strength, ring.wide, ring.speed, ring.reach);
       });
-      uniforms.uRings.value = count;
+      uniforms.uSongs.value = count;
     },
   };
 }

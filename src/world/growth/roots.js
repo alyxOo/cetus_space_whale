@@ -28,7 +28,7 @@ ivec2 plantAt(float id){int i=int(id+.5);return ivec2(i%${WIDE},i/${WIDE});}`;
 const SOW = `
 layout(location=0) out vec4 oStand;layout(location=1) out vec4 oLean;layout(location=2) out vec4 oAir;layout(location=3) out vec4 oSong;
 uniform highp sampler2D uPlants;uniform mat4 uSpace;uniform vec3 uHere,uSunHere;
-uniform mat3 uPole,uDrift;uniform float uPow,uGap,uSectors,uR,uFine,uSea,uWeatherOf,uCover,uCloud,uWake,uHum,uAirH;uniform vec3 uAirK,uDir;uniform vec4 uKind;
+uniform mat3 uPole,uDrift;uniform float uPow,uGap,uSectors,uR,uFine,uHasSea,uWeatherOf,uCover,uCloud,uWake,uHum,uAirH;uniform vec3 uAirK,uDir;uniform vec4 uKind;
 uniform samplerCube uWeather;uniform sampler2D uExtra;
 uniform sampler2D uMap;uniform float uDim;
 uniform vec4 uPlace[${CROPS}],uMask[${CROPS}],uNorth[${CROPS}],uHabit[${CROPS}],uSway[${CROPS}];
@@ -37,7 +37,7 @@ ${RELIEF}${CHART}${AIR}${WAVES}
 const float HALF=3.14159265;
 /** how high the ground is there, as a share of the radius. wet: that of the floor of a sea, else open water is flat */
 float heightAt(vec3 d,float gap,bool wet){
-  float red=ground(d,gap).r;return wet?solid(red):max(lifted(red),uSea>.5?0.:-1.);
+  float red=ground(d,gap).r;return wet?solid(red):max(lifted(red),uHasSea>.5?0.:-1.);
 }
 /** what the photograph of a real world shows. x: woods, y: any green at all */
 vec2 seen(vec3 d){vec3 c=textureLod(uMap,onMap(d),0.).rgb;float light=dot(c,vec3(.3,.6,.1));return vec2(smoothstep(.95,1.2,c.g/max(c.r,.004))*(1.-smoothstep(.13,.24,light)),1.-smoothstep(.17,.30,light));}
@@ -165,7 +165,7 @@ export function createRoots(beds, most, waves) {
     uSpace: { value: new THREE.Matrix4() },
     uHere: { value: v3() }, // the eye, seen from the middle of the world and in its space
     uSunHere: { value: v3(0, 1, 0) }, // the direction of the sun in that space
-    uSea: { value: 0 }, // 1: open water
+    uHasSea: { value: 0 }, // 1: open water
     uDim: { value: 0 }, // how much of the sun is lost with every unit down in it
     uWeatherOf: { value: 0 },
     uPlace: { value: fours(CROPS) }, // from which height to which, how steep, how soft the borders are
@@ -225,7 +225,7 @@ export function createRoots(beds, most, waves) {
      */
     settle(body, crops) {
       for (const { uniforms: own } of [open, shelled]) for (const name of OF_THE_WORLD) own[name] = body.uniforms[name] ?? NONE[name];
-      uniforms.uSea.value = body.deep > 0 && !body.ice ? 1 : 0;
+      uniforms.uHasSea.value = body.deep > 0 && !body.ice ? 1 : 0;
       uniforms.uDim.value = body.ice ? 1 : 2.1 / max(1, body.deep);
       material = body.ice ? shelled : open;
       uniforms.uWeatherOf.value = body.weather;

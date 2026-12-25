@@ -63,7 +63,7 @@ ${SHELL ? ICE.code : ''}
   ${MARKS.code}
   ${SHADE.code}
 #endif
-  vec3 song=uRings>.5&&far<6000.?songOn(vW,P*uR,alb,uAir,wet,night):vec3(0.);glow+=song;
+  vec3 song=uSongs>.5&&far<6000.?songOn(vW,P*uR,alb,uAir,wet,night):vec3(0.);glow+=song;
   vec3 t=normalize(cross(vec3(0.,1.,0.),P)+1e-5),b=cross(P,t);
 #ifdef SOLID_GROUND
   float hollow=clamp(1.+(m.r-ground(P,.10).r)*1.5,.55,1.25);
