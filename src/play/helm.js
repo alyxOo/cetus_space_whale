@@ -9,7 +9,8 @@ import { state } from './state.js';
 const HANDS_OFF = 4; // seconds without steering until the autopilot goes on
 const FIRST_TURN = 3.5; // seconds in which it still turns toward its first goal by itself
 const AHEAD = 0.2; // the cosine of the angle to a mark. Whoever has turned farther away from it does not want to go there any more
-const FINISHED = ['food', 'gate']; // they are close, and you still reach them yourself before the autopilot goes on
+/** these are close, and you still reach them yourself before the autopilot goes on: food, gates and places on the ground below */
+const isNear = (goal) => !!goal && (goal.close || ['food', 'gate'].includes(goal.kind));
 /** the autopilot finds its own way to worlds, landmarks and animals. It is led by the hand to everything else, and to a place on the ground below */
 const isLed = ({ kind, close }) => close || !['world', 'sight', 'animal'].includes(kind);
 const scratch = v3();
@@ -74,7 +75,7 @@ export function createHelm({ trip, player, input, hud, roll }) {
   }
   function watch(dt) {
     if (!state.helm) return;
-    if (input.steering || FINISHED.includes(trip().pointing.goal?.kind)) letGoIn = HANDS_OFF;
+    if (input.steering || isNear(trip().pointing.goal)) letGoIn = HANDS_OFF;
     else if ((letGoIn -= dt) <= 0) giveBack();
   }
 
