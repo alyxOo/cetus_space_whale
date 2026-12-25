@@ -32,7 +32,8 @@ const POLES = {
   neptune: [299.36, 43.46],
   pluto: [132.99, -6.16],
 };
-const BACKWARDS = ['venus', 'uranus']; // seen from above their north pole they turn clockwise
+/** seen from above their north pole they turn clockwise. Triton always shows Neptune the same side, so it turns the way it circles */
+const BACKWARDS = ['venus', 'uranus', 'triton'];
 
 /**
  * around: the planet. far: how far away it stands, in radii of the planet. That is much closer than in truth, but the order is right

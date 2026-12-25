@@ -18,19 +18,26 @@ test('sound is as fast as in sea water, where a unit is 1.1 metres', () => {
 
 const ringed = (id) => VOYAGES.solar.bodies.find((body) => body.id === id);
 
+/** a world that turns for a minute. wayRound(a, b): which way round the axis it goes from a to b, turning: the same for its ground */
+function turn(spec) {
+  const spin = createSpin(spec, { position: new Vector3(), toSun: new Vector3(1, 0, 0) });
+  const wayRound = (a, b) => Math.sign(a.clone().cross(b).dot(spin.axis));
+  const onGround = () => new Vector3(1, 0, 0).applyQuaternion(spin.group.quaternion);
+  const before = onGround();
+  spin.turn(60);
+  return { spin, wayRound, turning: wayRound(before, onGround()) };
+}
+
+test('Venus, Uranus and Triton turn clockwise seen from above their north pole, and nobody else', () => {
+  const backwards = VOYAGES.solar.bodies.filter((spec) => spec.kind !== 'star' && turn(spec).turning < 0).map(({ id }) => id);
+  assert.deepEqual(backwards, ['venus', 'uranus', 'triton']);
+});
+
 test('a ring circles the way its planet turns, forwards or backwards', () => {
   for (const id of ['saturn', 'uranus']) {
     const spec = ringed(id);
     const { ring, radius } = spec;
-    const spin = createSpin(spec, { position: new Vector3(), toSun: new Vector3(1, 0, 0) });
-    /** which way round the axis it goes from a to b */
-    const wayRound = (a, b) => Math.sign(a.clone().cross(b).dot(spin.axis));
-    const onGround = () => new Vector3(1, 0, 0).applyQuaternion(spin.group.quaternion);
-    const before = onGround();
-    spin.turn(60);
-    const turning = wayRound(before, onGround());
-    assert.equal(turning, id === 'uranus' ? -1 : 1, `${id} turns the wrong way`);
-
+    const { spin, wayRound, turning } = turn(spec);
     const parent = new Group();
     const uniforms = ringUniforms(ring, spin.axis);
     const rings = createRings(ring, { radius, position: new Vector3(), stand: spin.stand, sense: spin.sense, uniforms, parent });
