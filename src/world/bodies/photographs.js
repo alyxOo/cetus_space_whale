@@ -19,10 +19,15 @@ blank.needsUpdate = true;
 
 const files = {};
 const fetchFile = (name) =>
-  (files[name] ??= fetch(`maps/${name}.jpg`).then((answer) => {
-    if (!answer.ok) throw new Error(`map ${name}: ${answer.status}`);
-    return answer.blob();
-  }));
+  (files[name] ??= fetch(`maps/${name}.jpg`)
+    .then((answer) => {
+      if (!answer.ok) throw new Error(`map ${name}: ${answer.status}`);
+      return answer.blob();
+    })
+    .catch((problem) => {
+      delete files[name]; // the net may be back when somebody comes here again
+      throw problem;
+    }));
 
 async function loadMap(name, width, isColour) {
   const file = await fetchFile(name);
