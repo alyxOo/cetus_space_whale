@@ -5,6 +5,7 @@
 // The marks themselves are kept as directions in the space of their world, so they turn with it.
 import * as THREE from 'three';
 import { abs, max, min, smoothstep, v3 } from '../../core/math.js';
+import { compile } from '../../render/bake.js';
 import { createMaterial, instanced, quad } from '../../render/material.js';
 import { byTier, renderer, shared } from '../../render/stage.js';
 
@@ -167,11 +168,52 @@ const STAMP = {
     }`,
 };
 
+/** the map, size: pixels, and what draws the marks into it. geometry: the marks */
+function createMap(size, geometry, uniforms) {
+  const target = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: false });
+  const material = createMaterial({
+    uniforms,
+    ...{ vs: 'uniform float uTexel;' + STAMP.vs, fs: STAMP.fs },
+    ...{ depthTest: false, depthWrite: false, transparent: true },
+    ...{ blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor },
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  const stage = new THREE.Scene();
+  stage.add(mesh);
+  const lens = new THREE.Camera();
+
+  function draw() {
+    const before = renderer.getClearAlpha();
+    renderer.setClearAlpha(0);
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    renderer.render(stage, lens);
+    renderer.setRenderTarget(null);
+    renderer.setClearAlpha(before);
+  }
+  return {
+    texture: target.texture,
+    draw,
+    /** builds its shader and draws with it once, or the picture would stop at the first touch */
+    async prepare() {
+      await compile(stage, lens);
+      if (geometry.instanceCount) return; // somebody was faster
+      geometry.instanceCount = 1;
+      draw();
+      geometry.instanceCount = 0;
+    },
+    dispose() {
+      target.dispose();
+      material.dispose();
+    },
+  };
+}
+
 /** one set for all worlds of a voyage, around the eye */
 export function createMarks() {
   const most = byTier(420, 900, 1500);
   const size = byTier(512, 1024, 1024);
-  const target = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: false });
   const geometry = quad();
   const slots = ['aFrom', 'aTo', 'aLook'].map((name) => {
     const slot = instanced(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -187,19 +229,9 @@ export function createMarks() {
     ...{ uMid: middle, uSide: sideways, uOver: over, uDeep: { value: DEEP }, uTexel: { value: 2 / size } },
     ...{ uR: { value: 1 }, uBody: { value: -1 } },
   };
-  const material = createMaterial({
-    uniforms: own,
-    ...{ vs: 'uniform float uTexel;' + STAMP.vs, fs: STAMP.fs },
-    ...{ depthTest: false, depthWrite: false, transparent: true },
-    ...{ blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor },
-  });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.frustumCulled = false;
-  const stage = new THREE.Scene();
-  stage.add(mesh);
-  const lens = new THREE.Camera();
+  const map = createMap(size, geometry, own);
   const uniforms = {
-    uMarks: { value: target.texture },
+    uMarks: { value: map.texture },
     uMarkMid: middle,
     uMarkSide: sideways,
     uMarkOver: over,
@@ -231,13 +263,7 @@ export function createMarks() {
     own.uR.value = worn.radius;
     own.uBody.value = worn.index;
     own.uDeep.value = DEEP * shared.uSize.value;
-    const before = renderer.getClearAlpha();
-    renderer.setClearAlpha(0);
-    renderer.setRenderTarget(target);
-    renderer.clear();
-    renderer.render(stage, lens);
-    renderer.setRenderTarget(null);
-    renderer.setClearAlpha(before);
+    map.draw();
     isNew = false;
     since = 0;
   }
@@ -272,6 +298,7 @@ export function createMarks() {
   const marks = {
     /** the shaders of all worlds take these */
     uniforms,
+    prepare: map.prepare,
     /**
      * leaves something behind on the ground or the water of a world. p: a place close to it. wide: units from its middle to its edge, strength: 0 to 1,
      * along: the way from where it begins to p, if it is longer than wide. Marks that begin where the last one ended look like one
@@ -324,9 +351,8 @@ export function createMarks() {
       if (shadow.strength > 0) putShadow(shadow.animal);
     },
     dispose() {
-      target.dispose();
+      map.dispose();
       geometry.dispose();
-      material.dispose();
     },
   };
   return marks;

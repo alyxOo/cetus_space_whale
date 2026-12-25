@@ -34,6 +34,7 @@ const breathe = () => new Promise((go) => setTimeout(go, 0));
 
 /** @param {{ voyage: any, bodies: any[], waves: ReturnType<typeof import('./bodies/waves.js').createWaves>, parent: import('three').Group }} world */
 export function createVents({ voyage, bodies, waves, parent }) {
+  const isReal = voyage.id === 'solar';
   const plumes = createPlumes(parent);
   const mouths = createMouths();
   const handlers = [];
@@ -47,7 +48,7 @@ export function createVents({ voyage, bodies, waves, parent }) {
   async function open(body) {
     const vents = [];
     known.set(body, vents);
-    const { specs, ground } = specsFor(body, voyage.id === 'solar');
+    const { specs, ground } = specsFor(body, isReal);
     const random = createRandom((body.spec.seed ?? 1) * 101 + 7);
     const count = specs.filter(({ at }) => !at).length;
     const places = count ? await findPlaces(body, { ground, count, random, breathe }) : [];
@@ -98,6 +99,8 @@ export function createVents({ voyage, bodies, waves, parent }) {
   }
 
   return {
+    /** builds what draws them, before you come to the first one */
+    prepare: () => mouths.prepare(bodies.filter(({ own }) => own).map((body) => ({ body, specs: specsFor(body, isReal).specs }))),
     /** those of the world that you are close to */
     get list() {
       return list;

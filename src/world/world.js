@@ -116,6 +116,8 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     /** everything behind the worlds: the sky, the stars, the sun */
     first: background,
     openNext,
+    /** builds the shaders of what you do not see before you touch a ground or come to a geyser */
+    prepare: () => Promise.all([marks.prepare(), vents.prepare()]),
     ...survey,
     /**
      * Right before a picture is taken from the place `eye`: what it swims in there, for render/post.js. { water } in a sea, { mist } in the clouds of a giant and

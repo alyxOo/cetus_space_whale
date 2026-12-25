@@ -88,6 +88,7 @@ export async function raiseCurtain(first, passes) {
 export async function finishLoading({ world, life }, rest, isOver) {
   const steps = async function* () {
     for (const thing of rest) yield await appear(thing);
+    yield await world.prepare();
     while (await world.openNext()) yield;
     yield* life.prepare();
   };

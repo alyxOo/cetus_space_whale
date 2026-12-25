@@ -1,7 +1,8 @@
 // The mouth of a geyser or a volcano: terraces of minerals or ice around a hot pool, or a rim of black rock around a lake of lava. It stands exactly on the
 // ground, because its corners read the same map. Worlds of lava bring craters of their own.
 import * as THREE from 'three';
-import { linear, TAU } from '../../core/math.js';
+import { linear, TAU, v3 } from '../../core/math.js';
+import { appear } from '../../render/appear.js';
 import { AIR } from '../../render/glsl.js';
 import { add, attribute, createMaterial, instanced } from '../../render/material.js';
 import { RELIEF } from '../bodies/relief.js';
@@ -100,53 +101,71 @@ function createShape() {
   return geometry;
 }
 
+/** whether one of these gets a mouth on that world */
+const opensOn = ({ spec }, { kind }) => kind in SIZE && !OWN.has(spec.surface);
+
 export function createMouths() {
   const geometry = createShape();
   const { aAt, aLook } = /** @type {Record<string, THREE.InstancedBufferAttribute>} */ (geometry.attributes);
-  let mesh = null;
+  // One for each world that has had any, and they stay: a shader goes away with the last of its materials, and the picture stops while it is built again
+  const meshes = new Map();
+  let shown = null; // the one that you see
   let owner = null; // the vents that it shows
-  const hasMouth = ({ kind }) => kind in SIZE;
 
-  function clear() {
-    mesh?.removeFromParent();
-    mesh?.material.dispose();
-    mesh = null;
-    geometry.instanceCount = 0;
+  function meshOn(body) {
+    const { spec, stuff, uniforms, own } = body;
+    if (!meshes.has(body)) {
+      const material = createMaterial({
+        defines: spec.air ? { AIR: 1 } : {},
+        uniforms: { ...uniforms, uGlow: { value: v3() }, uRock: { value: v3() }, uCold: { value: COLD.has(stuff) ? 1 : 0 } },
+        vs: vertex,
+        fs: fragment({ hasAir: !!spec.air }),
+      });
+      const mesh = add(new THREE.Mesh(geometry, material), 0, own.group);
+      mesh.visible = false;
+      meshes.set(body, mesh);
+    }
+    return meshes.get(body);
   }
   function show(body, vents) {
-    const { uniforms, spec } = body;
-    const [{ glow }] = vents;
-    const material = createMaterial({
-      defines: spec.air ? { AIR: 1 } : {},
-      uniforms: {
-        ...uniforms,
-        uGlow: { value: glow },
-        uRock: { value: linear(vents[0].kind === 'volcano' ? '#2b2629' : '#a89a86') },
-        uCold: { value: COLD.has(body.stuff) ? 1 : 0 },
-      },
-      vs: vertex,
-      fs: fragment({ hasAir: !!spec.air }),
-    });
-    mesh = add(new THREE.Mesh(geometry, material), 0, body.own.group);
+    if (shown) shown.visible = false;
+    shown = vents.length ? meshOn(body) : null;
+    geometry.instanceCount = vents.length;
+    if (!shown) return;
+    const [{ glow, kind }] = vents;
+    const { uGlow, uRock } = shown.material.uniforms;
+    uGlow.value.copy(glow);
+    uRock.value.copy(linear(kind === 'volcano' ? '#2b2629' : '#a89a86'));
+    shown.visible = true;
     vents.forEach(({ direction }, i) => aAt.setXYZ(i, direction.x, direction.y, direction.z));
     aAt.needsUpdate = true;
-    geometry.instanceCount = vents.length;
   }
 
   return {
+    /**
+     * builds the shaders for worlds that have any, before you come to the first one. specs: the vents of a world
+     * @param {{ body: any, specs: { kind: string }[] }[]} worlds
+     */
+    async prepare(worlds) {
+      const open = worlds.filter(({ body, specs }) => specs.some((vent) => opensOn(body, vent)));
+      for (const hasAir of [true, false]) {
+        const world = open.find(({ body }) => !!body.spec.air === hasAir);
+        if (world) await appear(meshOn(world.body));
+      }
+    },
     /** body: the world that you are close to, or null. list: its vents */
     update(body, list) {
-      const vents = body && !OWN.has(body.spec.surface) ? list.filter(hasMouth).slice(0, MOST) : [];
-      if (owner !== list || geometry.instanceCount !== vents.length) {
-        clear();
-        owner = list;
-        if (vents.length) show(body, vents);
-      }
+      const vents = body ? list.filter((vent) => opensOn(body, vent)).slice(0, MOST) : [];
+      if (owner !== list || geometry.instanceCount !== vents.length) show(body, vents);
+      owner = list;
       vents.forEach(({ kind, wide, power }, i) => aLook.setXYZW(i, wide * SIZE[kind], kind === 'volcano' ? 1 : 0, (i * 0.618) % 1, power));
       aLook.needsUpdate = vents.length > 0;
     },
     dispose() {
-      clear();
+      for (const mesh of meshes.values()) {
+        mesh.removeFromParent();
+        mesh.material.dispose();
+      }
       geometry.dispose();
     },
   };
