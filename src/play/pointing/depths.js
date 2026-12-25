@@ -20,6 +20,13 @@ const place = v3();
 
 /** @typedef {import('../pointing.js').Goal} Goal */
 
+/** Worlds turn, and a place on one of them or in its sea moves along @param {Goal} goal */
+export function moveAlong({ thing, position, own }) {
+  if (own) thing.own.outward(position.copy(own)).add(thing.position);
+}
+/** a place belongs to its world from now on @param {any} goal @returns {Goal} */
+const fasten = (goal, body) => Object.assign(goal, { thing: body, own: body.own?.inward(v3().subVectors(goal.position, body.position)) });
+
 export function createDepths({ world, flight, ways }) {
   /** the place on the ground of a world in a direction from its middle, or below that, if its sea or its clouds let anybody in */
   function placeAt(body, spot) {
@@ -67,7 +74,7 @@ export function createDepths({ world, flight, ways }) {
         .copy(a)
         .addScaledVector(ray, seen < Infinity ? seen : ball)
         .normalize();
-      if (goal.close) Object.assign(goal, placeAt(thing, goal.spot), { radius: 0 });
+      if (goal.close) fasten(Object.assign(goal, placeAt(thing, goal.spot), { radius: 0 }), thing);
     },
     /** a place in the sea that it swims in: right before the floor, or a little above the surface @returns {Goal} */
     spotInSea(direction, eye, body) {
@@ -80,7 +87,7 @@ export function createDepths({ world, flight, ways }) {
         position.addScaledVector(direction, -IN_SEA.step * brisk);
         break;
       }
-      return { kind: 'spot', thing: {}, name: '', position, radius: IN_SEA.floor * 1.2 * brisk };
+      return fasten({ kind: 'spot', name: '', position, radius: IN_SEA.floor * 1.2 * brisk }, body);
     },
     /**
      * The stick that leads down to a place, on the ground or in the sea. From afar it stays as high as it is and follows the ground, then it goes straight there.

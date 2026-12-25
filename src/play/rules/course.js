@@ -1,4 +1,5 @@
 // Where to go: what you have marked with the mouse or in the logbook, or else the closest world of the story that is still to do.
+import { moveAlong } from '../pointing/depths.js';
 import { isDone } from '../story.js';
 
 const KEEPS = 0.8; // the world it points to already counts as this much closer, so that the sign does not jump to and fro
@@ -27,6 +28,7 @@ export function createCourse({ flight, progress }) {
   const course = {
     /** what you have marked and not reached yet, or null */
     get marked() {
+      if (marked) moveAlong(marked);
       if (marked && isOver(marked)) marked = null;
       return marked;
     },

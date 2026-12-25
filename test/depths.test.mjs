@@ -248,6 +248,25 @@ test('whoever lies on the ground swims on to the next place, and whoever only di
   assert.ok(left < 80, `${left.toFixed(0)} units are left`);
 });
 
+test('a place on a world turns with it: a click into a hole in the ice leads through it, however long that takes', async () => {
+  const pond = await openWorld('ice', () => -140);
+  const { body } = pond;
+  for (const species of ['dolphin', 'narwhal', 'humpback']) {
+    for (let t = 0; t < 200; t += 0.5) body.ice.update(0.5);
+    const one = diver(pond, species, at(-200, 0, 80), at(200, 0, 80));
+    body.ice.open(at(0, 0), Math.max(11, one.animal.length * 1.4));
+    one.look(at(0, 0, body.ground(at(0, 0))));
+    const goal = one.pointing.mark(0, 0);
+    assert.ok(goal.deep > 0, `${species}: not into the hole`);
+    const before = goal.position.clone();
+    await one.swim(60);
+    assert.ok(
+      one.flight.sea,
+      `${species} has missed it after ${one.seen.seconds.toFixed(0)} s, it turned by ${before.distanceTo(goal.position).toFixed(0)} units`,
+    );
+  }
+});
+
 test('a place on land lies upon the ground, also beside a sea, and before a beach nobody dives for it', async () => {
   const beach = (x, y) => Math.max(-DEEP, Math.min(40, (y - 100) * 0.5)); // land from y = 100 on
   const pond = await openWorld('eyeball', beach);

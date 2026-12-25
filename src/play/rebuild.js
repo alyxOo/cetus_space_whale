@@ -4,7 +4,7 @@ import { saveVoyage, state } from './state.js';
 
 /** What was marked, in the voyage that was built anew. Null for animals and food, which are somewhere else by now. goal: see pointing.js */
 function findAgain(goal, { world, phenomena, gates }) {
-  if (!goal || goal.kind === 'spot') return goal;
+  if (!goal || (goal.kind === 'spot' && !goal.own)) return goal;
   const { id, position } = goal.thing;
   const places = [...world.bodies, ...phenomena.list, ...gates.list];
   const thing = places.find((place) => (id ? place.id === id : position?.equals(place.position)));

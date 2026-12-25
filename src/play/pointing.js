@@ -3,7 +3,7 @@
 import { abs, acos, asin, clamp, hypot, max, min, v3 } from '../core/math.js';
 import { SPECIES } from '../data/species.js';
 import { texts } from '../data/texts.js';
-import { createDepths } from './pointing/depths.js';
+import { createDepths, moveAlong } from './pointing/depths.js';
 
 const CATCH = { finger: 60, mouse: 26 }; // pixels around the point in which it catches on to something
 const GRIP = 1.5; // what it has caught already holds this much longer
@@ -38,6 +38,7 @@ const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
  * @property {number} [age]  seconds since it was picked
  * @property {boolean} [close]  a world: not the whole of it is meant, but the ground right there
  * @property {import('three').Vector3} [spot]  a world: from its middle to the ground that was meant
+ * @property {import('three').Vector3} [own]  a place on a close world or in its sea: the way there from its middle, in the space of that world, which turns
  * @property {boolean} [wasAhead]  a world: that place has been ahead of it. Whoever still has to turn round to it has not come by
  * @property {number} [deep]  a close world: so many units below the surface of its sea or of its clouds. 0: on the ground
  * @property {boolean} [isStraight]  a close world: it goes straight down to that place by now
@@ -205,9 +206,11 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     /** the stick that leads there. In the middle when it has arrived */
     step(dt) {
       let stick = null;
-      if (goal) goal.age += dt;
-      if (goal) stick = goal.thing.gone ? null : steer[goal.kind](goal);
-      else if (free) {
+      if (goal) {
+        goal.age += dt;
+        moveAlong(goal);
+        stick = goal.thing.gone ? null : steer[goal.kind](goal);
+      } else if (free) {
         stick = flight.toward(free);
         if (hypot(stick.x, stick.y) < 0.06) stick = null;
       }
