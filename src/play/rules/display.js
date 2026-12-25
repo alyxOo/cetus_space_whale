@@ -27,12 +27,13 @@ export function createDisplay({ world, flight, feeding, life, hud, view, pointin
     projected.applyMatrix4(camera.projectionMatrix);
     return { x: projected.x, y: projected.y, behind };
   }
-  /** somebody close by whose kind does not trust you yet */
+  /** somebody close by whose kind does not trust you yet. Friends and your own young may well be closer */
   function talkPartner() {
     const { animal } = flight;
-    const other = life.nearest(animal.position, TALKS);
-    if (!other || other.species === animal.species || isFriend(other.species)) return null;
-    if (!MANNERS[feeling(other.species, animal.species)].answers) return null; // hunters keep silent
+    const isStrange = (species) => species !== animal.species && !isFriend(species);
+    const answers = (species) => MANNERS[feeling(species, animal.species)].answers > 0; // hunters keep silent
+    const other = life.nearest(animal.position, TALKS, (species) => isStrange(species) && answers(species));
+    if (!other) return null;
     const { x, y, behind } = onScreen(top.copy(other.position).addScaledVector(camera.up, other.depth * 1.6));
     if (behind || abs(x) > 0.95 || abs(y) > 0.9) return null;
     return { name: nameOf(other.species), trust: trust(other.species), x, y };

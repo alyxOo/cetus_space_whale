@@ -136,8 +136,8 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
       if (kind === 'call') family.calf?.hear();
       if (scene.player) turnHeads(scene, scene.player, 2);
     },
-    /** the closest wild animal, or null */
-    nearest: (position, range) => closestStranger(groups, position, range),
+    /** The closest wild animal, or null. counts(species): is it one of those that are meant? */
+    nearest: (position, range, counts) => closestStranger(groups, position, range, counts),
     /** the animals that travel with you at the moment */
     with: () => groups.flatMap((g) => (g.mood === 'follow' ? g.members.map((m) => m.body) : [])),
     /** answer { animal, group, exchange }, join { group }, leave { group }, meet { species, animal }, befriend { species, group }, calf { what } */

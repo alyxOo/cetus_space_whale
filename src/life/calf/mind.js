@@ -136,10 +136,10 @@ export function createMind(pair, berth, games, random, onBite) {
       playAt = clock + lerp(60, 14, habits.play) * random.span(0.7, 1.3) * temper.lull;
     } else if (clock > roundAt) goRound();
   }
-  /** it has drunk or hidden long enough. Nobody can drink from a mother that swims fast */
+  /** it has drunk or hidden long enough. Nobody can drink from a mother that swims fast, or that has rolled over so that her belly is on top */
   function finish() {
     const drinks = mind.mode === 'drink';
-    if (clock <= until && !(drinks && calmFor === 0)) return;
+    if (clock <= until && !(drinks && (calmFor === 0 || onBackFor > 0))) return;
     if (drinks) drinkAt = clock + random.span(...habits.drink.every) * temper.thirst;
     settle();
   }
@@ -170,7 +170,7 @@ export function createMind(pair, berth, games, random, onBite) {
 
   /** it swims beside her and may begin something new */
   function choose(prey) {
-    if (clock > drinkAt && calmFor > CALM.drink && pair.age < WEANED) return drink();
+    if (clock > drinkAt && calmFor > CALM.drink && onBackFor === 0 && pair.age < WEANED) return drink();
     if (clock > playAt && calmFor > CALM.play) {
       mind.mode = 'play';
       games.notice(prey);

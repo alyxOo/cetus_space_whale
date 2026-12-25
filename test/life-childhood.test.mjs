@@ -277,6 +277,37 @@ test('what becomes of them: whoever leaves calls and swims off, whoever stays is
   }
 });
 
+test('whoever has rolled on its back beside you when it is grown gets up again by itself', async () => {
+  for (const id of ['orca', 'humpback']) {
+    const s = await swim(id, { age: 0.9995, number: 1 });
+    const animal = s.life.calf;
+    animal.turnOver(1, 1);
+    s.run(12);
+    assert.equal(s.told().length, 1, id);
+    assert.ok(Math.cos(animal.turned) > 0.9, `${id}: it still lies turned by ${animal.turned}`);
+    s.life.dispose();
+  }
+});
+
+test('whoever is still saying goodbye when you become somebody else is a wild one like all the others', async () => {
+  const s = await swim('humpback', { age: 0.9995, number: 1 });
+  const { calf } = s.life;
+  s.run(5);
+  const group = s.life.groups.find(({ members }) => members.some(({ body }) => body === calf));
+  assert.equal(group.mood, 'follow');
+  s.life.setPlayer(createAnimal('manta', { detail: 'low' }));
+  s.life.setPlayer(s.player, { age: 0.2, number: 2 });
+  s.run(1);
+  assert.equal(group.mood, 'travel');
+  // it comes along once more, and this time its goodbye is news
+  attend(group, 'follow', Infinity);
+  s.run(1);
+  group.until = 0;
+  s.run(1);
+  assert.equal(s.events.filter((e) => e.event === 'leave' && e.group === group).length, 1, 'it leaves without a word');
+  s.life.dispose();
+});
+
 /** the open makes you faster and faster. This is about as fast as you get between the outer planets */
 const FASTEST = 20000;
 const raceAt = (s, speed) => () => s.player.position.addScaledVector(s.player.forward, speed * DT);

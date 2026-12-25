@@ -1,7 +1,7 @@
 // Those of your young who are grown. They become a group like all the others, so they swim, talk and touch as their kind does. Whoever goes its own way
 // calls a last time and joins the wild ones. Whoever stays is at your side for good, also after a jump, and slowly becomes as large as you are.
 import { later } from '../../core/clock.js';
-import { abs, min, v3 } from '../../core/math.js';
+import { abs, min, PI, round, TAU, v3 } from '../../core/math.js';
 import { growTo, shareAt } from '../calf/growing.js';
 import { attend, createGroup, measure, merge } from '../groups.js';
 import { usualLength } from '../steering.js';
@@ -16,6 +16,8 @@ const GREW = 0.01; // when one has grown by this share the whole group is measur
 
 const way = v3();
 const last = v3();
+/** how far it lies turned over, in half turns: 0 upright, 1 or -1 on its back */
+const halvesOf = ({ turnedGoal }) => turnedGoal / PI - 2 * round(turnedGoal / TAU);
 
 /**
  * scene: the one that all groups share. groups: the grown ones join them. voices: see voices.js.
@@ -34,11 +36,13 @@ export function createKin({ scene, groups, voices, yearsOf }) {
     const home = wild?.home ?? { position: position.clone(), radius: LOST };
     const group = createGroup({ species, count: bodies.length, home, seed: bodies[0].seed, makeBody: () => left.shift() });
     // a new group begins at its home
-    group.members.forEach(({ body, velocity }, i) => {
+    group.members.forEach((member, i) => {
+      const { body, velocity } = member;
       body.position.copy(poses[i].position);
       body.heading.copy(poses[i].heading);
       body.axes();
       velocity.set(0, 0, 0);
+      member.turnedBy = halvesOf(body); // it may have rolled on its back beside you. From now on it gets up by itself
     });
     group.centre.copy(poses[0].position);
     group.heading.copy(poses[0].heading);
@@ -96,6 +100,10 @@ export function createKin({ scene, groups, voices, yearsOf }) {
     }
     if (hasGrown) measure(staying);
   }
+  /** Whoever was about to say goodbye, but was frightened or is not yours any more, is one of the wild ones too */
+  function letGo() {
+    for (const group of groups) if (group !== staying && group.mood !== 'follow') group.kin = false;
+  }
   /** Those who stay have the places at your side. Others of your kind that swim along begin next to them */
   function lineUp() {
     const taken = staying?.members.length ?? 0;
@@ -131,6 +139,7 @@ export function createKin({ scene, groups, voices, yearsOf }) {
         comeBack();
         growOn();
       }
+      letGo();
       lineUp();
     },
     /** you are somebody else now, so they are not yours any more */

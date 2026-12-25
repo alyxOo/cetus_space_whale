@@ -2,11 +2,11 @@
 
 const GLANCE = [1.4, 4]; // seconds that they look at one thing
 
-/** the closest wild animal that is drawn, or null. range: in units */
-export function closestStranger(groups, position, range) {
+/** The closest wild animal that is drawn, or null. range: in units. counts(species): is it one of those that are meant? Without it everybody is */
+export function closestStranger(groups, position, range, counts = (species) => true) {
   let best = null;
   for (const g of groups) {
-    if (!g.near) continue;
+    if (!g.near || !counts(g.species)) continue;
     for (const { body } of g.members) {
       if (body.ghost) continue;
       const d = body.position.distanceTo(position);
