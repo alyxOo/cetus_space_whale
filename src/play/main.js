@@ -184,7 +184,6 @@ function begin(auto) {
 function pause(on) {
   if (lost || (state.mode !== 'play' && state.mode !== 'paused')) return;
   state.mode = on ? 'paused' : 'play';
-  keepAwake(!on && state.auto); // a browser takes this away whenever the tab is hidden
   g.rules.silence();
   if (on) {
     audio.sleep();
@@ -222,7 +221,6 @@ function finale() {
 }
 function goOn() {
   state.mode = 'play';
-  keepAwake(state.auto);
   g.view.glide(3.5);
   hud.show(true);
   menus.hide();
