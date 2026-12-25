@@ -17,6 +17,7 @@ const WATER = v3(0.12, 0.34, 0.42);
 export function createLunge({ swarms, hunter, mouth, effects, audio, fill }) {
   let stage = 'closed'; // closed, open, straining
   let toStrain = 0; // how much of the mouthful still has to be strained
+  let counted = 0; // portions of it that are in there already
 
   function wait(animal, flight, isWorthIt) {
     animal.gape = 0;
@@ -38,7 +39,7 @@ export function createLunge({ swarms, hunter, mouth, effects, audio, fill }) {
     if (!isOver) return;
     stage = 'straining';
     mouth.clock = 0;
-    toStrain = mouth.portions;
+    toStrain = counted = mouth.portions;
     if (!toStrain) return;
     audio.gulp(animal.species);
     audio.strain(animal.species);
@@ -47,6 +48,9 @@ export function createLunge({ swarms, hunter, mouth, effects, audio, fill }) {
   /** lips almost closed: the water runs out through the baleen, the swarms stays inside */
   function strain(dt, animal, flight, isWorthIt) {
     animal.gape = 0.07 + 0.03 * sin(mouth.clock * 5);
+    // some slip in while the lips are closing
+    toStrain += mouth.portions - counted;
+    counted = mouth.portions;
     const seconds = FEEDING.strainSeconds * (0.45 + 0.55 * clamp(mouth.portions / WHOLE));
     const part = min(toStrain, (mouth.portions * dt) / seconds);
     toStrain -= part;
