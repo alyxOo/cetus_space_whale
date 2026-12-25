@@ -157,13 +157,14 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
       const { flight } = trip();
       const { near, sea, sunk } = flight;
       const body = sea ?? near;
+      if (!sea && left.off > 0) runOff(dt); // also over the land beside it
       if (!body?.medium || (!sea && !body.isOpen(player().position))) return; // hard and dry. Below a shell of ice there is water also where no hole is
       if (body.stuff === 'gas') return sea ? listen(sea) : undefined;
       splash.look(body);
       if (sea) {
         audio.sea(sunk / sea.deep);
         bubble(dt);
-      } else if (left.off > 0) runOff(dt);
+      }
       if (farFrom(body) < SKIM.within && flight.speed > SKIM.slowest * 60 * flight.brisk) skim(body, dt);
     },
   };

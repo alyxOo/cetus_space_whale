@@ -120,7 +120,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     stuff: spec.stuff ?? recipe.stuff,
     ...sea.facts,
     ice,
-    isOpen: (p) => sea.share > 0 && record.wake >= 1 && (!ice || holeAt(p) > 0),
+    isOpen: (p) => sea.share > 0 && record.wake >= 1 && (ice ? holeAt(p) > 0 : !recipe.sea || solidOf(relief.exactAt, p) < 0),
     ring: rings && { inner: rings.inner, outer: rings.outer, axis: spin.axis },
     uniforms,
     ground: (p) => heightOf(relief.at, p),

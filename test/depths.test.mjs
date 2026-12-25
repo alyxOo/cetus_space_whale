@@ -90,6 +90,29 @@ test('a tap on the ground leads down to it until it touches, as every species, a
     }
 });
 
+test('a tap on high land leads as close to the place on a world with a sea as on one without', async () => {
+  const offs = [];
+  for (const surface of ['dunes', 'ocean']) {
+    const pond = await openWorld(surface, () => 45, surface === 'dunes' ? { deep: 0 } : {});
+    assert.equal(pond.body.isOpen(at(0, 120)), false, 'nobody gets into land');
+    for (const species of ['humpback', 'dolphin']) {
+      const { pointing, look, swim, flight, animal } = diver(pond, species, at(0, -500, 135), at(0, 200, 45));
+      const { own } = pond.body;
+      const place = own.inward(at(0, 120, 45)); // it turns with its world
+      const where = () => own.outward(place.clone());
+      look(where());
+      pointing.at(0, 0);
+      let off = null;
+      await swim(60, () => flight.touch.strength > 0.5 && (off ??= animal.position.distanceTo(where())));
+      off ??= animal.position.distanceTo(where());
+      offs.push(off);
+    }
+  }
+  const [plain, , beside] = offs;
+  assert.ok(Math.abs(beside - plain) < 15, `a humpback comes down ${beside.toFixed(0)} units away instead of ${plain.toFixed(0)}`);
+  assert.ok(Math.max(...offs) < 110, offs.map((off) => off.toFixed(0)).join());
+});
+
 test('whoever holds a finger on the ground slides along on it', async () => {
   const pond = await openWorld('eyeball', (x, y) => 14 + hills(x, y));
   for (const species of ['humpback', 'dolphin', 'manta']) {
