@@ -18,6 +18,7 @@ function diver(pond, species, from, ahead) {
   const one = swimmer(pond, species, from, ahead);
   const { flight, animal, heard } = one;
   const direction = new Vector3();
+  const seat = new Vector3(); // where the eye is
   const nothing = { list: [] };
   const pointing = createPointing({
     world: pond.world,
@@ -27,10 +28,14 @@ function diver(pond, species, from, ahead) {
     life: { groups: [] },
     flight,
     ways: createWays({ world: pond.world, flight, rocks: null, swarms: nothing }),
-    view: { eye: animal.position, pixel: 0.0014, ray: (x, y, out) => out.copy(direction) },
+    view: { eye: seat, pixel: 0.0014, ray: (x, y, out) => out.copy(direction) },
   });
   flight.look();
-  const look = (place) => direction.subVectors(place, animal.position).normalize();
+  /** high: units from the animal up to the eye */
+  const look = (place, high = 0) => {
+    seat.copy(animal.position).setLength(animal.position.length() + high);
+    direction.subVectors(place, seat).normalize();
+  };
   const seen = { lowest: Infinity, touched: null, wasIn: false, seconds: 0 };
   const step = async (stick) => {
     one.steer(stick);
@@ -211,4 +216,26 @@ test('a click behind its back counts as well, for the film may look at it from t
         const reach = 40 * one.flight.brisk + one.animal.length;
         assert.ok(closest < reach, `${species}, ${what}, ${degrees} degrees: ${closest.toFixed(0)} units away`);
       }
+});
+
+test('whoever lies on the ground swims on to the next place, and whoever only dips into the sea is not there yet', async () => {
+  const land = await openWorld('dunes', () => 14);
+  for (const species of ['humpback', 'dolphin']) {
+    const one = diver(land, species, at(0, -300, 40), at(0, 200, 14));
+    while (one.flight.touch.strength < 0.9) one.steer({ x: 0, y: -1 });
+    const { x, y } = one.animal.position.clone().addScaledVector(one.animal.forward, 110);
+    one.look(at(x, y, land.body.ground(at(x, y))), 12);
+    const goal = one.pointing.mark(0, 0);
+    assert.ok(goal.close, 'the ground is meant');
+    await one.swim(60);
+    const left = goal.position.distanceTo(one.animal.position);
+    assert.ok(left < 40 * one.flight.brisk + one.animal.length, `${species} stops ${left.toFixed(0)} units before it`);
+  }
+  const sea = await openWorld('eyeball', () => -DEEP);
+  const one = diver(sea, 'bluewhale', at(0, -300, 12), at(0, -280, 0)); // its nose points down already
+  one.look(at(0, 100));
+  const goal = one.pointing.mark(0, 0);
+  await one.swim(60);
+  const left = goal.position.distanceTo(one.animal.position);
+  assert.ok(left < 80, `${left.toFixed(0)} units are left`);
 });

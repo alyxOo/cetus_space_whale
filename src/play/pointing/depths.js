@@ -27,6 +27,15 @@ export function createDepths({ world, flight, ways }) {
     const deep = body.stuff === 'gas' ? body.deep * DOWN.deep.gas : max(0, -body.floor(position)) * DOWN.deep.water;
     return { position: position.addScaledVector(spot, -deep), deep };
   }
+  /**
+   * It is as far down as the place that is so many units away, and close to it. Whoever has come past it may touch the ground wherever that is
+   * @param {Goal} goal @param {number} left
+   */
+  function isDown({ deep, passedAt }, left) {
+    const { animal, touch, sunk, brisk } = flight;
+    if (left > DOWN.low * 4 * brisk + animal.length && passedAt === undefined) return false;
+    return deep ? sunk > deep * 0.8 : touch?.strength > 0.5;
+  }
   return {
     /** the ground of a close world is a place of its own: the one under the finger. A far world is meant as a whole. ray: from the eye @param {Goal} goal */
     narrow(goal, eye, ray) {
@@ -65,11 +74,10 @@ export function createDepths({ world, flight, ways }) {
      */
     goDown(goal, isHeld) {
       const { thing, position, deep, age } = goal;
-      const { animal, near, altitude, touch, sunk, brisk } = flight;
+      const { animal, near, altitude, brisk } = flight;
       a.subVectors(position, animal.position);
       const left = a.length();
-      const isThere = deep ? sunk > deep * 0.8 : touch?.strength > 0.5;
-      if (isThere && !isHeld) return null;
+      if (!isHeld && isDown(goal, left)) return null;
       const isAhead = a.dot(animal.forward) > 0;
       goal.wasAhead ||= isAhead;
       if (left < animal.length || (goal.wasAhead && !isAhead && left < thing.radius * 0.8)) {
