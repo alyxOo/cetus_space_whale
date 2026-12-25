@@ -2,11 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
+import { createRandom } from '../src/core/random.js';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { createCalf } from '../src/life/calf.js';
 import { SHAPES } from '../src/life/groups/shapes.js';
 import { WHIMS } from '../src/life/groups/whims.js';
 import { begin, createGroup, createScene, hear, isBound, meet, merge, settle, split, updateGroup } from '../src/life/groups.js';
+import { createAnswers } from '../src/life/life/answers.js';
 import { PAIRS } from '../src/life/social/pairs.js';
 import { feeling, MANNERS, SOCIAL } from '../src/life/social.js';
 import { closeness, createGhost, spinBody } from '../src/life/steering.js';
@@ -126,6 +128,47 @@ test('friends answer, come, swim along and say goodbye', () => {
     'they never left',
   );
   assert.ok(!isBound(s.group));
+});
+
+test('a long song is answered again and again', () => {
+  const s = stage('dolphin');
+  const spread = createAnswers({ scene: s.scene, groups: [s.group], chance: createRandom(3) });
+  let tellIn = 0;
+  swim(s, 90, {
+    // as in play/rules/voice.js
+    each() {
+      if ((tellIn -= DT) > 0) return;
+      tellIn = 1.1;
+      spread({ from: s.player.position, species: 'humpback', kind: 'song', strength: 1 });
+    },
+  });
+  const answers = s.log.filter(({ what }) => what === 'answer').map(({ at }) => at);
+  assert.ok(answers.length >= 6, `only ${answers.length} answers to 90 seconds of song`);
+  for (let i = 1; i < answers.length; i++) assert.ok(answers[i] - answers[i - 1] > 8, 'they answer too often');
+});
+
+test('whoever has noticed you comes over, also from a meal at the ground', () => {
+  for (const species of SPECIES_IDS)
+    for (const mood of ['travel', 'feed']) {
+      const s = stage(species);
+      const { group, player } = s;
+      group.centre.set(900, 900, 0).setLength(1290);
+      settle(group);
+      begin(group, mood, 60);
+      // as in life/visits.js
+      Object.assign(group, { restless: 0, eager: true, speed: group.cruise * 3 });
+      group.goal.copy(player.position);
+      let came = Infinity;
+      let fastest = 0;
+      swim(s, 25, {
+        each(t) {
+          if (group.mood === 'curious') came = Math.min(came, t);
+          else if (came === Infinity) fastest = Math.max(fastest, group.speed);
+        },
+      });
+      assert.ok(came < 20, `${species}: from ${mood} they have not come within 20 seconds`);
+      assert.ok(fastest < 500, `${species}: from ${mood} they raced at ${fastest.toFixed(0)} units a second`);
+    }
 });
 
 test('dolphins flee from an orca, humpbacks go for it, sperm whales close ranks', () => {
