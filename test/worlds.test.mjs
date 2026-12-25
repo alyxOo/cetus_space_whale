@@ -3,10 +3,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, Vector3 } from 'three';
 import './bodies.mjs';
+import { FLIGHT } from '../src/config.js';
 import { VOYAGES } from '../src/data/voyages.js';
 
 const { createRings, ringUniforms } = await import('../src/world/rings.js');
 const { createSpin } = await import('../src/world/bodies/spin.js');
+
+test('sound is as fast as in sea water, where a unit is 1.1 metres', () => {
+  assert.ok(Math.abs(FLIGHT.soundSpeed * 1.1 - 1500) < 5, `${FLIGHT.soundSpeed * 1.1} metres a second`);
+});
 
 const ringed = (id) => VOYAGES.solar.bodies.find((body) => body.id === id);
 

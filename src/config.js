@@ -11,7 +11,7 @@ export const FLIGHT = {
   gateBoost: 1.5, // a gate multiplies the speed by 1 + this, fading
   smell: 2600, // food ahead within this many units makes it swim slower
   minAltitude: 0.0045, // how close to the ground you can get, in planet radii
-  soundSpeed: 820, // units a second, 1500 m/s in sea water
+  soundSpeed: 1364, // units a second, 1500 m/s in sea water. A unit is 1.1 metres
 };
 export const SONG = {
   perBite: 0.45, // percent of a full song
