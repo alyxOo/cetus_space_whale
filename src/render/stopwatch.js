@@ -10,7 +10,6 @@ export function createStopwatch(gl) {
   const asked = [];
   const answers = []; // milliseconds
   const looks = { all: 0, through: 0 };
-  let isAsking = false;
   let fence = null; // tells when the card is through with the last picture
   const isThrough = (sign) => gl.getSyncParameter(sign, gl.SYNC_STATUS) === gl.SIGNALED;
 
@@ -29,18 +28,15 @@ export function createStopwatch(gl) {
     }
   }
   return {
-    /** Call this right before a picture is drawn, */
-    start() {
+    /** draws a picture and takes the time that the card needs for it */
+    time(draw) {
       const query = clock && asked.length < MOST && gl.createQuery();
-      if (!query) return;
-      gl.beginQuery(clock.TIME_ELAPSED_EXT, query);
-      asked.push(query);
-      isAsking = true;
-    },
-    /** and this right after it */
-    stop() {
-      if (isAsking) gl.endQuery(clock.TIME_ELAPSED_EXT);
-      isAsking = false;
+      if (query) gl.beginQuery(clock.TIME_ELAPSED_EXT, query);
+      draw();
+      if (query) {
+        gl.endQuery(clock.TIME_ELAPSED_EXT);
+        asked.push(query);
+      }
       gl.deleteSync(fence);
       fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (!clock) lookLater(fence);

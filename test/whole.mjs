@@ -22,7 +22,7 @@ const STANDINS = {
       camera.updateProjectionMatrix();
       view.onResize?.(view.height);
     }
-    export const crispness = () => 0, isDue = () => true, keepPace = () => {}, resetPace = () => {}, watch = { start() {}, stop() {} };
+    export const crispness = () => 0, isDue = () => true, keepPace = () => {}, resetPace = () => {}, watch = { time: (draw) => draw() };
     export const wantsRebuild = () => graphicsNow().detail !== device.tier, takeDetail = () => (device.tier = graphicsNow().detail);`,
   '/src/render/post.js': 'export const pictureMaterials = [], drawPicture = () => void standins.pictures.drawn++, rehearse = () => {};',
   '/src/render/bake.js': 'export const compilePasses = async () => {};',

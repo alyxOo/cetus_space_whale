@@ -9,7 +9,7 @@ import { createStopwatch } from './stopwatch.js';
 
 /** scale: what the automatic setting makes of the resolution. share: pixels of the picture along an edge compared with the screen */
 export const view = { width: 1, height: 1, scale: 1, share: 1, tall: false, onResize: null };
-/** start it right before a picture is drawn, and stop it right after it */
+/** Whoever draws a picture lets it take the time */
 export const watch = createStopwatch(/** @type {WebGL2RenderingContext} */ (renderer.getContext()));
 
 /** Reads the options for the picture and sets it up. Call it when the window or an option has changed */

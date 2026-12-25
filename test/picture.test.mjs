@@ -85,8 +85,7 @@ function swim(seconds, work, { shapes = 0, besides = 0 } = {}) {
     card.isBusy = ms > 1000 / 60;
     keepPace(ms);
     if (view.scale !== scale) changes++;
-    watch.start();
-    watch.stop();
+    watch.time(() => {});
     left -= ms;
   }
   return changes;
@@ -153,8 +152,7 @@ test('a browser that does not tell how long the card works is asked after a whil
   assert.equal(stopwatch.isBusy(), false, 'nothing was drawn yet');
   for (const isBusy of [false, true]) {
     quiet.isBusy = isBusy;
-    stopwatch.start();
-    stopwatch.stop();
+    stopwatch.time(() => {});
     assert.equal(stopwatch.isBusy(), isBusy);
     await waits(40);
     const ms = stopwatch.read();

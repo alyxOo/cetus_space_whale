@@ -45,8 +45,6 @@ let hasMore = false; // something has got ready, and there was no picture of it 
 
 const input = createInput();
 const hud = createHud();
-/** the display for all that happens by itself. On the title nobody reads it, and at the next start it would be old news */
-const told = { ...hud, say: (...line) => state.mode !== 'title' && hud.say(...line) };
 const rate = createRate();
 const effects = createEffects();
 const trails = effects.trails(4);
@@ -123,11 +121,11 @@ async function build(id, seed) {
   const { world, phenomena, life, swarms, flight, view, voyage } = g;
   swimAs(state.species);
   flight.put(world.start.position, world.start.lookAt);
-  g.rules = createRules({ ...g, effects, audio, hud: told, onWake: (body) => state.alone && g.pilot.admire(body), onFinale: finale });
+  g.rules = createRules({ ...g, effects, audio, hud, onWake: (body) => state.alone && g.pilot.admire(body), onFinale: finale });
   g.rules.restore();
   menus.setVoyage({ ...voyage, bodies: world.bodies }, phenomena.list);
   audio.piece(id, seed);
-  g.ambience = createAmbience({ ...g, audio, effects, hud: told });
+  g.ambience = createAmbience({ ...g, audio, effects, hud });
   screen.onResize = (height) => {
     swarms.pixels = height / Math.tan((29 * Math.PI) / 180) / 2;
     world.sky.size.value = height / 1080;
@@ -142,9 +140,8 @@ async function build(id, seed) {
   tell(1);
   busy = false;
   const isOver = () => number !== voyages || lost;
-  backstage = finishLoading(g, rest, { isOver, onStep: () => (hasMore = true) }).catch((problem) =>
-    console.warn('getting ready behind the title:', problem),
-  );
+  const onStep = () => (hasMore = true);
+  backstage = finishLoading(g, rest, { isOver, onStep }).catch((problem) => console.warn('getting ready behind the title:', problem));
 }
 /** lets everything find its place for a second, and draws it */
 function settle() {
@@ -241,13 +238,11 @@ function finale() {
   state.mode = 'finale';
   hud.show(false);
   g.view.startFinale();
-  audio.inCloud(false); // the camera leaves the sea or the cloud that you may be in
   audio.mood('finale');
   later(8.4, () => state.mode === 'finale' && menus.show('finale'));
 }
 function goOn() {
   state.mode = 'play';
-  if (g.flight.under) audio[(g.flight.sea?.stuff ?? 'gas') === 'gas' ? 'inCloud' : 'inSea'](true);
   g.view.glide(3.5);
   hud.show(true);
   menus.hide();
@@ -318,9 +313,7 @@ function frame(time) {
   }
   keepPace(ms);
   tick(dt);
-  watch.start();
-  draw();
-  watch.stop();
+  watch.time(draw);
   rate.count(time);
 }
 

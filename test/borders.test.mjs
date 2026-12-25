@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
-import { SPECIES_IDS } from '../src/data/species.js';
+import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
-import { drawNext, events, game, hands, menus, pictures, placeOf, putOver, run, sound } from './whole.mjs';
+import { drawNext, events, game, hands, menus, pictures, placeOf, putOver, run } from './whole.mjs';
 
 const { state, logbook } = game;
 for (const species of SPECIES_IDS) logbook.animals[species] = 9; // nobody comes by with whom the autopilot would rather talk
@@ -95,17 +95,26 @@ test('beside the settings a pause shows whatever gets ready after other graphics
   game.leave();
 });
 
-test('the finale is heard in the open, also if you are in a cloud, and whoever swims on in there hears it dull again', async () => {
+test('nobody is met while the title is on the screen. Who is still there when you begin is met then, and you hear of it', async () => {
   await game.start({ voyage: 'cetus' });
-  const { flight, world } = game.parts;
-  const [{ position }] = world.clouds;
-  flight.put(position.clone(), position.clone().add(new Vector3(100, 0, 0)));
-  run(2);
-  assert.ok(sound.isMuffled && flight.under);
-  game.finale();
-  run(0.2);
-  assert.ok(flight.under && !sound.isMuffled, 'the camera is far away from the cloud');
-  game.goOn();
-  assert.ok(sound.isMuffled);
+  game.leave();
+  const group = game.parts.life.groups.find(({ species }) => species !== 'humpback');
+  const { species } = group;
+  delete logbook.animals[species];
+  /** it swims right beside you all the time */
+  function come() {
+    group.centre.copy(game.player.position);
+    group.members.forEach(({ body }, i) => body.position.copy(group.centre).add(new Vector3(40 + 30 * i, 0, 0)));
+  }
+  const isMet = () => events.some(([what, text]) => what === 'say' && text === texts.news.met(SPECIES[species].name));
+  events.length = 0;
+  come();
+  run(3, come);
+  assert.ok(group.near, 'it is there');
+  assert.ok(!(species in logbook.animals) && !isMet(), 'and nobody has seen it');
+  await game.start({});
+  come();
+  run(1, come);
+  assert.ok(species in logbook.animals && isMet());
   game.leave();
 });
