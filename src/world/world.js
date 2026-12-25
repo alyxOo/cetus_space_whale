@@ -1,6 +1,6 @@
 // Builds everything you can see from far away for one voyage: the sky, the sun and the worlds, the largest ones first.
 import * as THREE from 'three';
-import { max, v3 } from '../core/math.js';
+import { linear, max, v3 } from '../core/math.js';
 import { appear, hideAway } from '../render/appear.js';
 import { forgetCubes, prepareCube } from '../render/bake.js';
 import { scene, shared } from '../render/stage.js';
@@ -82,6 +82,13 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
   const survey = createSurvey(bodies, clouds);
   const growth = createGrowth({ bodies, waves, parent: group });
   const byHeight = bodies.map((body) => ({ body, height: 0 }));
+  const water = {
+    medium: null,
+    deep: 0,
+    up: v3(),
+    middle: null,
+    sun: { position: sun.position, radius: sun.radius, ink: sun.ink?.map(linear) },
+  };
   return {
     voyage,
     group,
@@ -94,6 +101,15 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     first: background,
     openNext,
     ...survey,
+    /** Right before a picture is taken from the place `eye`: what it swims in there, for render/water.js, or null in the open */
+    dive(eye) {
+      const body = survey.nearest(eye);
+      const deep = survey.sunk(eye, body);
+      for (const one of bodies) one.dive?.(one === body && deep > 0);
+      if (!body.medium || deep <= 0) return null;
+      water.up.subVectors(eye, body.position).normalize();
+      return Object.assign(water, { medium: body.medium, deep, middle: body.position });
+    },
     /** what stays on the ground where somebody has touched it */
     marks,
     /** songs that run over the ground */

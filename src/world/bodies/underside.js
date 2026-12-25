@@ -1,0 +1,52 @@
+// The surface of a sea, seen from below: a bright round window through which the whole sky comes in, a mirror all around it, and waves that let both of them
+// shiver. Whoever is above never sees it, there the ground shows the water.
+import * as THREE from 'three';
+import { AIR } from '../../render/glsl.js';
+import { add, createMaterial } from '../../render/material.js';
+import { DOME } from './dome.js';
+import { SWELL } from './swell.js';
+
+const vertex = `${DOME}
+void main(){float gap;vec3 P=dome(gap);vec4 q=vec4(P*uR,1.);vP=P;vW=(modelMatrix*q).xyz;gl_Position=projectionMatrix*modelViewMatrix*q;}`;
+
+const fragment = `
+uniform mat4 modelMatrix;uniform samplerCube uSky;uniform float uR,uAirH;uniform vec3 uCtr,uAirK,uSunInk[3];uniform vec2 uSunSize;
+varying vec3 vP,vW;
+${SWELL}
+#ifdef AIR
+${AIR}
+#endif
+// the sun. y: how high in its picture, -1 to 1. Its slices would only be thin lines in all these waves
+vec3 sunny(float y){return mix(mix(uSunInk[0],uSunInk[1],smoothstep(-.72,.16,y)),uSunInk[2],smoothstep(.02,.92,y))*3.;}
+// what one would see up there
+vec3 above(vec3 r,vec3 G,vec3 L){
+  vec3 e=textureLod(uSky,r,1.).rgb,c=e*e*.9+glow(r,L);
+  float disc=smoothstep(uSunSize.x,uSunSize.y,dot(r,L));
+  if(disc>0.)c=mix(c,sunny((r.y-L.y)/sqrt(1.-uSunSize.x*uSunSize.x)),disc);
+#ifdef AIR
+  vec3 through,haze=airLight(uCtr+G*uR*1.0001,r,1e9,uCtr,uR,uAirH,uAirK,L,through);c=c*through+haze;
+#endif
+  return c;
+}
+void main(){
+  vec3 P=normalize(vP),G=normalize(mat3(modelMatrix)*P),E=vW-cameraPosition,L=normalize(uSunP-vW);
+  float far=length(E);vec3 d=E/far,s=swell(P*uR,far),N=-normalize(mat3(modelMatrix)*(P-s+P*dot(s,P)));
+  float away=dot(d,N);
+  if(away>-.02)N=normalize(N-d*(away+.02)); // the far side of a wave that nobody can see
+  vec3 r=refract(d,N,1.33),m=reflect(d,N);
+  // the mirror shows the sea below it
+  vec3 o=seaLight(normalize(m-uSea.xyz*max(dot(m,uSea.xyz)+.04,0.)),900.,0.);
+  if(dot(r,r)>.5)o=mix(above(r,G,L)*1.5,o,.02+.98*pow(1.-max(-dot(r,N),0.),5.));
+  SOLID(o);
+}`;
+
+/** uniforms and defines: all those of the world, geometry: what the ground is drawn with at the moment */
+export function createUnderside({ uniforms, defines, geometry, parent }) {
+  const material = createMaterial({ uniforms, defines, side: THREE.BackSide, vs: vertex, fs: fragment });
+  const mesh = add(new THREE.Mesh(geometry, material), 0, parent);
+  mesh.visible = false;
+  return {
+    mesh,
+    dispose: () => material.dispose(),
+  };
+}

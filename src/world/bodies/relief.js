@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { abs, lerp, max, min, sign, smoothstep } from '../../core/math.js';
 import { paintCube, prepareCube, startCube } from '../../render/bake.js';
+import { noiseAt } from '../../render/noise.js';
 import { byTier } from '../../render/stage.js';
 import { createCloseUp, readHeights } from './heights.js';
 
@@ -9,18 +10,41 @@ const SHARPEN_WITHIN = 7; // radii above the ground
 const LET_GO = SHARPEN_WITHIN * 1.35; // a little farther out, so that nobody at the border has it painted again and again
 const FADE = 0.8; // how much of the change from coarse to sharp happens in a second
 const LOW = 0.2; // radii above the ground. Whoever is closer may touch it soon
+/** Rocks on the floor of a sea, which the maps are too coarse for. tile: units after which they come again, high: units, deeper: share of the depth at most */
+const ROCKS = { tile: 126, high: 8, deeper: 0.09 };
 
 /**
  * Shader code that reads the cube maps: ground(p, gap) all four channels, high(red) the height, lifted(red) how far the ground stands out, solid(red) the same,
- * but where there is a sea it is the floor of the sea
+ * but where there is a sea it is the floor of the sea. While the eye is in there, ground() knows the rocks on that floor as well
  */
 export const RELIEF = `
-uniform samplerCube uBase,uSharp;uniform float uSharpen,uLift,uDeep;uniform vec2 uSizes;
-vec4 ground(vec3 p,float gap){
+uniform samplerCube uBase,uSharp;uniform float uSharpen,uLift,uDeep;uniform vec2 uSizes,uRocks;
+vec4 painted(vec3 p,float gap){
   vec2 lod=max(vec2(0.),log2(gap*uSizes/1.5708));
   if(uSharpen>.999)return textureLod(uSharp,p,lod.y);
   vec4 a=textureLod(uBase,p,lod.x);
   return uSharpen>.001?mix(a,textureLod(uSharp,p,lod.y),uSharpen):a;
+}
+// How high the rocks stand on the floor of a sea, in shares of the radius, and the sand between them. Where the corners of the mesh are too far apart for them
+// there are none
+float rocks(vec3 p,float gap){
+  vec3 q=p*uRocks.x;
+  float a=VOL(q).r,much=smoothstep(.42,.60,VOL(q*.19+.3).r),rock=smoothstep(.55,.67,a+.10*much);
+  return uRocks.y*(1.-smoothstep(.02,.10,gap*uRocks.x))*(rock*(.30+.70*much)*(.25+1.2*VOL(q*2.3+.4).g)+(a-.5)*.40);
+}
+vec4 ground(vec3 p,float gap){
+  vec4 g=painted(p,gap);
+  if(uUnder<.5||uDeep<=0.)return g;
+#ifdef SHELL
+  g.r+=rocks(p,gap)/(.56*uDeep);
+#else
+  if(g.r<.5){
+    g.r+=(g.g-.5)/255.; // what the first channel is too coarse for, see paintCode() in surfaces.js
+    float deep=pow(max(1.-g.r*2.,0.),1.25);
+    g.r=.5-.5*pow(max(deep-rocks(p,gap)/uDeep*smoothstep(.02,.20,deep),1e-4),.8);
+  }
+#endif
+  return g;
 }
 // unpacks the height, see HIGH() in surfaces.js
 float high(float red){red=red*2.-1.;return red*abs(red);}
@@ -47,11 +71,20 @@ smooth.needsUpdate = true;
 /** the points whose heights give a slope stand a little more than a pixel apart */
 const slopeStep = (size) => max(0.0011, (1.5708 / size) * 1.15);
 
+/** The same as rocks() above, for places close to the eye. p: a direction from the middle of the world. x, y: the uniform uRocks */
+function rocksAt({ x: px, y: py, z: pz }, { x: tiles, y: high }) {
+  const noise = (scale, off, channel) => noiseAt(px * tiles * scale + off, py * tiles * scale + off, pz * tiles * scale + off, channel);
+  const a = noise(1, 0, 0);
+  const much = smoothstep(0.42, 0.6, noise(0.19, 0.3, 0));
+  const rock = smoothstep(0.55, 0.67, a + 0.1 * much);
+  return high * (rock * (0.3 + 0.7 * much) * (0.25 + 1.2 * noise(2.3, 0.4, 1)) + (a - 0.5) * 0.4);
+}
+
 /**
- * code: the shader that paints the ground, see paintCode() in surfaces.js. ingredients: its uniforms. lift: how high the peaks are, as a share of the radius.
- * deep: how deep its sea is, shell: whether that lies under ice. photographs: those of a real planet, see photographs.js, or null
+ * code: the shader that paints the ground, see paintCode() in surfaces.js. ingredients: its uniforms. radius: in units. lift: how high the peaks are, as a
+ * share of it. deep: how deep its sea is, shell: whether that lies under ice. photographs: those of a real planet, see photographs.js, or null
  */
-export function createRelief(code, { ingredients, lift, deep = 0, shell = false, photographs }) {
+export function createRelief(code, { ingredients, radius, lift, deep = 0, shell = false, photographs }) {
   const coarseSize = byTier(256, 256, 512);
   const sharpSize = byTier(768, 1024, 2048);
   const tiles = byTier(6, 8, 8); // along one edge of a side. The sharp map is painted tile by tile while you swim
@@ -66,7 +99,9 @@ export function createRelief(code, { ingredients, lift, deep = 0, shell = false,
     uSizes: { value: new THREE.Vector2(coarseSize, sharpSize) },
     uLift: { value: lift },
     uDeep: { value: deep },
+    uRocks: { value: new THREE.Vector2(radius / ROCKS.tile, min(ROCKS.high / radius, deep * ROCKS.deeper)) },
   };
+  const isFine = deep > 0 && !shell; // the depth of an open sea is painted in two channels
   let coarse = null;
   let sharp = null;
   let heightAt = null;
@@ -79,7 +114,7 @@ export function createRelief(code, { ingredients, lift, deep = 0, shell = false,
     step.value = slopeStep(coarseSize);
     coarse = paintCube(coarseSize, code, { uniforms: brushes });
     uniforms.uBase.value = uniforms.uSharp.value = coarse.texture;
-    if (lift > 0) heightAt = await readHeights(coarse.target, coarseSize);
+    if (lift > 0) heightAt = await readHeights(coarse.target, coarseSize, isFine);
   }
   /** faces: only some sides of the cube */
   const startSharp = (faces) => startCube(sharpSize, code, { uniforms: brushes, tiles, faces });
@@ -100,11 +135,13 @@ export function createRelief(code, { ingredients, lift, deep = 0, shell = false,
     const y = red * 2 - 1;
     return sign(y) * abs(y) ** 1.25 * lift;
   }
-  /** the same as solid() above */
-  function solidTo(red) {
+  /** the same as solid() of ground() above. d: the direction */
+  function solidTo(red, d) {
     const y = red * 2 - 1;
-    if (shell) return deep * (0.28 * y - 0.72);
-    return deep > 0 && y < 0 ? -(abs(y) ** 1.25) * deep : liftedTo(red);
+    if (shell) return deep * (0.28 * y - 0.72) + rocksAt(d, uniforms.uRocks.value);
+    if (!deep || y >= 0) return liftedTo(red);
+    const down = abs(y) ** 1.25;
+    return -deep * max(down - (rocksAt(d, uniforms.uRocks.value) / deep) * smoothstep(0.02, 0.2, down), 0);
   }
   /** a height as it was painted, just as it is drawn, but only around the eye. Farther away it is that of the coarse map */
   function exactly(d) {
@@ -123,8 +160,8 @@ export function createRelief(code, { ingredients, lift, deep = 0, shell = false,
     /** the same just as it is drawn, but only around the eye. Farther away it is at() */
     exactAt: (d) => (heightAt ? liftedTo(exactly(d)) : 0),
     /** both once more for the solid ground: below a sea it is the floor of the sea, so it is less than 0 */
-    floorAt: (d) => (heightAt ? solidTo(heightAt(d)) : 0),
-    exactFloorAt: (d) => (heightAt ? solidTo(exactly(d)) : 0),
+    floorAt: (d) => (heightAt ? solidTo(heightAt(d), d) : 0),
+    exactFloorAt: (d) => (heightAt ? solidTo(exactly(d), d) : 0),
     /** altitude: radii above the ground. allowed: this world may have a sharp surface */
     stream(altitude, allowed) {
       const wanted = allowed && !!coarse && altitude < SHARPEN_WITHIN;
@@ -144,7 +181,7 @@ export function createRelief(code, { ingredients, lift, deep = 0, shell = false,
       if (!sharp?.done) return;
       uniforms.uSharpen.value = min(1, uniforms.uSharpen.value + dt * FADE);
       if (!lift || distance > 1 + lift + LOW) return;
-      closeUp ??= createCloseUp(sharp.target, sharpSize);
+      closeUp ??= createCloseUp(sharp.target, sharpSize, isFine);
       closeUp.fetchAround(toEye);
     },
     /** paints everything at once, for tests and pictures. faces: only some sides of the cube */

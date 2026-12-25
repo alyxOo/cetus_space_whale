@@ -1,10 +1,12 @@
 // Shader code that every material can use. Colours are linear light, tone mapping happens at the very end (render/post.js).
 // The alpha channel of the picture holds the distance in thousands of units, which the gas pass needs: end solid things with SOLID(colour).
-//
+import { SINK } from './water.js';
+
 // glow(d, s)      the empty sky in direction d, sun in direction s
 // ambient(n, s)   soft light on a surface facing n
 // shine(n, v, l, r)  highlight for roughness r
 // deep(c, w)      colour c at world position w, sunk into the haze of distance
+// sunk(c, w)      the same in a sea or in the clouds of a giant, see water.js. SOLID() does it for everybody
 // VOL(p)          tileable noise, .r coarse, .g fine, both around 0.5
 export const COMMON = `precision highp sampler3D;
 uniform float uT,uLife,uBeat,uHaze,uSize,uUnder; uniform vec3 uSunP,uSunlight,uTint; uniform sampler3D uVol;
@@ -20,7 +22,7 @@ float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(3
 float shine(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float nl=clamp(dot(n,l),0.,1.),nv=max(dot(n,v),.02),nh=clamp(dot(n,h),0.,1.),k=(r+1.)*(r+1.)*.125;return nl*ggx(nh,r)/(4.*mix(k,1.,nl)*mix(k,1.,nv))*(.04+.96*pow(1.-clamp(dot(v,h),0.,1.),5.));}
 vec4 whole(vec4 c){return any(isnan(c))||any(isinf(c))?vec4(0.,0.,0.,.5):clamp(c,vec4(0.),vec4(60.,60.,60.,500.));}
 vec3 deep(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);return mix(glow(d/l,normalize(uSunP-cameraPosition))*1.6,c,exp(-l*uHaze));}
-`;
+${SINK}`;
 
 // slower, finer noise for textures that are painted once: gn, fb (octaves), ridge, swirl, cells
 // uSeed shifts the noise by whole steps, so the same recipe paints another world.
