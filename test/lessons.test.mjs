@@ -138,6 +138,27 @@ test('whoever is hungry reads what is there to eat, and how this animal does it'
     }
 });
 
+test('the lesson about eating speaks of the food that is there now, and only to the animal that you are now', () => {
+  const { lessons, shows, wait } = openDisplay();
+  lessons.teach('steer');
+  wait(1);
+  lessons.teach('feed', { way: 'lunge', food: 'krill' });
+  lessons.teach('feed', { way: 'lunge', food: 'herring' }); // it has swum on while the other lesson was there
+  lessons.learned('steer');
+  wait(2);
+  assert.match(shows(), /into the herring/);
+  lessons.teach('feed', { way: 'lunge', food: 'krill' });
+  assert.match(shows(), /into the krill/, 'and this one is closer by now');
+  lessons.teach('talk'); // somebody listens to a humpback
+  state.species = 'orca';
+  wait(1);
+  assert.equal(shows(), '', 'an orca has no use for either of them');
+  lessons.teach('feed', { way: 'snap', food: 'salmon' });
+  wait(1);
+  assert.match(shows(), /after the salmon/);
+  state.species = 'humpback';
+});
+
 test('a lesson that has waited too long is not shown any more: whom it was about has gone', () => {
   const { lessons, shows, wait } = openDisplay();
   lessons.teach('fast');

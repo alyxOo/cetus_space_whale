@@ -19,6 +19,7 @@ export function createLessons({ announce, isBusy }) {
   const resting = {}; // id -> when it may come again
   const current = { id: null, about: null, left: 0, done: false, hands: '' };
   let time = 0;
+  let whose = state.species; // the animal that they are for
   function know(id) {
     known.add(id);
     const i = queue.findIndex((next) => next.id === id);
@@ -51,6 +52,12 @@ export function createLessons({ announce, isBusy }) {
     lesson.classList.remove('away');
     announce(lesson.textContent);
   }
+  /** the moments that they were about are over */
+  function forget() {
+    queue.length = 0;
+    Object.assign(current, { id: null, left: 0 });
+    lesson.classList.add('away');
+  }
   return {
     /**
      * May be called again and again while the moment lasts
@@ -59,7 +66,11 @@ export function createLessons({ announce, isBusy }) {
      */
     teach(id, about = null) {
       const waiting = queue.find((next) => next.id === id);
-      if (waiting) return void (waiting.at = time);
+      if (waiting) return void Object.assign(waiting, { about, at: time });
+      if (current.id === id && !current.done && about && about.food !== current.about?.food) {
+        current.about = about; // it has swum on to something else
+        write();
+      }
       if (known.has(id) || current.id === id || time < (resting[id] ?? 0) || !texts.lessons[id]) return;
       queue.push({ id, about, at: time });
     },
@@ -73,14 +84,12 @@ export function createLessons({ announce, isBusy }) {
       Object.assign(current, { done: true, left: GLAD });
       lesson.classList.add('done');
     },
-    /** the moments that they were about are over */
-    forget() {
-      queue.length = 0;
-      Object.assign(current, { id: null, left: 0 });
-      lesson.classList.add('away');
-    },
+    forget,
     update(dt) {
       time += dt;
+      // another animal eats in another way, and others listen to it
+      if (whose !== state.species) forget();
+      whose = state.species;
       if (current.id && current.hands !== readHands() && !current.done) write();
       current.left -= dt;
       if (current.id) {
