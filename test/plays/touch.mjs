@@ -1,6 +1,5 @@
 // A finger on the picture and the autopilot that only steps aside: run with touch=1
-export default async ({ page, game, run, shot, log }) => {
-  const check = (name, ok, value) => log(`${ok ? 'ok  ' : 'FAIL'} ${name} ${value ?? ''}`);
+export default async ({ page, game, run, shot, check, log }) => {
   const read = () =>
     game(() => {
       const { state, player, parts, input } = window.game;

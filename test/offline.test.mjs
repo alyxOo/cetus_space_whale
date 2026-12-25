@@ -26,8 +26,11 @@ const caches = {
       keys: async (request) => [...held.keys()].filter((one) => bare(one) === bare(request)),
       delete: async (request) => held.delete(full(request)),
       put: async (request, answer) => void held.set(full(request), await answer.text()),
+      /** all of them or none, as a browser does it */
       addAll: async (list) => {
-        for (const address of list) held.set(full(address), await (await fetch(address)).text());
+        const answers = await Promise.all(list.map(fetch));
+        if (answers.some(({ ok }) => !ok)) throw new TypeError('one of them is an error');
+        for (const [i, answer] of answers.entries()) held.set(full(list[i]), await answer.text());
       },
     };
   },
@@ -106,6 +109,14 @@ test('a map that has changed is fetched again, and takes the place of the old on
   net = null;
   assert.equal(await next('maps/io.jpg'), 'map for second');
   assert.equal(stores.get('cetus-maps').size, 1, 'nobody needs both');
+});
+
+test('a new version that arrives while the server is in trouble does not take over, and the old one plays on', async () => {
+  const open = await install('one');
+  net = () => new Response('out of order', { status: 503 });
+  await assert.rejects(install('two'));
+  net = null;
+  assert.equal(await open('./'), 'first');
 });
 
 test('a new version throws away the old page and nothing that belongs to others', async () => {

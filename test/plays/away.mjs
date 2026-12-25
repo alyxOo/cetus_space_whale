@@ -1,6 +1,5 @@
 // The player looks away: a tab that is hidden, a screen that goes dark, a voyage that begins behind your back, and a picture that is lost
-export default async ({ page, game, run, log }) => {
-  const check = (name, ok, value) => log(`${ok ? 'ok  ' : 'FAIL'} ${name} ${value === undefined ? '' : JSON.stringify(value)}`);
+export default async ({ page, game, run, check }) => {
   const wait = (ms) => page.waitForTimeout(ms);
   const mode = () => game(() => window.game.state.mode);
   const open = () => game(() => window.game.menus.open);

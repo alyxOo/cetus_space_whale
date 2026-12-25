@@ -1,4 +1,4 @@
-// What is in the scene: triangles, draw calls and shader programs by object. options: species, seconds
+// What is in the scene: triangles, draw calls and shader programs by object. options: species, voyage, seconds
 export default async ({ game, log, run, options }) => {
   const { species = 'humpback', seconds = 40, voyage = 'cetus' } = options;
   await game(

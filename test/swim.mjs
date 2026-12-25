@@ -51,7 +51,6 @@ export function swim(species, { most = 40, until = () => false, log = () => {} }
   pilot.start();
   const story = world.bodies.filter((body) => body.main);
   const steps = most * 60 * 30;
-  const straight = new Vector3();
   let goal = null;
   for (let i = 0; i < steps && !until(told); i++) {
     const seconds = i * DT;
@@ -75,7 +74,7 @@ export function swim(species, { most = 40, until = () => false, log = () => {} }
       );
     }
     const { near, altitude } = flight;
-    if (altitude < near.radius && !near.awake && (straight.copy(animal.position), true)) state.visited.add(near.id);
+    if (altitude < near.radius && !near.awake) state.visited.add(near.id);
     told.lowest = Math.min(told.lowest, altitude);
     if (stick.sing && !near.awake && altitude < near.radius * SONG.earshot + 80) {
       if (state.song <= 0) told.hungry += DT;

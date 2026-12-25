@@ -1,4 +1,4 @@
-// How long loading takes and how the frame splits up. Software drawing, so only the shares count
+// How the time of a frame splits up among the parts of the game, and what is drawn. Software drawing, so only the shares count. options: species
 export default async ({ game, log, options }) => {
   const { species = 'humpback' } = options;
   await game(async (species) => {
@@ -14,7 +14,7 @@ export default async ({ game, log, options }) => {
       life: 'update',
       world: 'update',
       phenomena: 'update',
-      krill: 'update',
+      swarms: 'update',
       gates: 'update',
       rocks: 'update',
       constellation: 'update',
@@ -25,8 +25,7 @@ export default async ({ game, log, options }) => {
     };
     const spent = {};
     for (const [name, method] of Object.entries(names)) {
-      const part = parts[name];
-      if (!part) continue;
+      const part = parts[name]; // all of them are there in this voyage. A name that has changed since then would be left out without a word
       const old = part[method].bind(part);
       spent[name] = 0;
       part[method] = (...args) => {

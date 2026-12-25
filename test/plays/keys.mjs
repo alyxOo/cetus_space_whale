@@ -1,5 +1,5 @@
 // Real keys, mouse and buttons
-export default async ({ page, game, run, shot, log }) => {
+export default async ({ page, game, run, shot, check }) => {
   const read = () =>
     game(() => {
       const { state, player, parts } = window.game;
@@ -13,7 +13,6 @@ export default async ({ page, game, run, shot, log }) => {
         open: window.game.menus.open,
       };
     });
-  const check = (name, ok, value) => log(`${ok ? 'ok  ' : 'FAIL'} ${name} ${value ?? ''}`);
   await shot('title');
   await page.keyboard.press('Tab');
   await page.locator('[data-start], #start').first().click();
