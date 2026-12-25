@@ -102,6 +102,37 @@ test('two neighbours are in step for as much of the time as their habits say', (
   }
 });
 
+test('they blow as seldom as their habits say, often together with a neighbour, and never through their belly', () => {
+  for (const species of SPECIES_IDS.filter((id) => SOCIAL[id].breath))
+    for (const mood of ['travel', 'rest', 'feed']) {
+      const s = stage(species);
+      const { group, events, scene } = s;
+      const { length: n } = group.members;
+      const blows = [];
+      events.breathe = (body) => {
+        blows.push({ body, at: scene.time });
+        assert.ok(Math.cos(body.turned) > 0, `${species}, ${mood}: its blowhole is underneath`);
+      };
+      begin(group, mood, 1e9);
+      group.restless = 1e9;
+      swim(s, 200, {
+        speed: 0,
+        steer: () => [0, 0],
+        each: () => (scene.eye.copy(group.centre), s.player.position.copy(group.centre).setLength(1700)),
+      });
+      const [least] = SOCIAL[species].breath;
+      const most = (n * 200) / least + n;
+      // narwhals eat on their backs and hold their breath meanwhile
+      const few = species === 'narwhal' && mood === 'feed' ? 0 : n;
+      assert.ok(blows.length > few && blows.length < most, `${species}, ${mood}: ${blows.length} blows of ${n} animals in 200 seconds`);
+      if (species === 'orca' && mood === 'rest') {
+        // the whole family comes up, one right after the other, and then nobody for a while
+        const waits = blows.slice(1).map(({ at }, i) => at - blows[i].at);
+        assert.ok(waits.filter((wait) => wait < 2).length > blows.length / 2 && Math.max(...waits) > 15, 'they do not breathe in turn');
+      }
+    }
+});
+
 test('two touch side by side and not one above the other, wherever on a planet they are', () => {
   const ahead = new Vector3(0, 0, 1);
   for (const up of [new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(-0.6, -0.8, 0)]) {

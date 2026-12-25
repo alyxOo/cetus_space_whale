@@ -75,6 +75,7 @@ import { createMotion } from '../steering.js';
  * @property {Vector3} way      and where its nose pointed then, in the same frame as its place
  * @property {number} still     1 while no water streams past it because it turns somersaults
  * @property {number} breathAt  seconds until it breathes
+ * @property {boolean} follows  it will do so because somebody else has
  */
 
 /**
@@ -135,6 +136,7 @@ export function createMember(group, body, index) {
     way: new Vector3(0, 0, 1),
     still: 0,
     breathAt: breath ? random.span(0, breath[1]) : Infinity,
+    follows: false,
   };
 }
 
