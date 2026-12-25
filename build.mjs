@@ -35,12 +35,18 @@ writeFileSync(here(target), page);
 if (target === 'index.html') writeServiceWorker();
 console.log(`${target}: ${(page.length / 1024).toFixed(0)} KB, ${(gzipSync(page).length / 1024).toFixed(0)} KB zipped`);
 
-/** a new version of the page gets a new store, so that nobody keeps playing the old one */
+/** a few letters that change with the content */
+function markOf(content) {
+  return createHash('sha256').update(content).digest('hex').slice(0, 12);
+}
+/** a new version of the page gets a new store, so that nobody keeps playing the old one, and a changed map is fetched again */
 function writeServiceWorker() {
-  const version = createHash('sha256').update(page).digest('hex').slice(0, 12);
+  const version = markOf(page);
   const icons = readdirSync(here('icons/')).map((name) => 'icons/' + name);
+  const marks = Object.fromEntries(readdirSync(here('maps/')).map((name) => [name, markOf(readFileSync(here('maps/' + name)))]));
   const code = readFileSync(here('src/sw.js'), 'utf8')
     .replace('__VERSION__', JSON.stringify(version))
-    .replace('__FILES__', JSON.stringify(['./', 'manifest.webmanifest', ...icons]));
+    .replace('__FILES__', JSON.stringify(['./', 'manifest.webmanifest', ...icons]))
+    .replace('__MAPS__', JSON.stringify(marks));
   writeFileSync(here('sw.js'), `// Built by build.mjs from src/sw.js\n${code}`);
 }

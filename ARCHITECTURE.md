@@ -1,7 +1,7 @@
 # How the game is put together
 
 A whale game in the browser: three.js for WebGL, plain ES modules, WebAudio for every sound, no other library.
-`node build.mjs` bundles `src/` into one `index.html` in the project folder, which GitHub Pages shows, plus `sw.js` for playing offline. The planet maps stay beside it in `maps/`.
+`node build.mjs` bundles `src/` into one `index.html` in the project folder, which GitHub Pages shows, plus `sw.js` for playing offline. The planet maps stay beside it in `maps/`. They are fetched once, and again when something else is in the file.
 The apps for desktop and Android carry the same page inside, see [docs/releasing.md](docs/releasing.md).
 
 This page explains the plan of the whole. What a single module is for stands in its first line, how it is used stands in the comments above its functions, and the types in them are checked.
@@ -29,7 +29,7 @@ A module may only import from its own layer or the ones above it in this list.
 4. `world/`: worlds, stars, gas, sky, landmarks (`phenomena/`), gates, rocks, food (`swarms/`), effects of light
 5. `life/`: the bodies of the animals (`anatomy/`, `fins`, `skins/`, `species/`, motion) and what they do (`groups/`, `steering/`, `calf/`, `school/`, `escorts/`, `jellyfish/`). `life.js` ties it together
 6. `audio/`: the sound desk (`engine.js`), voices, sounds and the music
-7. `play/`: what makes a game of it: state, input, flight, ways, feeding, autopilot, pointing, camera, rules, save file, display (`hud/`), menus. `main.js` runs the clock, `voyage.js` builds what belongs to one voyage, `frame.js` is the order of one frame
+7. `play/`: what makes a game of it: state, input, flight, ways, feeding, autopilot, pointing, camera, rules, save file, display (`hud/`), menus. `main.js` runs the clock, `voyage.js` builds what belongs to one voyage, `rebuild.js` builds it once more in the middle of a pause, `frame.js` is the order of one frame
 
 ## Units and scale
 
@@ -59,7 +59,7 @@ the other worlds, the landmarks, the shapes and skins of all animals, their shad
 ## Graphics
 
 `data/graphics.js` lists the options and the ready mixes, `render/graphics.js` knows what holds right now, `render/quality.js` follows the machine in the automatic setting. Most options work at once.
-`detail` changes shapes and textures, so `main.js` builds the voyage again and puts your animal back into its place. `byTier(low, mid, high)` in `render/stage.js` gives a number for the detail, and has to be asked when something is built, never when a module is loaded.
+`detail` changes shapes and textures, so `rebuild.js` builds the voyage again and puts your animal and your mark back into their places. `byTier(low, mid, high)` in `render/stage.js` gives a number for the detail, and has to be asked when something is built, never when a module is loaded.
 
 ## The animals
 
@@ -103,7 +103,7 @@ Everything that steers ends in a stick, `{ x, y, fast, rest, sing }`, and `play/
 `state.js` holds what is going on, and what outlives the page: the logbook and how old your calves are.
 
 `savefile.js` makes one small JSON file of everything in `core/store.js` and reads it back. Chrome and Edge get one file that is written again and again, other browsers a new download at a good moment, the Android app keeps one file in the downloads, and where nothing works there is a text to copy.
-`check()` takes over only what the game knows, `merge()` unites it with what is here, so nobody loses anything by loading. What the same game writes in another tab comes in as well. A new setting has to be added to `CHECKS.prefs` or to `STAYS_HERE`, a test reminds you.
+`check()` takes over only what the game knows, `merge()` unites it with what is here, so nobody loses anything by loading. Whoever starts a voyage over gives up what was done in it, and that counts on every device (`again` in what is saved of a voyage), unless a file from before is picked by hand. What the same game writes in another tab comes in as well. A new setting has to be added to `CHECKS.prefs` or to `STAYS_HERE`, a test reminds you.
 
 `host.js` is the only place that knows about the apps around the page.
 

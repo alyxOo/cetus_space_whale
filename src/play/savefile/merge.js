@@ -1,5 +1,6 @@
-// Two states of the game: what one of them has more than the other, and how both become one, so that nobody loses anything by loading.
-import { EXCHANGES_FOR_FRIENDSHIP, slotOf } from '../state.js';
+// Two states of the game: what one of them has more than the other, and how both become one, so that nobody loses anything by loading, except what
+// was given up by starting over.
+import { EXCHANGES_FOR_FRIENDSHIP, recordOf, slotOf } from '../state.js';
 import { isVoyage, itemsOf, partsOf } from './check.js';
 
 /** @typedef {import('./check.js').Entries} Entries */
@@ -28,18 +29,38 @@ function mergeCalves(a, b) {
   }
   return both;
 }
-const mergeVoyages = (a, b) => ({
-  ...(isFurther(b, a) ? b : a),
-  awake: union(a.awake, b.awake),
-  visited: union(a.visited, b.visited),
-});
+/** the worlds that have heard a part of a song on one side and sleep on both */
+function mergeHalves(a, b, awake) {
+  const both = { ...a };
+  for (const [id, share] of partsOf(b)) both[id] = Math.max(share, both[id] ?? 0);
+  for (const id of awake) delete both[id];
+  return both;
+}
 /**
- * Whatever was reached on one side stays
+ * Whoever begins a voyage anew gives up what was done before, so the later round counts alone. A file that the player has picked is wanted even if it
+ * comes from an earlier round. Then both together are a new round, or the next save from elsewhere would take it away again
+ */
+function mergeVoyages(a, b, isPicked) {
+  const [here, there] = [a.again ?? 0, b.again ?? 0];
+  if (there > here) return b;
+  if (there < here && !isPicked) return a;
+  const awake = union(a.awake, b.awake);
+  return recordOf({
+    ...(isFurther(b, a) ? b : a),
+    awake,
+    visited: union(a.visited, b.visited),
+    half: mergeHalves(a.half, b.half, awake),
+    again: there < here ? here + 1 : here,
+  });
+}
+/**
+ * Whatever was reached on one side stays, except what was given up by starting over
  * @param {Entries} here what the browser holds
  * @param {Entries} there what a file holds
+ * @param {boolean} [isPicked] the player has picked this file by hand
  * @returns {Entries}
  */
-export function merge(here, there) {
+export function merge(here, there, isPicked = false) {
   const both = { ...there, ...here };
   for (const key of Object.keys(here)) {
     const [a, b] = [here[key], there[key]];
@@ -51,7 +72,7 @@ export function merge(here, there) {
     else if (key === 'last') {
       // the title goes on with this one
       if (isFurther(there[slotOf(b.voyage, b.seed)], here[slotOf(a.voyage, a.seed)])) both.last = b;
-    } else both[key] = mergeVoyages(a, b);
+    } else both[key] = mergeVoyages(a, b, isPicked);
   }
   return both;
 }
@@ -60,15 +81,18 @@ const STAGES = 4;
 /** the quarters of all childhoods of a calf and those before it */
 const stagesOf = ({ number = 1, age = 0 } = {}) => (number - 1) * STAGES + Math.floor(age * STAGES);
 /**
- * How much a player would miss a change of one entry: 2 a world woke, a friend was made or a voyage was finished, 1 a new find or a calf that has grown
- * by a quarter, 0 the rest
+ * How much a player would miss a change of one entry: 2 a world woke, a friend was made or a voyage was finished, 1 a new find, a calf that has grown
+ * by a quarter or a voyage begun anew, 0 the rest
  */
 export function weight(key, now, before) {
   if (!now) return 0;
   if (key === 'calves') return partsOf(now).some(([species, calf]) => stagesOf(calf) > stagesOf(before?.[species])) ? 1 : 0;
   if (isVoyage(key)) {
-    const woke = itemsOf(now.awake).some((id) => !itemsOf(before?.awake).includes(id));
-    return woke || (now.finished && !before?.finished) ? 2 : 0;
+    const rounds = (now.again ?? 0) - (before?.again ?? 0);
+    if (rounds < 0) return 0; // it was given up
+    const known = rounds ? null : before;
+    const woke = itemsOf(now.awake).some((id) => !itemsOf(known?.awake).includes(id));
+    return woke || (now.finished && !known?.finished) ? 2 : rounds && 1;
   }
   if (key !== 'logbook') return 0;
   const trusts = (book, id) => (book?.animals?.[id] ?? 0) >= EXCHANGES_FOR_FRIENDSHIP;

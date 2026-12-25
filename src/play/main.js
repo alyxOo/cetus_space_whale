@@ -21,6 +21,7 @@ import { createInput } from './input.js';
 import { listening } from './listening.js';
 import { createMenus } from './menus.js';
 import { toggleFullscreen } from './page/fullscreen.js';
+import { createRebuild } from './rebuild.js';
 import { createRules } from './rules.js';
 import { calves, isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
 import { isWorld } from './story.js';
@@ -63,7 +64,7 @@ const menus = createMenus({
   ...listening,
   setAuto: helm.setAuto,
   voyages: VOYAGES,
-  restored: () => g?.rules.restore(),
+  restored: () => rebuild.takeOver(),
   /** a place picked in the logbook: a sign shows the way, and the autopilot takes it */
   setCourse(id) {
     const thing = [...g.world.bodies, ...g.phenomena.list].find((o) => o.id === id);
@@ -72,6 +73,8 @@ const menus = createMenus({
     helm.goTo({ kind: isWorld(thing) ? 'world' : 'sight', thing, name, position, radius });
   },
 });
+
+const rebuild = createRebuild({ ...seen, load, settle, helm, menus, audio });
 
 // ---------- a voyage ----------
 
@@ -239,30 +242,12 @@ async function changeGraphics(key, value) {
   if (busy) return;
   chooseGraphics(key, value);
   rate.show(graphicsNow().rate);
-  if (wantsRebuild()) await rebuild();
+  if (wantsRebuild()) await rebuild.withGraphics();
   resetPace();
   resize();
   draw();
   menus.refresh();
 }
-/** the same voyage once more, because other graphics were chosen, and you where you were */
-async function rebuild() {
-  const { mode, song, auto } = state;
-  const spot = player.position.clone();
-  const ahead = player.forward.clone().multiplyScalar(1000).add(spot);
-  saveVoyage();
-  await load(state.voyage, state.seed);
-  if (mode === 'paused') {
-    Object.assign(state, { mode, song });
-    g.flight.put(spot, ahead);
-    helm.setAuto(auto, true);
-    g.view.jump();
-    settle();
-    menus.show('pause');
-  } else for (const name of ['title', 'settings']) menus.show(name); // so that the way back is the same as before
-  menus.show('graphics');
-}
-
 // ---------- every frame ----------
 
 function taps() {

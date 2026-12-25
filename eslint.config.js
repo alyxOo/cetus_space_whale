@@ -24,6 +24,7 @@ export default [
         ui: 'readonly',
         __VERSION__: 'readonly',
         __FILES__: 'readonly',
+        __MAPS__: 'readonly',
       },
     },
     rules: {

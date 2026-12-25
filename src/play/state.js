@@ -18,8 +18,10 @@ export const state = {
   krill: 0, // how much you have eaten on this voyage, whatever it was. Saved voyages know it by this name
   awake: new Set(), // ids of worlds you woke on this voyage
   visited: new Set(), // ids of worlds you have been close to on this voyage
+  half: new Map(), // worlds that have heard a part of a song and still sleep, by their ids: how far they are, 0..1
   seconds: 0, // how long this voyage has lasted
   finished: false, // the finale of this voyage has been seen
+  again: 0, // how often this voyage was begun anew
 };
 
 export const EXCHANGES_FOR_FRIENDSHIP = 3;
@@ -67,10 +69,11 @@ export function noteExchange(species) {
  */
 /** @type {Calves} */
 export const calves = store.get('calves') ?? {};
-const DIGITS = 1e4; // so finely the age of a calf is kept
+const DIGITS = 1e4; // so finely shares are kept
+const rounded = (share) => Math.round(share * DIGITS) / DIGITS;
 function saveCalves() {
   const list = Object.entries(calves).map(([species, { age, number, waits }]) => {
-    const calf = { age: Math.round(age * DIGITS) / DIGITS, number };
+    const calf = { age: rounded(age), number };
     return [species, waits === undefined ? calf : { ...calf, waits: Math.max(0, Math.round(waits)) }];
   });
   if (list.length) store.set('calves', Object.fromEntries(list));
@@ -82,31 +85,39 @@ export const trust = (species) => (isFriend(species) ? 1 : (logbook.animals[spec
 export const friends = () => SPECIES_IDS.filter(isFriend);
 
 /**
- * What is saved of a voyage. awake, visited: ids of worlds
- * @typedef {{ awake: string[], visited: string[], krill: number, seconds: number, finished: boolean }} SavedVoyage
+ * What is saved of a voyage. awake, visited: ids of worlds. half: how far others are, 0..1. again: how often it was begun anew, which gives up everything
+ * from before, also on other devices. The last two are left out when there is nothing to say
+ * @typedef {{ awake: string[], visited: string[], krill: number, seconds: number, finished: boolean, half?: Record<string, number>, again?: number }} SavedVoyage
  */
+/** @returns {SavedVoyage} */
+export function recordOf({ awake, visited, krill, seconds, finished, half, again }) {
+  /** @type {SavedVoyage} */
+  const record = { awake, visited, krill, seconds, finished };
+  if (Object.keys(half).length) record.half = half;
+  if (again) record.again = again;
+  return record;
+}
 
 /** each voyage is saved on its own, so you can switch and come back */
 export const slotOf = (voyage, seed) => 'voyage-' + voyage + (voyage === 'endless' ? '-' + seed : '');
 const slot = () => slotOf(state.voyage, state.seed);
 export function saveVoyage() {
-  store.set(slot(), {
-    awake: [...state.awake],
-    visited: [...state.visited],
-    krill: state.krill,
-    seconds: Math.round(state.seconds),
-    finished: state.finished,
-  });
+  const { awake, visited, half, seconds } = state;
+  const shares = Object.fromEntries([...half].map(([id, share]) => [id, rounded(share)]));
+  store.set(slot(), recordOf({ ...state, awake: [...awake], visited: [...visited], half: shares, seconds: Math.round(seconds) }));
   store.set('last', { voyage: state.voyage, seed: state.seed, species: state.species });
   saveCalves();
 }
 function readVoyage() {
   const old = store.get(slot());
-  if (old) Object.assign(state, { ...old, awake: new Set(old.awake), visited: new Set(old.visited) });
-  return !!old;
+  if (!old) return false;
+  const { awake, visited, half = {}, again = 0 } = old;
+  Object.assign(state, { ...old, awake: new Set(awake), visited: new Set(visited), half: new Map(Object.entries(half)), again });
+  return true;
 }
 export function loadVoyage(voyage, seed = 1) {
-  Object.assign(state, { voyage, seed, song: 0, krill: 0, awake: new Set(), visited: new Set(), seconds: 0, finished: false });
+  const nothing = { song: 0, krill: 0, awake: new Set(), visited: new Set(), half: new Map(), seconds: 0, finished: false, again: 0 };
+  Object.assign(state, { voyage, seed, ...nothing });
   return readVoyage();
 }
 /** a save file has brought more into the store: the logbook, the calves and the voyage in memory follow */
@@ -117,7 +128,10 @@ export function takeIn() {
   readVoyage();
 }
 export function resetVoyage() {
+  const { again = 0 } = store.get(slot()) ?? {};
   store.remove(slot());
   loadVoyage(state.voyage, state.seed);
+  state.again = again + 1;
+  saveVoyage(); // or the next save from another device would bring back what you have just given up
 }
 export const lastVoyage = () => store.get('last');
