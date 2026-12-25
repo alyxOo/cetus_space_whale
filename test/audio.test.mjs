@@ -459,6 +459,47 @@ test('audio.js takes everything at any time: before the first click, while it pl
   assert.equal(card.endless(), left, 'something goes on for ever');
 });
 
+test('a sea or a cloud makes everything dull until you have left both of them, and nobody hears the farewell through the water', async () => {
+  let card = null;
+  globalThis.window = /** @type {any} */ ({
+    AudioContext: function AudioContext() {
+      return (card = createSoundCard());
+    },
+  });
+  const { audio } = await import('../src/audio/audio.js?another'); // one that has not played yet
+  audio.start();
+  const [water] = card.filters; // everything around you runs through it
+  const open = water.frequency.goal;
+  /** as far as it is open now, 1 is all the way */
+  const isOpen = () => water.frequency.goal === open;
+  audio.inCloud(true);
+  const gas = water.frequency.goal;
+  audio.inSea(true);
+  const sea = water.frequency.goal;
+  assert.ok(gas < sea && sea < open / 10, `${gas} and ${sea} Hz`);
+  audio.inCloud(false);
+  assert.equal(water.frequency.goal, sea, 'out of the cloud, but still in the sea');
+  audio.inCloud(true);
+  audio.inSea(false);
+  assert.equal(water.frequency.goal, gas, 'out of the sea, but still in the cloud');
+  audio.inCloud(false);
+  assert.ok(isOpen());
+  for (const enter of [audio.inSea, audio.inCloud]) {
+    enter(true);
+    audio.mood('near');
+    assert.ok(!isOpen());
+    audio.mood('finale');
+    assert.ok(isOpen(), 'the picture is out among the stars');
+    enter(false);
+    enter(true); // the animal swims on meanwhile
+    assert.ok(isOpen());
+    audio.mood('near');
+    assert.ok(!isOpen(), 'and back in the water');
+    enter(false);
+    assert.ok(isOpen());
+  }
+});
+
 test('the breath of a calf is shorter than that of its mother', () => {
   const lasts = (options) => {
     const { sounds, sounding, wait } = createDesk();

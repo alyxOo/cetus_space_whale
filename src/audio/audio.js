@@ -19,7 +19,7 @@ let sounds = null;
 let wanted = false; // sound should be running
 let lastTick = 0;
 // what the game asked for, kept so that it can be asked for before the first click. singer: the species and the seed of the animal that will call first
-const wish = { piece: 'cetus', seed: 1, layers: 0, mood: 'drift', muted: !prefs.sound, singer: null };
+const wish = { piece: 'cetus', seed: 1, layers: 0, mood: 'drift', muted: !prefs.sound, singer: null, inCloud: false, inSea: false };
 
 const tick = () => {
   if (context?.state !== 'running') return;
@@ -41,6 +41,8 @@ const setVolume = (part, seconds) => {
   const share = part === 'all' && wish.muted ? 0 : prefs.volumes[part];
   engine?.setVolume(PARTS[part], share * share, seconds);
 };
+/** Everything sounds dull until you have left the sea and the cloud. Not so in the farewell, whose picture may be taken from among the stars while you still dive */
+const muffle = () => engine?.muffle(wish.mood !== 'finale' && (wish.inSea || wish.inCloud), wish.inSea);
 const build = () => {
   const Context = window.AudioContext ?? window.webkitAudioContext;
   if (!Context) return false;
@@ -129,11 +131,18 @@ export const audio = {
   mood(name) {
     wish.mood = name;
     music?.mood(name);
+    muffle();
   },
 
   /* ---------- where you are ---------- */
-  inCloud: (inside) => engine?.muffle(inside),
-  inSea: (inside) => engine?.muffle(inside, true),
+  inCloud(inside) {
+    wish.inCloud = inside;
+    muffle();
+  },
+  inSea(inside) {
+    wish.inSea = inside;
+    muffle();
+  },
   sea: sound('sea'),
   speed(v) {
     sounds?.speed(v);

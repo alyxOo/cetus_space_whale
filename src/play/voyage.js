@@ -71,6 +71,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
     dispose() {
       forgetPlans();
       audio.inCloud(false); // perhaps you leave from inside a cloud or a sea, and the next voyage begins in the open
+      audio.inSea(false);
       for (const part of [life, constellation, phenomena, swarms, gates, rocks, world]) part?.dispose?.();
     },
   };
