@@ -74,8 +74,8 @@ export function createVoices({ world, scene, groups, effects, audio, chance }) {
     },
     /** it has gone into a sea, or come out of it. strength: 0 to 1 */
     splashed(body, strength, isIn) {
-      const { distance } = placeInEar(body);
-      audio.splash((0.12 + 0.5 * strength) * clamp(1 - distance / SPLASHES), !isIn);
+      const { distance, pan } = placeInEar(body);
+      audio.splash((0.12 + 0.5 * strength) * clamp(1 - distance / SPLASHES), !isIn, pan);
     },
     /** what a calf does, yours and the wild ones, see createCalf() */
     young: {

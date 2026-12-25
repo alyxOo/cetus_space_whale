@@ -161,6 +161,39 @@ test('the splash of a wild animal gets softer with the distance, and from far aw
     }
 });
 
+test('the splash of a wild animal comes from where it is, and is as dull as everything else while you are below the surface', () => {
+  const card = createSoundCard();
+  const engine = createEngine(card);
+  const music = createMusic(engine, 'cetus');
+  const sounds = createSounds(engine, () => music);
+  const water = card.filters[0]; // everything around you runs through it, what you do yourself does not
+  const { splashed } = createVoices({
+    world: nothing,
+    scene: { player: { position: new Vector3() } },
+    groups: [],
+    effects: nothing,
+    audio: sounds,
+    chance: dice,
+  });
+  /** how much of it finds a way past the water, and on which side all the rest is heard */
+  const listenTo = (play) => {
+    const [before, sides] = [card.sources.length, card.panners.length];
+    play();
+    const played = card.sources.slice(before);
+    assert.ok(played.length > 5, 'water, a thud and bubbles');
+    return {
+      clear: played.filter((source) => card.isHeard(source, new Set([water]))).length / played.length,
+      sides: card.panners.slice(sides).map(({ pan }) => pan.goal),
+    };
+  };
+  assert.equal(listenTo(() => sounds.splash(1, true)).clear, 1, 'your own');
+  for (const side of [-1, 1]) {
+    const { clear, sides } = listenTo(() => splashed({ position: new Vector3(60 * side, 0, 0) }, 1, false)); // the camera looks along -z
+    assert.equal(clear, 0, 'it is heard past the water');
+    assert.ok(sides.length === 1 && sides[0] * side > 0.5, `${sides} for one at ${side}`);
+  }
+});
+
 test('a calf holds its breath in the sea, as you and all others do', () => {
   const blown = [];
   const world = { sunk: ({ y }) => -y }; // the surface lies at 0

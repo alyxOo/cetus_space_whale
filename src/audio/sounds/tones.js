@@ -27,8 +27,11 @@ export function createTones({ context, random, gain, filter, out }) {
     swing.start(at);
     swing.stop(at + seconds * 2.4 + 0.05);
   };
-  /** spread: seconds in which they rise */
-  const bubbles = (at, count, spread, level) => {
+  /**
+   * spread: seconds in which they rise
+   * @param {number} at @param {number} count @param {number} spread @param {number} level @param {AudioNode[]} [to]
+   */
+  const bubbles = (at, count, spread, level, to = wet) => {
     for (let i = 0; i < count; i++)
       ping({
         at: at + random() * spread,
@@ -37,6 +40,7 @@ export function createTones({ context, random, gain, filter, out }) {
         level: level * random.span(0.4, 1),
         slide: random.span(4, 10),
         bend: 0.025,
+        to,
       });
   };
   return { wet, echoing, ping, bubbles };

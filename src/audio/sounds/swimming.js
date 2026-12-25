@@ -8,18 +8,22 @@ const FOAMS = 0.25; // and that of one with all its bubbles
  * @param {import('../engine.js').Engine} engine
  * @param {ReturnType<typeof import('./tones.js').createTones>} tones
  */
-export function createSwimming({ context, gain, filter, play, whileAsked, hiss, thud, noise, out }, { wet, bubbles }) {
+export function createSwimming({ context, gain, filter, panner, play, whileAsked, hiss, thud, noise, out }, { wet, bubbles }) {
   const wind = gain(0, out.effects.clear);
   const windColor = filter('bandpass', 300, 0.7, wind);
   play(noise, { to: windColor, loop: true });
 
   return {
-    /** out of a cloud (up) or into it, or somebody else through the surface of a sea. strength: 0 to 1, from far away it is small */
-    splash(strength = 1, up = false) {
+    /**
+     * out of a cloud (up) or into it. Or somebody else goes through the surface of a sea: from far away with little strength, and pan tells the side, -1 left ..
+     * 1 right
+     */
+    splash(strength = 1, up = false, pan = null) {
       const power = clamp(strength);
       if (power < FAINTEST) return;
       const at = context.currentTime;
       const seconds = 0.9 + power;
+      const to = pan === null ? wet : [panner(clamp(pan, -0.9, 0.9), gain(1, out.effects.water, gain(0.45, out.effects.reverb)))];
       hiss({
         at,
         shape: [
@@ -30,11 +34,11 @@ export function createSwimming({ context, gain, filter, play, whileAsked, hiss, 
         type: 'lowpass',
         pitch: up ? 900 : 5200,
         q: 0.5,
-        to: wet,
+        to,
         sweep: [[0.5, up ? 7000 : 340]],
       });
-      thud({ at, high: 95, low: 31, seconds: 1, level: 0.52 * power, to: wet });
-      if (up) bubbles(at + 0.2, 8, 0.9, 0.04 * min(1, power / FOAMS));
+      thud({ at, high: 95, low: 31, seconds: 1, level: 0.52 * power, to });
+      if (up) bubbles(at + 0.2, 8, 0.9, 0.04 * min(1, power / FOAMS), to);
     },
     roll() {
       hiss({
