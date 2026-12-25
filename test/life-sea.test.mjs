@@ -149,6 +149,26 @@ test('only those that breach in nature leap out of a sea, and nobody races on in
   );
 });
 
+test('whoever eats or sleeps below the ice does so down there, and does not make for a place above it', async () => {
+  const icy = await openWorld('ice', () => -DEEP);
+  for (const [species, mood] of [
+    ['spermwhale', 'feed'],
+    ['spermwhale', 'rest'],
+    ['hammerhead', 'feed'],
+    ['narwhal', 'feed'],
+  ]) {
+    const { scene, group } = stage(icy, { species, from: at(0, 0, -80) });
+    Object.assign(group, { restless: 1e9, dives: true });
+    begin(group, mood, 60);
+    chooseGoal(group, scene);
+    const high = group.goal.length() - R;
+    assert.ok(
+      high < icy.body.roof && high > -DEEP,
+      `${species} ${group.shape}: ${high.toFixed(0)}, the ice begins at ${icy.body.roof.toFixed(0)}`,
+    );
+  }
+});
+
 test('whoever swims with you comes through the hole in the ice after you, and out again', async () => {
   const icy = await openWorld('ice', () => -DEEP);
   const { body } = icy;
