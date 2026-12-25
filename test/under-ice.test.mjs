@@ -6,6 +6,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { shapeOf } from './bodies.mjs';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
 import { createCamera } from '../src/play/camera.js';
+import { createWaters } from '../src/play/happenings/waters.js';
 
 const DEEP = 130; // so far below the radius lies the floor. The ice ends at 36, and pouches of it hang down farther
 const EVERYBODY = ['humpback', 'dolphin', 'bluewhale'];
@@ -73,6 +74,30 @@ test('everybody gets through a hole, and the ice holds them down there', async (
     assert.ok(highest > body.roof - 25 && highest < body.roof, `${species} got up to ${highest.toFixed(0)}`);
     assert.ok(one.flight.speed > 20 * one.flight.brisk, `${species} still glides along, at ${one.flight.speed.toFixed(0)} units a second`);
     heal();
+  }
+});
+
+test('the deep is heard below the ice as in every other sea, and bubbles rise from whoever swims there', async () => {
+  const silent = { get: (known, name) => known[name] ?? (() => {}) };
+  for (const [height, isIn] of [
+    [-80, true],
+    [60, false],
+  ]) {
+    const one = swimmer(pond, 'humpback', at(0, 0, height), at(0, 90, height));
+    one.step(ahead(one.animal, 0));
+    assert.equal(one.flight.sea, isIn ? body : null);
+    assert.ok(!body.isOpen(one.animal.position), 'there is no hole');
+    const deep = [];
+    let bubbles = 0;
+    const effects = new Proxy({ bubbles: (place, count) => (bubbles += count) }, silent);
+    const audio = new Proxy({ sea: (share) => deep.push(share) }, silent);
+    const world = { ...pond.world, sun: { position: at(0, 0, 9e6) }, marks: { add: () => assert.fail('foam on the ice') } };
+    const trip = () => ({ world, flight: one.flight, view: { shake() {} } });
+    const waters = createWaters({ trip, player: () => one.animal, effects, audio, blowSoon() {} });
+    for (let t = 0; t < 20; t += DT) waters.update(DT);
+    if (isIn)
+      assert.ok(deep.length > 19 / DT && deep.every((share) => share > 0.3 && share < 1) && bubbles >= 9, `${deep.length}, ${bubbles}`);
+    else assert.deepEqual([deep.length, bubbles], [0, 0], 'nothing of that above it');
   }
 });
 
