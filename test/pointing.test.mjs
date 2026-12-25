@@ -167,6 +167,12 @@ test('a click into the open sky is a place as well', () => {
   const { closest, seconds } = swim(goal.position);
   assert.ok(closest < goal.radius + 5 && seconds < 80, `${closest} units, ${seconds} s`);
   assert.ok(start.distanceTo(flight.animal.position) > 700);
+  // also at the very end of the sky, from where a current brings everybody back
+  flight.animal.position.setLength(flight.edge - 300);
+  flight.put(flight.animal.position.clone(), flight.animal.position.clone().multiplyScalar(2));
+  const last = pointing.mark(0, 200);
+  assert.equal(last.kind, 'spot');
+  assert.ok(swim(last.position).closest < last.radius + 5, 'nobody swims against the current for ever');
 });
 
 test('beside an animal it swims along at the same speed', () => {

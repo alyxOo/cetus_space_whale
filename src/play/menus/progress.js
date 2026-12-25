@@ -6,8 +6,11 @@ import { slotOf, state } from '../state.js';
 
 /** voyages: { cetus, solar } from data/voyages.js, to count worlds of voyages that are not loaded. It may be missing */
 export function createProgress(voyages = {}) {
-  /** what is kept of a voyage, see saveVoyage() in state.js */
-  const saved = (id, seed) => store.get(slotOf(id, seed));
+  /** What is kept of a voyage, see saveVoyage() in state.js. Null if nothing has happened in it yet: perhaps you only chose another animal */
+  const saved = (id, seed) => {
+    const old = store.get(slotOf(id, seed));
+    return old && (old.awake?.length || old.visited?.length || old.krill) ? old : null;
+  };
   const bodiesOf = (id, seed) => {
     const isHere = here.voyage?.id === id && (id !== 'endless' || state.seed === seed);
     return voyages[id]?.bodies ?? (isHere ? here.voyage.bodies : null);

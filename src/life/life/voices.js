@@ -51,7 +51,8 @@ export function createVoices({ scene, groups, effects, audio, chance }) {
       // what you hear now left the animal a moment ago
       const wait = distance / FLIGHT.soundSpeed;
       const pod = group.kin ? yours() : bornIn(body);
-      audio.voice(body.species, kind, { seed: body.seed, distance, pan, strength, calf: false, to, pod, wait });
+      const place = () => placeInEar(body); // a song goes on while you turn and swim past
+      audio.voice(body.species, kind, { seed: body.seed, distance, pan, strength, calf: false, to, pod, wait, place });
     },
     ring(body, power) {
       const s = sizeOf(body);

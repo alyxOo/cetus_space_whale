@@ -6,7 +6,9 @@ import { texts } from '../data/texts.js';
 
 const CATCH = { finger: 60, mouse: 26 }; // pixels around the point in which it catches on to something
 const GRIP = 1.5; // what it has caught already holds this much longer
-const SKY = { far: 900, radius: 45 }; // units. Where a click into the open sky leads to, and how close is close enough
+// Where a click into the open sky leads to: so many units away, or as a share of the free space around if that is more, because out there everybody is fast
+// and would circle round a place nearby for ever. radius: how close is close enough, as a share of the way
+const SKY = { far: 900, room: 1.2, radius: 0.05 };
 const COST = { animal: 0, food: 0.04, gate: 0.08, sight: 0.14, world: 0.18 }; // who wins when several are close
 const SEEN = { animal: 1500, food: 1100, gate: 2600 }; // units. Beyond this they are too small to mean them
 
@@ -35,6 +37,13 @@ const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
  * @property {boolean} [close]  a world: not the whole of it is meant, but the ground right there
  * @property {import('three').Vector3} [spot]  a world: from its middle to the ground that was meant
  */
+
+/** a place in the open sky, but not beyond its end @returns {Goal} */
+function spotAlong(direction, eye, { room, edge }) {
+  const far = max(SKY.far, room * SKY.room);
+  const position = v3().copy(eye).addScaledVector(direction, far).clampLength(0, edge);
+  return { kind: 'spot', thing: {}, name: '', position, radius: far * SKY.radius };
+}
 
 /** view: { eye, ray(x, y, out), pixel (its angle) }, see play/camera.js */
 export function createPointing({ world, swarms, gates, phenomena, life, flight, ways, view }) {
@@ -140,7 +149,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     },
     spot({ position, radius }) {
       const left = position.distanceTo(flight.animal.position);
-      return left < radius ? null : { ...ways.approach(position), fast: left > 500 };
+      return left < radius ? null : ways.paced(ways.approach(position), position);
     },
     animal: ({ thing }) => ways.beside(thing).stick,
   };
@@ -174,7 +183,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       free = null;
       goal = pointing.look(x, y);
       if (goal?.kind === 'world') narrow(goal);
-      goal ??= { kind: 'spot', thing: {}, name: '', position: v3().copy(view.eye).addScaledVector(ray, SKY.far), radius: SKY.radius };
+      goal ??= spotAlong(ray, view.eye, flight);
       goal.age = 0;
       return goal;
     },

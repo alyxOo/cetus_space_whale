@@ -93,7 +93,8 @@ export function createLunge({ swarms, hunter, mouth, effects, audio, fill }) {
       toStrain = 0;
     },
     step(dt, { animal, flight, singing }) {
-      const food = swarms.inReach + (hunter.called > 0 ? swarms.herded : 0);
+      // what it has called is on its way to the mouth. Most of that is in reach already, so nobody may count twice
+      const food = max(swarms.inReach, hunter.called > 0 ? swarms.herded : 0);
       const isWorthIt = !singing && food >= FEEDING.enough;
       // one stage may lead right on to the next
       if (stage === 'closed') wait(animal, flight, isWorthIt);

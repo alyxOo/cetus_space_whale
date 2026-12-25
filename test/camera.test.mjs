@@ -28,11 +28,12 @@ function setUp({ species = 'humpback', away = 3 } = {}) {
   let jump = 0; // the largest step that the camera made beside the animal, in units for a humpback
   let turned = 0; // and the largest turn of the picture in one step, in degrees
   view.jump();
-  /** lets time pass. look: what the hands ask for in every frame */
-  const swim = (seconds, wish = {}, stick = { x: 0, y: 0 }) => {
+  /** lets time pass. look: what the hands ask for in every frame. moved(): the animal is where it will be in the picture */
+  const swim = (seconds, wish = {}, stick = { x: 0, y: 0 }, moved = () => {}) => {
     jump = turned = 0;
     for (let t = 0; t < seconds; t += DT) {
       flight.step(DT, stick);
+      moved();
       view.update(DT, { ...how, ...wish });
       assert.ok(Number.isFinite(camera.position.x + camera.quaternion.x), 'got lost');
       const offset = camera.position.clone().sub(animal.position);
@@ -141,6 +142,25 @@ test('the film glides from what it shows to the next thing, whatever that is', (
       const jump = swim(7, { auto: true, ...wish });
       assert.ok(jump < 2.5 && turned() < 8, `${what}: ${jump.toFixed(1)} units and ${turned().toFixed(0)} degrees in one step`);
     }
+});
+
+test('two animals side by side change places, and the camera stays where it is', () => {
+  const { swim, animal, camera, turned } = setUp();
+  const other = fakeAnimal('humpback');
+  let aside = 30;
+  let step = 0; // to the other side, in units for each step
+  const beside = () => {
+    aside = Math.max(-30, aside - step);
+    other.position.copy(animal.position).addScaledVector(animal.right, aside).addScaledVector(animal.up, 6);
+  };
+  const wish = { auto: true, scene: 'meet', other };
+  const side = () => Math.sign(camera.position.clone().sub(animal.position).dot(animal.right));
+  swim(6, wish, undefined, beside);
+  assert.equal(side(), -1, 'your animal is in front');
+  step = 20 * DT;
+  swim(6, wish, undefined, beside);
+  assert.equal(side(), -1, 'and the camera has not gone round them');
+  assert.ok(turned() < 1, `${turned().toFixed(2)} degrees in one step`);
 });
 
 test('at the end it turns round the animal, or shows the whole constellation, and leaves softly', () => {

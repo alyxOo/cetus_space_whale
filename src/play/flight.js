@@ -40,7 +40,7 @@ const b = v3();
  */
 export function createFlight({ world, phenomena = null, gates = null, rocks = null, swarms = null, on }) {
   const passages = createPassages({ world, gates, phenomena, on });
-  const { edge = EDGE } = world.voyage; // how far it is to the end of the sky
+  const { edge = EDGE } = world.voyage;
   const before = v3(); // where it was one step ago
   let warnIn = 0; // seconds until the end of the sky is worth a word again
 
@@ -62,6 +62,8 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
     cloud: 0, // how thick the gas around it is, 0..1
     /** how fast it is close to things, 1 is a humpback. Small animals swim slower and are still the quicker ones for their size */
     brisk: 1,
+    /** how far it is from the middle to the end of the sky */
+    edge,
     get onBack() {
       return round(flight.animal.turnedGoal / PI) % 2 !== 0;
     },

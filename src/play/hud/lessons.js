@@ -8,6 +8,7 @@ const SHOWS = 22; // seconds until a lesson that nobody follows steps back
 const RESTS = 45; // and until it may come again
 const GLAD = 0.9; // a learned one still shines for so long
 const BETWEEN = 0.5; // a short pause before the next one
+const FRESH = 12; // seconds. A lesson that nobody has asked for since then has missed its moment
 const BY_ITSELF = ['feed', 'sing', 'call', 'roll', 'talk']; // the autopilot does these as well, and nobody learns anything from that
 
 /** isBusy(): something else stands where the lessons are shown */
@@ -57,9 +58,10 @@ export function createLessons({ announce, isBusy }) {
      * @param {{ way: string, food: string } | null} [about]  what is there to eat, and how the animal does it
      */
     teach(id, about = null) {
-      const isWaiting = queue.some((next) => next.id === id);
-      if (known.has(id) || isWaiting || current.id === id || time < (resting[id] ?? 0) || !texts.lessons[id]) return;
-      queue.push({ id, about });
+      const waiting = queue.find((next) => next.id === id);
+      if (waiting) return void (waiting.at = time);
+      if (known.has(id) || current.id === id || time < (resting[id] ?? 0) || !texts.lessons[id]) return;
+      queue.push({ id, about, at: time });
     },
     learned(id) {
       if (state.alone && BY_ITSELF.includes(id)) return;
@@ -83,7 +85,10 @@ export function createLessons({ announce, isBusy }) {
       current.left -= dt;
       if (current.id) {
         if (current.left <= 0 || state.alone) stepBack();
-      } else if (current.left <= 0 && !state.auto && !isBusy() && queue.length) begin(queue.shift());
+      } else if (current.left <= 0 && !state.auto && !isBusy()) {
+        while (queue.length && queue[0].at < time - FRESH) queue.shift();
+        if (queue.length) begin(queue.shift());
+      }
     },
   };
 }

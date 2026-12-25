@@ -314,7 +314,7 @@ test('you can hurry at any time, even while the animal naps on autopilot', async
   logbook.animals.spermwhale = 9;
   await game.start({ voyage: 'cetus', species: 'spermwhale', auto: true });
   const { flight, pilot } = game.parts;
-  run(300, () => pilot.scene === 'rest' && flight.speed < 15);
+  run(1200, () => pilot.scene === 'rest' && flight.speed < 15);
   assert.ok(flight.speed < 15, 'it stands upright and sleeps');
   hands.fast = true;
   run(2);
@@ -378,4 +378,50 @@ test('the autopilot swims through a wormhole once, and then it goes on', async (
     assert.notEqual(pilot.goal.thing, hole);
     game.leave();
   }
+});
+
+test('the autopilot goes on to your mark after you have steered for a moment, unless you have turned away', async () => {
+  await game.start({ voyage: 'cetus', auto: true });
+  const { rules, flight, pointing } = game.parts;
+  // a place in the open sky, far enough to be still on the way there after all this
+  const start = placeOf('diphda').position.clone().multiplyScalar(1.4);
+  const spot = { kind: 'spot', thing: {}, name: '', position: start.clone().multiplyScalar(1.6), radius: 45 };
+  const steer = (seconds, x) => {
+    Object.assign(hands, { steer: { x, y: 0 }, steering: true });
+    hands.taps.push('steer');
+    run(seconds);
+    Object.assign(hands, { steer: { x: 0, y: 0 }, steering: false });
+    run(4.5);
+  };
+  const setOut = () => {
+    flight.put(start, spot.position);
+    rules.mark(/** @type {any} */ ({ ...spot }));
+    game.setAuto(false);
+    game.setAuto(true);
+    run(1);
+    assert.equal(pointing.goal?.thing, spot.thing);
+  };
+  setOut();
+  steer(0.3, 0.4);
+  assert.equal(rules.marked?.thing, spot.thing, 'the mark is still there');
+  assert.equal(pointing.goal?.thing, spot.thing, 'and the autopilot swims there');
+  setOut();
+  flight.put(start, start.clone().multiplyScalar(2).sub(spot.position));
+  steer(0.3, 0.4);
+  run(1);
+  assert.notEqual(pointing.goal?.thing, spot.thing, 'you have turned round');
+  game.leave();
+});
+
+test('whoever only chooses another animal on the title has not begun a voyage', async () => {
+  const { createProgress } = await import('../src/play/menus/progress.js');
+  const { slotOf } = await import('../src/play/state.js');
+  const { store } = await import('../src/core/store.js');
+  const progress = createProgress();
+  store.set(slotOf('solar', 1), { awake: [], visited: [], krill: 0, seconds: 0, finished: false });
+  assert.equal(progress.saved('solar', 1), null);
+  assert.equal(progress.lineOf('solar', 1), '', 'and there is nothing to start over');
+  store.set(slotOf('solar', 1), { awake: [], visited: ['earth'], krill: 0, seconds: 40, finished: false });
+  assert.ok(progress.saved('solar', 1) && progress.lineOf('solar', 1));
+  store.remove(slotOf('solar', 1));
 });

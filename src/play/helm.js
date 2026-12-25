@@ -8,10 +8,14 @@ import { state } from './state.js';
 
 const HANDS_OFF = 4; // seconds without steering until the autopilot goes on
 const FIRST_TURN = 3.5; // seconds in which it still turns toward its first goal by itself
+const AHEAD = 0.2; // the cosine of the angle to a mark. Whoever has turned farther away from it does not want to go there any more
 const FINISHED = ['food', 'gate']; // they are close, and you still reach them yourself before the autopilot goes on
 /** the autopilot finds its own way to worlds, landmarks and animals. It is led by the hand to everything else, and to a place on the ground below */
 const isLed = ({ kind, close }) => close || !['world', 'sight', 'animal'].includes(kind);
 const scratch = v3();
+/** you have steered for a moment on the way to a mark, and have not turned away from it */
+const isWanted = (goal, { position, forward }) =>
+  !!goal && isLed(goal) && scratch.subVectors(goal.position, position).normalize().dot(forward) > AHEAD;
 
 /** trip(): the voyage that is loaded. player(): the animal that you are. roll(halves, way) turns it over */
 export function createHelm({ trip, player, input, hud, roll }) {
@@ -48,11 +52,14 @@ export function createHelm({ trip, player, input, hud, roll }) {
     view.glide(1.1);
   }
   function giveBack() {
-    const { pilot, pointing, view } = trip();
+    const { pilot, pointing, view, rules } = trip();
     state.helm = false;
     // where you were heading is where it goes on
-    pilot.resume(pointing.ahead());
-    pointing.stop();
+    if (!pointing.goal && isWanted(rules.marked, player())) swimTo(rules.marked);
+    else {
+      pilot.resume(pointing.ahead());
+      pointing.stop();
+    }
     view.glide(2.4);
   }
   function watch(dt) {
@@ -62,10 +69,8 @@ export function createHelm({ trip, player, input, hud, roll }) {
   }
 
   /** the autopilot swims to something that was marked. goal: see pointing.js */
-  function setOut(goal) {
-    const { pointing, pilot, view } = trip();
-    if (state.helm) view.glide(2.4);
-    state.helm = false;
+  function swimTo(goal) {
+    const { pointing, pilot } = trip();
     if (isLed(goal)) {
       pilot.rest();
       pointing.take(goal);
@@ -73,6 +78,11 @@ export function createHelm({ trip, player, input, hud, roll }) {
       pointing.stop();
       pilot.goTo(goal.thing);
     }
+  }
+  function setOut(goal) {
+    if (state.helm) trip().view.glide(2.4);
+    state.helm = false;
+    swimTo(goal);
     hud.say(texts.news.onTheWay(goal), 4);
   }
   /** What was marked with the mouse or in the logbook gets a sign, and the autopilot sets out. Null takes the mark away */

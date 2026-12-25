@@ -146,6 +146,25 @@ test('whoever sends it somewhere gets there, strangers on the way have to wait',
   assert.equal(world.nearest(flight.animal.position), far, `it went for ${pilot.goal.thing.id ?? pilot.goal.thing.species} instead`);
 });
 
+test('whoever sends it to a sleeping world wants it awake, strangers have to wait until then', () => {
+  const orca = Object.assign(fakeAnimal('orca'), { speed: 14 });
+  const { pilot, flight, world, run } = setUp({
+    at: (first) => first.position.clone().add(new Vector3(first.radius + 300, 0, 0)),
+    lookAt: (first) => first.position.clone().add(new Vector3(first.radius + 300, 0, 900)),
+    groups: [{ species: 'orca', near: true, members: [{ body: orca }] }],
+  });
+  const [here] = world.bodies;
+  assert.ok(here.sleeps && !here.awake);
+  pilot.start();
+  pilot.goTo(here);
+  const beside = () => orca.position.copy(flight.animal.position).add(new Vector3(150, 40, 200));
+  run(40, beside);
+  assert.equal(pilot.goal.thing, here, 'still busy with it');
+  here.awake = true;
+  run(8, beside);
+  assert.equal(pilot.goal.thing, orca, 'now it has time');
+});
+
 test('it does not give up a place because it eats on the way', () => {
   const { pilot, flight, world, swarms, run } = setUp();
   pilot.start();

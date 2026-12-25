@@ -111,6 +111,7 @@ export function createSoundCard({ sampleRate = 3000 } = {}) {
   const sources = [];
   const gains = [];
   const filters = [];
+  const panners = [];
   const card = {
     currentTime: 0,
     sampleRate,
@@ -120,7 +121,10 @@ export function createSoundCard({ sampleRate = 3000 } = {}) {
       gains.push(new Node({ gain: 1 }));
       return gains.at(-1);
     },
-    createStereoPanner: () => new Node({ pan: 0 }),
+    createStereoPanner() {
+      panners.push(new Node({ pan: 0 }));
+      return panners.at(-1);
+    },
     createDelay: (longest = 1) => Object.assign(new Node(), { delayTime: new Param(0, longest) }),
     createBiquadFilter() {
       filters.push(new Node({ frequency: 350, Q: 1, gain: 0 }, ['lowpass', 'highpass', 'bandpass', 'notch', 'peaking']));
@@ -142,6 +146,7 @@ export function createSoundCard({ sampleRate = 3000 } = {}) {
     sources,
     gains,
     filters,
+    panners,
     /** how many sounds are heard now or planned already */
     sounding() {
       const left = sources.filter((source) => source.until > card.currentTime);

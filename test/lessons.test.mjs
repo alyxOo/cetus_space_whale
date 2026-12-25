@@ -56,3 +56,28 @@ test('what the autopilot does teaches nobody anything, what you do yourself does
   wait(2);
   assert.equal(shows(), '', 'never again');
 });
+
+test('a lesson that has waited too long is not shown any more: whom it was about has gone', () => {
+  const { lessons, shows, wait } = openDisplay();
+  lessons.teach('fast');
+  wait(1);
+  const first = shows();
+  assert.ok(first);
+  lessons.teach('talk'); // somebody listens, but another lesson is still there
+  wait(20);
+  assert.equal(shows(), first);
+  wait(10);
+  assert.equal(shows(), '', 'by now it is far away');
+  lessons.teach('talk');
+  wait(1);
+  assert.ok(shows(), 'the next one is right beside you');
+  // what is asked for again and again while the moment lasts is not forgotten
+  lessons.learned('talk');
+  lessons.teach('roll');
+  wait(2);
+  for (let i = 0; i < 40; i++) {
+    lessons.teach('autopilot');
+    wait(1);
+  }
+  assert.match(shows(), /by itself/);
+});

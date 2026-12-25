@@ -23,6 +23,7 @@ const SHOTS = [
 const LONG = 10; // seconds of a shot
 const SHORT = 4.5; // and at least so many, even if it does not fit any more
 const CUT = 2.4; // seconds from one shot to the next
+const TURNS = 0.8; // how fast it goes round two animals that change places, as a rate per second
 const LOST = 260; // units, for a humpback. A camera that is farther away than this does not swim after it any more
 
 /** @param {import('./rig.js').Rig} rig @param {(dt: number, how: object) => void} chase the view of the player, one of the shots */
@@ -35,6 +36,7 @@ export function createFilm(rig, chase) {
   const picture = { from: v3(), turn: new Quaternion(), lens: 50 }; // and how it was taken, seen from the animal
   const cut = { mix: 1, from: v3(), turn: new Quaternion(), lens: 50 };
   const place = v3(); // where the camera is, when it swims along by itself
+  const across = v3(); // from one of two animals to the other, always away from the camera
   const a = v3();
   const b = v3();
   const c = v3();
@@ -93,8 +95,13 @@ export function createFilm(rig, chase) {
     c.subVectors(other.position, p);
     const apart = c.length();
     c.addScaledVector(forward, -c.dot(forward)).normalize();
+    // they look as good from the other side, so it stays where it is when they change places
+    if (isNew) across.copy(c);
+    else if (c.dot(across) < 0) c.negate();
+    across.lerp(c, 1 - exp(-dt * TURNS));
+    across.addScaledVector(forward, -across.dot(forward)).normalize();
     b.copy(a)
-      .addScaledVector(c, -(16 * size + apart * 0.8))
+      .addScaledVector(across, -(16 * size + apart * 0.8))
       .addScaledVector(forward, 10 * size)
       .addScaledVector(above, 5 * size);
     travel(b, dt, 1.3, isNew);

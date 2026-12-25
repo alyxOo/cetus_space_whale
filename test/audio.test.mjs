@@ -276,6 +276,18 @@ test('a singer of the last voyage does not sing on in the next one', () => {
   }
 });
 
+test('a singer is heard from where it is by now, not from where its phrase began', () => {
+  const { card, voices, wait } = createDesk();
+  const side = () => Math.sign(card.panners.at(-1).pan.goal);
+  let pan = -0.8;
+  voices.voice('humpback', 'song', { seed: 3, distance: 200, pan, place: () => ({ distance: 200, pan }) });
+  wait(0.3);
+  assert.equal(side(), -1, 'on the left');
+  pan = 0.8; // you turn round
+  wait(6);
+  assert.equal(side(), 1, 'on the right');
+});
+
 test('the player can sing as everybody, and falls silent again', () => {
   const { voices, sounding, wait } = createDesk();
   for (const species of SPECIES_IDS) {
