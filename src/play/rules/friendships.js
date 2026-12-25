@@ -2,6 +2,7 @@
 import { later, now } from '../../core/clock.js';
 import { SPECIES } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
+import { feeling, MANNERS } from '../../life/social.js';
 import { isFriend, noteExchange, noteMeeting, state } from '../state.js';
 import { nameOf, pluralOf } from './names.js';
 
@@ -14,7 +15,8 @@ export function watchFriendships({ life, hud, audio }) {
   life.on('meet', ({ species }) => {
     if (!noteMeeting(species)) return;
     hud.say(news.met(nameOf(species)), 5);
-    if (!isFriend(species)) later(4, () => hud.teach('talk'));
+    // hunters keep silent, and so does whoever flees from you
+    if (!isFriend(species) && MANNERS[feeling(species, state.species)].answers) later(4, () => hud.teach('talk'));
   });
   life.on('answer', ({ animal: { species } }) => {
     noteMeeting(species);

@@ -6,12 +6,13 @@ import test from 'node:test';
 import { Vector3 } from 'three';
 import { advanceClock } from '../src/core/clock.js';
 import { store } from '../src/core/store.js';
-import { SPECIES } from '../src/data/species.js';
+import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
+import { feeling, MANNERS } from '../src/life/social.js';
 import { createLessons } from '../src/play/hud/lessons.js';
 import { watchFriendships } from '../src/play/rules/friendships.js';
 import { createLessons as createMoments } from '../src/play/rules/lessons.js';
-import { state } from '../src/play/state.js';
+import { isFriend, logbook, state } from '../src/play/state.js';
 
 const folder = path.join(import.meta.dirname, '../src/play');
 const code = fs
@@ -60,6 +61,25 @@ test('every lesson is taught at some moment, and learned by doing it', () => {
   // what nobody learns would come again and again
   const learned = [...code.matchAll(/learned\('(\w+)'\)/g)].map(([, id]) => id);
   assert.deepEqual([...new Set(learned)].sort(), ALL);
+});
+
+test('only those who would answer you are said to listen. Hunters keep silent, and so does whoever flees from you', () => {
+  const taught = [];
+  const life = {};
+  const hud = /** @type {any} */ ({ teach: (id) => taught.push(id), say() {} });
+  watchFriendships({ life: { on: (event, listener) => (life[event] = listener) }, hud, audio: {} });
+  for (const you of SPECIES_IDS)
+    for (const species of SPECIES_IDS.filter((id) => id !== you)) {
+      logbook.animals = {};
+      state.species = you;
+      taught.length = 0;
+      life.meet({ species });
+      advanceClock(5);
+      const listens = !isFriend(species) && MANNERS[feeling(species, you)].answers;
+      assert.deepEqual(taught, listens ? ['talk'] : [], `${you} meets ${species}`);
+    }
+  state.species = 'humpback';
+  logbook.animals = {};
 });
 
 /** the line on the display, without a page */
