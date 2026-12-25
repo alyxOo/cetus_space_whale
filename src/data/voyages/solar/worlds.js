@@ -322,7 +322,7 @@ export const WORLDS = [
     radius: 440,
     kind: 'moon',
     surface: 'mapRock',
-    map: 'triton',
+    map: 'triton', // Voyager 2 saw little more than the south, the rest is invented
     blank: [0.565, 0.545, 0.515],
     mix: [0.6, 0.2, 0.2, 0.9],
     ink: ['#f4e4dc', '#c0c0c0'],

@@ -12,7 +12,7 @@ const place = hasChrome ? { executablePath: CHROME } : { channel: 'chrome' };
 fs.mkdirSync(path.join(import.meta.dirname, '../shots'), { recursive: true }); // where the pictures go
 
 /** what Chrome says on a machine without a graphics card, and what is no fault of the game */
-const HARMLESS = /GPU stall|ReadPixels|KHR_parallel_shader_compile/;
+const HARMLESS = /GPU stall|ReadPixels|KHR_parallel_shader_compile|incurring lazy initialization/; // the last one says Firefox
 // what Safari says when a page asks whether it may do something in a frame, and it may not
 const HARMLESS_IN_FRAMES = /^(Blocked a frame|Sandbox access violation|Permission policy)/;
 export const isHarmless = (text) => HARMLESS.test(text) || HARMLESS_IN_FRAMES.test(text);

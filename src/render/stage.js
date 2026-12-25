@@ -17,8 +17,10 @@ const phone = matchMedia('(pointer:coarse)').matches;
 const memory = navigator.deviceMemory ?? 8;
 const chip = (() => {
   const gl = renderer.getContext();
+  const name = String(gl.getParameter(gl.RENDERER));
+  if (name !== 'WebKit WebGL') return name; // Firefox says it at once, and does not like the question that Chrome and Safari need
   const names = gl.getExtension('WEBGL_debug_renderer_info');
-  return String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return names ? String(gl.getParameter(names.UNMASKED_RENDERER_WEBGL)) : name;
 })();
 // graphics that share the memory and the heat of the processor. Those of AMD are called "Radeon Graphics", "Radeon Vega 8 Graphics" or "Radeon 780M". Firefox
 // says "Radeon HD 3200 Graphics, or similar" for the first of these
