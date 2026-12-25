@@ -5,6 +5,7 @@ import { CRATER } from './patterns.js';
 export const LAND = {
   // one city from pole to pole
   city: {
+    stuff: 'metal',
     lift: 0.012,
     clouds: 'noise',
     cover: 0.14,
@@ -34,6 +35,7 @@ vec2 look(vec3 p,float h){
 
   // black basalt, volcanoes, rivers and lakes of fire
   lava: {
+    stuff: 'ash',
     lift: 0.03,
     clouds: false,
     mix: [1, 0.55, 1, 1], // cracks, volcanoes, brightness, size
@@ -70,6 +72,7 @@ vec2 look(vec3 p,float h){
 
   // an old, airless face
   craters: {
+    stuff: 'dust',
     lift: 0.02,
     clouds: false,
     mix: [0.55, 1, 0.5, 0], // share of cells with a crater, size, bright rays, dark seas (higher is more, below -0.4 there are none)
@@ -99,6 +102,7 @@ vec2 look(vec3 p,float h){return vec2(HIGH(h*16.),clamp(.5*mare(p)+.5*clamp(rays
 
   // sand seas between terraced canyons
   dunes: {
+    stuff: 'sand',
     lift: 0.024,
     clouds: 'noise',
     cover: 0.18,
@@ -124,6 +128,7 @@ vec2 look(vec3 p,float h){return vec2(HIGH(max(h*15.,0.)),smoothstep(.02,.07,roc
 
   // a world that grew like a geode: six sided points of every size, light in the gaps between them
   crystal: {
+    stuff: 'crystal',
     lift: 0.028,
     clouds: false,
     mix: [1, 1, 1, 0], // size, how many large ones, glow
@@ -161,6 +166,7 @@ vec2 look(vec3 p,float h){
 
   // pools of brine in every pastel, white crusts between them
   salt: {
+    stuff: 'salt',
     lift: 0.012,
     clouds: 'noise',
     cover: 0.2,

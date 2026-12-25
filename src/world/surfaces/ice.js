@@ -5,6 +5,9 @@ import { CRATER } from './patterns.js';
 export const ICE = {
   // a frozen shell, cracked by tides, light from the sea below
   ice: {
+    stuff: 'ice',
+    deep: 0.06,
+    shell: true,
     lift: 0.011,
     clouds: false,
     mix: [1, 0.3, 0.9, 1], // cracks, craters, glow, size
@@ -28,6 +31,7 @@ vec2 look(vec3 p,float h){return vec2(HIGH(h*18.),clamp(crack(p),0.,1.));}`,
 
   // Pluto: a smooth, bright plain in the shape of a heart, and west of it the dark land that was first called the Whale
   heart: {
+    stuff: 'snow',
     lift: 0.02,
     clouds: false,
     only: true,

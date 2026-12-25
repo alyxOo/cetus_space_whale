@@ -32,6 +32,9 @@ export const VOYAGES = { cetus: CETUS, solar: createSolar(new Date()) };
  * what it is made of
  * @property {string} [surface] a recipe from world/surfaces.js
  * @property {number[]} [mix] the four knobs of that recipe, else they stand as the recipe says
+ * @property {string} [stuff] what one touches on it, see world/surfaces.js. As the next two, else it is what the recipe says
+ * @property {number} [deep] how deep its sea or its clouds are, as a share of the radius
+ * @property {boolean} [shell] a sea lies under its ice
  * @property {{ colour: string, height?: number, thick?: number } | null} [air] height: as a share of the radius. thick: through 1 you still see the stars.
  *   A world without this has no air
  * @property {{ colour?: string, cover?: number, kind?: number, height?: number } | null} [clouds] cover: 0 to 1. kind: 0 storms, 1 streaks, 2 small fleecy

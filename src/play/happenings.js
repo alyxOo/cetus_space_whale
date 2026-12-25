@@ -1,8 +1,10 @@
-// What happens to the animal on its way, as you see and hear it: bumps, gates, clouds, rolls and breath.
+// What happens to the animal on its way, as you see and hear it: bumps, gates, clouds, rolls and breath. Seas and the touch of a ground stand in happenings/.
 import { later } from '../core/clock.js';
 import { cos, min, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { texts } from '../data/texts.js';
+import { createGrounds } from './happenings/grounds.js';
+import { createWaters } from './happenings/waters.js';
 
 const PINK = v3(1.2, 0.05, 0.26);
 const GOLD = v3(1, 0.42, 0.06);
@@ -12,6 +14,7 @@ const BREATH = { first: 16, between: [26, 48], wait: 1.5, after: 0.9 }; // secon
 /** trip(): the voyage that is loaded. player(): the animal that you are */
 export function createHappenings({ trip, player, effects, trails, audio, hud }) {
   let breathIn = BREATH.first;
+  const parts = [createWaters({ trip, player, effects, audio }), createGrounds({ trip, player, effects, audio })];
   /** no whale breathes out in the middle of a song, inside a cloud, with an open mouth or on its back */
   const holdsBreath = () => trip().rules.voice || trip().flight.under || player().gape > 0.2 || cos(player().turned) < 0.5;
 
@@ -87,6 +90,11 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
         for (const i of TIPS) trails.fill(i, player().position);
       },
       edge: () => hud.say(texts.news.edge, 4),
+      ...Object.assign({}, ...parts.map((part) => part.on)),
+    },
+    /** @param {number} dt */
+    update(dt) {
+      for (const part of parts) part.update(dt);
     },
     /** halves: half turns. way: 1 to the right, -1 to the left */
     roll(halves, way) {

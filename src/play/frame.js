@@ -10,6 +10,7 @@ import { state } from './state.js';
 
 const drift = { angles: new Euler(0, 0, 0, 'YXZ'), turn: new Quaternion() };
 const backward = v3();
+const swimmer = { position: v3(), velocity: v3(), size: 1 }; // what plants and grounds know about the animal
 
 /** trip(): the voyage that is loaded. player(): the animal that you are. taps(): handles what was tapped since the last frame */
 export function createFrame({ trip, player, hud, input, effects, trails, audio, happenings, helm, taps }) {
@@ -20,6 +21,7 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     feeding.step(dt, { animal: player(), flight, singing: stick.sing });
     rules.step(dt, stick.sing);
     happenings.breathe(dt, stick.sing);
+    happenings.update(dt);
   }
   /** on the title the animal hangs before the sun and swims on the spot */
   function hang(dt) {
@@ -64,7 +66,10 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     rocks.update(dt, eye, animal.forward);
     phenomena.update(dt, eye, animal);
     life.update(dt, animal);
-    world.update(dt, eye);
+    swimmer.position.copy(animal.position);
+    swimmer.velocity.copy(flight.velocity);
+    swimmer.size = animal.spec.view;
+    world.update(dt, eye, swimmer);
     constellation?.update(dt);
     effects.update(dt, { eye, velocity: flight.velocity });
     trails.step(dt, animal.tips);

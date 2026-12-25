@@ -5,6 +5,8 @@ import { FLOW } from './patterns.js';
 export const GAS = {
   // a small giant of storms within storms
   storms: {
+    stuff: 'gas',
+    deep: 0.05,
     gas: true,
     mix: [0.078, 9.5, 0.5, 0.75], // turbulence, bands, share of the red spots, lightning
     paint: `${FLOW}
@@ -24,6 +26,8 @@ vec2 look(vec3 p,float h){
 
   // bands, jets and one storm that never ends
   bands: {
+    stuff: 'gas',
+    deep: 0.05,
     gas: true,
     mix: [0.014, 1, 0.135, 1], // turbulence, number of bands, size of the great storm, contrast
     paint: `${FLOW}
@@ -45,6 +49,8 @@ vec2 look(vec3 p,float h){
 
   // so close to its star that it glows in the dark
   ember: {
+    stuff: 'gas',
+    deep: 0.05,
     gas: true,
     mix: [0.075, 1, 0, 1], // turbulence, number of bands, unused, glow
     paint: `${FLOW}
@@ -62,6 +68,8 @@ vec2 look(vec3 p,float h){
 
   // dark glass with colours like a soap bubble
   opal: {
+    stuff: 'gas',
+    deep: 0.05,
     gas: true,
     mix: [0.088, 1, 1, 0], // turbulence, size, shine
     paint: `${FLOW}

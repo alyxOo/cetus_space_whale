@@ -1,8 +1,9 @@
-// Light that comes and goes: rings of sound, sparks, mist, bubbles, ribbons behind the fins, and dust that shows how fast you are.
+// What comes and goes: rings of sound, sparks, mist, bubbles, ribbons behind the fins, whatever flies up from a ground, and dust that shows how fast you are.
 // Everything is kept in fixed pools, so nothing is created while you play. Each kind stands in a file of its own in effects/.
 import { createBreath } from './effects/breath.js';
 import { createBubbles } from './effects/bubbles.js';
 import { createDust } from './effects/dust.js';
+import { createGrains } from './effects/grains.js';
 import { createRings } from './effects/rings.js';
 import { createSonar } from './effects/sonar.js';
 import { createSparks } from './effects/sparks.js';
@@ -13,9 +14,10 @@ export function createEffects() {
   const sparks = createSparks();
   const breath = createBreath();
   const bubbles = createBubbles();
+  const grains = createGrains();
   const sonar = createSonar();
   const dust = createDust();
-  const lights = [rings, sparks, breath, bubbles, sonar, dust];
+  const lights = [rings, sparks, breath, bubbles, grains, sonar, dust];
   const ribbons = [];
 
   return {
@@ -26,6 +28,7 @@ export function createEffects() {
     ring: rings.add,
     sparks: sparks.burst,
     bubbles: bubbles.add,
+    grains: grains.burst,
     sonar: sonar.send,
     blow: breath.blow,
     trails(count) {

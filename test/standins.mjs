@@ -60,6 +60,7 @@ export function fakeWorld() {
     nearest: (p) => bodies.reduce((m, b) => (b.position.distanceTo(p) - b.radius < m.position.distanceTo(p) - m.radius ? b : m)),
     altitude: (p, b) => p.distanceTo(b.position) - b.radius,
     exactAltitude: (p, b) => world.altitude(p, b),
+    exactRoom: (p, b) => world.altitude(p, b),
     room: (p) => {
       const b = world.nearest(p);
       return world.altitude(p, b);
@@ -85,7 +86,15 @@ export function worldOf(voyage, awake = true) {
   const nearest = (p) =>
     bodies.reduce((most, b) => (b.position.distanceTo(p) - b.radius < most.position.distanceTo(p) - most.radius ? b : most));
   const altitude = (p, b) => p.distanceTo(b.position) - b.radius;
-  return { voyage: { ...voyage, homes: { ...voyage.homes } }, bodies, clouds: voyage.clouds, nearest, altitude, exactAltitude: altitude };
+  return {
+    voyage: { ...voyage, homes: { ...voyage.homes } },
+    bodies,
+    clouds: voyage.clouds,
+    nearest,
+    altitude,
+    exactAltitude: altitude,
+    exactRoom: altitude,
+  };
 }
 /** swarms that turn up near the next world, as in world/swarms.js */
 export function fakeSwarms(world, eye) {

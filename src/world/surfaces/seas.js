@@ -13,6 +13,8 @@ float weather(vec3 p,float much){
 export const SEAS = {
   // seas, forests and snowy ranges
   ocean: {
+    stuff: 'earth',
+    deep: 0.055,
     lift: 0.03,
     sea: true,
     clouds: 'mask',
@@ -40,6 +42,8 @@ vec2 look(vec3 p,float h){float c=land(p);return vec2(HIGH(c<0.?c*2.:h*8.6),weat
 
   // one side always faces the star: an open sea like an eye, ice all around it
   eyeball: {
+    stuff: 'ice',
+    deep: 0.05,
     lift: 0.014,
     sea: true,
     still: true,
@@ -78,6 +82,8 @@ vec2 look(vec3 p,float h){
 
   // rivers through woods that glow at night
   forest: {
+    stuff: 'leaves',
+    deep: 0.03,
     lift: 0.026,
     sea: true,
     clouds: 'noise',
@@ -109,6 +115,8 @@ vec2 look(vec3 p,float h){return vec2(HIGH(h<0.?h*30.:h*9.6),smoothstep(-.1,.45,
 
   // orange fog over lakes of oil
   haze: {
+    stuff: 'sand',
+    deep: 0.03,
     lift: 0.012,
     sea: true,
     clouds: 'noise',
@@ -133,6 +141,8 @@ vec2 look(vec3 p,float h){return vec2(HIGH(h<0.?h*60.:h*20.),smoothstep(-.3,.5,f
 
   // rings of islands around lagoons
   reef: {
+    stuff: 'sand',
+    deep: 0.035,
     lift: 0.012,
     sea: true,
     clouds: 'noise',

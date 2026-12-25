@@ -58,6 +58,7 @@ export function standIns(voyage) {
     sun: voyage.sun,
     altitude,
     exactAltitude: altitude,
+    exactRoom: altitude,
     nearest,
     room: (p) => Math.min(60000, altitude(p, nearest(p))),
     gasAt: () => 0,

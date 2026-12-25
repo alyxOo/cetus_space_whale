@@ -102,6 +102,8 @@ export function createStar(spec, { parent, awake }) {
     kind: 'star',
     ground: () => 0,
     exactGround: () => 0,
+    floor: () => 0,
+    exactFloor: () => 0,
     async paint() {},
     stream() {},
     async finish() {},

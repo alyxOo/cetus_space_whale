@@ -5,7 +5,10 @@ import { RING_SHADOW } from '../rings.js';
 import { CHART } from '../surfaces/photographed.js';
 import { COVER } from './clouds.js';
 import { DOME } from './dome.js';
+import { MARKS } from './marks.js';
 import { RELIEF } from './relief.js';
+import { SEABED } from './seabed.js';
+import { WAVES } from './waves.js';
 
 const vertex = `${DOME}${RELIEF}
 void main(){
@@ -19,6 +22,7 @@ uniform mat4 modelMatrix;
 uniform float uWake,uHum,uR,uFine,uCloud,uAirH;uniform vec3 uDir,uAir,uAirK,uCtr,uInk[6],uEye;uniform vec4 uMix;
 varying vec3 vP,vW;
 ${RELIEF}${map ? 'uniform sampler2D uMap,uExtra,uNight;' + CHART : ''}${hasAir ? AIR : ''}${CLOUDS ? COVER : ''}${RINGS ? RING_SHADOW : ''}
+${SEABED.head}${MARKS.head}${WAVES}
 // craggy noise and its slope
 float crag(vec3 q){float n=VOL(q).g;return n*.45+.55-1.1*abs(n-.5);}
 vec3 slope(vec3 q){float a=crag(q);return vec3(crag(q+vec3(.012,0.,0.)),crag(q+vec3(0.,.012,0.)),crag(q+vec3(0.,0.,.012)))-a;}
@@ -49,6 +53,13 @@ void main(){
   if(close>0.)fine+=slope(D*150.)*1.1*close;
 #endif
   {${colour}}
+#ifdef SEA
+  ${SEABED.code}
+#endif
+#ifdef SOLID_GROUND
+  ${MARKS.code}
+#endif
+  if(uRings>.5&&far<4000.)glow+=(uAir*.5+alb)*songAt(vW)*(.25+.75*night);
   vec3 t=normalize(cross(vec3(0.,1.,0.),P)+1e-5),b=cross(P,t);
 #ifdef SOLID_GROUND
   float hollow=clamp(1.+(m.r-ground(P,.10).r)*1.5,.55,1.25);

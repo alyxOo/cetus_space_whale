@@ -21,11 +21,16 @@ import { v3 } from '../../core/math.js';
  * @property {number} hum 0..1, how strongly it answers while you sing to it
  * @property {Vector3} wakeFrom the direction from which it was woken, in space
  * @property {number} highest the highest peak in units above the radius
+ * @property {import('../surfaces.js').Stuff} stuff what one touches on its ground
+ * @property {number} deep how deep its sea is where it is deepest, or how far one gets into its clouds, in units. 0: neither
+ * @property {boolean} shell its sea lies under ice, and somebody has to break it first
  * @property {{ inner: number, outer: number, axis: Vector3 } | null} ring in units
  * @property {Vector3} [axis] toward its north pole
  * @property {any} spec its description in data/voyages.js
  * @property {(p: Vector3) => number} ground how high the ground is under the place p, in units above the radius. Beside a steep wall it is as high as the wall
  * @property {(p: Vector3) => number} exactGround the same just as it is drawn, for whoever touches it. Only close to the eye, elsewhere it is ground()
+ * @property {(p: Vector3) => number} floor how high the solid ground is. The same as ground(), but in a sea and under a shell of ice it is the floor, below 0
+ * @property {(p: Vector3) => number} exactFloor the same just as it is drawn, only close to the eye
  * @property {() => Promise<void>} paint gives it its ground. Until then it is smooth
  * @property {(altitude: number, allowed: boolean) => void} stream tells it how far away you are, in radii above the ground, and whether it may have a sharp surface
  * @property {(faces?: number[]) => Promise<void>} finish paints everything at once, for tests and pictures. faces: only some sides of the cube
@@ -51,6 +56,9 @@ export const createRecord = (spec, { air, awake }) => ({
   hum: 0,
   wakeFrom: v3(0, 1, 0),
   highest: 0,
+  stuff: spec.kind === 'star' ? 'fire' : 'dust',
+  deep: 0,
+  shell: false,
   ring: null,
   spec,
 });

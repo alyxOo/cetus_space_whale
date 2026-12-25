@@ -6,6 +6,9 @@ import { forgetCubes, prepareCube } from '../render/bake.js';
 import { scene, shared } from '../render/stage.js';
 import '../render/noise.js';
 import { createBody, fetchLooks, prepareWeather } from './bodies.js';
+import { createMarks } from './bodies/marks.js';
+import { createWaves } from './bodies/waves.js';
+import { createGrowth } from './growth.js';
 import { createSky, prepareSky } from './sky.js';
 import { createStar } from './star.js';
 import { createSlicedSun, setLight } from './sun.js';
@@ -51,11 +54,13 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
   const background = [...group.children];
   onProgress(0.3);
 
+  const marks = createMarks();
+  const waves = createWaves();
   const homes = looks.map((look, index) => {
     const { spec } = look;
     const home = new THREE.Group();
     group.add(home);
-    const options = { sunAt: sun.position, parent: home, awake: spec.sleeps === false || awake.includes(spec.id) };
+    const options = { sunAt: sun.position, parent: home, awake: spec.sleeps === false || awake.includes(spec.id), marks, waves };
     const body = spec.kind === 'star' ? createStar(spec, options) : createBody(look, options);
     body.index = index;
     hideAway(home);
@@ -75,6 +80,7 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
   await Promise.all(first.map((job) => job.then(() => onProgress(0.3 + (0.7 * ++opened) / first.length))));
 
   const survey = createSurvey(bodies, clouds);
+  const growth = createGrowth({ bodies, waves, parent: group });
   const byHeight = bodies.map((body) => ({ body, height: 0 }));
   return {
     voyage,
@@ -88,7 +94,14 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     first: background,
     openNext,
     ...survey,
-    update(dt, eye) {
+    /** what stays on the ground where somebody has touched it */
+    marks,
+    /** songs that run over the ground */
+    waves,
+    /** @param {number} dt @param {import('three').Vector3} eye @param {import('./growth.js').Swimmer} [swimmer] */
+    update(dt, eye, swimmer) {
+      marks.update(dt, eye);
+      waves.update(dt);
       for (const entry of byHeight) entry.height = (eye.distanceTo(entry.body.position) - entry.body.radius) / entry.body.radius;
       byHeight.sort((a, b) => a.height - b.height);
       for (let i = 0; i < byHeight.length; i++) {
@@ -96,6 +109,7 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
         body.stream(height, i < SHARP);
         body.update(dt, eye, shared.uT.value);
       }
+      growth.update(dt, eye, swimmer);
     },
     /** paints what is near p with all its detail at once. For tests and pictures */
     async sharpen(p, faces) {
@@ -103,6 +117,8 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     },
     dispose() {
       for (const body of bodies) body.dispose();
+      marks.dispose();
+      growth.dispose();
       slicedSun?.dispose();
       deepSky.dispose();
       scene.remove(group);

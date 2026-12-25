@@ -67,7 +67,7 @@ function roomBelow({ animal, near, lift }, world, lowest, reach) {
       .addScaledVector(animal.forward, far)
       .addScaledVector(animal.up, bow * far * far)
       .addScaledVector(animal.right, aside * reach.side);
-    room = min(room, world.exactAltitude(place, near) - max(lowest * keep, animal.length * low));
+    room = min(room, world.exactRoom(place, near) - max(lowest * keep, animal.length * low));
   }
   return room;
 }
@@ -86,7 +86,7 @@ function liftAhead({ animal, near, speed }, world, lowest, reach) {
         .copy(animal.position)
         .addScaledVector(along, ahead * reach.front + far)
         .addScaledVector(side, aside * reach.side);
-      const lacks = lowest * keep - world.exactAltitude(place, near);
+      const lacks = lowest * keep - world.exactRoom(place, near);
       if (lacks > 0) rise = max(rise, (lacks * smoothstep(STEEP.from, STEEP.full, lacks / far)) / max(SOON, far / fast));
     }
   return rise > 0 ? max(0, rise - climb * speed) : 0;

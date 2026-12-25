@@ -22,6 +22,8 @@ export function createSurvey(bodies, clouds) {
     altitude,
     /** just as you see it, for whoever swims so low that it touches the ground, and only around the eye. Elsewhere it is altitude() */
     exactAltitude: (p, body) => heightOver(p, body, body.exactGround),
+    /** units between p and what stops a body there, just as you see it. Below 0 it is inside */
+    exactRoom: (p, body) => heightOver(p, body, body.exactGround),
     /** the world whose ground is closest */
     nearest(p) {
       let best = bodies[0];

@@ -35,7 +35,8 @@ const b = v3();
 /** @typedef {ReturnType<typeof createFlight>} Flight */
 
 /**
- * on: { bump(rock, direction), gate(gate, how many in a row), dive(), surface(isLeap), warp(), edge() } hears what happens on the way.
+ * on: { bump(rock, direction), gate(gate, how many in a row), dive(), surface(isLeap), plunge(body, speed), breach(body, speed), touch(touch), warp(), edge() }
+ * hears what happens on the way. plunge and breach: into the sea or the clouds of a world, and out of them. touch: the ground, after it was free for a while.
  * Without phenomena, gates, rocks or swarms there is simply nothing of that kind in the sky
  */
 export function createFlight({ world, phenomena = null, gates = null, rocks = null, swarms = null, on }) {
@@ -61,6 +62,11 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
     up: UP.clone(),
     velocity: v3(),
     cloud: 0, // how thick the gas around it is, 0..1
+    /**
+     * the ground that it touches right now. strength: 0 not at all, 1 with its whole weight. place: where, on the ground, up: away from it
+     * @type {{ strength: number, place: import('three').Vector3, up: import('three').Vector3, body: import('../world/bodies/record.js').Body | null }}
+     */
+    touch: { strength: 0, place: v3(), up: v3(0, 1, 0), body: null },
     /** how fast it is close to things, 1 is a humpback. Small animals swim slower and are still the quicker ones for their size */
     brisk: 1,
     /** how far it is from the middle to the end of the sky */

@@ -17,6 +17,7 @@ float known(vec3 p){float h=0.;for(int i=0;i<16*uOnce;i++){if(uPeak[i].w<=0.)bre
 export const PHOTOGRAPHED = {
   // moons and planets of rock and ice. uMix: how much brightness lifts the ground, craters, ridges, how rough the photograph is made close by
   mapRock: {
+    stuff: 'dust',
     lift: 0.026,
     clouds: 'noise',
     map: true,
@@ -47,6 +48,8 @@ vec2 look(vec3 p,float h){vec3 c=textureLod(uMap,onMap(p),0.).rgb;return vec2(HI
 
   // home
   mapEarth: {
+    stuff: 'earth',
+    deep: 0.05,
     lift: 0.02,
     sea: true,
     clouds: 'map',
@@ -70,6 +73,8 @@ vec2 look(vec3 p,float h){float a=land(p);return vec2(HIGH(a<.5?(a-.5)*1.4:h*16.
 
   // giants, from their portraits
   mapGas: {
+    stuff: 'gas',
+    deep: 0.05,
     gas: true,
     map: true,
     mix: [1, 1, 1, 1], // unused, contrast, the others do nothing either

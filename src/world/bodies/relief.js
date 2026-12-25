@@ -10,9 +10,12 @@ const LET_GO = SHARPEN_WITHIN * 1.35; // a little farther out, so that nobody at
 const FADE = 0.8; // how much of the change from coarse to sharp happens in a second
 const LOW = 0.2; // radii above the ground. Whoever is closer may touch it soon
 
-/** Shader code that reads the cube maps: ground(p, gap) all four channels, high(red) the height, lifted(red) how far the ground stands out */
+/**
+ * Shader code that reads the cube maps: ground(p, gap) all four channels, high(red) the height, lifted(red) how far the ground stands out, solid(red) the same,
+ * but where there is a sea it is the floor of the sea
+ */
 export const RELIEF = `
-uniform samplerCube uBase,uSharp;uniform float uSharpen,uLift;uniform vec2 uSizes;
+uniform samplerCube uBase,uSharp;uniform float uSharpen,uLift,uDeep;uniform vec2 uSizes;
 vec4 ground(vec3 p,float gap){
   vec2 lod=max(vec2(0.),log2(gap*uSizes/1.5708));
   if(uSharpen>.999)return textureLod(uSharp,p,lod.y);
@@ -28,6 +31,13 @@ float lifted(float red){
   red=max(red,0.);
 #endif
   return sign(red)*pow(abs(red)+1e-6,1.25)*uLift;
+}
+float solid(float red){
+#ifdef SHELL
+  return uDeep*(.28*(red*2.-1.)-.72);
+#else
+  return uDeep>0.&&red<.5?-pow(1.-red*2.,1.25)*uDeep:lifted(red);
+#endif
 }`;
 
 // a ground without hills, until the real one is painted
@@ -39,9 +49,9 @@ const slopeStep = (size) => max(0.0011, (1.5708 / size) * 1.15);
 
 /**
  * code: the shader that paints the ground, see paintCode() in surfaces.js. ingredients: its uniforms. lift: how high the peaks are, as a share of the radius.
- * photographs: those of a real planet, see photographs.js, or null
+ * deep: how deep its sea is, shell: whether that lies under ice. photographs: those of a real planet, see photographs.js, or null
  */
-export function createRelief(code, { ingredients, lift, photographs }) {
+export function createRelief(code, { ingredients, lift, deep = 0, shell = false, photographs }) {
   const coarseSize = byTier(256, 256, 512);
   const sharpSize = byTier(768, 1024, 2048);
   const tiles = byTier(6, 8, 8); // along one edge of a side. The sharp map is painted tile by tile while you swim
@@ -55,6 +65,7 @@ export function createRelief(code, { ingredients, lift, photographs }) {
     uSharpen: { value: 0 }, // 0 coarse, 1 sharp
     uSizes: { value: new THREE.Vector2(coarseSize, sharpSize) },
     uLift: { value: lift },
+    uDeep: { value: deep },
   };
   let coarse = null;
   let sharp = null;
@@ -89,6 +100,19 @@ export function createRelief(code, { ingredients, lift, photographs }) {
     const y = red * 2 - 1;
     return sign(y) * abs(y) ** 1.25 * lift;
   }
+  /** the same as solid() above */
+  function solidTo(red) {
+    const y = red * 2 - 1;
+    if (shell) return deep * (0.28 * y - 0.72);
+    return deep > 0 && y < 0 ? -(abs(y) ** 1.25) * deep : liftedTo(red);
+  }
+  /** a height as it was painted, just as it is drawn, but only around the eye. Farther away it is that of the coarse map */
+  function exactly(d) {
+    const { value: sharpness } = uniforms.uSharpen;
+    const close = sharpness > 0 && closeUp ? closeUp.at(d) : null;
+    if (close === null) return heightAt(d);
+    return sharpness < 1 ? lerp(heightAt(d), close, sharpness) : close;
+  }
 
   return {
     uniforms,
@@ -97,13 +121,10 @@ export function createRelief(code, { ingredients, lift, photographs }) {
     /** how far the ground stands out in direction d, as a share of the radius. A little wider beside steep walls, for whoever asks for one place only */
     at: (d) => (heightAt ? liftedTo(heightAt(d)) : 0),
     /** the same just as it is drawn, but only around the eye. Farther away it is at() */
-    exactAt(d) {
-      if (!heightAt) return 0;
-      const { value: sharpness } = uniforms.uSharpen;
-      const close = sharpness > 0 && closeUp ? closeUp.at(d) : null;
-      if (close === null) return liftedTo(heightAt(d));
-      return liftedTo(sharpness < 1 ? lerp(heightAt(d), close, sharpness) : close);
-    },
+    exactAt: (d) => (heightAt ? liftedTo(exactly(d)) : 0),
+    /** both once more for the solid ground: below a sea it is the floor of the sea, so it is less than 0 */
+    floorAt: (d) => (heightAt ? solidTo(heightAt(d)) : 0),
+    exactFloorAt: (d) => (heightAt ? solidTo(exactly(d)) : 0),
     /** altitude: radii above the ground. allowed: this world may have a sharp surface */
     stream(altitude, allowed) {
       const wanted = allowed && !!coarse && altitude < SHARPEN_WITHIN;

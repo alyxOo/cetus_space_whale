@@ -30,23 +30,26 @@ const groundLight = () =>
     .multiplyScalar(0.74);
 
 /** what there is to draw, for the shaders */
-const definesFor = (recipe, { clouds, air, ring }) => ({
+const definesFor = (recipe, { clouds, air, ring, shell }) => ({
   CLOUDS: clouds,
   AIR_STEPS: airSteps(),
   SHADOW_STEPS: byTier(0, 5, 6),
   ...(!recipe.gas && { SOLID_GROUND: 1 }),
   ...(recipe.sea && { SEA: 1 }),
+  ...(shell && { SHELL: 1 }),
   ...(air && { AIR: 1 }),
   ...(ring && { RINGS: 1 }),
 });
 
 /**
  * Builds a world from what fetchLooks() found. It is smooth until paint() is through.
- * sunAt: where the light comes from. parent: the group it is added to. awake: nobody has to wake it any more
+ * sunAt: where the light comes from. parent: the group it is added to. awake: nobody has to wake it any more. marks, waves: what the ground shows of those who
+ * swim over it, the same for all worlds of a voyage
  */
-export function createBody({ spec, maps }, { sunAt, parent, awake }) {
+export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves }) {
   const recipe = SURFACES[spec.surface];
   const lift = recipe.lift ?? 0;
+  const { deep = recipe.deep ?? 0, shell = recipe.shell ?? false } = spec;
   const air = createAir(spec.air);
   const record = createRecord(spec, { air: air.colour, awake });
   const { position, radius } = record;
@@ -66,6 +69,8 @@ export function createBody({ spec, maps }, { sunAt, parent, awake }) {
       ...photographs?.uniforms,
     },
     lift,
+    deep: recipe.gas ? 0 : deep,
+    shell,
     photographs,
   });
   const uniforms = {
@@ -74,6 +79,8 @@ export function createBody({ spec, maps }, { sunAt, parent, awake }) {
     ...dome.uniforms,
     ...clouds.uniforms,
     ...air.uniforms,
+    ...marks.uniforms,
+    ...waves.uniforms,
     ...(spec.ring && ringUniforms(spec.ring, spin.axis)),
     uInk: { value: spec.ink.map(linear) },
     uR: { value: radius },
@@ -81,7 +88,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake }) {
     uCtr: { value: position },
     uSunlight: { value: spec.light ? v3(...spec.light) : groundLight() },
   };
-  const defines = definesFor(recipe, { clouds: clouds.source, air: spec.air, ring: spec.ring });
+  const defines = definesFor(recipe, { clouds: clouds.source, air: spec.air, ring: spec.ring, shell });
 
   const ground = add(new THREE.Mesh(dome.geometry, createGroundMaterial(recipe, { uniforms, defines })), 0, spin.group);
   clouds.addShell({ uniforms, defines, geometry: dome.geometry, parent: spin.group });
@@ -91,17 +98,20 @@ export function createBody({ spec, maps }, { sunAt, parent, awake }) {
 
   const toEye = v3();
   /** in units above the radius. at: which reading of the heights */
-  const heightOf = (at, p) => {
-    const height = at(spin.inward(toEye.copy(p).sub(position))) * radius;
-    return recipe.sea ? Math.max(0, height) : height;
-  };
+  const solidOf = (at, p) => at(spin.inward(toEye.copy(p).sub(position))) * radius;
+  const heightOf = (at, p) => (recipe.sea ? Math.max(0, solidOf(at, p)) : solidOf(at, p));
   return Object.assign(record, {
     axis: spin.axis,
     highest: lift * radius,
+    stuff: spec.stuff ?? recipe.stuff,
+    deep: deep * radius,
+    shell,
     ring: rings && { inner: rings.inner, outer: rings.outer, axis: spin.axis },
     uniforms,
     ground: (p) => heightOf(relief.at, p),
     exactGround: (p) => heightOf(relief.exactAt, p),
+    floor: (p) => solidOf(relief.floorAt, p),
+    exactFloor: (p) => solidOf(relief.exactFloorAt, p),
     paint: relief.paint,
     stream: relief.stream,
     finish: relief.finish,

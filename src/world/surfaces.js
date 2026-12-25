@@ -7,6 +7,11 @@ import { PHOTOGRAPHED } from './surfaces/photographed.js';
 import { SEAS } from './surfaces/seas.js';
 
 /**
+ * What a ground is made of, for whoever touches it: what flies up, how it sounds and what stays behind
+ * @typedef {'water' | 'earth' | 'leaves' | 'sand' | 'dust' | 'ash' | 'salt' | 'snow' | 'ice' | 'crystal' | 'metal' | 'gas' | 'fire'} Stuff
+ */
+
+/**
  * One kind of ground.
  *
  * `paint`: shader code with two functions, p is a direction in the space of the world.
@@ -26,7 +31,10 @@ import { SEAS } from './surfaces/seas.js';
  * @property {number[]} mix the four knobs, for worlds that do not bring their own
  * @property {boolean} [gas] there is no ground, only clouds all the way down
  * @property {number} [lift] how high the highest peaks stand, as a share of the radius
+ * @property {Stuff} stuff what one touches on it. Over open water that is always water
  * @property {boolean} [sea] everything below 0.5 is flat water
+ * @property {number} [deep] how deep the sea is where it is deepest, or how far one gets into the clouds of a gas, as a share of the radius
+ * @property {boolean} [shell] a sea lies under the ground, and whoever breaks through the ice gets into it
  * @property {false | 'mask' | 'noise' | 'map'} [clouds] 'mask' takes them from the alpha channel, 'noise' makes them up while drawing, 'map' has a photograph
  * @property {number} [cover] how much of the sky they cover
  * @property {boolean} [map] wears the photograph of a real planet
