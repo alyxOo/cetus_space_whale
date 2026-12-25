@@ -99,20 +99,23 @@ test('every shower of shooting stars begins with a few', () => {
   const thing = meteors({ scale: 4 });
   const { aStart: start } = thing.group.children[0].geometry.attributes;
   const me = { position: v3(), forward: v3(0, 0, 1), voice: 0 };
-  let showers = 0;
+  const showers = []; // how many stars fall in the first second of each
   let since = 0; // seconds of a shower
-  while (showers < 4) {
+  for (let seconds = 0; seconds < 1200 && showers.length < 5; seconds += DT) {
     advanceClock(DT);
     thing.update(DT, me.position, me, () => {
-      showers++;
+      showers.push(0);
       since = 0;
     });
     since += DT;
-    if (!showers || since > 0.2) continue;
+    if (!showers.length || since > 1) continue;
     const now = Math.fround(shared.uT.value);
     const born = Array.from({ length: start.count }, (_, i) => start.getW(i)).filter((time) => time === now);
-    assert.ok(born.length < 7, `${born.length} shooting stars at the same moment in shower ${showers}`);
+    assert.ok(born.length < 7, `${born.length} shooting stars at the same moment in shower ${showers.length}`);
+    showers[showers.length - 1] += born.length;
   }
+  const begun = showers.slice(0, 4); // the fifth has only just begun
+  assert.ok(begun.length === 4 && begun.every((count) => count > 0), `that many in the first second of each shower: ${begun}`);
 });
 
 test('the whale of the finale is drawn to its end, also if you swim on at once', () => {
