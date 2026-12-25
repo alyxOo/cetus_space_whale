@@ -139,3 +139,15 @@ test('"Swim there" on the title leads into the voyage that the logbook tells abo
   const [[, id], [name, wish]] = await page.evaluate(() => ui.events.filter(([name]) => name !== 'listen'));
   assert.deepEqual([id, name, wish.voyage], ['diphda', 'start', 'cetus']);
 });
+
+test('the mouse can be seen beside a menu, however long nobody had touched it', { skip }, async () => {
+  const cursor = () => page.evaluate(() => getComputedStyle(document.getElementById('view')).cursor);
+  await page.evaluate(() => {
+    ui.scene('steer');
+    ui.hud.hover({ name: 'Mira', x: 0.4, y: 0.4 });
+    ui.hud.update(9, ui.view); // for so long
+  });
+  assert.equal(await cursor(), 'none');
+  await page.evaluate(() => ui.scene('pause'));
+  assert.equal(await cursor(), 'auto', 'and there is nothing to click on in the picture');
+});

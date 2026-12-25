@@ -28,6 +28,7 @@ export function createScreens({ draw, onLeave, onOpen, makeRoom }) {
     for (const id of SCREENS) at(id).hidden = id !== name;
     draw[name]?.(); // now that it is there, it can measure itself
     if (name !== 'loading' && name !== 'lost') canvas.classList.add('ready');
+    canvas.classList.remove('still', 'over'); // beside a menu one sees the mouse, and nothing in the picture can be clicked
     open = name;
     hud.inert = true;
     panel.move(PANEL[name] ?? 'side');
