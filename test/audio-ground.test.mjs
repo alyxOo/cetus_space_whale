@@ -1,12 +1,18 @@
-// What is heard from the ground of a world: whoever slides over it, lands on it or breaks through its ice, and the plants that answer a song.
+// What is heard from the ground of a world: whoever slides over it, lands on it or breaks through its ice, the splash of others, and the plants that answer a song.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Vector3 } from 'three';
+import './bodies.mjs'; // the voices of the animals want to know where the camera is, and get one of cardboard
 import { createEngine } from '../src/audio/engine.js';
 import { createMusic } from '../src/audio/music.js';
 import { createSounds } from '../src/audio/sounds.js';
 import { FLIGHT } from '../src/config.js';
 import { createDesk } from './desk.mjs';
 import { createSoundCard } from './soundcard.mjs';
+
+const { createVoices } = await import('../src/life/life/voices.js');
+const nothing = new Proxy({}, { get: () => () => {} });
+const dice = Object.assign(() => 0.5, { span: (least) => least });
 
 const GROUNDS = ['sand', 'dust', 'ash', 'earth', 'salt', 'snow', 'leaves', 'ice', 'crystal', 'metal', 'water', 'gas', 'fire'];
 
@@ -57,6 +63,26 @@ test('landings, cracks and ice that breaks end by themselves', () => {
     wait(8);
     assert.equal(sounding(), 0, `${name} ${options.join()} is still heard after 8 seconds`);
   }
+});
+
+test('the splash of a wild animal gets softer with the distance, and from far away nobody hears it', () => {
+  for (const strength of [0, 1])
+    for (const isIn of [true, false]) {
+      const { card, sounds, wait } = createDesk();
+      const scene = { player: { position: new Vector3() }, time: 0 };
+      const { splashed } = createVoices({ world: nothing, scene, groups: [], effects: nothing, audio: sounds, chance: dice });
+      /** the loudest of all that is heard of it */
+      const loudAt = (far) => {
+        const before = card.gains.length;
+        splashed({ position: new Vector3(far, 0, 0) }, strength, isIn);
+        wait(4);
+        return Math.max(0, ...card.gains.slice(before).flatMap(({ gain }) => gain.plan.map(([, value]) => value)));
+      };
+      const loud = [0, 120, 240, 360, 420, 640].map(loudAt);
+      assert.ok(loud[0] > 0.05, 'silent right beside you');
+      for (const i of [1, 2, 3]) assert.ok(loud[i] < 0.9 * loud[i - 1], `${loud.map((x) => x.toFixed(3))}`);
+      assert.deepEqual(loud.slice(4), [0, 0], 'farther away nobody hears one');
+    }
 });
 
 test('what plants answer to a song fits the chord that sounds, comes on the beat and fades with the distance', () => {
