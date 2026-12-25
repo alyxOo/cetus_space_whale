@@ -437,7 +437,10 @@ test('whoever only chooses another animal on the title has not begun a voyage', 
 
 /** the game builds something, and the test waits until that is on the screen */
 async function shown(name) {
-  while (menus.open !== name) await new Promise((go) => setTimeout(go, 5));
+  for (let i = 0; menus.open !== name; i++) {
+    assert.ok(i < 4000, `${menus.open} is on the screen and never ${name}`);
+    await new Promise((go) => setTimeout(go, 5));
+  }
 }
 
 test('a world that has heard a part of a song is still half awake at the next visit, and other graphics change nothing but the picture', async () => {

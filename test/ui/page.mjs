@@ -7,23 +7,6 @@ import { fingers, isHarmless, launch } from '../chrome.mjs';
 const root = path.resolve(import.meta.dirname, '../..');
 export const createPage = () => makePage({ entry: 'lab/ui.js', testing: true });
 
-/** waits for one of the two places on this small machine, see test/lab.mjs */
-export async function takeSlot() {
-  for (;;) {
-    for (const k of [1, 2])
-      try {
-        const slot = '/tmp/lab-slot-' + k;
-        fs.mkdirSync(slot);
-        process.on('exit', () => fs.rmSync(slot, { recursive: true, force: true }));
-        for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1));
-        return;
-      } catch {
-        /* taken */
-      }
-    await new Promise((r) => setTimeout(r, 400));
-  }
-}
-
 /** a browser that sees nothing but this page and the pictures in docs/. saved: what localStorage holds before the page starts */
 export async function open(html, { size, touch = false, saved = {}, scale = 1, problems = [], backgrounds = path.join(root, 'docs') }) {
   const browser = await launch();

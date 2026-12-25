@@ -100,6 +100,7 @@ test('the way through the asteroid belt takes about as long as the longest other
         see(animal.position, DT);
         flight.step(DT, { ...head(to.position, to), fast });
       }
+      assert.ok(seconds < 600, `nobody ever comes from ${from.id} to ${to.id}`);
       return seconds;
     };
     for (const way of ways) {
@@ -294,25 +295,44 @@ test('no current and no free space changes from one moment to the next', () => {
       if (kind === 'meteors') continue;
       const { group, current = (p, out) => out, room = () => 0 } = thing;
       const middle = group.position;
-      for (let i = 0; i < 6000; i++) {
-        // two places close to each other, near the middle of its space or near the one where you meet it. Right in the middle everything turns round
-        const p = random.ball(v3()).multiplyScalar(radius * 2.2 * random() ** 2);
-        p.add(i % 2 ? middle : position);
-        const q = p.clone().add(
-          random
-            .ball(v3())
-            .normalize()
-            .multiplyScalar(2 * scale),
-        );
-        if (p.distanceTo(middle) < 420 * scale) continue;
-        const [a, b] = [p, q].map((place) => ({
-          flow: current(group.worldToLocal(place.clone()), v3()),
-          free: room(group.worldToLocal(place.clone())),
-        }));
+      // Nobody gets into a planet of the nursery, see the next test. In the middle of one everything turns round as well, and where they are depends on the time
+      const planets = kind === 'protodisc' ? group.children.filter((part) => part.scale.x > 1) : [];
+      const isInPlanet = (p) => planets.some((planet) => planet.getWorldPosition(v3()).distanceTo(p) < (planet.scale.x + 4) * scale);
+      const flowAt = (p) => current(group.worldToLocal(p.clone()), v3());
+      const roomAt = (p) => room(group.worldToLocal(p.clone()));
+      const compare = (p, q) => {
+        if (p.distanceTo(middle) < 420 * scale || isInPlanet(p)) return; // right in the middle everything turns round
+        const [a, b] = [flowAt(p), flowAt(q)];
         const where = `${name}, ${Math.round(p.distanceTo(middle) / scale)} from its middle`;
         // before something solid it grows quickly, but never at once
-        assert.ok(a.flow.distanceTo(b.flow) < 60, `${where}: the current jumps from ${a.flow.length()} to ${b.flow.length()}`);
-        assert.ok(Math.abs(a.free - b.free) < 2.5, `${where}: the free space jumps from ${a.free} to ${b.free}`);
+        assert.ok(a.distanceTo(b) < 60, `${where}: the current jumps from ${a.length()} to ${b.length()}`);
+        assert.ok(Math.abs(roomAt(p) - roomAt(q)) < 2.5, `${where}: the free space jumps from ${roomAt(p)} to ${roomAt(q)}`);
+      };
+      /** a place near the middle of its space or near the one where you meet it, and a short way in any direction */
+      const place = () =>
+        random
+          .ball(v3())
+          .multiplyScalar(radius * 2.2 * random() ** 2)
+          .add(random() < 0.5 ? middle : position);
+      const step = () =>
+        random
+          .ball(v3())
+          .normalize()
+          .multiplyScalar(2 * scale);
+      for (let i = 0; i < 3000; i++) {
+        const p = place();
+        compare(p, p.clone().add(step()));
+      }
+      // Some streams are too narrow to meet their edge by chance. So it also goes straight out of them
+      for (let way = 0; way < 10; way++) {
+        let p = place();
+        for (let i = 0; i < 300 && flowAt(p).length() < 5; i++) p = place();
+        const on = step();
+        for (let i = 0; i < 500; i++) {
+          const q = p.clone().add(on);
+          compare(p, q);
+          p = q;
+        }
       }
     }
   }

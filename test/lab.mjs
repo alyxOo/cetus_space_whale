@@ -27,6 +27,7 @@ const browser = await launch({ real: true });
 const context = await browser.newContext({ viewport: { width, height } });
 const tab = await context.newPage();
 const problems = [];
+const expected = []; // words in problems that a scene makes on purpose
 tab.on('console', (m) =>
   m.type() === 'log' ? console.log(m.text()) : isHarmless(m.text()) || problems.push(m.type() + ': ' + m.text().slice(0, 2500)),
 );
@@ -37,6 +38,7 @@ await tab.exposeFunction('saveShot', (shot, data) =>
   fs.writeFileSync(path.join(root, 'shots', `${name}-${shot}.jpg`), Buffer.from(data.split(',')[1], 'base64')),
 );
 await tab.exposeFunction('saveFile', (file, base64) => fs.writeFileSync(path.join(root, 'shots', file), Buffer.from(base64, 'base64')));
+await tab.exposeFunction('labExpects', (words) => void expected.push(words));
 await tab.exposeFunction('labDone', () => finish());
 await tab.addInitScript((o) => (window.labOptions = o), options);
 await tab.route('**/*', (route) => {
@@ -47,9 +49,10 @@ await tab.route('**/*', (route) => {
   return fs.existsSync(file) ? route.fulfill({ body: fs.readFileSync(file) }) : route.fulfill({ status: 404, body: '' });
 });
 const limit = setTimeout(() => (problems.push('lab: took longer than 280 s'), finish()), 280000);
-await tab.goto('http://lab.test/');
+await tab.goto('http://lab.test/', { waitUntil: 'commit' }); // the page only counts as loaded when the scene has done its work, and that has a limit of its own
 await Promise.race([finished, new Promise((r) => setInterval(() => problems.some((p) => p.startsWith('PAGE ERROR')) && r(), 500))]);
 clearTimeout(limit);
-console.log(problems.join('\n') || 'console clean');
+const left = problems.filter((problem) => !expected.some((words) => problem.includes(words)));
+console.log(left.join('\n') || 'console clean');
 await browser.close();
-process.exit(0);
+process.exit(left.length ? 1 : 0);

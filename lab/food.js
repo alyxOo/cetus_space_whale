@@ -1,6 +1,9 @@
-// The food and how it is eaten, with the real animal and the real feeding.
-// options: me (species, humpback by default), food: what it eats (a kind from src/world/swarms/habits.js, the first of its own by default), what: free (swarms as they swim), close (three single animals), song (the ball before the nose of a singer), gulp (a series of pictures through
-// one mouthful), rest (a gate and a rock). view: side, player or both. shots, every (seconds between them), begin (seconds after the mouth has opened)
+// The food and how it is eaten, with the real animal and the real feeding. options:
+// me: species, humpback by default. food: what it eats, a kind from src/world/swarms/habits.js, the first of its own by default
+// what: free (swarms as they swim), close (three single animals), song (the ball before the nose of a singer), gulp (a series of pictures through one mouthful),
+//   rest (a gate and a rock). view: side, player or both, for song and gulp
+// for gulp: shots, every (seconds between them), begin (seconds after the mouth has opened), song=1 (it has called a ball before)
+// far: how far out in space, 150000 by default
 import { camera, done, draw, look, options, scene, shared, snap, THREE } from './kit.js';
 import { advanceClock } from '../src/core/clock.js';
 import { SPECIES } from '../src/data/species.js';
@@ -84,12 +87,11 @@ function step(dt, { speed = 42 * s ** 0.7, toward = null, singing = false, eats 
   feeding.step(dt, { animal, flight, singing });
   animal.swim(dt, { fast: 0.3 });
   animal.place();
-  const back = eye.clone();
-  if (view !== 'side') player();
+  if (view === 'side') side();
+  else player();
   const t = performance.now();
   swarms.update(dt, eye, eats ? feeding.hunter : null);
   spent.push(performance.now() - t);
-  if (view === 'side') eye.copy(back);
 }
 const DT = 1 / 60;
 for (let i = 0; i < 90; i++) step(DT, { speed: 0 });
@@ -194,6 +196,10 @@ if (what === 'rest') {
     50,
   );
   await snap('gate');
+  const near = (a, b) => a.position.distanceTo(eye) - b.position.distanceTo(eye);
+  const [rock] = rocks.list.filter(({ radius, grown }) => radius && grown === 1).sort(near);
+  look(v(-3, 1.2, -1.5).multiplyScalar(rock.radius).add(rock.position).toArray(), rock.position.toArray(), 50);
+  await snap('rock');
 }
 spent.sort((a, b) => a - b);
 console.log(

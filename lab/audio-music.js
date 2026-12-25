@@ -1,4 +1,4 @@
-// usage: node test/lab.mjs lab/audio-music.js piece=cetus mood=travel layers=6 seconds=24
+// A piece of the music as a sound file. usage: node test/lab.mjs lab/audio-music.js piece=cetus mood=travel layers=6 seconds=24 light=1 (as on a phone)
 import { createEngine } from '../src/audio/engine.js';
 import { createMusic } from '../src/audio/music.js';
 import { render, saveSound } from './audio-kit.js';

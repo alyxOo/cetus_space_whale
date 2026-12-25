@@ -1,4 +1,4 @@
-// Stars, and a ring from outside and inside. Options: only=mira,uv,sun,ring,inside,outrun. For the real rings see lab/worlds-voyage.js
+// Stars, and a ring from outside and inside. Options: only=mira,uv,sun,ring,inside,outrun  natural=1 (the sky of the solar system). For the real rings see lab/worlds-voyage.js
 import { buildBody, done, look, options, scene, shared, snap } from './kit.js';
 import { v3 } from '../src/core/math.js';
 import { createSky } from '../src/world/sky.js';

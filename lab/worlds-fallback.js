@@ -3,6 +3,7 @@ import { buildBody, done, look, scene, shared, snap } from './kit.js';
 import { v3 } from '../src/core/math.js';
 import { VOYAGES } from '../src/data/voyages.js';
 
+await window.labExpects('404'); // the game says that a map is missing, and here that is as it should be
 shared.uSunP.value.set(-0.7, 0.35, 0.75).multiplyScalar(1e6);
 for (const [i, id] of ['earth', 'jupiter', 'mars', 'europa'].entries()) {
   const spec = { ...VOYAGES.solar.bodies.find((b) => b.id === id), at: v3((i - 1.5) * 3000, 0, 0), radius: 1200, map: 'missing' };

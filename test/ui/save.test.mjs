@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import { after, afterEach, before, test } from 'node:test';
 import { pack, unpack } from '../../src/play/savefile.js';
 import { isMissing as skip } from '../chrome.mjs';
-import { createPage, open, takeSlot } from './page.mjs';
+import { claimSlot } from '../slots.mjs';
+import { createPage, open } from './page.mjs';
 
 const NAME = 'cetus-space-whale-save.json';
 /** a player with three worlds, one friend and the orca as last animal */
@@ -26,7 +27,7 @@ const problems = [];
 
 before(async () => {
   if (skip) return;
-  await takeSlot();
+  await claimSlot();
   html = await createPage();
 });
 afterEach(async () => {

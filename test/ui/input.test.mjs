@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { BROWSER, isMissing as skip } from '../chrome.mjs';
-import { createPage, open, takeSlot } from './page.mjs';
+import { claimSlot } from '../slots.mjs';
+import { createPage, open } from './page.mjs';
 
 let desk;
 let phone;
@@ -37,7 +38,7 @@ const swim = (page) =>
 
 before(async () => {
   if (skip) return;
-  await takeSlot();
+  await claimSlot();
   const html = await createPage();
   desk = await open(html, { size: [1200, 700], problems });
   phone = await open(html, { size: [390, 844], touch: true, problems });

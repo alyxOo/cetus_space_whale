@@ -1,4 +1,4 @@
-// the companions of whale shark, manta and hammerhead
+// the companions of whale shark, manta and hammerhead, or of any other host. options: kind (species, separated by commas)
 import { done, look, options, scene, shared, snap } from './kit.js';
 import { createEscorts } from '../src/life/escorts.js';
 import { createAnimal } from '../src/life/animal.js';
@@ -7,7 +7,7 @@ import { startSky } from './life-sky.js';
 startSky();
 shared.uSunP.value.set(-50000, 60000, 60000);
 const escorts = createEscorts(scene);
-for (const species of (options.kind ?? 'whaleshark,manta').split(',')) {
+for (const species of (options.kind ?? 'whaleshark,manta,hammerhead').split(',')) {
   const host = createAnimal(species, { seed: 3, detail: 'low' });
   host.speed = 30;
   escorts.attach(host);

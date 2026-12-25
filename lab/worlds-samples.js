@@ -4,7 +4,7 @@ export const SAMPLES = {
   storms: { seed: 3, ink: ['#062c68', '#1f6ca8', '#4ebacb', '#d3ecf4', '#ee7bac', '#eef0fb'], air: { colour: '#58c8ff', height: 0.012 } },
   bands: {
     seed: 4,
-    ink: ['#743c7d', '#dc6c7b', '#ee a86f'.replace(' ', ''), '#f8e2c5', '#f17a59', '#fdd9be'],
+    ink: ['#743c7d', '#dc6c7b', '#eea86f', '#f8e2c5', '#f17a59', '#fdd9be'],
     air: { colour: '#ffb0a0', height: 0.012 },
   },
   ember: { seed: 5, ink: ['#1c1016', '#4a2030', '#8a4038', '#c08070', '#ff4a10', '#ffd060'], air: { colour: '#ff7a40', height: 0.012 } },

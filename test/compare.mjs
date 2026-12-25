@@ -8,8 +8,14 @@ const read = (file) => {
 };
 const [before, after] = process.argv.slice(2).map(read);
 let worst = 0;
-for (const [i, a] of before.entries()) {
-  const b = after[i];
+let alone = 0;
+for (const a of [...before, ...after.filter(({ name }) => !before.some((other) => other.name === name))]) {
+  const b = after.find(({ name }) => name === a.name);
+  if (b?.bytes.length !== a.bytes.length || !before.includes(a)) {
+    console.log(`${a.name.padEnd(28)} is only in one of them, or it has another size there`);
+    alone++;
+    continue;
+  }
   let sum = 0;
   let far = 0;
   let spread = 0;
@@ -25,4 +31,5 @@ for (const [i, a] of before.entries()) {
     `${a.name.padEnd(28)} mean ${mean.toFixed(3)}  more than 8 off ${((far / a.bytes.length) * 100).toFixed(2)} %  painted ${(spread / a.bytes.length).toFixed(0)}`,
   );
 }
-console.log(`largest mean difference: ${worst.toFixed(3)} of 255`);
+console.log(`largest mean difference: ${worst.toFixed(3)} of 255${alone ? `, ${alone} samples could not be compared` : ''}`);
+process.exit(alone ? 1 : 0);

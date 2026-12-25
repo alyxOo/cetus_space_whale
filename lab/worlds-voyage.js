@@ -1,5 +1,7 @@
-// A whole voyage: every world whole, in one contact sheet per nine. Options: voyage=cetus|solar|3 (endless seed)  only=earth,moon  view=whole|near|low|start|map
-import { camera, done, look, options, shared, snap } from './kit.js';
+// A whole voyage, one picture of each world. Options: voyage=cetus|solar|3 (endless seed)  only=earth,moon  view=whole,near,low,start,map  asleep=1
+// For near and low: side and up move you round the lit side, ahead=-1 looks the other way, at=latitude,longitude,heading puts you over a place on the map,
+// heading in degrees from north, and sharp=0 leaves out the fine ground of a visit
+import { camera, done, look, options, scene, shared, snap, THREE } from './kit.js';
 import { v3 } from '../src/core/math.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
 import { globe } from '../src/world/bodies.js';
@@ -10,6 +12,7 @@ const only = options.only?.split(',');
 if (only) voyage.bodies = voyage.bodies.filter((b) => only.includes(b.id));
 const t = performance.now();
 const world = await createWorld(voyage, { awake: options.asleep ? [] : voyage.bodies.map((b) => b.id) });
+while (await world.openNext()); // the game shows the first three and paints the others behind the title
 console.log(voyage.name, voyage.bodies.length, 'worlds in', Math.round(performance.now() - t), 'ms');
 shared.uT.value = 40;
 const eye = v3();
@@ -21,7 +24,19 @@ const see = async (name, from, at, fov, up) => {
 };
 const views = (options.view ?? 'whole').split(',');
 if (views.includes('start')) await see('start-' + voyage.id, world.start.position, world.start.lookAt, 60);
-if (views.includes('map')) await see('map-' + voyage.id, v3(0, 95000, 60000), v3(0, 0, 0), 50);
+if (views.includes('map')) {
+  const wide = Math.max(...world.bodies.map(({ position }) => Math.hypot(position.x, position.z)));
+  // from up there a world is no more than a dot, so a ball in one of its colours stands round it
+  const balls = world.bodies.map(({ position, radius, spec }) => {
+    const shape = new THREE.SphereGeometry(Math.max(radius * 1.2, wide * 0.015));
+    const ball = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ color: spec.ink?.[1] ?? '#ffd080' }));
+    ball.position.copy(position);
+    return ball;
+  });
+  scene.add(...balls);
+  await see('map-' + voyage.id, v3(0, wide * 1.9, wide * 1.1), v3(0, 0, wide * 0.1), 50);
+  scene.remove(...balls);
+}
 for (const body of world.bodies) {
   if (!views.some((v) => ['whole', 'near', 'low'].includes(v))) break;
   const R = body.radius;
@@ -49,7 +64,8 @@ for (const body of world.bodies) {
     if (options.at) {
       // above a place on the map: at=latitude,longitude,heading in degrees from north
       const [lat, lon, heading = 0] = options.at.split(',').map(Number);
-      const turn = world.group.children.find((c) => c.position.equals(body.position) && c.children.length)?.quaternion;
+      let turn = null; // how the world is turned right now
+      world.group.traverse((o) => (turn ??= o.children.length && o.position.equals(body.position) ? o.quaternion : null));
       e.copy(globe(lat, lon)).applyQuaternion(turn);
       const north = globe(89.9, 0).applyQuaternion(turn);
       side

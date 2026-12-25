@@ -1,4 +1,4 @@
-// You, your calf and a wild group near a planet. options: me, them, mood, seconds, zoom
+// You, your calf and a wild group near a planet. options: me, them, mood, seconds, zoom, call=1 (you call them twice), watch=1 (the camera looks at them)
 import { camera, done, look, options, shared, snap, THREE } from './kit.js';
 import { advanceClock } from '../src/core/clock.js';
 import { createLife } from '../src/life/life.js';
@@ -79,9 +79,10 @@ const at = options.watch ? group.members[0].body.position : c;
 const f = options.watch ? group.members[0].body.forward : player.forward;
 const s = options.watch ? group.L * Number(options.zoom ?? 1) : L;
 look([at.x + s * 1.5, at.y + s * 0.25, at.z + s * 0.9], [at.x, at.y - s * 0.05, at.z], 46);
-await snap([me, them, options.mood ?? 'call', 'side'].join('-'));
+const what = options.mood ?? (options.call ? 'call' : 'swim');
+await snap([me, them, what, 'side'].join('-'));
 look([at.x - f.x * s * 1.7 + s * 0.5, at.y + s * 0.45, at.z - f.z * s * 1.7], [at.x + f.x * s, at.y, at.z + f.z * s], 60);
-await snap([me, them, options.mood ?? 'call', 'behind'].join('-'));
+await snap([me, them, what, 'behind'].join('-'));
 console.log(
   log.join(', '),
   '| mood',

@@ -1,4 +1,5 @@
-// One world seen from three distances. Options: only=ocean  views=whole,near,low  sharp=0|1  wake=0..1  sun=x,y,z. For real planets see lab/worlds-voyage.js
+// One world seen from three distances. Options: only=ocean  views=whole,near,low  sharp=0|1  wake=0..1  sun=x,y,z  radius=1200  sky=0 (without a sky).
+// For low: x, y (where you are), dx (to the side that you look at), height (in radii). For real planets see lab/worlds-voyage.js
 import { buildBody, done, look, options, scene, shared, snap } from './kit.js';
 import { v3 } from '../src/core/math.js';
 import { createSky } from '../src/world/sky.js';

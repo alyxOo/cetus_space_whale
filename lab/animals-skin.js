@@ -1,4 +1,4 @@
-// shows the painted skin and the relief of an animal as flat pictures. options: species=, seed=
+// shows the painted skin and the relief of an animal as flat pictures. options: species=, seed=, age=calf, zoom=x,y,width,height (a part of it, from 0 to 1)
 import { canvas, done, options, THREE } from './kit.js';
 import { drawPass, FLAT } from '../src/render/bake.js';
 import { createAnimal } from '../src/life/animal.js';
