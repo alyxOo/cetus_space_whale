@@ -44,9 +44,11 @@ const DOME = {
 }`,
 };
 // aK: how bright, phase of its twinkling, colour. uPx: how large the picture is compared with one of 1080 lines
+// They stand as far away as a depth can say, z = w. Even a hair closer they would shine through far worlds, above all when you are small and see everything
+// through a close near plane
 const STARS = {
   vs: `attribute vec3 aK;uniform float uPx;varying vec4 vC;void main(){
-  gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.);gl_Position.z=gl_Position.w*.99999;
+  gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.);gl_Position.z=gl_Position.w;
   float tw=.82+.18*sin(uT*(.7+aK.z*2.)+aK.y);gl_PointSize=(2.6+aK.x*15.)*uPx;
   vec3 c=aK.z<.30?vec3(.62,.78,1.):aK.z<.62?vec3(1.):aK.z<.84?vec3(1.,.82,.62):vec3(1.,.58,.52);vC=vec4(c*(.20+aK.x*3.2)*tw,aK.x);
 }`,
