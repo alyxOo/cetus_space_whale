@@ -1,4 +1,4 @@
-// Opens the finished index.html the way a visitor does, with its maps and service worker: node test/release.mjs [file]
+// Opens the finished index.html the way a visitor does, with its maps and service worker, swims, pauses and comes back: node test/release.mjs [file]
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { isHarmless, launch } from './chrome.mjs';
@@ -12,15 +12,28 @@ const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 const problems = [];
 const asked = [];
 page.on('console', (m) => m.type() !== 'log' && !isHarmless(m.text()) && problems.push(m.type() + ': ' + m.text().slice(0, 600)));
-page.on('pageerror', (e) => problems.push('PAGE ERROR ' + e.stack.slice(0, 900)));
+page.on('pageerror', (e) => problems.push('PAGE ERROR ' + `${e.message}\n${e.stack}`.slice(0, 900)));
 page.on('request', (r) => asked.push(r.url()));
 await page.goto('http://localhost:8080/' + (process.argv[2] ?? ''));
-const began = Date.now();
-await page.waitForFunction(() => document.querySelector('canvas').classList.contains('on'), null, { timeout: 240000 });
-console.log('ready after', ((Date.now() - began) / 1000).toFixed(1), 's');
+async function title() {
+  const began = Date.now();
+  const isThere = () => document.querySelector('canvas').classList.contains('on') || !document.getElementById('lost').hidden;
+  await page.waitForFunction(isThere, null, { timeout: 240000 });
+  const lost = await page.evaluate(() => !document.getElementById('lost').hidden && document.getElementById('lostText').textContent);
+  if (lost) throw new Error('there is no picture: ' + lost);
+  console.log('ready after', ((Date.now() - began) / 1000).toFixed(1), 's');
+}
+await title();
 await page.locator('#start').click();
 await page.waitForTimeout(9000);
-await page.screenshot({ path: path.join(root, 'shots/release.jpg'), type: 'jpeg' });
+await page.screenshot({ path: path.join(root, 'shots/release.jpg'), type: 'jpeg', quality: 60 });
+await page.keyboard.press('KeyP');
+await page.waitForFunction(() => !document.getElementById('pause').hidden, null, { timeout: 60000 });
+const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('cetus2-voyage-cetus') ?? 'null'));
+console.log('kept of the voyage', JSON.stringify(await kept()));
+if (!(await kept())) problems.push('the voyage was not kept');
+await page.reload();
+await title();
 console.log('asked for', [...new Set(asked.map((u) => new URL(u).pathname))].join(' '));
 console.log(
   'other hosts',

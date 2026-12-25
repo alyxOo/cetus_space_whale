@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { makePage } from '../../tools/page.mjs';
-import { launch } from '../chrome.mjs';
+import { fingers, launch } from '../chrome.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 export const createPage = () => makePage({ entry: 'lab/ui.js', testing: true });
@@ -29,8 +29,7 @@ export async function open(html, { size, touch = false, saved = {}, scale = 1, p
   const browser = await launch();
   const context = await browser.newContext({
     viewport: { width: size[0], height: size[1] },
-    hasTouch: touch,
-    isMobile: touch,
+    ...fingers(touch),
     deviceScaleFactor: scale,
   });
   const page = await context.newPage();

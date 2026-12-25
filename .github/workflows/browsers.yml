@@ -1,0 +1,45 @@
+# Plays the game in Firefox and in WebKit, the engine of Safari. Start it by hand: Actions, browsers, Run workflow.
+name: browsers
+on:
+  workflow_dispatch:
+  push:
+    branches: [version-2] # TRIAL
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node test/release.mjs
+      - run: npm run build -- --test
+      - if: always()
+        run: node test/game.mjs test/plays/keys.mjs
+      - if: always()
+        run: node test/game.mjs test/plays/touch.mjs 390 844 touch=1
+      - if: always()
+        run: node --test --test-concurrency=1 test/ui/*.test.mjs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: shots/*.jpg
+          if-no-files-found: ignore
+      - if: always() # small, for whoever only reads the log
+        run: for picture in shots/*.jpg; do echo "PICTURE $picture $(base64 -w 0 "$picture")"; done
