@@ -104,7 +104,8 @@ function buildMouth(build, { mouth }, { at }, { rows, across }) {
       const k = i / rows;
       const t = (j / across) * 2 - 1;
       const edge = at(t * mouth.reach, 0, face);
-      const room = face * (face > 0 ? 0.1 : 0.2) * sin(PI * min(1, k * 1.25)) * (1 - pow(abs(t), 3)) * (1 - step(0.8, 1, k));
+      // the floor must not be deeper than this, or it sticks out through the belly where the ray is cut coarsely
+      const room = face * (face > 0 ? 0.1 : 0.13) * sin(PI * min(1, k * 1.25)) * (1 - pow(abs(t), 3)) * (1 - step(0.8, 1, k));
       build.vertex(
         [edge[0] * (1 - 0.25 * k), edge[1] * (1 - k) + room, edge[2] - mouth.depth * k],
         [face > 0 ? PART.palate : PART.floor, t, k, k],
