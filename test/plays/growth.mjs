@@ -69,7 +69,7 @@ export default async ({ game, shot, check, log, options }) => {
     const open = (values) =>
       game((values) => {
         let uniforms;
-        window.game.parts.world.group.traverse((o) => (uniforms ??= o.geometry?.getAttribute?.('aK') && o.material.uniforms));
+        window.game.parts.world.group.traverse(({ material }) => material?.uniforms?.uToMe && ({ uniforms } = material));
         const { uToMe, uLens } = uniforms;
         const old = { toMe: [...uToMe.value.elements], lens: uLens.value };
         uToMe.value.fromArray(values?.toMe ?? new Array(9).fill(0));
