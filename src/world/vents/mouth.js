@@ -11,6 +11,8 @@ const RINGS = 30;
 const SECTORS = 56;
 const MOST = 12; // in one world
 const SIZE = { geyser: 3.4, volcano: 2.1 }; // how far it reaches, in radii of the mouth
+const ROCK = { geyser: linear('#a89a86'), volcano: linear('#2b2629') };
+const KINDS = Object.keys(SIZE); // as the shader counts them
 const OWN = new Set(['lava', 'ice']); // grounds that have craters or glowing cracks already
 const COLD = new Set(['ice', 'snow']); // here the terraces are of ice
 
@@ -46,11 +48,12 @@ void main(){
 }`;
 
 const fragment = ({ hasAir }) => `
-uniform mat4 modelMatrix;uniform vec3 uGlow,uRock,uAirK,uCtr;uniform float uR,uCold,uAirH;
+uniform mat4 modelMatrix;uniform vec3 uGlow[2],uRock[2],uAirK,uCtr;uniform float uR,uCold,uAirH;
 varying vec3 vP,vW,vN;varying vec4 vLook;varying vec2 vQ;
 ${hasAir ? AIR : ''}
 void main(){
   vec3 L=normalize(uSunP-vW),E=cameraPosition-vW,V=normalize(E),G=normalize(mat3(modelMatrix)*vP),N=normalize(vN),D=vP*uR;
+  int kind=int(vLook.y+.5);vec3 lamp=uGlow[kind],rock=uRock[kind];
   float far=length(E),r=length(vQ),a=atan(vQ.y,vQ.x),own=vLook.z*6.283,power=vLook.w,night=1.-smoothstep(-.12,.16,dot(G,L));
   r*=1.+.13*sin(a*3.+own)+.08*sin(a*7.+own*2.3)+.05*sin(a*13.+own*5.);
   float n=VOL(D*.031).g,m=VOL(D*.11).g,rough=.7,gloss=.25;
@@ -59,20 +62,20 @@ void main(){
     // black rock, and a lake whose skin breaks up into plates
     float lake=smoothstep(.45,.39,r+.06*(n-.5)),b=VOL(D*.045+vec3(uT*.006,0.,uT*.004)).r,c=VOL(D*.13+b*.4).g;
     float seam=exp(-abs(b-.5)*46.)+.6*exp(-abs(c-.5)*30.);
-    alb=mix(uRock*(.55+.9*m),vec3(.02),lake);
-    glow=uGlow*lake*(.10+seam*(2.6+5.*power))+vec3(1.,.8,.45)*lake*pow(clamp(seam,0.,1.),5.)*(1.5+6.*power);
-    glow+=uGlow*(1.-lake)*smoothstep(.80,.40,r)*(.04+.30*power+.10*night);
+    alb=mix(rock*(.55+.9*m),vec3(.02),lake);
+    glow=lamp*lake*(.10+seam*(2.6+5.*power))+vec3(1.,.8,.45)*lake*pow(clamp(seam,0.,1.),5.)*(1.5+6.*power);
+    glow+=lamp*(1.-lake)*smoothstep(.80,.40,r)*(.04+.30*power+.10*night);
     N=normalize(N+bump*.9*(1.-lake));rough=.75;
   }else{
     // rings of colour around the pool, as microbes make them round hot springs, or blue ice
     float pool=smoothstep(.335,.315,r),w=r+.07*(n-.5)+.03*(m-.5);
-    vec3 warm=mix(vec3(.10,.42,.40),vec3(.62,.60,.16),smoothstep(.32,.42,w));warm=mix(warm,vec3(.72,.30,.05),smoothstep(.42,.54,w));warm=mix(warm,uRock*1.25,smoothstep(.56,.84,w));
+    vec3 warm=mix(vec3(.10,.42,.40),vec3(.62,.60,.16),smoothstep(.32,.42,w));warm=mix(warm,vec3(.72,.30,.05),smoothstep(.42,.54,w));warm=mix(warm,rock*1.25,smoothstep(.56,.84,w));
     vec3 cold=mix(vec3(.18,.52,.78),vec3(.72,.86,.97),smoothstep(.32,.62,w));
     alb=mix(warm,cold,uCold)*(.72+.56*m);
-    vec3 deepWater=mix(vec3(.02,.20,.28),uGlow*.30,.45);
+    vec3 deepWater=mix(vec3(.02,.20,.28),lamp*.30,.45);
     float edge=smoothstep(.10,.33,r),foam=smoothstep(.55,.95,VOL(D*.21+vec3(uT*.09,uT*.13,0.)).g+power*1.1)*smoothstep(.02,.25,power);
     alb=mix(alb,mix(deepWater*.35,deepWater*1.5,edge),pool);alb=mix(alb,vec3(.85,.93,1.),pool*foam);
-    glow=uGlow*(pool*(.10+.55*night+1.1*power)*(.35+.65*edge)+(1.-pool)*smoothstep(.62,.32,w)*(.02+.24*night+.35*power));
+    glow=lamp*(pool*(.10+.55*night+1.1*power)*(.35+.65*edge)+(1.-pool)*smoothstep(.62,.32,w)*(.02+.24*night+.35*power));
     N=normalize(N+bump*(pool>.5?.16:.75));rough=mix(.62,.12,pool);gloss=mix(.35,2.4,pool);
   }
   float nl=clamp(dot(N,L),0.,1.)*smoothstep(-.06,.14,dot(G,L));
@@ -117,7 +120,12 @@ export function createMouths() {
     if (!meshes.has(body)) {
       const material = createMaterial({
         defines: spec.air ? { AIR: 1 } : {},
-        uniforms: { ...uniforms, uGlow: { value: v3() }, uRock: { value: v3() }, uCold: { value: COLD.has(stuff) ? 1 : 0 } },
+        uniforms: {
+          ...uniforms,
+          uGlow: { value: KINDS.map(() => v3()) },
+          uRock: { value: KINDS.map((kind) => ROCK[kind]) },
+          uCold: { value: COLD.has(stuff) ? 1 : 0 },
+        },
         vs: vertex,
         fs: fragment({ hasAir: !!spec.air }),
       });
@@ -132,10 +140,9 @@ export function createMouths() {
     shown = vents.length ? meshOn(body) : null;
     geometry.instanceCount = vents.length;
     if (!shown) return;
-    const [{ glow, kind }] = vents;
-    const { uGlow, uRock } = shown.material.uniforms;
-    uGlow.value.copy(glow);
-    uRock.value.copy(linear(kind === 'volcano' ? '#2b2629' : '#a89a86'));
+    // each kind has its own light, for on Earth there are hot springs and lakes of lava
+    const { uGlow } = shown.material.uniforms;
+    KINDS.forEach((kind, i) => uGlow.value[i].copy((vents.find((vent) => vent.kind === kind) ?? vents[0]).glow));
     shown.visible = true;
     vents.forEach(({ direction }, i) => aAt.setXYZ(i, direction.x, direction.y, direction.z));
     aAt.needsUpdate = true;
@@ -158,7 +165,7 @@ export function createMouths() {
       const vents = body ? list.filter((vent) => opensOn(body, vent)).slice(0, MOST) : [];
       if (owner !== list || geometry.instanceCount !== vents.length) show(body, vents);
       owner = list;
-      vents.forEach(({ kind, wide, power }, i) => aLook.setXYZW(i, wide * SIZE[kind], kind === 'volcano' ? 1 : 0, (i * 0.618) % 1, power));
+      vents.forEach(({ kind, wide, power }, i) => aLook.setXYZW(i, wide * SIZE[kind], KINDS.indexOf(kind), (i * 0.618) % 1, power));
       aLook.needsUpdate = vents.length > 0;
     },
     dispose() {

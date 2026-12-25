@@ -6,6 +6,7 @@ import { Group, Quaternion, Vector3 } from 'three';
 import './bodies.mjs';
 import { fakeAnimal } from './standins.mjs';
 import { advanceClock, now } from '../src/core/clock.js';
+import { createRandom } from '../src/core/random.js';
 import { INVENTED_VENTS, REAL_VENTS } from '../src/data/vents.js';
 import { VOYAGES } from '../src/data/voyages.js';
 import { createFlight } from '../src/play/flight.js';
@@ -14,6 +15,8 @@ const { createWaves } = await import('../src/world/bodies/waves.js');
 const { globe } = await import('../src/world/bodies/spin.js');
 const { createVents } = await import('../src/world/vents.js');
 const { SURFACES } = await import('../src/world/surfaces.js');
+const { createMouths } = await import('../src/world/vents/mouth.js');
+const { createVent } = await import('../src/world/vents/vent.js');
 
 const DT = 1 / 30;
 const R = 3000;
@@ -110,6 +113,23 @@ test('a real one stands where it really is, or close by where the ground suits i
   const moon = openWorld({ id: 'moon', voyage: 'solar', surface: 'mapRock' });
   moon.run(1);
   assert.equal(moon.vents.list.length, 0, 'nothing blows on the Moon');
+});
+
+test('every mouth has the rock and the glow of its own vent, also on Earth, where hot springs and lakes of lava are neighbours', () => {
+  for (const id of ['earth', 'io']) {
+    const spec = VOYAGES.solar.bodies.find((one) => one.id === id);
+    const body = { spec, radius: spec.radius, air: new Vector3(0.2, 0.5, 1), stuff: 'earth', uniforms: {}, own: { group: new Group() } };
+    const at = { direction: new Vector3(0, 1, 0), random: createRandom(1), time: 0 };
+    const vents = REAL_VENTS[id].map((one) => createVent(body, one, at));
+    createMouths().update(body, vents);
+    const [{ geometry, material }] = body.own.group.children;
+    const { uGlow, uRock } = material.uniforms;
+    vents.forEach(({ kind, glow }, i) => {
+      const number = geometry.attributes.aLook.getY(i); // as the shader counts the kinds
+      assert.ok(uGlow.value[number].distanceTo(glow) < 1e-6, `${id}, ${kind} ${i} glows ${uGlow.value[number].toArray()}`);
+      assert.equal(uRock.value[number].x < 0.1, kind === 'volcano', `${id}, ${kind} ${i}: only a volcano has black rock`);
+    });
+  }
 });
 
 test('a song wakes it: first it rumbles, then it erupts, and afterwards it needs a rest', async () => {
