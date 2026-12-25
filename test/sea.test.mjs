@@ -77,7 +77,8 @@ test('a world that sleeps is frozen hard', async () => {
     const one = swimmer(pond, 'humpback', at(0, -300, 80), at(0, -250, 0));
     let lowest = Infinity;
     await swim(pond, one, 10, () => -1.2, { fast: true, each: () => (lowest = Math.min(lowest, one.height)) });
-    assert.ok(lowest > 2, `${surface}: ${lowest.toFixed(1)} units above it at its lowest`);
+    // its belly may lie on it
+    assert.ok(lowest > 0.7 * one.animal.girth, `${surface}: ${lowest.toFixed(1)} units above it at its lowest`);
     assert.deepEqual([one.heard, one.flight.sea, one.flight.sunk], [[], null, 0], surface);
   }
 });
