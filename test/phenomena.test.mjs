@@ -189,6 +189,25 @@ test("Halley's Comet keeps away from every world on every day of a year", () => 
   assert.ok(nearest < 120000, 'it never came to the Sun');
 });
 
+test('low over a world there is shelter from every current, so that one can stay on Io and where the tail of Mira begins', () => {
+  for (const [voyage, id, other] of [
+    ['solar', 'io', 'jupiter'],
+    ['cetus', 'mira', 'kaffaljidhma'],
+  ]) {
+    const { world, phenomena, see } = visit(voyage);
+    const [body, neighbour] = [id, other].map((name) => world.bodies.find((one) => one.id === name));
+    body.wake = 1;
+    see(body.position);
+    const way = neighbour.position.clone().sub(body.position).normalize(); // that is where the tail of Mira streams
+    if (id === 'io') way.cross(neighbour.axis).normalize(); // and the ring runs round Jupiter
+    const push = [0.05, 0.14, 0.3, 0.45, 0.65].map((high) =>
+      phenomena.current(body.position.clone().addScaledVector(way, body.radius * (1 + high)), v3()).length(),
+    );
+    assert.deepEqual(push.slice(0, 2), [0, 0], id);
+    assert.ok(push[2] > 0 && push[3] > push[2] && push[4] > 300, `farther up it grows, ${id}: ${push.map(Math.round)}`);
+  }
+});
+
 test('the solar wind blows as far as it can be seen, and no farther', () => {
   const { phenomena, see, find } = visit('solar');
   const wind = find('solarWind');

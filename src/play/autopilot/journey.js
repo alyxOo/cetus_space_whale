@@ -7,12 +7,14 @@ const STUCK = { seconds: 25, closer: 500, share: 0.02 }; // it gives up after so
 const BITE = { below: 60, within: 1300, ahead: 0.86 }; // as long as its song is shorter than this it takes food this close, in this cone before it
 const OPEN = 1200; // with so much room around it always swims fast
 const LANDING = { sun: 0.7, high: 1.2, settled: 3 }; // how far toward the sun, how high in radii, and from which distance on the spot stays the same
-const STREAM = { strong: 100, aside: 1.2 }; // a current of so many units a second would carry it off again, and how far it comes down beside that
+// a current of so many units a second would carry it off on its way down, it is measured so many radii from the middle, and how far beside it it comes down
+const STREAM = { strong: 100, heights: [1.35, 1.7, 2.2], aside: 1.2 };
 
 export function createJourney({ world, phenomena, flight, ways, errand, meals }) {
   const place = v3();
   const sun = v3();
   const flow = v3();
+  const there = v3();
 
   /** it gets no closer: something is in the way, or the thing swims off */
   function isStuck(far, dt) {
@@ -30,7 +32,11 @@ export function createJourney({ world, phenomena, flight, ways, errand, meals })
   function findSpot({ position, radius }, spot) {
     sun.subVectors(world.sun.position, position).normalize();
     spot.subVectors(flight.animal.position, position).normalize().addScaledVector(sun, LANDING.sun).normalize();
-    phenomena.current(place.copy(position).addScaledVector(spot, radius * LANDING.high), flow.set(0, 0, 0));
+    flow.set(0, 0, 0);
+    for (const high of STREAM.heights) {
+      phenomena.current(place.copy(position).addScaledVector(spot, radius * high), there.set(0, 0, 0));
+      if (there.length() > flow.length()) flow.copy(there);
+    }
     if (flow.length() > STREAM.strong) spot.addScaledVector(flow.normalize(), -STREAM.aside).normalize();
     return spot;
   }

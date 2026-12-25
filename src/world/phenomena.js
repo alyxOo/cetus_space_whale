@@ -1,6 +1,6 @@
 // The landmarks of a voyage: builds them from the data, moves them, and answers what they do to a swimmer.
 // Each of them counts in a space of its own, from its middle and in units of the map (see phenomena/parts/space.js). Places and speeds are translated here.
-import { max, min, v3 } from '../core/math.js';
+import { max, min, smoothstep, v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 import { PHENOMENA } from '../data/phenomena.js';
 import * as makers from './phenomena/index.js';
@@ -8,6 +8,7 @@ import { inventLandmarks } from './phenomena/invented.js';
 
 const LEAST_ROOM = 60; // units of free space right in the middle of things
 const GRAINS_WITHIN = 4000; // units from a landmark. So far out at least the grains around the eye are drawn, for large ones three radii
+const SHELTER = { whole: 0.2, none: 0.65 }; // radii above the ground: no current is felt below the first, and all of it above the second
 
 /** the landmark of an entry in the data and what the others need to know about it, or null if the voyage has no place for it */
 function build(entry, number, { seed, world }) {
@@ -35,6 +36,13 @@ export function createPhenomena(voyage, world) {
   const playerThere = { position: v3(), forward: null, voice: 0 };
   /** the place p in the space of a landmark */
   const inside = ({ thing }, p, out = q) => thing.group.worldToLocal(out.copy(p));
+  /** 0..1, how much of a current reaches p. Low over a world there is shelter, or nobody could stay on Io, in its ring, or where the tail of Mira begins */
+  function openness(p) {
+    let open = 1;
+    for (const { position, radius } of world.bodies)
+      open = min(open, smoothstep(SHELTER.whole, SHELTER.none, p.distanceTo(position) / radius - 1));
+    return open;
+  }
 
   return {
     list,
@@ -57,9 +65,11 @@ export function createPhenomena(voyage, world) {
     },
     /** adds the extra velocity a swimmer gets at p to out */
     current(p, out) {
+      const open = openness(p);
+      if (!open) return out;
       for (const item of list) {
         const { group, current } = item.thing;
-        if (current) out.addScaledVector(current(inside(item, p), flow.set(0, 0, 0)).applyQuaternion(group.quaternion), item.scale);
+        if (current) out.addScaledVector(current(inside(item, p), flow.set(0, 0, 0)).applyQuaternion(group.quaternion), item.scale * open);
       }
       return out;
     },
