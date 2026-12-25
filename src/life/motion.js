@@ -33,8 +33,7 @@ const SPRINGS = { raise: { tight: 62, damped: 12.4 }, sweep: { tight: 40, damped
 
 /** What a body is asked to do, seen from the body itself: what is a turn for the eye is an arch for one that lies on its side */
 const STILL = {
-  yaw: 0, // nose to the left, rad/s
-  side: 0, // the same toward its own left side, rad/s
+  side: 0, // nose toward its own left side, rad/s
   arch: 0, // up along its own back, rad/s
   steer: 0, // to the right, -1 to 1
   noseUp: 0, // -1 to 1
@@ -88,7 +87,6 @@ function rollOver(animal, dt) {
 /** @param {Wish} wish */
 function readWish(wish, animal, left, { yaw, lift, fast, effort }) {
   const lying = animal.lean + animal.turned;
-  wish.yaw = yaw;
   wish.fast = fast;
   wish.side = yaw * cos(lying) + lift * sin(lying);
   wish.arch = lift * cos(lying) - yaw * sin(lying);
@@ -152,9 +150,9 @@ function createTail(pose, gait, { size, grown, seed }) {
  * @param {Gait} gait
  * @param {Wish} wish
  */
-function turnHead(pose, gait, { yaw, arch }, gaze, dt) {
+function turnHead(pose, gait, { side, arch }, gaze, dt) {
   const h = pose.uHead.value;
-  h[0] = damp(h[0], clamp(yaw * 0.12, -0.12, 0.12) + gaze.yaw * gait.head, 3, dt);
+  h[0] = damp(h[0], clamp(side * 0.12, -0.12, 0.12) + gaze.yaw * gait.head, 3, dt);
   h[1] = damp(h[1], clamp(arch * 0.05, -0.08, 0.08) + gaze.pitch * gait.head, 3, dt);
 }
 
