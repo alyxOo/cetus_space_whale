@@ -5,7 +5,7 @@ import { createRandom } from '../core/random.js';
 import { createDrifters } from './jellyfish/drifters.js';
 import { KINDS } from './jellyfish/kinds.js';
 import { createCall } from './jellyfish/light.js';
-import { createSettler, SIGHT } from './jellyfish/places.js';
+import { createSettler, SIGHT, upAt } from './jellyfish/places.js';
 import { createSiphonophores } from './jellyfish/siphonophore.js';
 
 export const JELLY_KINDS = [...Object.keys(KINDS), 'siphonophore'];
@@ -28,12 +28,16 @@ export function createJellyfish(world, parent, { places = [] } = {}) {
   const { list } = drifters;
   const q = v3();
   let turn = 0;
+  let heard = 0; // sounds so far
 
-  /** drifters that are far out of sight turn up again near the next cloud or world */
+  /**
+   * Drifters that are far out of sight turn up again near the next cloud or world. Where there is none they stay where they were, or nobody would be
+   * there when you come back
+   */
   function resettle(jelly, eye) {
     if (jelly.position.distanceTo(eye) < 2 * SIGHT) return;
     const leader = drifters.leaderOf(jelly);
-    if (leader === jelly) jelly.home = settle(jelly.position, eye, [24, 210]);
+    if (leader === jelly) jelly.home = settle(jelly.position, eye, [24, 210]) ?? jelly.home;
     else if (leader.home && leader.position.distanceTo(eye) > SIGHT * 0.8 && leader.position.distanceTo(jelly.position) > 60) {
       jelly.position.copy(leader.position).add(random.ball(q).multiplyScalar(16));
       jelly.home = leader.home;
@@ -41,11 +45,13 @@ export function createJellyfish(world, parent, { places = [] } = {}) {
   }
   function resettleChain(chain, eye) {
     if (chain.position.distanceTo(eye) <= 3000) return;
-    chain.home = settle(chain.position, eye, [70, 260]);
+    const home = settle(chain.position, eye, [70, 260]);
+    if (!home) return;
+    chain.home = home;
     // it swims off in another direction, more level than up or down
     random.ball(chain.along);
-    chain.along.y *= 0.35;
-    chain.along.normalize();
+    upAt(chain.position, home, q);
+    chain.along.addScaledVector(q, -0.65 * chain.along.dot(q)).normalize();
   }
 
   return {
@@ -53,8 +59,9 @@ export function createJellyfish(world, parent, { places = [] } = {}) {
     chains,
     /** a sound left `from`: they light up one after the other as it reaches them */
     hear(from, time, strength = 1) {
-      call.uCall.value.set(from.x, from.y, from.z, time);
-      call.uCalled.value = clamp(strength);
+      const i = heard++ % call.uCall.value.length;
+      call.uCall.value[i].set(from.x, from.y, from.z, time);
+      call.uCalled.value[i] = clamp(strength);
     },
     /** the closest one, for calves that like to play */
     nearest(position, range) {

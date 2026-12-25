@@ -29,7 +29,7 @@ export const DETAIL = {
     mouth: { rows: 9, across: 8 },
     baleen: { share: 0.3, rows: 1 },
     teeth: { every: 2, rows: 1, sides: 3 },
-    tusk: { rows: 24, sides: 5 },
+    tusk: { rows: 38, sides: 5 }, // its 15 ridges need more than two rows each, or they break up into patches
     hammer: { rows: 8, chord: 4 },
     eye: { round: 8, rows: 4, lid: 3 },
     wings: { spans: 28, chords: 7 },

@@ -1,6 +1,6 @@
 // How a body bends: one shader function moves every point of the mesh, and its twin in JavaScript finds the places that others need, mouth, blowholes, eyes and
 // the tips of the fins. Both read the same pose. Whoever changes one of the two has to change the other.
-import { abs, atan2, clamp, cos, pow, sin, smoothstep, v3 } from '../../core/math.js';
+import { abs, atan2, clamp, cos, max, pow, sin, smoothstep, v3 } from '../../core/math.js';
 
 const JOINT = 0.2; // the share of a side fin next to the body in which its joint lies
 
@@ -25,18 +25,17 @@ export const BEND = `
       p.y+=span*.10*u*sin(uWave.x-2.2-u*2.);
     }
     if(part>11.5){
-      float u=aI.z,a=(1.-uCurl)*(.15+.75*u)*side*.5;
-      vec3 o=vec3(side*.18*span,0.,uForm.x*.80);
-      p-=o;
-      p.y*=mix(.40,1.,uCurl);
-      p.x*=mix(2.1,1.,uCurl);
+      float u=aI.z,a=(1.-uCurl)*(.15+.75*u)*side*.5,b=uCurl*.45*u-.12;
+      vec3 o=vec3(side*.18*span,0.,uForm.x*.80),rolled=vec3(mix(2.1,1.,uCurl),mix(.40,1.,uCurl),1.);
+      p=(p-o)*rolled;
+      n=normalize(n/rolled);
       p.xz=rot(p.xz,a);n.xz=rot(n.xz,a);
-      p.yz=rot(p.yz,uCurl*.45*u-.12);
+      p.yz=rot(p.yz,b);n.yz=rot(n.yz,b);
       p+=o;
     }
     float e=pow(r,1.55),lag=uWave.x-r*uWave.z-(uForm.x-p.z)*.22/span*5.,A=uWave.y*(1.+.25*side*uTurn.x);
     float up=A*e*(sin(lag)+.16)+uTurn.w*r*side*span*.18,
-      slope=A*(1.55*pow(max(r,1e-3),.55)*(sin(lag)+.16)-uWave.z*e*cos(lag))/span+uTurn.w*.18;
+      slope=A*(1.55*pow(max(r,1e-3),.55)*(sin(lag)+.16)-uWave.z*e*cos(lag))/span+uTurn.w*side*.18; // how steep the wing rises toward its tip
     float a=atan(slope)*side;
     p.x*=1.-.10*e*(1.-cos(a));
     p.y+=up;
@@ -91,7 +90,7 @@ export const BEND = `
       else{p.x-=q;n.y+=2.*q*n.x*p.y/(p.y*p.y+1e-6);}
       n=normalize(n);
     } // the tips arrive late
-    if(part>2.5&&part<3.5)p.x-=uTurn.x*.05*u*u+uTurn.w*u*u*L*.02;
+    if(part>2.5&&part<3.5)p.x+=(uTurn.w*L*.02-uTurn.x*.05)*u*u; // the water holds the tip of the back fin back while the body rolls
     {
       float g=clamp((p.z-(uForm.x-L*.30))/(L*.30),0.,1.);
       g=g*g*(3.-2.*g);
@@ -261,7 +260,10 @@ function flap(pose, p, part, u) {
   }
   const e = pow(r, 1.55);
   const lag = phase - r * hold - (((nose - p.z) * 0.22) / span) * 5;
-  p.y += sweep * (1 + 0.25 * way * curlX) * e * (sin(lag) + 0.16) + tilt * r * way * span * 0.18;
+  const beat = sweep * (1 + 0.25 * way * curlX);
+  const slope = (beat * (1.55 * pow(max(r, 1e-3), 0.55) * (sin(lag) + 0.16) - hold * e * cos(lag))) / span + tilt * way * 0.18;
+  p.x *= 1 - 0.1 * e * (1 - cos(atan2(slope, 1)));
+  p.y += beat * e * (sin(lag) + 0.16) + tilt * r * way * span * 0.18;
   const k = (nose - p.z) / length - centre;
   p.x += curlX * k * k * (1 - r);
   p.y += curlY * k * k * (1 - r);

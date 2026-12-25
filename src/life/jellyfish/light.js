@@ -3,16 +3,24 @@ import * as THREE from 'three';
 import { FLIGHT } from '../../config.js';
 import { createMaterial, GLOW } from '../../render/material.js';
 
-/** the last sound that they heard: where it left and when, and how strong it was. All of them share these uniforms */
-export const createCall = () => ({ uCall: { value: new THREE.Vector4(0, 0, 0, -999) }, uCalled: { value: 0 } });
+const SOUNDS = 4; // so many may be on their way at the same time. A long song is one after the other, and those far away still wait for the first
+/** the last sounds that they heard: where each of them left and when, and how strong it was. All drifters share these uniforms */
+export const createCall = () => ({
+  uCall: { value: Array.from({ length: SOUNDS }, () => new THREE.Vector4(0, 0, 0, -999)) },
+  uCalled: { value: new Array(SOUNDS).fill(0) },
+});
 
 const ANSWER = `
-  uniform vec4 uCall;
-  uniform float uCalled;
+  uniform vec4 uCall[${SOUNDS}];
+  uniform float uCalled[${SOUNDS}];
   // light that answers a sound: it starts when the wave arrives and fades within seconds
   float answer(vec3 p){
-    float t=uT-uCall.w-distance(p,uCall.xyz)/${FLIGHT.soundSpeed.toFixed(1)};
-    return uCalled*step(0.,t)*exp(-t*.75);
+    float light=0.;
+    for(int i=0;i<${SOUNDS};i++){
+      float t=uT-uCall[i].w-distance(p,uCall[i].xyz)/${FLIGHT.soundSpeed.toFixed(1)};
+      light=max(light,uCalled[i]*step(0.,t)*exp(-max(t,0.)*.75));
+    }
+    return light;
   }
 `;
 const fragment = (glow) => `
