@@ -55,7 +55,8 @@ const createSwarm = (id, full) => ({
   first: id * full, // they begin with this one
   end: (id + 1) * full, // and end before this one
   left: 0, // so many of them are not eaten yet. 0: it waits for a new place
-  center: v3(),
+  center: v3(), // it turns with its world
+  born: 0, // how often it has turned up somewhere. Whoever has it in mind knows by this whether it is still the same one
   radius: 20,
   spin: 1, // which way round it turns, 1 or -1
   turn: 0, // where a school is on its round, as an angle
@@ -79,9 +80,13 @@ export function createSwarms(world, parent) {
   const sides = createSides(world);
 
   /* ---------- coming and going ---------- */
+  let place = null; // the world or the cloud where they live now
   /** a new place somewhere ahead, if there is one */
   function settle(swarm, eye, forward) {
-    if (!findPlace(swarm.center, world, eye, forward, sides.isDown)) return;
+    const found = findPlace(swarm.center, world, eye, forward, sides.isDown);
+    if (!found) return;
+    place = found;
+    swarm.born++;
     swarm.food = menu.pick();
     swarm.radius = chance.span(...RADIUS) * swarmSize(hunterSize);
     // no two swarms in the same place
@@ -122,6 +127,13 @@ export function createSwarms(world, parent) {
   }
 
   /* ---------- a frame in the life of a swarm ---------- */
+  /** Their world turns, its ground and its water, and they go along, or a hill would grow through them. The single animals are counted from the base */
+  function turnAlong(dt) {
+    const { own } = place ?? {};
+    if (!own) return;
+    own.carry(base, dt);
+    for (const { center } of swarms) own.carry(center, dt);
+  }
   let frame = 0;
   let clock = 0; // seconds
   function live(swarm, dt, eye, hunter) {
@@ -197,6 +209,7 @@ export function createSwarms(world, parent) {
     update(dt, eye, hunter) {
       frame++;
       clock += dt;
+      turnAlong(dt);
       if (eye.distanceToSquared(base) > BASE ** 2) {
         way.subVectors(base, eye);
         portions.shift(way);

@@ -11,14 +11,14 @@ export function createMeals({ swarms, phenomena, flight, ways }) {
   let herding = 0; // seconds that it goes on singing
   let herdIn = 0; // seconds until it may do that again
   const to = v3();
-  const streams = new Map(); // swarm -> { center, speed }: how fast the current is there. The same swarm turns up again elsewhere
+  const streams = new Map(); // swarm -> { born, speed }: how fast the current is there. The same swarm turns up again elsewhere
 
   function streamAt(swarm) {
-    const { center } = swarm;
+    const { center, born } = swarm;
     const known = streams.get(swarm);
-    if (known?.center.equals(center)) return known.speed;
+    if (known && known.born === born) return known.speed;
     const speed = phenomena.current(center, to.set(0, 0, 0)).length();
-    streams.set(swarm, { center: center.clone(), speed });
+    streams.set(swarm, { born, speed });
     return speed;
   }
 

@@ -19,6 +19,12 @@ const hills = (x, y) => -DEEP + 12 * Math.sin(x / 80) * Math.cos(y / 95);
 const pond = await openWorld('eyeball', hills);
 const up = new Vector3();
 const heightOf = ({ position }) => position.length() - R;
+/** somebody who eats, but only looks */
+const onlooker = () => ({
+  ...{ size: 1, mouth: new Vector3(), forward: new Vector3(0, 1, 0), right: new Vector3(1, 0, 0), up: new Vector3(0, 0, 1) },
+  ...{ velocity: new Vector3(), herding: false, point: new Vector3(0, 0, 12), open: 0, gate: new Vector3(), throat: new Vector3() },
+  ...{ wide: 1, ahead: 1, grab: 0, sure: false, left: 0, steady: 1, onEat() {} },
+});
 
 /** you at a place, looking along +y, and a group around you or beside you */
 function stage(where, { species = 'humpback', count = 4, from = at(60, 60, 60), seed = 5 } = {}) {
@@ -149,12 +155,7 @@ test('food and schools of fish stand in the sea while you are in there, and over
   swarms.setPrey({ krill: 1 }, 1);
   const shoals = createShoals(world, new Group());
   const eye = at(0, 0, 80);
-  // somebody who only looks
-  const hunter = {
-    ...{ size: 1, mouth: new Vector3(), forward: new Vector3(0, 1, 0), right: new Vector3(1, 0, 0), up: new Vector3(0, 0, 1) },
-    ...{ velocity: new Vector3(), herding: false, point: new Vector3(0, 0, 12), open: 0, gate: new Vector3(), throat: new Vector3() },
-    ...{ wide: 1, ahead: 1, grab: 0, sure: false, left: 0, steady: 1, onEat() {} },
-  };
+  const hunter = onlooker();
   const live = async (seconds, height) => {
     for (let t = 0; t < seconds; t += DT) {
       eye.setLength(R + height);
@@ -192,6 +193,41 @@ test('food and schools of fish stand in the sea while you are in there, and over
   assert.ok(homes().length > 8 && homes().every((home) => heightAt(home.at) > 0), 'and over it again');
   swarms.dispose();
   shoals.dispose();
+});
+
+test('the world turns, and the food in its sea goes along: no hill grows through it', async () => {
+  // four times as steep as in the pond, and the world does not stand still
+  const sea = await openWorld('ocean', (x, y) => -95 + 65 * Math.sin(x / 90) * Math.cos(y / 110));
+  const { world, body } = sea;
+  const swarms = createSwarms(world, new Group());
+  swarms.setPrey({ krill: 1 }, 1);
+  const hunter = onlooker();
+  const eye = hunter.mouth.copy(at(-140, 0, -50));
+  const overFloor = ({ center }) => center.length() - R - body.floor(center);
+  const live = async (seconds) => {
+    for (let t = 0; t < seconds; t += DT) {
+      if (Math.round(t / DT) % 5 === 0) await sea.update(eye, DT * 5);
+      swarms.update(DT, eye, hunter);
+    }
+  };
+  await live(4);
+  const before = swarms.list.map((swarm) => ({ swarm, born: swarm.born, high: overFloor(swarm) }));
+  assert.ok(before.length > 8 && before.every(({ high }) => high > 10));
+  const { center } = swarms.nearest(eye);
+  const was = center.clone();
+  await live(60);
+  assert.ok(center.distanceTo(was) > 120, `it has turned by ${center.distanceTo(was).toFixed(0)} units`);
+  for (const { swarm, born, high } of before) {
+    assert.equal(swarm.born, born, 'still the same swarm');
+    assert.ok(Math.abs(overFloor(swarm) - high) < 4, `${high.toFixed(0)} units over the floor, and then ${overFloor(swarm).toFixed(0)}`);
+  }
+  // those that are seen one by one drift along, nobody has to swim after its swarm
+  const { n, mx, my, mz } = swarms.singlesOf('krill').wild.crowd;
+  assert.ok(n > 100, `only ${n} are seen one by one`);
+  let pace = 0;
+  for (let i = 0; i < n; i++) pace += Math.hypot(mx[i], my[i], mz[i]) / n;
+  assert.ok(pace < 1.5, `they swim ${pace.toFixed(1)} units a second`);
+  swarms.dispose();
 });
 
 test('a calf is never in the floor on which its mother lies, nor in the ice under which she swims', async () => {

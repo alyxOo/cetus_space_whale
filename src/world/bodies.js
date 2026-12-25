@@ -129,6 +129,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
       group: spin.group,
       inward: spin.inward,
       outward: spin.outward,
+      carry: spin.carry,
       height: (d) => relief.at(d) * radius,
       isReady: relief.isReady,
       readMask: relief.readMask,

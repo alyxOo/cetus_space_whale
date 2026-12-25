@@ -255,7 +255,7 @@ test('a mark is gone as soon as you have been there, whatever it was', async () 
   putOver(diphda, 200);
   run(4);
   const swarm = swarms.nearest(game.player.position, 1000);
-  rules.mark({ kind: 'food', thing: swarm, name: 'Krill', position: swarm.center.clone(), radius: swarm.radius });
+  rules.mark({ kind: 'food', thing: swarm, name: 'Krill', position: swarm.center, radius: swarm.radius, born: swarm.born });
   assert.ok(rules.marked);
   putOver(diphda, 200, swarm.center.clone().sub(diphda.position).negate());
   run(4);

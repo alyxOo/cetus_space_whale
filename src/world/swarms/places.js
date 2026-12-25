@@ -57,16 +57,19 @@ function inCloud(out, cloud, eye) {
   if (out.distanceToSquared(eye) < APART ** 2) out.copy(spot);
 }
 
-/** Finds a place for a swarm and writes it to `out`. isDown: the eye is in a sea. Returns false when there is only empty space around */
+/**
+ * Finds a place for a swarm and writes it to `out`. isDown: the eye is in a sea. Returns the world or the cloud to which it belongs, or null when there is only
+ * empty space around
+ */
 export function findPlace(out, world, eye, forward, isDown = false) {
   const body = world.nearest(eye);
-  if (isDown) return inSea(out, body, eye, forward);
+  if (isDown) return inSea(out, body, eye, forward) ? body : null;
   const height = body ? world.altitude(eye, body) : Infinity;
-  if (body && height < body.radius * CLOSE) overGround(out, body, eye, forward);
-  else {
-    const cloud = world.clouds.find((c) => c.position.distanceTo(eye) < c.radius * 1.4);
-    if (!cloud) return false;
-    inCloud(out, cloud, eye);
+  if (body && height < body.radius * CLOSE) {
+    overGround(out, body, eye, forward);
+    return body;
   }
-  return true;
+  const cloud = world.clouds.find((c) => c.position.distanceTo(eye) < c.radius * 1.4) ?? null;
+  if (cloud) inCloud(out, cloud, eye);
+  return cloud;
 }

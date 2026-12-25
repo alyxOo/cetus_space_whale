@@ -32,8 +32,9 @@ const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
  * @property {'animal' | 'food' | 'gate' | 'sight' | 'world' | 'spot'} kind  spot: a place in the open sky
  * @property {any} thing  the animal, the swarm, the gate, the landmark or the world itself
  * @property {string} name
- * @property {import('three').Vector3} position  of an animal it moves along. Of a swarm it is where it was then, because the same one is used again elsewhere
+ * @property {import('three').Vector3} position  of an animal or a swarm it moves along
  * @property {number} radius
+ * @property {number} [born]  a swarm: which of its lives is meant, because the same one is used again elsewhere
  * @property {number} [age]  seconds since it was picked
  * @property {boolean} [close]  a world: not the whole of it is meant, but the ground right there
  * @property {import('three').Vector3} [spot]  a world: from its middle to the ground that was meant
@@ -100,7 +101,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       b.copy(to);
       if (hidden(from, thing, far)) continue;
       least = score;
-      best = { kind, thing, name: nameOf(kind, thing), position: kind === 'food' ? position.clone() : position, radius };
+      best = { kind, thing, name: nameOf(kind, thing), position, radius, born: thing.born };
     }
     return best;
   }
@@ -123,13 +124,13 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       const left = position.distanceTo(flight.animal.position);
       return left < radius * 0.4 ? null : { ...ways.approach(position), fast: left > radius + 500 };
     },
-    food({ thing, position, radius }) {
+    food({ thing, position, radius, born }) {
       const { animal } = flight;
       // a gulp takes most of a swarm at once. Those who hunt one by one stay until little is left
       const isOver = ['snap', 'suction'].includes(animal.spec.feeding)
         ? thing.left < 16
         : thing.left < 6 || position.distanceTo(animal.position) < radius * 0.35;
-      return isOver || !thing.center.equals(position) ? null : ways.into(thing);
+      return isOver || thing.born !== born ? null : ways.into(thing);
     },
     gate({ thing, position, radius }) {
       // through the middle. Whoever comes from the side swims round to the front first

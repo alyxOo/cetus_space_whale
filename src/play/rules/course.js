@@ -16,12 +16,12 @@ export function createCourse({ flight, progress }) {
   let next = null; // from the story
 
   /** @param {import('../pointing.js').Goal} goal */
-  function isOver({ kind, thing, position, radius, close }) {
+  function isOver({ kind, thing, position, radius, close, born }) {
     const far = position.distanceTo(flight.animal.position);
     if (close) return far < thing.radius * GROUND.share + GROUND.more;
     if (kind in BACK) return far < radius * BACK[kind];
     // a swarm that was eaten up or left behind turns up again somewhere else
-    if (kind === 'food' && (thing.left < LEAST || !thing.center.equals(position))) return true;
+    if (kind === 'food' && (thing.left < LEAST || thing.born !== born)) return true;
     return thing.gone || far < radius + THERE;
   }
   const course = {

@@ -29,6 +29,7 @@ function turnToDay(place, tilt, toSun) {
 
 const turned = new THREE.Quaternion();
 const back = new THREE.Quaternion();
+const way = v3();
 
 /** how a world stands: with its axis in a known direction, or tilted by so many degrees forward and to the side */
 export const standOf = ({ axis, tilt = 14, lean = 8 }) =>
@@ -42,6 +43,7 @@ export function createSpin(spec, { position, toSun, still = false }) {
   const stand = standOf(spec);
   const sense = isBackwards ? -1 : 1;
   const speed = still ? 0 : turningOf(radius) * sense;
+  const axis = v3(0, 1, 0).applyQuaternion(stand);
   let angle = show ? turnToDay(globe(show[0], show[1]), stand, toSun) : 0;
   const group = new THREE.Group();
   group.position.copy(position);
@@ -53,7 +55,7 @@ export function createSpin(spec, { position, toSun, still = false }) {
     /** how it stands, without the turning */
     stand,
     /** toward its north pole */
-    axis: v3(0, 1, 0).applyQuaternion(stand),
+    axis,
     /** 1: seen from above that pole it turns counterclockwise, as most worlds do, -1: clockwise */
     sense,
     turn(dt) {
@@ -65,5 +67,7 @@ export function createSpin(spec, { position, toSun, still = false }) {
     inward: (v) => v.applyQuaternion(back.copy(group.quaternion).invert()),
     /** and out of it */
     outward: (v) => v.applyQuaternion(group.quaternion),
+    /** takes a place in space along for so many seconds, as the ground below it goes. What drifts in the air or in the sea of a world turns with it */
+    carry: (p, dt) => p.addScaledVector(way.subVectors(p, position).cross(axis), -speed * dt),
   };
 }

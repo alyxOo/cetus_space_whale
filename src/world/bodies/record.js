@@ -41,10 +41,10 @@ import { v3 } from '../../core/math.js';
  * @property {(p: Vector3) => number} floor how high the solid ground is. The same as ground(), but in a sea and under a shell of ice it is the floor, below 0,
  *   and in the clouds of a giant, which have none, it lies far below their depth
  * @property {(p: Vector3) => number} exactFloor the same just as it is drawn, only close to the eye
- * @property {{ group: import('three').Group, inward: (v: Vector3) => Vector3, outward: (v: Vector3) => Vector3, height: (d: Vector3) => number,
- *   isReady: () => boolean, readMask: () => Promise<(d: Vector3) => number> }} [own] the world in its own space, which turns: what belongs to `group` turns with it,
- *   inward() and outward() change directions, height() is that of the ground in a direction. Once it isReady(), readMask() resolves to the mask of its recipe.
- *   A star has none of this
+ * @property {{ group: import('three').Group, inward: (v: Vector3) => Vector3, outward: (v: Vector3) => Vector3, carry: (p: Vector3, dt: number) => Vector3,
+ *   height: (d: Vector3) => number, isReady: () => boolean, readMask: () => Promise<(d: Vector3) => number> }} [own] the world in its own space, which turns: what
+ *   belongs to `group` turns with it, inward() and outward() change directions, carry() takes a place in space along for so many seconds, height() is that of the
+ *   ground in a direction. Once it isReady(), readMask() resolves to the mask of its recipe. A star has none of this
  * @property {(isIn: boolean) => void} [dive] the eye is in its sea or in its clouds, or not. Then the surface is seen from below, and nothing painted is left of
  *   the clouds
  * @property {() => Promise<void>} paint gives it its ground. Until then it is smooth

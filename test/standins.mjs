@@ -106,7 +106,7 @@ export function worldOf(voyage, awake = true) {
 }
 /** swarms that turn up near the next world, as in world/swarms.js */
 export function fakeSwarms(world, eye) {
-  const swarms = Array.from({ length: 16 }, () => ({ center: v(1e9), radius: 18, left: 0, food: { kind: 'krill' } }));
+  const swarms = Array.from({ length: 16 }, () => ({ center: v(1e9), born: 0, radius: 18, left: 0, food: { kind: 'krill' } }));
   let k = 0;
   return {
     list: swarms,
@@ -140,6 +140,7 @@ export function fakeSwarms(world, eye) {
           .addScaledVector(up, Math.cos(angle) * (body.radius * (body.kind === 'star' ? 1.14 : 1) + 100))
           .addScaledVector(way, Math.sin(angle) * (body.radius * (body.kind === 'star' ? 1.14 : 1) + 100));
         s.left = 64;
+        s.born++;
       }
       this.inReach = 0;
       for (const o of swarms)
