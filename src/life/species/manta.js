@@ -15,7 +15,7 @@ function rounded(front, rear) {
 /** @type {import('./index.js').Body} */
 export const manta = {
   gait: { beat: [1.5, 5.0], sweep: 0.3, hold: 1.5, neck: 0.04, bend: 0.5, row: 0, glide: 0.45, head: 0.05 },
-  flesh: { iris: ['#4a3a26', '#2c2620'], gum: '#25222a', throat: '#08070a', horn: '#3a3438', grain: 0.6, slit: 0.95 },
+  flesh: { iris: ['#4a3a26', '#2c2620'], gum: '#a39d9b', throat: '#08070a', horn: '#3a3438', grain: 0.6, slit: 0.95 },
 
   draw: () => ({
     length: 5.6,
@@ -76,25 +76,28 @@ export const manta = {
         pure=mix(vec3(.60,.60,.59),vec3(.72,.71,.69),smoothstep(-.3,.3,n2));
       float x=abs(p.x),z=p.z,w=0.,dark=step(.86,uVar.z);
       if(part<.5&&side>0.){
-        // two mirrored patches leave a black T between them
+        // Two mirrored patches begin behind the eyes, run inward and fade out toward the wings. The black between them is a Y. That of a giant manta is a T
+        // with sharp edges
         float k=mix(.66,1.26,uVar.x),wob=.16*gn(p*1.7)+.08*gn(p*4.)+.04*gn(p*9.);
-        float front=1.-smoothstep(.80,.88,z+.24*(uVar.w-.5)+mix(.02,.22,uVar.y)*x+wob*.6),inner=smoothstep(.50,.62,x+.10*(z-.5)+wob),
-          hyp=1.-smoothstep(-.10,.42,(x-.55)*.46/k+(.80-z)*.80/k-.92+wob*1.6);
+        float front=1.-smoothstep(-.10,.16,z-min(1.7*x-.58,2.25-.87*x)+.24*(uVar.w-.5)+wob*.6),inner=smoothstep(.34,.56,x+.10*(z-.5)+wob),
+          hyp=1.-smoothstep(-.30,.42,(x-.55)*.46/k+(.80-z)*.80/k-.92+wob*1.6);
         w=front*inner*hyp;
         w*=mix(.55,1.,uVar.z)*(.55+.45*smoothstep(-.2+uVar.w*.5,.8,z));
         w=max(w,.55*smoothstep(4.4,5.,x+.2*n1)*smoothstep(-.9,-.6,z));
         w*=1.-dark*.9;
         c=mix(ink,pure*.80,w);
       }else if(part<.5){
-        float rim=smoothstep(-.02,.22,vI.w-.80+.10*n1+.05*smoothstep(1.,3.,x));
-        w=1.-rim*.88;
+        // white up to the mouth. A giant manta is black there, has a dark hind edge, large dark flares beside its last gills and spots only behind them
+        float rim=smoothstep(-.02,.16,vI.w-.93+.10*n1);
+        w=1.-rim*.55;
         w*=1.-.80*smoothstep(3.9,4.8,x+.3*n1)*(.5+.5*uVar.w);
-        w*=1.-.85*smoothstep(1.55,1.85,z+.08*n1); // the mouth is black
         vec3 q=cells(vec3(p.xz*3.1,4.));
-        float where=(1.-smoothstep(.55,1.35,x))*smoothstep(-1.75,-1.35,z)*(1.-smoothstep(-.35,.15,z)),
+        float behind=(1.-smoothstep(.55,1.35,x))*smoothstep(-1.75,-1.35,z)*(1.-smoothstep(-.35,.15,z)),
+          between=(1.-smoothstep(.20,.32,x))*smoothstep(-.5,-.2,z)*(1.-smoothstep(.75,1.05,z)),
+          along=smoothstep(.70,.80,vI.w)*(1.-smoothstep(.93,.98,vI.w))*(1.-smoothstep(2.6,3.4,x)),
           spot=(1.-smoothstep(.20,.33,q.x+.05*gn(p*9.)))*step(1.-(.30+.65*uVar.y),q.z);
-        w*=1.-spot*where*.95;
-        w*=1.-.85*exp(-dot(vec2(x-.72,z+.12),vec2(x-.72,z+.12))/.05); // dark flares beside the last gills
+        w*=1.-spot*max(behind,max(between,along))*.95;
+        w*=1.-.70*exp(-dot(vec2(x-.72,z+.12),vec2(x-.72,z+.12))/.012); // a small dark mark beside the last gills
         w*=1.-dark*.88;
         c=mix(ink*1.8,pure,w);
         c=mix(c,vec3(.020,.017,.020),slot(p)*.85);

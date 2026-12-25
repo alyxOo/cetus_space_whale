@@ -100,6 +100,9 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
       if (isSinging || holdsBreath()) return void (breathIn = BREATH.wait);
       breathIn = chance.span(...BREATH.between);
       const blow = (strength) => {
+        const body = player();
+        body.blow = 1; // its blowholes open for a moment
+        later(0.5, () => (body.blow = 0));
         effects.blow(player(), strength);
         audio.blow(player().species, { strength });
       };

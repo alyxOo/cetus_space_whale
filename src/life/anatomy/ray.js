@@ -30,6 +30,7 @@ export function buildRay(build, form, fine) {
     holes: [],
     girth: reach,
     depth: 0.48,
+    backFin: 0, // it is small and stiff
     mouth: [0, 0, 2.15],
     melon: null,
     // the tips of its wings, and two points on their rear edges

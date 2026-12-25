@@ -1,11 +1,33 @@
 // What the bodies are made of, and how they hold themselves. Without a picture.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SPECIES_IDS } from '../src/data/species.js';
+import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { OFF_CHART, PART } from '../src/life/anatomy/parts.js';
 import { createAnimal } from './bodies.mjs';
 
 const DT = 1 / 60;
+
+test('blowholes and back fins are where nature has put them', () => {
+  for (const species of SPECIES_IDS) {
+    const animal = createAnimal(species, { detail: 'low' });
+    animal.uniforms.uWave.value[1] = 0; // it lies still
+    animal.place();
+    const sides = animal.blowholes.map(({ x }) => Math.sign(Math.round((x / animal.length) * 1000)));
+    assert.equal(sides.length, SPECIES[species].blowholes, species);
+    // the left side is +x. A sperm whale has its only one on the left, the other toothed whales in the middle
+    const expected = { 0: [], 1: [species === 'spermwhale' ? 1 : 0], 2: [1, -1] }[sides.length];
+    assert.deepEqual(sides, expected, `${species}: its blowholes are on the wrong side`);
+    const height = animal.uniforms.uBackFin.value / animal.length;
+    if (['spermwhale', 'narwhal', 'manta'].includes(species)) assert.equal(height, 0, `${species} has a back fin that bends`);
+    else assert.ok(height > 0.015 && height < 0.3, `${species}: its back fin is ${height.toFixed(3)} of its length high`);
+  }
+  const [bull, cow] = [true, false].map((wanted) => {
+    let animal = null;
+    for (let seed = 1; animal?.bull !== wanted; seed++) animal = createAnimal('orca', { seed, detail: 'low' });
+    return animal.uniforms.uBackFin.value;
+  });
+  assert.ok(bull > 1.7 * cow, `the back fin of an orca bull is ${bull.toFixed(2)} units high, that of a cow ${cow.toFixed(2)}`);
+});
 
 test('head and spine bend the same way, also on its back', () => {
   for (const species of SPECIES_IDS) {

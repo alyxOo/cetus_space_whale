@@ -1,6 +1,7 @@
 // The scalloped hammerhead: its head is a wing with an eye at each end.
 import { curve } from '../../core/math.js';
 import { createFin } from '../anatomy/fins.js';
+import { LIPS, UNDERSIDES } from '../anatomy/parts.js';
 
 /** @type {import('./index.js').Body} */
 export const hammerhead = {
@@ -116,9 +117,16 @@ export const hammerhead = {
   skin: {
     wash: [0.32, 0.29, 0.25],
     belly: [0.8, 0.78, 0.75],
+    // the closed mouth: an arch below the head. Both lips lie in one row of the picture, on the right side and on the left
+    share: `
+      float lips(float s){
+        float y=gl_FragCoord.y/uUnder*${UNDERSIDES},off=min(abs(y-${LIPS[0].toFixed(4)}),abs(y-${LIPS[1].toFixed(4)}));
+        return (1.-smoothstep(.002,.008,off))*smoothstep(.060,.066,s)*(1.-smoothstep(.120,.134,s));
+      }`,
     relief: `
       h+=grain(p)*.45+.0008*gn(p*vec3(95.,95.,60.));
       if(part<.5){
+        h-=.010*lips(s);
         h-=.040*slits(s,f,.30,.60);
         h+=.012*slits(s+.005,f,.30,.60);
         h-=.0035*exp(-pow((f-.36)/.006,2.))*smoothstep(.26,.32,s);
@@ -132,6 +140,7 @@ export const hammerhead = {
       else if(part<1.5){low=under;}
       else if(part<2.5)low=0.;
       c=mix(bronze,belly,low);
+      if(part<.5)c*=1.-.8*lips(s);
       if(part<1.5&&part>.5)c=mix(c,vec3(.035,.032,.030),under*smoothstep(.80,.93,u)*.85);
       if(part>10.5)c=mix(bronze,vec3(.05,.045,.04),smoothstep(.75,.95,u)*.5);
       if(part>1.5&&part<2.5&&gl_FragCoord.y>uUnder)c=mix(c,vec3(.05,.045,.04),smoothstep(.7,.95,u)*.6);
