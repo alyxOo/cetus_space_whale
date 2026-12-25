@@ -43,7 +43,7 @@ export function createLessons({ world, flight, swarms, hud, voice }) {
     sing: () => !!voice.hearing && state.song > 30,
     dive: () => !!ground() && isOpen(ground()) && !flight.sea,
     ram: () => !!ground()?.ice && !flight.sea,
-    ride: () => !!ground() && hasGeyser(),
+    ride: () => !!ground() && hasGeyser() && !flight.sea,
     rub: () => flight.touch.strength > 0.3,
     call: () => state.seconds > 45,
     roll: () => state.seconds > 70,

@@ -25,7 +25,7 @@ const ALL = Object.keys(texts.lessons).sort();
 
 test('every lesson is taught at some moment, and learned by doing it', () => {
   const taught = new Set();
-  const hud = /** @type {any} */ ({ teach: (id) => taught.add(id), say() {} });
+  const hud = /** @type {any} */ ({ teach: (id) => taught.add(id), learned() {}, say() {} });
   const flight = {
     animal: { position: new Vector3(), length: SPECIES.humpback.length, spec: SPECIES.humpback },
     near: null,
@@ -59,6 +59,10 @@ test('every lesson is taught at some moment, and learned by doing it', () => {
   for (vent.kind of ['volcano', 'sparks', 'whirl']) step();
   assert.ok(!taught.has('ride'), 'it speaks of geysers');
   vent.kind = 'geyser';
+  flight.sea = flight.near;
+  step();
+  assert.ok(!taught.has('ride'), 'it stands up on the ice, and nobody down in the sea sees it');
+  flight.sea = null;
   flight.touch.strength = 0.5;
   step();
   // and an animal that listens
