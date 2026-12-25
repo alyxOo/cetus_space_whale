@@ -8,8 +8,8 @@ import { createNames } from './names.js';
 const TINT = 0.12; // so far round the colour wheel, at most, two of the same kind differ. With more nobody would know what they are
 
 /**
- * random: the numbers of the whole sky. As many are drawn as ever, or everything after them would change. What was invented later draws from numbers of its own.
- * names: those of the worlds, which are taken
+ * random: the numbers of the whole sky. As many are drawn as ever, or everything after them would change. What was invented later draws from
+ * numbers of its own. names: those of the worlds, which are taken
  * @returns {import('../../nebulae.js').Nebula[]}
  */
 export function inventNebulae(story, { seed, random, names }) {

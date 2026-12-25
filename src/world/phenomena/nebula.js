@@ -1,4 +1,5 @@
-// A nebula as a landmark. The picture itself marches through its gas, see render/gas.js. Here stands the rest: the stars in it, and the sparks around you.
+// A nebula as a landmark. The picture itself marches through its gas, see render/gas.js. Here stands the rest: the stars in it, and the sparks
+// around you.
 import { linear, max, v3 } from '../../core/math.js';
 import { NEBULAE } from '../../data/nebulae.js';
 import { GAS_AT, gasUniforms } from '../../render/gas.js';

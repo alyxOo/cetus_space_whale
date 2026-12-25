@@ -1,4 +1,5 @@
-// What it sounds like inside each kind of nebula: a breath of wind in its own colour, and a few thin tones that swell and fade. All of it stays far behind the music.
+// What it sounds like inside each kind of nebula: a breath of wind in its own colour, and a few thin tones that swell and fade. All of it stays
+// far behind the music.
 import { ringing } from './ringing.js';
 
 /**

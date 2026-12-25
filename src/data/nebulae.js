@@ -1,11 +1,13 @@
 // The kinds of nebulae, after the real ones: what each of them is made of, what there is to do in it, and what is true about it.
-// One formula draws them all, see render/gas.js. What makes a kind what it is are the numbers in its `look`, so another kind is one more entry in this table.
+// One formula draws them all, see render/gas.js. What makes a kind what it is are the numbers in its `look`, so another kind is one more entry in
+// this table.
 import { grownLandmark } from './map.js';
 import { GROWTH } from './scale.js';
 
 /**
- * What the gas of a kind looks like. Places and lengths count from the middle of the nebula, in its radius. A noise is a number that changes softly from place to
- * place, around 0 and rarely beyond 0.3. There are four of them, always in this order: the coarse one, the fine one, the finest one, and one of middling size.
+ * What the gas of a kind looks like. Places and lengths count from the middle of the nebula, in its radius. A noise is a number that changes
+ * softly from place to place, around 0 and rarely beyond 0.3. There are four of them, always in this order: the coarse one, the fine one, the
+ * finest one, and one of middling size.
  *
  * @typedef {object} Look
  * @property {number[]} grain how fine the coarse, the fine and the finest noise are. The middling one belongs to the fine one
@@ -14,7 +16,8 @@ import { GROWTH } from './scale.js';
  * @property {number} [comb] 0: lumps, toward 1: strands along the axis
  * @property {number[]} [axis] x, y, z
  * @property {number[]} [heart] x, y, z of the star that lights it. How far something is counts from here
- * @property {number[]} [waist] an hourglass around the axis instead of a ball: the radius of its waist, squared, and how fast it opens. The wall is at 1 then
+ * @property {number[]} [waist] an hourglass around the axis instead of a ball: the radius of its waist, squared, and how fast it opens. The wall
+ *   is at 1 then
  * @property {number} [wobble] how far the coarse noise dents everything
  * @property {boolean} [thin] the first shell is so thin that each step has to look where it crosses it
  * @property {number[][]} shells two of them: how far from the heart, how thick, how bright. One at 0 is no shell but a ball
@@ -45,7 +48,8 @@ import { GROWTH } from './scale.js';
  */
 
 /**
- * called: what one of them is called in an endless sky. stars: x, y, z and how large they shine, in its radius. sparks: two colours for the sparks around you
+ * called: what one of them is called in an endless sky. stars: x, y, z and how large they shine, in its radius. sparks: two colours for the sparks
+ * around you
  * @type {Record<string, { called: (name: string) => string, todo: string, facts: string[], stars?: number[][], sparks: string[], look: Look }>}
  */
 export const NEBULAE = {
@@ -269,8 +273,9 @@ export const NEBULAE = {
  */
 /**
  * a nebula in its real size
- * @param {{ gas: string, id: string, name: string, position: import('three').Vector3, radius: number, stretch?: number[], look?: Partial<Look>, facts?: string[],
- *   todo?: string }} entry gas: its kind. stretch: how much longer it is along x, y and z. look, facts, todo: what is different from others of its kind
+ * @param {{ gas: string, id: string, name: string, position: import('three').Vector3, radius: number, stretch?: number[], look?: Partial<Look>,
+ *   facts?: string[], todo?: string }} entry gas: its kind. stretch: how much longer it is along x, y and z. look, facts, todo: what is different
+ * from others of its kind
  * @returns {Nebula}
  */
 export function nebula({ gas, look, stretch = [1, 1, 1], ...own }) {
