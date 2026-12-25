@@ -1,8 +1,9 @@
 // A magnified strip of one element in several states. usage: node test/ui/zoom.mjs  (the mouth of each kind of animal)
 import path from 'node:path';
-import { createPage, open, takeSlot } from './page.mjs';
+import { claimSlot } from '../slots.mjs';
+import { createPage, open } from './page.mjs';
 
-await takeSlot();
+await claimSlot();
 const problems = [];
 const { browser, page } = await open(await createPage(), { size: [560, 150], scale: 2.5, problems });
 await page.evaluate(() => ui.paintBackground('/title.jpg'));

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, afterEach, before, test } from 'node:test';
 import { pack, unpack } from '../../src/play/savefile.js';
-import { createPage, open, takeSlot } from './page.mjs';
+import { claimSlot } from '../slots.mjs';
+import { createPage, open } from './page.mjs';
 
 const skip = !fs.existsSync('/usr/bin/google-chrome') && 'needs Chrome';
 const NAME = 'cetus-space-whale-save.json';
@@ -26,7 +27,7 @@ const problems = [];
 
 before(async () => {
   if (skip) return;
-  await takeSlot();
+  await claimSlot();
   html = await createPage();
 });
 afterEach(async () => {

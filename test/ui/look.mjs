@@ -1,7 +1,8 @@
 // Takes pictures of the interface. usage: node test/ui/look.mjs scene,scene,... [size,size,...] [background] [new]
-// sizes: phone side tablet laptop desktop wide small. Pictures go to shots/ui-<scene>-<size>.jpg. new: nothing is saved yet
+// sizes: tiny small phone side tablet laptop desktop wide. Pictures go to shots/ui-<scene>-<size>.jpg. new: nothing is saved yet
 import path from 'node:path';
-import { createPage, open, takeSlot } from './page.mjs';
+import { claimSlot } from '../slots.mjs';
+import { createPage, open } from './page.mjs';
 
 const SIZES = {
   small: [320, 568],
@@ -34,7 +35,7 @@ const SAVED = {
 };
 const [scenes, sizes = 'laptop', background = 'title.jpg', fresh] = process.argv.slice(2);
 const problems = [];
-await takeSlot();
+await claimSlot();
 const html = await createPage();
 for (const size of sizes.split(',')) {
   const { browser, page } = await open(html, { size: SIZES[size], touch: TOUCH.has(size), saved: fresh ? {} : SAVED, problems });
@@ -64,4 +65,4 @@ for (const size of sizes.split(',')) {
   await browser.close();
 }
 console.log([...new Set(problems)].join('\n') || 'console clean');
-process.exit(0);
+process.exit(problems.length ? 1 : 0);
