@@ -1,6 +1,6 @@
 // Plays the pieces: a synthwave band whose players join in as more worlds wake, and who play softer or wilder with the mood.
 // Everything is planned a moment ahead on the clock of the sound card, so it stays in time whatever the picture does.
-import { clamp, floor, max, sin, TAU } from '../core/math.js';
+import { clamp, floor, sin, TAU } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 import { createArrangement } from './music/arrangement.js';
 import { createForm } from './music/form.js';
@@ -91,8 +91,8 @@ export function createMusic(engine, pieceId, { seed = 1 } = {}) {
     degree,
     /** a note that always fits: step k of the five-note scale */
     sweet: (k) => noteOf(piece.sweet, k),
-    /** the chord that is sounding */
-    chord: () => passage?.chords[max(0, (step - 1) >> 4)].notes ?? A_MINOR,
+    /** the chord that is sounding. step has moved on already, after the last sixteenth of a part to the beginning of the next one */
+    chord: () => passage?.chords[((step + STEPS - 1) % STEPS) >> 4].notes ?? A_MINOR,
     stop: (seconds = 1.5) => mixer.close(seconds),
   };
 }

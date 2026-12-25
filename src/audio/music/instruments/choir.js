@@ -13,6 +13,6 @@ export function createChoir(engine, fader, random) {
   return (at, seconds, notes) => {
     const { body, wave } = createNote(engine, fader, { at, seconds, attack: seconds * 0.3, hold: 0.9, decay: 1, release: 0.5 });
     const throat = gain(1, ...MOUTH.map(({ pitch, q, level }) => filter('bandpass', pitch, q, gain(level, body))));
-    for (const note of notes.slice(-3)) wave('sawtooth', note + 12, throat, random.span(-9, 9));
+    for (const note of notes) wave('sawtooth', note + 12, throat, random.span(-9, 9));
   };
 }

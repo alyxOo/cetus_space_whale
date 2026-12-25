@@ -26,15 +26,23 @@ export function createFanfares({ context, gain, filter, swing, hiss, thud, out }
       for (const cents of [-9, 9]) swing(hertz(note), color, { type: 'sawtooth', cents, at, until: at + seconds + 2 });
   };
 
+  /** so many notes of the five-note scale above this one */
+  function climb(note, steps) {
+    const { sweet } = currentMusic();
+    let k = 0;
+    while (sweet(k) <= note) k++;
+    return steps ? sweet(k + steps - 1) : note;
+  }
+
   return {
-    /** n: how many gates in a row */
+    /** n: how many gates in a row. Each of them sounds a step higher */
     gate(n = 1) {
       const at = context.currentTime;
       const chord = currentMusic().chord();
       chord.forEach((note, i) =>
         ping({ at: at + i * 0.035, note: note + 12, seconds: 0.5, level: 0.06, type: 'sawtooth', bright: 2600, to: echoing }),
       );
-      ping({ at: at + 0.14, note: chord.at(-1) + 24 + min(n - 1, 5) * 2, seconds: 0.5, level: 0.05, to: echoing });
+      ping({ at: at + 0.14, note: climb(chord.at(-1) + 24, min(n - 1, 5)), seconds: 0.5, level: 0.05, to: echoing });
       hiss({
         at,
         shape: [
