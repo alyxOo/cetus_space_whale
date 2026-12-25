@@ -115,9 +115,10 @@ const audio = {
   splash: (strength, isLeap) => note('splash', isLeap),
 };
 /** the display. last: what it got to show in the last frame */
-export const hud = { last: null, learned: new Set() };
+export const hud = { last: null };
+const lessons = (await import('../src/play/hud/lessons.js')).createLessons({ announce() {}, isBusy: () => false });
 const display = {
-  ...{ hover() {}, show() {}, flash() {}, teach() {}, learned: (id) => hud.learned.add(id) },
+  ...{ hover() {}, show() {}, flash() {}, teach: lessons.teach, learned: lessons.learned },
   ...{ say: (text) => note('say', text), arrive: (name) => note('arrive', name), update: (dt, view) => (hud.last = view) },
 };
 /** the hands, as play/input.js would tell it. taps, click and look are taken once, everything else lasts until it is changed */

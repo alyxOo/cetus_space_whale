@@ -1,7 +1,7 @@
 // Whole journeys: what a player goes through between the title and the finale, with the real rules, animals and landmarks but without a page
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { game, run } from './whole.mjs';
+import { game, hands, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
 
@@ -20,4 +20,27 @@ test('every landmark can be found, also those that lie right above a world', asy
     game.leave();
   }
   assert.equal(state.mode, 'title');
+});
+
+test('lessons are learned by your own hands, not by the autopilot', async () => {
+  const known = () => saved('lessons') ?? [];
+  await game.start({ voyage: 'cetus', fresh: true });
+  run(4);
+  assert.deepEqual(known(), [], 'at first it turns to its goal by itself');
+  game.setAuto(true);
+  let isSung = false;
+  run(60, () => void (isSung ||= sound.isSinging));
+  assert.ok(isSung && state.krill > 0, 'it has eaten and sung by itself');
+  assert.deepEqual(known(), ['autopilot']);
+  game.setAuto(false);
+  hands.sing = true;
+  hands.steer = { x: 1, y: 0 };
+  run(1);
+  hands.sing = false;
+  hands.steer = { x: 0, y: 0 };
+  hands.taps.push('call', 'rollLeft');
+  hands.look = { x: 0.2, y: 0, zoom: 1, held: true };
+  run(1);
+  assert.deepEqual(known().sort(), ['autopilot', 'call', 'look', 'roll', 'sing', 'steer']);
+  game.leave();
 });
