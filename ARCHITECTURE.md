@@ -123,7 +123,7 @@ Only `play/hud/`, `play/menus/`, `play/page/` and `play/input/` touch the page. 
 - **A voyage**: a file of the same shape in `data/voyages/`, a list in `data/phenomena/`, its texts in `data/texts/menus.js`, a piece of music in `audio/music/`
 - **A landmark**: an entry in `data/phenomena/` and a maker for its `kind` in `world/phenomena/`
 - **An animal**: the same id in `data/species.js`, `life/species/` (shape, skin, gait), `life/social.js` and `life/social/pairs.js` (groups, distances, moods), `life/groups/company.js`, `life/steering/ghost.js` and `outline.js`,
-  `audio/calls/`, `play/autopilot/temper.js` (habits) and `data/texts/animals.js`
+  `audio/calls/` (voice), `audio/sounds/eating.js` and `audio/sounds/breathing.js` (size of its mouth and its breath), `play/autopilot/temper.js` (habits) and `data/texts/animals.js`
 - **A kind of food**: its habits in `world/swarms/habits.js`, its body in `world/prey.js`, its movement and skin in `world/swarms/singles/picture.js`, its name in `data/texts/swimming.js`, and somebody who `eats` it
 - **A shape, a mood or a whim of a group**: an entry in `life/groups/shapes.js` (`feeding.js` when they eat), `moods.js` or `whims.js`, and its name in `life/social.js`. A test tells you if one is missing
 - **A graphics option**: an entry in `data/graphics.js`, its words in `data/texts/menus.js`, and whoever draws asks `graphicsNow()`
