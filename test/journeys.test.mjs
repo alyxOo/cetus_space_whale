@@ -1,7 +1,7 @@
 // Whole journeys: what a player goes through between the title and the finale, with the real rules, animals and landmarks but without a page
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { game, hands, hideTab, menus, run, saved, sound } from './whole.mjs';
+import { events, game, hands, hideTab, menus, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
 
@@ -61,5 +61,28 @@ test('there is sound again when you come back from another tab', async () => {
   hideTab(true);
   hideTab(false);
   assert.ok(sound.isOn);
+  game.leave();
+});
+
+test('a cloud ends where you leave the voyage', async () => {
+  const dive = () => {
+    const { flight, world } = game.parts;
+    const [{ position }] = world.clouds;
+    flight.put(position.clone(), position.clone().add({ x: 100, y: 0, z: 0 }));
+    run(2);
+    assert.ok(sound.isMuffled && flight.under, 'everything sounds dull in there');
+    game.pause(true);
+  };
+  await game.start({ voyage: 'cetus' });
+  dive();
+  game.leave();
+  assert.equal(sound.isMuffled, false, 'not on the title');
+  events.length = 0;
+  await game.start({});
+  run(2);
+  assert.ok(!events.some(([what]) => what === 'splash'), 'and it does not leap out of nothing at the next start');
+  dive();
+  await game.start({ voyage: 'solar' });
+  assert.equal(sound.isMuffled, false, 'nor in another voyage');
   game.leave();
 });

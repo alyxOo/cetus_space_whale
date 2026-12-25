@@ -86,6 +86,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
       facing(animal.heading, a.subVectors(lookAt, position).normalize(), UP);
       animal.axes();
       Object.assign(flight, { speed: START * flight.brisk, boost: 0, yaw: 0, lift: 0 });
+      passages.leave(flight);
       flight.look();
     },
     /** where it is: the closest world, the height above it, the room around and which way is up */

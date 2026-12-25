@@ -57,6 +57,12 @@ export function createPassages({ world, gates, phenomena, on }) {
     get under() {
       return under;
     },
+    /** it was put somewhere else, so it is out of the cloud without a leap */
+    leave(flight) {
+      flight.cloud = 0;
+      if (under) on.surface(false);
+      under = false;
+    },
     /** before: where the animal was one step ago */
     step(dt, flight, before) {
       passGate(flight, before, dt);

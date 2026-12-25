@@ -103,6 +103,7 @@ async function load(id, seed) {
   g.rules.restore();
   menus.setVoyage({ ...voyage, bodies: world.bodies }, phenomena.list);
   audio.piece(id, seed);
+  audio.inCloud(false); // the last voyage may have ended in one
   g.ambience = createAmbience({ ...g, audio, effects, hud });
   screen.onResize = (height) => {
     swarms.pixels = height / Math.tan((29 * Math.PI) / 180) / 2;
