@@ -179,7 +179,7 @@ const GLOW = `
     float up=part<.5&&uKind<1.5?1.-smoothstep(.36,.58,vI.w):.5;
     vec3 g=mix(cy,vec3(1.,.55,.75),fract(z.z*13.))*on*up*(exp(-d*d/(r*r*.07))*1.1+exp(-d*d/(r*r*1.2))*.05)*smoothstep(.16,.30,part<.5?s:1.)
       *(.25+.35*(.5+.5*sin(uT*1.4+z.z*60.)))*(.5+1.5*uSing);
-    float along=part<.5?s:part<1.5?.34+vI.z*.30:.95+vI.z*.12;
+    float along=part>.5&&part<1.5?.34+vI.z*.30:part>1.5&&part<2.5?.95+vI.z*.12:s; // out into the side fins and the tail. All others are lit as it passes
     g+=mix(cy,pk,clamp(s,0.,1.))*exp(-pow((along-uPulse)*11.,2.))*.30*(.25+pow(1.-nv,2.));
     o+=g*uLight*uGlow;
   }`;
