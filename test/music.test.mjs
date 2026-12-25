@@ -59,6 +59,24 @@ test('the bass stays in the chord and in the key, also where the chord does not 
   assert.ok(strokes > 1000);
 });
 
+test('the music has recovered from one kick drum before the next one makes it dip again', () => {
+  for (const [id, { bpm, kick, parts }] of Object.entries(PIECES))
+    for (const rhythm of kick)
+      for (const mood of ['travel', 'near']) {
+        const sixteenth = 60 / bpm / 4;
+        let until = 0;
+        const dip = (at, seconds) => {
+          assert.ok(at >= until, `${id}, ${rhythm}, ${mood}: a kick at ${at}, but the dip of the last one goes on until ${until}`);
+          until = at + seconds;
+        };
+        const quiet = '................';
+        const passage = { ...parts.a, bass: quiet, snare: quiet, hat: quiet, kick: rhythm };
+        const { play } = createArrangement(BAND, { plays: (name) => name === 'kick', dip }, sixteenth);
+        for (let k = 0; k < 128; k++) play({ at: k * sixteenth, bar: k >> 4, beat: k % 16, open: 0.5, mood, passage });
+        assert.ok(until > 0);
+      }
+});
+
 test('the choir never holds a note that hurts when the next chord comes, and it is never silent', () => {
   playAll(({ id, part, chords }) => {
     let until = 0;
