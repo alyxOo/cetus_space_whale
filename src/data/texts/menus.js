@@ -200,6 +200,7 @@ export const menus = {
     /** where to look. where: from texts.compass, far: a rounded number of fathoms */
     lookLater: 'Open the logbook while you swim, and it tells you where to look.',
     look: (where, far) => `Look ${where}, about ${far.toLocaleString('en-US')} fathoms from here.`,
+    comes: 'This one comes to you. Swim on, and look up now and then.', // shooting stars
     livesUnknown: (where) => `Said to live near a place that you have not found yet, ${where}.`,
     roams: 'It roams between the worlds. Listen for its voice.',
     roamsSilent: 'It roams between the worlds, mostly where there is plenty to eat.',

@@ -51,6 +51,14 @@ const openAt = (tab, entry, known = []) =>
     { voyage: { id, homes, main, bodies }, sights, tab, entry, known },
   );
 
+test('nobody is sent to a meteor shower, because it comes to you', { skip }, async () => {
+  const { line, words, canSwim, marks } = await openAt('phenomena', 'meteors');
+  assert.equal(line, '', 'it has no distance');
+  assert.deepEqual(words, [texts.logbook.comes]);
+  assert.equal(canSwim, false);
+  assert.equal(marks, bodies.length + sights.length - 1, 'and no mark on the chart');
+});
+
 test('a world is as far away as the display says: to its ground, not to its middle', { skip }, async () => {
   const world = bodies.find((body) => body.id === 'menkar');
   const far = Math.hypot(world.position.x - 9000, world.position.y - 1000, world.position.z - 12000) - world.radius;

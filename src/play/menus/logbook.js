@@ -33,7 +33,9 @@ function describeWorld(body) {
 }
 function describePhenomenon(thing) {
   const isKnown = thing.id in logbook.phenomena;
-  return { ...take(thing), known: isKnown, bright: isKnown, status: isKnown ? texts.logbook.seen : '' };
+  const entry = { ...take(thing), known: isKnown, bright: isKnown, status: isKnown ? texts.logbook.seen : '' };
+  // shooting stars have no place of their own. While none fall, they wait far away from everything, and nobody should be sent there
+  return thing.kind === 'meteors' ? { ...entry, position: null, comes: true } : entry;
 }
 function describeAnimal(species) {
   const friend = isFriend(species);
@@ -136,7 +138,7 @@ export function createLogbook({ screens, setCourse, resume }) {
       make('h3', {}, known ? entry.name : '?'),
       known && entry.line && line(entry.line),
       entry.waits && line(words.awaken),
-      species ? line(whereItLives(species)) : !known && line(lookFor(entry)),
+      species ? line(whereItLives(species)) : !known && line(entry.comes ? words.comes : lookFor(entry)),
       species && known && line(texts.eats(Object.keys(SPECIES[species].eats))),
       species && !isFriend(species) && trustDots(species),
       known && make('ul', {}, ...entry.facts.map((fact) => make('li', {}, fact))),
