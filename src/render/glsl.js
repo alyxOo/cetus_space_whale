@@ -6,7 +6,7 @@ import { SINK } from './water.js';
 // ambient(n, s)   soft light on a surface facing n
 // shine(n, v, l, r)  highlight for roughness r
 // deep(c, w)      colour c at world position w, sunk into the haze of distance
-// sunk(c, w)      the same in a sea or in the clouds of a giant, see water.js. SOLID() does it for everybody
+// sunk(c, w)      the same in a sea, see water.js. SOLID() does it for everybody
 // VOL(p)          tileable noise, .r coarse, .g fine, both around 0.5
 export const COMMON = `precision highp sampler3D;
 uniform float uT,uLife,uBeat,uStill,uHaze,uSize,uUnder; uniform vec3 uSunP,uSunlight,uTint; uniform sampler3D uVol;

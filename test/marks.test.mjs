@@ -5,7 +5,7 @@ import { Group, Vector3 } from 'three';
 import { advanceClock, createAnimal } from './bodies.mjs';
 import { SPECIES } from '../src/data/species.js';
 
-const { renderer } = await import('../src/render/stage.js');
+const { renderer, shared } = await import('../src/render/stage.js');
 const { createMarks } = await import('../src/world/bodies/marks.js');
 
 const DT = 1 / 30;
@@ -72,4 +72,21 @@ test('whoever comes to another world has a shadow there at once, although the fu
   assert.ok(isShaded(one, 5) && hasMarks(one), 'nor when it has come back to the first one');
   assert.equal(drawn.body, 0, 'and there the old furrow is still seen');
   marks.dispose();
+});
+
+test('a furrow in the floor of a sea looks like one in sand, whatever the land above is made of', () => {
+  const lookOf = (stuff, isUnder) => {
+    const body = worldAt(0, 0, stuff);
+    const { marks, swim } = stage();
+    marks.add(body, new Vector3(0, R, 0), { kind: 'furrow', wide: 2 });
+    shared.uUnder.value = isUnder ? 1 : 0; // the eye is in the sea
+    swim(0.2, body, 5);
+    shared.uUnder.value = 0;
+    marks.dispose();
+    return marks.uniforms.uMarkLook.value.toArray();
+  };
+  for (const stuff of ['ice', 'snow', 'earth', 'leaves']) {
+    assert.deepEqual(lookOf(stuff, true), lookOf('sand', false), stuff);
+    assert.notDeepEqual(lookOf(stuff, false), lookOf('sand', false), stuff);
+  }
 });

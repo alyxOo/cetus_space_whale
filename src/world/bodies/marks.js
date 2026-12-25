@@ -345,7 +345,8 @@ export function createMarks() {
       worn.own.inward(toEye.subVectors(eye, worn.position)).normalize();
       const moved = toEye.distanceTo(b.set(middle.value.x, middle.value.y, middle.value.z)) * worn.radius;
       uniforms.uMarkCtr.value.copy(worn.position);
-      uniforms.uMarkLook.value.fromArray(LOOKS[worn.stuff] ?? LOOKS.dust);
+      const stuff = shared.uUnder.value > 0.5 ? 'sand' : worn.stuff; // the floor of every sea is made of that
+      uniforms.uMarkLook.value.fromArray(LOOKS[stuff] ?? LOOKS.dust);
       if (isNew || since > AGED || moved > MOVED * view) {
         aim(toEye);
         if (hasMarks) drawMap();
