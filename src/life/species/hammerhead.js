@@ -120,7 +120,7 @@ export const hammerhead = {
     // the closed mouth: an arch below the head. Both lips lie in one row of the picture, on the right side and on the left
     share: `
       float lips(float s){
-        float y=gl_FragCoord.y/uUnder*${UNDERSIDES},off=min(abs(y-${LIPS[0].toFixed(4)}),abs(y-${LIPS[1].toFixed(4)}));
+        float y=gl_FragCoord.y/uBelow*${UNDERSIDES},off=min(abs(y-${LIPS[0].toFixed(4)}),abs(y-${LIPS[1].toFixed(4)}));
         return (1.-smoothstep(.002,.008,off))*smoothstep(.060,.066,s)*(1.-smoothstep(.120,.134,s));
       }`,
     relief: `
@@ -143,7 +143,7 @@ export const hammerhead = {
       if(part<.5)c*=1.-.8*lips(s);
       if(part<1.5&&part>.5)c=mix(c,vec3(.035,.032,.030),under*smoothstep(.80,.93,u)*.85);
       if(part>10.5)c=mix(bronze,vec3(.05,.045,.04),smoothstep(.75,.95,u)*.5);
-      if(part>1.5&&part<2.5&&gl_FragCoord.y>uUnder)c=mix(c,vec3(.05,.045,.04),smoothstep(.7,.95,u)*.6);
+      if(part>1.5&&part<2.5&&gl_FragCoord.y>uBelow)c=mix(c,vec3(.05,.045,.04),smoothstep(.7,.95,u)*.6);
       float sc=scratch(p,2.0,.014,.35);
       c=mix(c,vec3(.27,.25,.22),sc*.5*uVar.z*(1.-low));
       c*=.94+.12*gn(p*vec3(24.,24.,24.));
