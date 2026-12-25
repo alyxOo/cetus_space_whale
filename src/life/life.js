@@ -7,7 +7,7 @@ import { PHENOMENA } from '../data/phenomena.js';
 import { camera, scene as stage } from '../render/stage.js';
 import { createEscorts } from './escorts.js';
 import { gatheringPlace } from './gathering.js';
-import { begin, createScene, isBound, onCalf, updateGroup } from './groups.js';
+import { begin, createScene, isBound, lift, onCalf, updateGroup } from './groups.js';
 import { createJellyfish } from './jellyfish.js';
 import { createAnswers } from './life/answers.js';
 import { createClosest } from './life/closest.js';
@@ -162,6 +162,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
         const toy = jellyfish.nearest(player.position, player.length * 4);
         const resting = player.speed < player.length; // whoever swims less than its own length in a second takes a nap
         calf.update(dt, { danger: isDangerous(player), resting, prey: toy?.position ?? null });
+        if (scene.planet && scene.planet.kind !== 'star') lift(calf.animal, scene.planet, world); // out of the ground on which its mother lies
         calf.animal.look = lookFor(calf.animal, calf, dt);
       }
       family.update(dt);

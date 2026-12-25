@@ -13,6 +13,7 @@ const WHISPER = 16; // the whisper of a calf carries about 30 metres
 const WHISPERS = [35, 100]; // seconds from one whisper to the next
 const ANSWERS = [12, 30]; // the same once it is old enough to call
 const CRUMBS = 3; // sparks that fly when a calf has caught something
+const SPLASHES = 420; // units, farther away nobody hears one
 const FAINT = { every: [70, 190], from: 900, to: 2600 }; // voices from far away: seconds between two of them, and how far away in units
 const SILENT = new Set(['rest', 'hunt']);
 const ECHOES = { within: 700, strength: 0.4, count: 4 }; // units from you. What the song of others does to the ground below them, compared with yours
@@ -67,6 +68,11 @@ export function createVoices({ world, scene, groups, effects, audio, chance }) {
       later(0.5, () => (body.blow = 0));
       effects.blow(body, strength);
       audio.blow(body.species, { ...placeInEar(body), strength, size: body.length / body.spec.length });
+    },
+    /** it has gone into a sea, or come out of it. strength: 0 to 1 */
+    splashed(body, strength, isIn) {
+      const { distance } = placeInEar(body);
+      audio.splash((0.12 + 0.5 * strength) * clamp(1 - distance / SPLASHES), !isIn);
     },
     /** what a calf does, yours and the wild ones, see createCalf() */
     young: {

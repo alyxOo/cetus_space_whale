@@ -3,6 +3,8 @@ import { Quaternion, Vector3 } from 'three';
 import { acos, clamp, damp, lerp, max, min, sin, smoothstep, sqrt } from '../../core/math.js';
 import { feeling, MANNERS } from '../social.js';
 import { share, steer } from '../steering.js';
+import { isUnder, roomBelow } from './depths.js';
+import { settle } from './frame.js';
 import { chooseGoal } from './goals.js';
 import { attend, begin } from './moods.js';
 import { TOO_FAST } from './scene.js';
@@ -12,6 +14,7 @@ import { shapeOf } from './shapes.js';
 /** @import { Scene } from './scene.js' */
 
 const PACES = { wary: 1.8, leave: 1.4, rest: 0.4, longWay: 1.3 }; // compared with cruising
+const LEAPS = 0.8; // the share of its hurried speed at which a group comes up out of the sea
 const LONG_WAY = 700; // units: whoever has to go farther does not dawdle
 const HURRY = 700; // units a second on top of that, where nobody sees them
 const RESTLESS = [60, 120]; // seconds until they want to see you again after they have been close
@@ -28,6 +31,7 @@ const toGo = new Quaternion();
  */
 export function guide(group, dt, scene) {
   const { mood, cruise, motion } = group;
+  if (isLostBelowIce(group, scene)) comeUpElsewhere(group, scene);
   aim.copy(group.goal).sub(group.centre);
   if (hasArrived(group)) {
     if (group.restless <= 0 && group.far < 500) group.restless = group.random.span(...RESTLESS);
@@ -66,6 +70,7 @@ function usualPace(group, left) {
   if (mood === 'flee') return dash;
   if (mood === 'wary') return cruise * PACES.wary;
   if (mood === 'leave') return lerp(cruise * PACES.leave, dash * 0.8, smoothstep(0, 5, group.since));
+  if (group.leaps) return dash * LEAPS;
   if (still) return cruise * pace;
   const calm = cruise * pace * (mood === 'rest' ? PACES.rest : 1);
   return left > LONG_WAY ? max(calm, cruise * PACES.longWay) : calm;
@@ -128,8 +133,11 @@ function keepOffGround(group, dt, world, left) {
   outward.divideScalar(far);
   ceiling.lerp(outward, 1 - smoothstep(planet.radius * 1.4, planet.radius * 2.2, far)).normalize();
   if (far >= planet.radius * 2) return;
-  const height = world.altitude(centre, planet);
-  const least = shapeOf(group).low ? 10 + group.depth : 24 + group.L;
+  const isIn = isUnder(world, centre, planet);
+  const height = roomBelow(world, centre, planet, group.dives || group.leaps);
+  const least = shapeOf(group).low ? 10 + group.depth : isIn || group.dives ? 14 + 0.6 * group.L : 24 + group.L;
+  // whoever has nothing to do down there any more comes up
+  if (isIn && !group.dives && !planet.ice) aim.addScaledVector(outward, 0.7).normalize();
   const lift = 1 - smoothstep(least * 0.7, least * 2, height);
   if (lift > 0) {
     const rises = aim.dot(outward);
@@ -139,6 +147,21 @@ function keepOffGround(group, dt, world, left) {
   const rises = aim.dot(outward);
   if (left > planet.radius * 0.5 && rises < -0.2 && height < planet.radius * 0.6) aim.addScaledVector(outward, -rises).normalize();
   if (height < least * 0.6) centre.addScaledVector(outward, (least * 0.6 - height) * share(1.5, dt));
+}
+/** you have left them behind below a shell of ice, and nobody sees them there */
+const isLostBelowIce = ({ body, centre }, { world, eye }) =>
+  !!body?.ice && isUnder(world, centre, body) && !isUnder(world, eye, body) && !!body.ground;
+/** they have found a hole somewhere, far away from you */
+function comeUpElsewhere(group, { eye }) {
+  const { body: planet, centre, random, social } = group;
+  outward.subVectors(eye, planet.position).normalize();
+  random.ball(aim).normalize();
+  aim.addScaledVector(outward, -aim.dot(outward)).normalize();
+  outward.addScaledVector(aim, random.span(1.2, 2.2)).normalize();
+  centre.copy(planet.position).addScaledVector(outward, planet.radius);
+  centre.addScaledVector(outward, planet.ground(centre) + social.height[0]);
+  group.dives = false;
+  settle(group);
 }
 function swimLevel({ ceiling, forward }) {
   aim.addScaledVector(ceiling, -aim.dot(ceiling));

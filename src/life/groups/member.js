@@ -35,6 +35,7 @@ import { createMotion } from '../steering.js';
  * @property {Vector3} place    where it wants to be right now
  * @property {Vector3} pace     how fast that place moves
  * @property {number} off       how far it still is from there, in units
+ * @property {boolean} isUnder  it is below the surface of a sea, see depths.js
  *
  * what the shape asks of it, see shapes.js
  * @property {Vector3} face
@@ -106,6 +107,7 @@ export function createMember(group, body, index) {
     place: new Vector3(),
     pace: new Vector3(),
     off: 0,
+    isUnder: false,
     face: new Vector3(0, 0, 1),
     back: new Vector3(0, 1, 0),
     hold: 0,
