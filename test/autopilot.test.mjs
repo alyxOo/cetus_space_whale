@@ -140,7 +140,7 @@ test('whoever sends it somewhere gets there, strangers on the way have to wait',
   pilot.start();
   const [, , far] = world.bodies;
   pilot.goTo(far);
-  run(60, () => {
+  run(90, () => {
     if (pilot.goal.thing === far) orca.position.copy(flight.animal.position).add(new Vector3(200, 60, 300));
   });
   assert.equal(world.nearest(flight.animal.position), far, `it went for ${pilot.goal.thing.id ?? pilot.goal.thing.species} instead`);

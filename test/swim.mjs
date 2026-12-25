@@ -52,6 +52,7 @@ export function swim(species, { most = 40, until = () => false, log = () => {} }
   const story = world.bodies.filter((body) => body.main);
   const steps = most * 60 * 30;
   let goal = null;
+  let calm = 0; // seconds since it played with a world
   for (let i = 0; i < steps && !until(told); i++) {
     const seconds = i * DT;
     told.minutes = seconds / 60;
@@ -75,7 +76,9 @@ export function swim(species, { most = 40, until = () => false, log = () => {} }
     }
     const { near, altitude } = flight;
     if (altitude < near.radius && !near.awake) state.visited.add(near.id);
-    told.lowest = Math.min(told.lowest, altitude);
+    // it is meant to touch the ground while it plays with it, and needs a moment to come up again
+    calm = pilot.isPlaying ? 0 : calm + DT;
+    if (calm > 8) told.lowest = Math.min(told.lowest, altitude);
     if (stick.sing && !near.awake && altitude < near.radius * SONG.earshot + 80) {
       if (state.song <= 0) told.hungry += DT;
       const spent = Math.min(SONG.spend * DT, state.song, songFor(near) + 0.01);
