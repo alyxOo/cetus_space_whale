@@ -128,6 +128,30 @@ test('friends answer, come, swim along and say goodbye', () => {
   assert.ok(!isBound(s.group));
 });
 
+test('whoever has noticed you comes over, also from a meal at the ground', () => {
+  for (const species of SPECIES_IDS)
+    for (const mood of ['travel', 'feed']) {
+      const s = stage(species);
+      const { group, player } = s;
+      group.centre.set(900, 900, 0).setLength(1290);
+      settle(group);
+      begin(group, mood, 60);
+      // as in life/visits.js
+      Object.assign(group, { restless: 0, eager: true, speed: group.cruise * 3 });
+      group.goal.copy(player.position);
+      let came = Infinity;
+      let fastest = 0;
+      swim(s, 25, {
+        each(t) {
+          if (group.mood === 'curious') came = Math.min(came, t);
+          else if (came === Infinity) fastest = Math.max(fastest, group.speed);
+        },
+      });
+      assert.ok(came < 20, `${species}: from ${mood} they have not come within 20 seconds`);
+      assert.ok(fastest < 500, `${species}: from ${mood} they raced at ${fastest.toFixed(0)} units a second`);
+    }
+});
+
 test('dolphins flee from an orca, humpbacks go for it, sperm whales close ranks', () => {
   const dolphins = stage('dolphin', 'orca');
   call(dolphins);

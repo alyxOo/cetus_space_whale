@@ -1,6 +1,7 @@
 // Where a group swims next: on along the ground of its planet, somewhere around its home, or, when it wants to see you, over to you.
 import { Vector3 } from 'three';
 import { clamp, cos, min, sin } from '../../core/math.js';
+import { begin } from './moods.js';
 import { shapeOf } from './shapes.js';
 
 /** @import { Group } from './group.js' */
@@ -30,6 +31,8 @@ const there = new Vector3();
  * @param {Scene} scene
  */
 export function chooseGoal(group, scene) {
+  // whoever has noticed you leaves its meal at the ground, or it would hurry along down there and never get to you
+  if (group.eager && shapeOf(group).low) begin(group, 'travel');
   const { home, mood, random } = group;
   const visits = group.restless <= 0 && !shapeOf(group).low && mood !== 'leave' && mood !== 'flee';
   if (visits && goToYou(group, scene)) return;
