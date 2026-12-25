@@ -7,6 +7,7 @@ import { familyOf, SPECIES_IDS } from '../../data/species.js';
 import { camera } from '../../render/stage.js';
 import { colourOf } from '../../world/swarms/colours.js';
 import { ALONE, EATS } from '../calf/growing.js';
+import { isUnder } from '../groups.js';
 import { SOCIAL } from '../social.js';
 
 const WHISPER = 16; // the whisper of a calf carries about 30 metres
@@ -78,7 +79,10 @@ export function createVoices({ world, scene, groups, effects, audio, chance }) {
     },
     /** what a calf does, yours and the wild ones, see createCalf() */
     young: {
-      onBreath: (body) => body.position.distanceTo(camera.position) < 320 && voices.breath(body, body.length / body.spec.length),
+      onBreath(body) {
+        if (body.position.distanceTo(camera.position) > 320 || isUnder(world, body.position, scene.planet)) return; // it holds its breath until it is up again
+        voices.breath(body, body.length / body.spec.length);
+      },
       /** it answers its mother: a small one whispers, a larger one calls, and at last it does so with a grown voice */
       onWhisper(body, age = 0) {
         const { distance, pan } = placeInEar(body);

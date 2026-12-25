@@ -161,6 +161,20 @@ test('the splash of a wild animal gets softer with the distance, and from far aw
     }
 });
 
+test('a calf holds its breath in the sea, as you and all others do', () => {
+  const blown = [];
+  const world = { sunk: ({ y }) => -y }; // the surface lies at 0
+  const scene = { player: { position: new Vector3() }, planet: {}, time: 0 };
+  const audio = { blow: (species) => blown.push(species) };
+  const { young } = createVoices({ world, scene, groups: [], effects: nothing, audio, chance: dice });
+  const breatheAt = (height) =>
+    young.onBreath({ species: 'humpback', position: new Vector3(0, height, 0), length: 4, spec: { length: 12.6 } });
+  breatheAt(-40);
+  assert.deepEqual(blown, [], 'it blows below the surface');
+  breatheAt(3);
+  assert.deepEqual(blown, ['humpback']);
+});
+
 test('a plant that answers the song of somebody else is as far away as it is from you, not from the singer', () => {
   const R = 3000;
   const [you, singer] = [new Vector3(0, R + 20, 0), new Vector3(500, R + 20, 0)];
