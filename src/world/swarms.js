@@ -10,6 +10,7 @@
 //   targets.js    which swarm and which prey is worth the way
 //   lights.js     the food from afar
 //   singles.js    the animals close by
+//   room.js       who gives way when there are too many of them
 //   menu.js       which kinds there are
 //   habits.js     how each kind lives
 import { FEEDING } from '../config.js';
@@ -22,6 +23,7 @@ import { createMenu } from './swarms/menu.js';
 import { driftHome, swimRounds, turnSchool } from './swarms/motion.js';
 import { findPlace } from './swarms/places.js';
 import { createPortions, DRAWN, EATEN, FREE, HERDED } from './swarms/portions.js';
+import { createRoom } from './swarms/room.js';
 import { createTargets } from './swarms/targets.js';
 
 /** @typedef {import('./swarms/hunt.js').Hunter} Hunter */
@@ -69,11 +71,7 @@ export function createSwarms(world, parent) {
   const swarms = Array.from({ length: swarmCount }, (_, id) => createSwarm(id, perSwarm));
   const lights = createLights(portions, parent);
   const swarmOf = (i) => swarms[floor(i / perSwarm)];
-  const hunt = createHunt(
-    portions,
-    (i) => dress(i, 0),
-    (i) => swarmOf(i).food.habit,
-  );
+  const hunt = createHunt(portions, dress, (i) => swarmOf(i).food.habit);
   let hunterSize = 1;
   const menu = createMenu(portions, parent);
 
@@ -113,28 +111,18 @@ export function createSwarms(world, parent) {
   }
 
   /* ---------- light or animals ---------- */
-  /** how far away the closest swarm is that finds no room for its animals. Every kind has room of its own, so it is counted by kinds */
-  const crowded = new Map();
-  /** from now on a portion is seen as animals, if there is room for them. off: how far away its swarm is */
-  function dress(i, off) {
+  const room = createRoom(portions);
+  /** what the hunter goes for is seen as animals at once, if there is room for them */
+  function dress(i) {
     const { singles } = swarmOf(i).food;
-    if (!singles.dress(i)) crowded.set(singles, min(crowded.get(singles) ?? Infinity, off));
-  }
-  /** The closest swarms are the ones to look at. The farthest one of a kind becomes a cloud of lights again if a much closer one needs the room */
-  function makeRoom(eye) {
-    const far = ({ center, radius }) => center.distanceTo(eye) - radius;
-    for (const [singles, closest] of crowded) {
-      const others = swarms.filter((one) => one.clad && one.food.singles === singles && far(one) > closest * 1.3 + 20);
-      if (others.length) singles.undress(others.reduce((a, b) => (far(a) > far(b) ? a : b)));
-    }
-    crowded.clear();
+    if (!singles.dress(i)) room.wish(singles, i);
   }
 
   /* ---------- a frame in the life of a swarm ---------- */
   let frame = 0;
   let clock = 0; // seconds
   function live(swarm, dt, eye, hunter) {
-    const { habit } = swarm.food;
+    const { habit, singles } = swarm.food;
     const off = swarm.center.distanceTo(eye) - swarm.radius;
     const isTouched = !!hunter && swarm.center.distanceTo(hunter.mouth) - swarm.radius < TOUCHED;
     const isAway = !isTouched && off > habit.range * AWAY;
@@ -156,7 +144,7 @@ export function createSwarms(world, parent) {
         at.x[i] = home.x[i];
         at.y[i] = home.y[i];
         at.z[i] = home.z[i];
-        if (off < habit.range * CLOSE && swarm.grown > 0.1) dress(i, off);
+        if (off < habit.range * CLOSE && swarm.grown > 0.1) room.wish(singles, i);
       } else if (isAway && portions.distanceTo(i, eye) > habit.range) dressed[i] = 0; // a song may have called it away from there, right before the eye
       if (dressed[i]) swarm.clad++;
       if (isTouched || mood[i] === DRAWN) hunt.meet(swarm, i, dt);
@@ -219,7 +207,7 @@ export function createSwarms(world, parent) {
         else goOut(swarm);
       }
       hunt.take();
-      makeRoom(eye);
+      room.share(eye, hunter);
       menu.update(dt, eye, hunter);
       for (const swarm of swarms) {
         if (!swarm.left) continue;

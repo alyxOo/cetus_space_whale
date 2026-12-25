@@ -40,7 +40,7 @@ const STANDINS = {
         const axis = v3().copy(spec.axis ?? v3(0, 1, 0));
         return {
           ...createRecord(spec, { air: v3(1, 1, 1), awake: spec.sleeps === false || awake.includes(spec.id) }),
-          ...{ index, axis, ground: () => 0, ring: ring ? { inner: ring.inner * radius, outer: ring.outer * radius, axis } : null },
+          ...{ index, axis, ground: () => 0, exactGround: () => 0, ring: ring ? { inner: ring.inner * radius, outer: ring.outer * radius, axis } : null },
         };
       });
       return {

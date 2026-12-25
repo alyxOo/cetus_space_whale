@@ -44,6 +44,7 @@ export function fakeWorld() {
     name: id,
     position: star.at,
     radius: (giants[id] ?? 1200) * GROWTH,
+    highest: 0,
     kind: id === 'mira' ? 'star' : 'planet',
     main: !!star.main,
     sleeps: true,
@@ -58,6 +59,7 @@ export function fakeWorld() {
     clouds: [],
     nearest: (p) => bodies.reduce((m, b) => (b.position.distanceTo(p) - b.radius < m.position.distanceTo(p) - m.radius ? b : m)),
     altitude: (p, b) => p.distanceTo(b.position) - b.radius,
+    exactAltitude: (p, b) => world.altitude(p, b),
     room: (p) => {
       const b = world.nearest(p);
       return world.altitude(p, b);
@@ -74,6 +76,7 @@ export function worldOf(voyage, awake = true) {
     kind: spec.kind ?? 'planet',
     position: spec.at,
     radius: spec.radius,
+    highest: 0,
     spec,
     sleeps: true,
     awake,
@@ -82,7 +85,7 @@ export function worldOf(voyage, awake = true) {
   const nearest = (p) =>
     bodies.reduce((most, b) => (b.position.distanceTo(p) - b.radius < most.position.distanceTo(p) - most.radius ? b : most));
   const altitude = (p, b) => p.distanceTo(b.position) - b.radius;
-  return { voyage: { ...voyage, homes: { ...voyage.homes } }, bodies, clouds: voyage.clouds, nearest, altitude };
+  return { voyage: { ...voyage, homes: { ...voyage.homes } }, bodies, clouds: voyage.clouds, nearest, altitude, exactAltitude: altitude };
 }
 /** swarms that turn up near the next world, as in world/swarms.js */
 export function fakeSwarms(world, eye) {

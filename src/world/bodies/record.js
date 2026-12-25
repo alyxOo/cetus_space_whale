@@ -24,7 +24,8 @@ import { v3 } from '../../core/math.js';
  * @property {{ inner: number, outer: number, axis: Vector3 } | null} ring in units
  * @property {Vector3} [axis] toward its north pole
  * @property {any} spec its description in data/voyages.js
- * @property {(p: Vector3) => number} ground how high the ground is under the place p, in units above the radius
+ * @property {(p: Vector3) => number} ground how high the ground is under the place p, in units above the radius. Beside a steep wall it is as high as the wall
+ * @property {(p: Vector3) => number} exactGround the same just as it is drawn, for whoever touches it. Only close to the eye, elsewhere it is ground()
  * @property {() => Promise<void>} paint gives it its ground. Until then it is smooth
  * @property {(altitude: number, allowed: boolean) => void} stream tells it how far away you are, in radii above the ground, and whether it may have a sharp surface
  * @property {(faces?: number[]) => Promise<void>} finish paints everything at once, for tests and pictures. faces: only some sides of the cube

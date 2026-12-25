@@ -86,7 +86,7 @@ test('the way through the asteroid belt takes about as long as the longest other
   const days = 6; // in different months, because Mars and Jupiter are not always on the same side of the Sun
   for (let day = 0; day < days; day++) {
     const { world, phenomena, see } = visit('solar', createSolar(new Date(Date.UTC(2027, day * 2, 1))));
-    for (const body of world.bodies) Object.assign(body, { ground: () => 0, ring: null });
+    for (const body of world.bodies) Object.assign(body, { ground: () => 0, exactGround: () => 0, ring: null });
     Object.assign(world, createSurvey(world.bodies, world.clouds));
     const flight = createFlight({ world, phenomena, on: silent });
     const { head } = createWays({ world, flight });

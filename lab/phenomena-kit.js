@@ -37,7 +37,17 @@ export function standIns(voyage) {
   const bodies = voyage.bodies.map((spec) => {
     const axis = UP.clone().applyQuaternion(turn(spec));
     const ring = spec.ring && { inner: spec.ring.inner * spec.radius, outer: spec.ring.outer * spec.radius, axis };
-    return { id: spec.id, name: spec.name, kind: spec.kind ?? 'planet', position: spec.at, radius: spec.radius, axis, ring, wake: 1 };
+    return {
+      id: spec.id,
+      name: spec.name,
+      kind: spec.kind ?? 'planet',
+      position: spec.at,
+      radius: spec.radius,
+      highest: 0,
+      axis,
+      ring,
+      wake: 1,
+    };
   });
   const altitude = (p, body) => p.distanceTo(body.position) - body.radius;
   const nearest = (p) => bodies.reduce((best, body) => (altitude(p, body) < altitude(p, best) ? body : best));
@@ -47,6 +57,7 @@ export function standIns(voyage) {
     clouds: [],
     sun: voyage.sun,
     altitude,
+    exactAltitude: altitude,
     nearest,
     room: (p) => Math.min(60000, altitude(p, nearest(p))),
     gasAt: () => 0,

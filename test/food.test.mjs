@@ -303,6 +303,51 @@ test('the last ones of a swarm go down the throat, although the swarm begins ane
   }
 });
 
+const SMALL = 0.06; // of the full size. The last step before they are gone
+
+test('where three swarms of krill are close together the closest one is complete, and nobody vanishes from one picture to the next', () => {
+  const s = meet('humpback');
+  const { list } = s.swarms;
+  const { crowd, of } = s.singles.wild;
+  /** puts the first three swarms so many units before the eye, the others far away */
+  const put = (...far) =>
+    list.forEach((swarm, i) => {
+      Object.assign(swarm, { radius: 18, left: swarm.full, grown: 1 });
+      swarm.center.copy(s.eye).add(new Vector3(20 * (i - 1), 0, i < 3 ? far[i] + 18 : 1400));
+    });
+  const animalsOf = ({ first, end }) => of.slice(0, crowd.n).filter((k) => k >= first && k < end).length;
+  let before = new Map();
+  let lost = 0;
+  const watch = (seconds) => {
+    for (let i = 0; i < seconds * 60; i++) {
+      s.swarms.update(1 / 60, s.eye, null);
+      const now = new Map(Array.from({ length: crowd.n }, (_, k) => [crowd.seed[k], crowd.extra[k]]));
+      for (const [seed, size] of before) if (size > SMALL && !now.has(seed)) lost++;
+      before = now;
+    }
+  };
+  put(60, 40, 10);
+  s.swarms.setPrey({ krill: 1 }, 1);
+  watch(2);
+  const all = list[0].full * s.singles.habit.many;
+  assert.ok(crowd.n < 3 * all, 'there is room for all of them, so this test says nothing');
+  assert.equal(animalsOf(list[2]), all, 'the closest swarm');
+  assert.ok(
+    animalsOf(list[0]) > 0.8 * all,
+    `only ${animalsOf(list[0])} animals of the farthest one are left, and it would not have to give up more than a few`,
+  );
+  // the farthest one comes close, and the closest one goes
+  for (let far = 60; far >= 10; far--) {
+    list[0].center.setZ(s.eye.z + far + 18);
+    list[2].center.setZ(s.eye.z + 70 - far + 18);
+    watch(0.1);
+  }
+  watch(1);
+  assert.equal(animalsOf(list[0]), all, 'the one that has come closer');
+  assert.equal(lost, 0, `${lost} animals vanished before they were small`);
+  s.swarms.dispose();
+});
+
 test('nobody vanishes who changes over: a ball of more than there is room for, and a mouth that closes too early', () => {
   const s = meet('humpback');
   const { wild, ball, stream } = s.singles;
@@ -314,30 +359,20 @@ test('nobody vanishes who changes over: a ball of more than there is room for, a
     swarm.center.copy(s.animal.position).add(new Vector3([-26, 26, 0, 0, 0][i], [0, 0, -26, 26, 0][i], [0, 0, 0, 0, 26][i]));
   });
   s.swarms.setPrey({ krill: 1 }, 1);
-  // a whole swarm may become lights again to make room for a closer one. Nobody else may go
-  let dimmed = null;
-  const { undress } = s.singles;
-  s.singles.undress = (swarm) => {
-    dimmed = swarm;
-    undress(swarm);
-  };
   let before = new Map(); // who was where in the last picture, by the number that is its own
   const lost = {};
   let most = 0;
   const each = () => {
     const now = new Map();
     const way = throat.clone().sub(gate);
-    for (const [name, { crowd, of }] of Object.entries({ wild, ball, stream }))
+    for (const [name, { crowd }] of Object.entries({ wild, ball, stream }))
       for (let i = 0; i < crowd.n; i++) {
         const isIn = name === 'stream' && seat(stream, i).sub(gate).dot(way) / way.lengthSq() > 0.6;
-        now.set(crowd.seed[i], { name, k: of[i], isIn });
+        now.set(crowd.seed[i], { name, isIn, size: crowd.extra[i] });
       }
-    for (const [seed, { name, k, isIn }] of before) {
-      const isLight = name === 'wild' && dimmed && k >= dimmed.first && k < dimmed.end;
-      if (!isIn && !isLight && !now.has(seed)) lost[name] = (lost[name] ?? 0) + 1;
-    }
+    // whoever makes room for a closer one shrinks first, until nobody can see it any more
+    for (const [seed, { name, isIn, size }] of before) if (!isIn && size > SMALL && !now.has(seed)) lost[name] = (lost[name] ?? 0) + 1;
     before = now;
-    dimmed = null;
     most = Math.max(most, ball.crowd.n);
   };
   s.swim(1, 0, { each });

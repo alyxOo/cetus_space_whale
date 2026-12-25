@@ -82,11 +82,16 @@ All of it comes from studies, see [research/animals.md](research/animals.md).
 ## Food
 
 `eats` in `data/species.js` says what a species eats and how often it meets it. `world/swarms.js` puts swarms near worlds and in clouds, ahead of you, and counts them in portions, 64 to a swarm. From afar a portion is a light. Close by, `swarms/singles.js` draws it as a few animals
-that live the way `swarms/habits.js` says. `play/feeding.js` holds one way of eating for each kind of mouth (`lunge`, `filter`, `snap`, `suction`). Nothing disappears before it is deep in the throat, and nothing here may ever stop you from steering, singing or rolling.
+that live the way `swarms/habits.js` says. `play/feeding.js` holds one way of eating for each kind of mouth (`lunge`, `filter`, `snap`, `suction`). When there are too many animals to draw, `swarms/room.js` lets those far away or behind you shrink back into lights, portion by portion.
+Nothing disappears before it is deep in the throat, and nothing here may ever stop you from steering, singing or rolling.
 
 ## Swimming
 
 Everything that steers ends in a stick, `{ x, y, fast, rest, sing }`, and `play/flight.js` turns it into movement: always forward, near a world down is toward the ground, and faster the more free space there is. `flight/contact.js` is what the animal touches, `flight/passages.js` what it swims through.
+
+Whoever touches the ground asks under its whole body and a little ahead, so that nose, tail and fins stay out of a wall and it is lifted before the wall is there. There are two readings of the ground, both from the painted maps, see `world/bodies/heights.js`.
+`world.altitude()` is for everybody who asks for one place only: food, fish, groups, the autopilot. It comes from the coarse map, and beside a steep wall it is as high as the wall. `world.exactAltitude()` is the ground as you see it, for your animal and the camera.
+Around the eye it is read back from the sharp map, a few tiles at a time. Where no tile is there it is the same as the other.
 
 - `helm.js` decides who has the stick. Hands and fingers always win, the autopilot steps aside and goes on four seconds later, with the place in mind that you were heading for
 - `input.js` only knows what is pressed. Keys and the left stick steer like an aeroplane: W dives, S climbs, the setting "invert" turns that round. A mouse never steers. Dragging turns the camera, and a click marks a place

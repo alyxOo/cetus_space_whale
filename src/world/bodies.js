@@ -90,15 +90,18 @@ export function createBody({ spec, maps }, { sunAt, parent, awake }) {
   const rings = spec.ring ? createRings(spec.ring, { radius, position, stand, sense, uniforms, parent }) : null;
 
   const toEye = v3();
+  /** in units above the radius. at: which reading of the heights */
+  const heightOf = (at, p) => {
+    const height = at(spin.inward(toEye.copy(p).sub(position))) * radius;
+    return recipe.sea ? Math.max(0, height) : height;
+  };
   return Object.assign(record, {
     axis: spin.axis,
     highest: lift * radius,
     ring: rings && { inner: rings.inner, outer: rings.outer, axis: spin.axis },
     uniforms,
-    ground(p) {
-      const height = relief.at(spin.inward(toEye.copy(p).sub(position))) * radius;
-      return recipe.sea ? Math.max(0, height) : height;
-    },
+    ground: (p) => heightOf(relief.at, p),
+    exactGround: (p) => heightOf(relief.exactAt, p),
     paint: relief.paint,
     stream: relief.stream,
     finish: relief.finish,
@@ -109,7 +112,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake }) {
       waking.update(spin.group.quaternion);
       ground.geometry = dome.aim(toEye, distance);
       clouds.update(time, distance, ground.geometry, waking.uniforms.uWake.value > 0);
-      relief.update(dt, distance / radius);
+      relief.update(dt, distance / radius, toEye);
       rings?.update(eye);
     },
     dispose() {

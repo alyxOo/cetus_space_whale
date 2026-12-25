@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { abs, lerp, max, min, sign, smoothstep } from '../../core/math.js';
 import { paintCube, prepareCube, startCube } from '../../render/bake.js';
 import { byTier } from '../../render/stage.js';
-import { readHeights } from './heights.js';
+import { createCloseUp, readHeights } from './heights.js';
 
 const SHARPEN_WITHIN = 7; // radii above the ground
 const LET_GO = SHARPEN_WITHIN * 1.35; // a little farther out, so that nobody at the border has it painted again and again
 const FADE = 0.8; // how much of the change from coarse to sharp happens in a second
+const LOW = 0.2; // radii above the ground. Whoever is closer may touch it soon
 
 /** Shader code that reads the cube maps: ground(p, gap) all four channels, high(red) the height, lifted(red) how far the ground stands out */
 export const RELIEF = `
@@ -58,6 +59,7 @@ export function createRelief(code, { ingredients, lift, photographs }) {
   let coarse = null;
   let sharp = null;
   let heightAt = null;
+  let closeUp = null; // the heights of the sharp map around the eye
   let gone = false;
 
   async function paint() {
@@ -79,19 +81,28 @@ export function createRelief(code, { ingredients, lift, photographs }) {
     uniforms.uSharpen.value = 0;
     uniforms.uSharp.value = coarse.texture;
     sharp?.dispose();
-    sharp = null;
+    sharp = closeUp = null;
     photographs?.shrink();
+  }
+  /** how far the ground stands out as a share of the radius, from a height as it was painted. The same as lifted() above */
+  function liftedTo(red) {
+    const y = red * 2 - 1;
+    return sign(y) * abs(y) ** 1.25 * lift;
   }
 
   return {
     uniforms,
     /** the ground as it looks from afar. Resolves when it is there and nobody can swim through its mountains any more */
     paint,
-    /** how far the ground stands out in direction d, as a share of the radius. The same as lifted() above, only a little wider beside steep walls */
-    at(d) {
+    /** how far the ground stands out in direction d, as a share of the radius. A little wider beside steep walls, for whoever asks for one place only */
+    at: (d) => (heightAt ? liftedTo(heightAt(d)) : 0),
+    /** the same just as it is drawn, but only around the eye. Farther away it is at() */
+    exactAt(d) {
       if (!heightAt) return 0;
-      const y = heightAt(d) * 2 - 1;
-      return sign(y) * abs(y) ** 1.25 * lift;
+      const { value: sharpness } = uniforms.uSharpen;
+      const close = sharpness > 0 && closeUp ? closeUp.at(d) : null;
+      if (close === null) return liftedTo(heightAt(d));
+      return liftedTo(sharpness < 1 ? lerp(heightAt(d), close, sharpness) : close);
     },
     /** altitude: radii above the ground. allowed: this world may have a sharp surface */
     stream(altitude, allowed) {
@@ -104,12 +115,16 @@ export function createRelief(code, { ingredients, lift, photographs }) {
       if (sharp) dropSharp();
       else photographs?.shrink(); // they came when it was too late for a sharp surface
     },
-    /** distance: radii from the middle */
-    update(dt, distance) {
+    /** distance: radii from the middle to the eye. toEye: its direction, in the space of the world */
+    update(dt, distance, toEye) {
       // from afar the mountains are drawn lower, so that a planet looks large and round and not like a potato
       uniforms.uLift.value = lift * lerp(1, 0.4, smoothstep(0.5, 2.6, distance - 1));
       paintSharp(tilesPerFrame);
-      if (sharp?.done && uniforms.uSharpen.value < 1) uniforms.uSharpen.value = min(1, uniforms.uSharpen.value + dt * FADE);
+      if (!sharp?.done) return;
+      uniforms.uSharpen.value = min(1, uniforms.uSharpen.value + dt * FADE);
+      if (!lift || distance > 1 + lift + LOW) return;
+      closeUp ??= createCloseUp(sharp.target, sharpSize);
+      closeUp.fetchAround(toEye);
     },
     /** paints everything at once, for tests and pictures. faces: only some sides of the cube */
     async finish(faces) {
