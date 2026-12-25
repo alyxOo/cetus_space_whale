@@ -34,6 +34,9 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
       chance.span(4, 11) * s,
     ]);
   }
+  /** nobody breathes out while it sings, eats or swims through a cloud */
+  const isCalm = () => !trip().rules.voice && !trip().flight.under && player().gape <= 0.2;
+
   return {
     /** told by play/flight.js */
     on: {
@@ -93,16 +96,15 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
     },
     /** Mammals come up for air. Out here they blow whenever they have been calm for a while, and right after leaving a cloud */
     breathe(dt, isSinging) {
-      const animal = player();
-      if (!animal.spec.blowholes || (breathIn -= dt) > 0) return;
-      if (isSinging || trip().flight.under || animal.gape > 0.2) return void (breathIn = BREATH.wait);
+      if (!player().spec.blowholes || (breathIn -= dt) > 0) return;
+      if (isSinging || !isCalm()) return void (breathIn = BREATH.wait);
       breathIn = chance.span(...BREATH.between);
       const blow = (strength) => {
         effects.blow(player(), strength);
         audio.blow(player().species);
       };
       blow(1);
-      for (let i = 1; i <= 2; i++) later(i * 2.6, () => player().gape < 0.2 && blow(0.7));
+      for (let i = 1; i <= 2; i++) later(i * 2.6, () => isCalm() && blow(0.7));
     },
   };
 }

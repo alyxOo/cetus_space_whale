@@ -248,3 +248,20 @@ test('a mark is gone as soon as you have been there, whatever it was', async () 
   assert.equal(rules.marked, null, 'the sign does not jump to the next swarm');
   game.leave();
 });
+
+test('a whale holds its breath while it sings', async () => {
+  await game.start({ voyage: 'cetus', species: 'humpback' });
+  putOver(placeOf('diphda'), 5000);
+  /** its own blows, the wild ones around are none of our business */
+  const blows = () => events.filter(([what, animal]) => what === 'blow' && animal === game.player).length;
+  events.length = 0;
+  run(90, () => blows() > 0);
+  assert.equal(blows(), 1, 'the first of three');
+  hands.sing = true;
+  run(8);
+  assert.equal(blows(), 1);
+  hands.sing = false;
+  run(60, () => blows() > 3);
+  assert.ok(blows() > 3, 'and then it breathes again');
+  game.leave();
+});
