@@ -327,3 +327,19 @@ test('the autopilot comes down on Mira where its tail does not carry it off agai
     game.leave();
   }
 });
+
+test('the autopilot sings until a large world is awake, which takes the whole song', async () => {
+  await game.start({ voyage: 'cetus', species: 'humpback', auto: true, fresh: true });
+  const { pilot, swarms } = game.parts;
+  const diphda = placeOf('diphda');
+  putOver(diphda, 300);
+  pilot.goTo(diphda);
+  state.song = 100;
+  // nothing to eat, so that it has to get by with what it has
+  const seconds = run(30, () => {
+    for (const swarm of swarms.list) swarm.left = 0;
+    return diphda.awake;
+  });
+  assert.ok(diphda.awake, `${Math.round(diphda.wake * 100)} percent after ${Math.round(seconds)} s`);
+  game.leave();
+});

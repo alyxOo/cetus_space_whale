@@ -21,7 +21,7 @@ export function createWorldVisit({ world, flight, ways, plans, errand, meals }) 
 
   function wake(thing, low, temper, dt) {
     const isFull = isEnoughFor(thing);
-    errand.isWaking = isFull || (errand.isWaking && state.song > 1);
+    errand.isWaking = isFull || (errand.isWaking && state.song > 0); // to the very last note, a large world needs all of it
     if (errand.isWaking) return sing(thing, low, isFull);
     const { goal } = errand;
     const swarm = findFood(thing);
