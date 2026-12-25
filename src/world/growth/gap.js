@@ -1,7 +1,7 @@
 // So that you always see the animal that you are: plants thin out where they stand between it and the eye, and where they nearly touch the lens. Beside that
 // gap they stay whole, and their shade stays as well.
 import { Matrix3 } from 'three';
-import { exp, max, sqrt, v3 } from '../../core/math.js';
+import { abs, exp, max, sqrt, v3 } from '../../core/math.js';
 
 const BODY = { long: 6.6, wide: 4.6 }; // units from the middle of a humpback to its nose, and to the tips of its fins
 const ROOM = 1.4; // so much larger than the animal is the gap, up to where every plant is whole
@@ -38,7 +38,7 @@ export function aimAt(matrix, { eye, position, heading, size }) {
   // how much of its length can be seen from there: nothing from behind, all of it from the side
   along.copy(heading).addScaledVector(toMe, -heading.dot(toMe));
   const seen = along.length();
-  if (seen < 0.001) along.set(-toMe.z, 0.001, toMe.x);
+  if (seen < 0.001) along.set(0, 0, 0).setComponent(abs(toMe.y) > 0.7 ? 0 : 1, 1); // then the gap is round, and any direction will do that leads across
   across.crossVectors(toMe, along).normalize();
   along.crossVectors(across, toMe);
   const long = sqrt((BODY.long * seen) ** 2 + BODY.wide ** 2 * max(0, 1 - seen * seen));

@@ -358,6 +358,18 @@ test('the gap in the plants is around the animal that you are, from behind as fr
       assert.ok(seen(eye, eye.clone().addScaledVector(toMe, -3)).on < 0);
     }
   }
+  // also when it dives straight down right below you, or rises straight toward you
+  for (const way of [-1, 1]) {
+    const eye = position.clone().add(new Vector3(0, 25, 0));
+    aimAt(matrix, { eye, position, heading: new Vector3(0, way, 0), size: 1 });
+    assert.ok(seen(eye, position.clone().add(new Vector3(3, 0, 3))).past < 0.78, 'its fins are hidden');
+    for (const [x, z] of [
+      [7.2, 0],
+      [0, 7.2],
+      [-5.2, 5.2],
+    ])
+      assert.ok(seen(eye, position.clone().add(new Vector3(x, 8, z))).past > 1, 'the gap takes everything');
+  }
   // it changes softly while the animal turns through the line on which you look at it
   const eye = at(1, -22, 0, 0);
   let before = null;
