@@ -11,7 +11,7 @@ export function createDistance(engine) {
   const takeSeat = createSeats(context, light ? 10 : 22);
 
   /**
-   * Nothing happens if there are louder ones already. pan: -1 left .. 1 right
+   * Nothing happens if there are louder ones already. pan: -1 left .. 1 right, distance: 0 for your own voice
    * @param {import('./shelf.js').Sound} sound
    * @param {{ at: number, species: string, distance: number, pan: number, strength: number }} way
    */
@@ -20,7 +20,8 @@ export function createDistance(engine) {
     const loud = strength / (1 + far / 90) ** 0.8;
     let stop = null;
     if (loud < FAINTEST || !takeSeat({ loud, until: at + seconds, stop: () => stop() })) return;
-    const place = panner(clamp(pan * (0.35 + far / 200), -0.9, 0.9), out.voices.water);
+    // your own voice, the only one without a distance, goes through your body and stays clear inside a cloud of gas
+    const place = panner(clamp(pan * (0.35 + far / 200), -0.9, 0.9), distance ? out.voices.water : out.voices.clear);
     const dry = gain(loud, filter('lowpass', 500 + 17000 * exp(-far / 520), 0.5, place));
     const wet = gain((0.3 * strength) / (1 + far / 420), filter('lowpass', 700 + 9000 * exp(-far / 700), 0.5, out.voices.reverb));
     const source = play(buffer, { at, to: dry });

@@ -174,6 +174,7 @@ function begin(auto) {
   hud.show(true);
   g.flight.boost = 0.3;
   helm.begin(auto);
+  if (!document.hidden) audio.start(); // you may have looked away while it was loading
   canvas.focus({ preventScroll: true });
   saveVoyage();
 }
@@ -324,7 +325,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (state.mode === 'play') pause(true);
     else audio.sleep();
-  } else if (state.mode === 'title' || state.mode === 'finale') audio.start();
+    // a voyage may have begun while nobody looked, and in a pause there is something to hear while the volumes are on the screen
+  } else if (!lost && state.mode !== 'loading' && (state.mode !== 'paused' || menus.open === 'volume')) audio.start();
 });
 addEventListener('pagehide', () => state.mode === 'play' && saveVoyage());
 canvas.addEventListener('webglcontextlost', (event) => {

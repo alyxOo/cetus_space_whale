@@ -5,7 +5,7 @@ import { clamp, log, max } from '../../core/math.js';
  * @param {import('../engine.js').Engine} engine
  * @param {ReturnType<typeof import('./tones.js').createTones>} tones
  */
-export function createSwimming({ context, gain, filter, play, hiss, thud, noise, out }, { wet, bubbles }) {
+export function createSwimming({ context, gain, filter, play, whileAsked, hiss, thud, noise, out }, { wet, bubbles }) {
   const wind = gain(0, out.effects.clear);
   const windColor = filter('bandpass', 300, 0.7, wind);
   play(noise, { to: windColor, loop: true });
@@ -62,10 +62,10 @@ export function createSwimming({ context, gain, filter, play, hiss, thud, noise,
         to: wet,
       });
     },
-    /** v in units a second. The faster, the brighter. Call it in every frame */
+    /** v in units a second. The faster, the brighter. Call it in every frame, the wind calms down by itself when you stop */
     speed(v) {
       const fast = clamp(log(max(v, 30) / 30) / log(90));
-      wind.gain.setTargetAtTime(0.085 * fast ** 1.6, context.currentTime, 0.2);
+      whileAsked(wind.gain, 0.085 * fast ** 1.6, 0.2);
       windColor.frequency.setTargetAtTime(230 + 1100 * fast ** 1.5, context.currentTime, 0.2);
     },
   };

@@ -40,6 +40,7 @@ export function createArrivals({ flight, phenomena, audio, hud, progress, course
   function discover(place, fact) {
     noteWorld(place, state.voyage);
     audio.discover();
+    audio.layers(progress.count()); // the band grows here too, although nobody has to wake these worlds
     tellFact(fact, FACT.world);
     progress.check(FINALE);
     saveVoyage();

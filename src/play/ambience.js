@@ -2,6 +2,7 @@
 import { clamp, v3 } from '../core/math.js';
 import { later, now } from '../core/clock.js';
 import { texts } from '../data/texts.js';
+import { groundOf } from '../life/homes.js';
 import { camera } from '../render/stage.js';
 
 /** landmarks with a voice of their own, by their kind in data/phenomena.js */
@@ -11,7 +12,7 @@ const SOUNDS = { star: 'star', giant: 'wind', ice: 'ice', heart: 'ice' };
 
 export function createAmbience({ world, phenomena, flight, audio, hud }) {
   let mood = '';
-  let calm = 0; // seconds since the mood last changed
+  let calm = Infinity; // seconds since the mood last changed. A new voyage finds its own at once, or the finale of the last one would play on
   let recordAt = -1e9;
   const side = v3();
   /** -1 left .. 1 right, as the camera sees it */
@@ -41,7 +42,7 @@ export function createAmbience({ world, phenomena, flight, audio, hud }) {
       const { near, altitude } = flight;
       if (near && altitude < near.radius * 1.4) {
         const close = 1 - altitude / (near.radius * 1.4);
-        const voice = SOUNDS[near.kind] ?? SOUNDS[near.spec.surface];
+        const voice = SOUNDS[near.kind] ?? SOUNDS[groundOf(near)];
         if (voice) audio.near(voice, close, pan(near.position));
       }
       const landmark = phenomena.nearest?.(p);

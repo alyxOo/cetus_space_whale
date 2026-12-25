@@ -131,15 +131,17 @@ function createDesk({ light = false } = {}) {
   };
 }
 
+/** does a sound find its way to the loudspeaker? closed: the nodes that let nothing through */
+function isHeard(card, node, closed, seen = new Set()) {
+  if (node === card.destination) return true;
+  if (seen.has(node) || closed.has(node)) return false;
+  seen.add(node);
+  return node.targets.some((target) => isHeard(card, target, closed, seen));
+}
+
 test('music, animals and all other sounds have a fader each, and no sound finds a way round it', () => {
   const card = createSoundCard();
   const engine = createEngine(card);
-  const isHeard = (node, closed, seen = new Set()) => {
-    if (node === card.destination) return true;
-    if (seen.has(node) || closed.has(node)) return false;
-    seen.add(node);
-    return node.targets.some((target) => isHeard(target, closed, seen));
-  };
   /** the nodes that let nothing through */
   const closedOnes = () => new Set(card.gains.filter((node) => node.gain.goal === 0));
   const played = {};
@@ -172,12 +174,45 @@ test('music, animals and all other sounds have a fader each, and no sound finds 
     engine.setVolume(off, 0);
     const closed = closedOnes().difference(before);
     for (const [part, list] of Object.entries(played)) {
-      const heard = list.filter((source) => isHeard(source, closed)).length;
+      const heard = list.filter((source) => isHeard(card, source, closed)).length;
       if (off === part || off === 'all') assert.equal(heard, 0, `${part} is heard although ${off} is silent`);
       else assert.ok(heard > 0, `${part} falls silent together with ${off}`);
     }
     engine.setVolume(off, 1);
   }
+});
+
+test('inside a cloud of gas everything sounds dull, only what you do yourself stays clear', () => {
+  const card = createSoundCard();
+  const engine = createEngine(card);
+  const open = card.filters.map((node) => node.frequency.goal);
+  engine.muffle(true);
+  const dull = new Set(card.filters.filter((node, i) => node.frequency.goal !== open[i]));
+  assert.equal(dull.size, 1);
+  const music = createMusic(engine, 'cetus');
+  const sounds = createSounds(engine, () => music);
+  const voices = createVoices(engine);
+  const isClear = (play) => {
+    const before = card.sources.length;
+    play();
+    // some waves are not heard themselves, they only make others tremble
+    const played = card.sources.slice(before).filter((source) => isHeard(card, source, new Set()));
+    assert.ok(played.length > 0, String(play));
+    return played.every((source) => isHeard(card, source, dull));
+  };
+  for (const species of SPECIES_IDS) {
+    assert.ok(
+      isClear(() => voices.voice(species, 'call')),
+      `the call of the ${species} that you are`,
+    );
+    assert.ok(
+      isClear(() => voices.singStart(species, 1)),
+      `your song as ${species}`,
+    );
+    assert.ok(!isClear(() => voices.voice(species, 'call', { distance: 60 })), `the call of another ${species}`);
+  }
+  assert.ok(isClear(() => sounds.blow('orca')));
+  assert.ok(!isClear(() => sounds.blow('orca', { distance: 60 })));
 });
 
 test('every sound ends by itself', () => {
@@ -213,6 +248,23 @@ test('every sound ends by itself', () => {
   }
   wait(3);
   assert.equal(sounding(), 0, 'krill is still heard');
+});
+
+test('the wind and the water in your mouth stop when nobody asks for them any more: another animal, another voyage, the title', () => {
+  const card = createSoundCard();
+  const engine = createEngine(card);
+  const music = createMusic(engine, 'cetus');
+  const sounds = createSounds(engine, () => music);
+  const open = () => card.gains.filter(({ gain }) => gain.goalAt(card.currentTime) > 0).length;
+  const silence = open();
+  for (let frame = 0; frame < 120; frame++) {
+    sounds.speed(2000);
+    sounds.filterRush(1);
+    assert.equal(open(), silence + 2, 'both are heard as long as somebody asks');
+    card.currentTime += 1 / 30;
+  }
+  card.currentTime += 0.5;
+  assert.equal(open(), silence, 'and then they stop');
 });
 
 test('a place that hums is built once, and only when you come near', () => {
@@ -310,6 +362,22 @@ const REQUESTS = {
   pulsar: [0.7],
 };
 
+/** these go on or are only planned, everything else is heard once */
+const GOES_ON = [
+  'piece',
+  'layers',
+  'mood',
+  'motif',
+  'inCloud',
+  'speed',
+  'near',
+  'prepare',
+  'singStart',
+  'singMove',
+  'singStop',
+  'filterRush',
+];
+
 test('audio.js takes everything at any time: before the first click, while it plays, while it sleeps, and without any sound', async (t) => {
   const warnings = t.mock.method(console, 'warn', () => {});
   let card = null;
@@ -345,12 +413,24 @@ test('audio.js takes everything at any time: before the first click, while it pl
   for (const part of ['all', 'music', 'animals', 'sounds']) audio.follow(part);
   audio.mute(true);
   audio.sleep();
+  const asleep = card.sounding();
+  for (const [name, options] of Object.entries(REQUESTS)) if (!GOES_ON.includes(name)) audio[name](...options);
+  assert.equal(card.sounding(), asleep, 'what is asked for now would be heard all at once when the sound card wakes');
   askForEverything();
   wait(3);
   audio.start();
   audio.mute(false);
   assert.ok(audio.running);
   assert.equal(warnings.mock.callCount(), 0, 'something broke at the start');
+
+  // a very short pause, with a sound card that takes a moment for everything, as in some browsers
+  const { suspend, resume } = card;
+  Object.assign(card, { suspend: async () => setTimeout(suspend, 20), resume: async () => setTimeout(resume, 20) });
+  audio.sleep();
+  audio.start();
+  mock.timers.tick(100);
+  assert.ok(audio.running, 'silent after a short pause');
+  Object.assign(card, { suspend, resume });
 
   // some sounds never stop: the wind of your speed, the water in your mouth, the hum of the star, the chorus of the band. Another voyage adds none
   const left = card.endless();

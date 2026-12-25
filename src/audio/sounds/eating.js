@@ -53,7 +53,7 @@ function paintClap(strip) {
  * @param {() => import('../music.js').Music} currentMusic
  */
 export function createEating(engine, { wet, echoing, ping, bubbles }, painted, currentMusic) {
-  const { context, random, gain, filter, play, hiss, thud, noise, out } = engine;
+  const { context, random, gain, filter, play, whileAsked, hiss, thud, noise, out } = engine;
   const flow = gain(0, out.effects.clear);
   play(noise, { to: filter('bandpass', 620, 0.8, flow), loop: true, speed: 0.8 });
   play(noise, { to: filter('highpass', 3800, 0.5, gain(0.22, flow)), loop: true, speed: 1.1 });
@@ -125,10 +125,8 @@ export function createEating(engine, { wet, echoing, ping, bubbles }, painted, c
       });
       ping({ at: at + 0.14, note: 74, seconds: 0.07, level: 0.3, slide: 14, bend: 0.018 });
     },
-    /** water that runs through an open mouth, 0..1. Call it in every frame */
-    filterRush(amount) {
-      flow.gain.setTargetAtTime(0.09 * clamp(amount), context.currentTime, 0.15);
-    },
+    /** water that runs through an open mouth, 0..1. Call it in every frame, it runs dry by itself when you stop */
+    filterRush: (amount) => whileAsked(flow.gain, 0.09 * clamp(amount), 0.15),
     /** One bite. Quick ones after each other climb a scale that fits the music */
     blip() {
       const at = context.currentTime;

@@ -63,5 +63,13 @@ export function createPassages({ world, gates, phenomena, on }) {
       passCloud(flight, dt);
       passWormhole(flight, before);
     },
+    /** it was put somewhere else: the cloud that it was in is not around it any more, and the next gate begins a new chain */
+    forget(flight) {
+      chainLeft = 0;
+      flight.cloud = 0;
+      if (!under) return;
+      under = false;
+      on.surface(false);
+    },
   };
 }
