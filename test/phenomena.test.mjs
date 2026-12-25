@@ -11,7 +11,9 @@ import { createSolar, farFromSun, placed } from '../src/data/voyages/solar.js';
 import { SPREAD } from '../src/data/scale.js';
 import { placeOfPlanet, placeOnOrbit } from '../src/data/voyages/solar/planets.js';
 import { SOLAR_LANDMARKS } from '../src/data/phenomena/solar.js';
+import { SPECIES } from '../src/data/species.js';
 import { createFlight } from '../src/play/flight.js';
+import { createWays } from '../src/play/ways.js';
 import { fakeAnimal, worldOf } from './standins.mjs';
 
 const { createConstellation } = await import('../src/world/constellation.js');
@@ -19,6 +21,7 @@ const { createPhenomena } = await import('../src/world/phenomena.js');
 const { createPath } = await import('../src/world/phenomena/comet/path.js');
 const { meteors } = await import('../src/world/phenomena/meteors.js');
 const { createStar } = await import('../src/world/star.js');
+const { createSurvey } = await import('../src/world/survey.js');
 const { scene, shared } = await import('../src/render/stage.js');
 
 const DT = 1 / 30;
@@ -74,6 +77,65 @@ test('wherever a landmark is dense there are grains or stones around you', () =>
     see(comet.position.clone().addScaledVector(away, far));
     assert.ok(isGrainy(comet), `no grains in the tail of the comet, ${far} units from its core`);
   }
+});
+
+const silent = new Proxy({}, { get: () => () => {} });
+
+test('the way through the asteroid belt takes about as long as the longest other ways between neighbours', () => {
+  const [ways, sums] = [['mars jupiter', 'saturn uranus', 'uranus neptune', 'neptune pluto'], {}];
+  const days = 6; // in different months, because Mars and Jupiter are not always on the same side of the Sun
+  for (let day = 0; day < days; day++) {
+    const { world, phenomena, see } = visit('solar', createSolar(new Date(Date.UTC(2027, day * 2, 1))));
+    for (const body of world.bodies) Object.assign(body, { ground: () => 0, ring: null });
+    Object.assign(world, createSurvey(world.bodies, world.clouds));
+    const flight = createFlight({ world, phenomena, on: silent });
+    const { head } = createWays({ world, flight });
+    /** seconds from right above one world to a radius above the other one */
+    const travel = (from, to, fast) => {
+      const animal = fakeAnimal('humpback');
+      flight.take(animal);
+      flight.put(from.position.clone().lerp(to.position, (from.radius + 150) / from.position.distanceTo(to.position)), to.position);
+      let seconds = 0;
+      for (; world.altitude(animal.position, to) > to.radius && seconds < 600; seconds += DT) {
+        see(animal.position, DT);
+        flight.step(DT, { ...head(to.position, to), fast });
+      }
+      return seconds;
+    };
+    for (const way of ways) {
+      const [from, to] = way.split(' ').map((id) => world.bodies.find((body) => body.id === id));
+      for (const pace of ['fast', 'slow']) sums[way + pace] = (sums[way + pace] ?? 0) + travel(from, to, pace === 'fast') / days;
+    }
+  }
+  for (const pace of ['fast', 'slow']) {
+    const [through, ...others] = ways.map((way) => sums[way + pace]);
+    const longest = Math.max(...others);
+    console.log(`  ${pace}: ${through.toFixed(0)} seconds through the belt, ${longest.toFixed(0)} on the longest other way`);
+    assert.ok(
+      through < longest * 1.15 && through > longest * 0.6,
+      `${pace}: ${through.toFixed(0)} seconds instead of about ${longest.toFixed(0)}`,
+    );
+  }
+});
+
+test('nobody who swims through the asteroid belt gets into a stone, whatever side it turns to him', () => {
+  // the shader moves the middle of a stone so far away from you: a share of its size, and some units more
+  const longest = Math.max(...Object.values(SPECIES).map(({ length }) => length));
+  let sorts = 0;
+  for (const { geometry, material } of visit('solar').find('belt').grains) {
+    const { aTurn, position } = geometry.attributes;
+    if (!aTurn) continue; // dust
+    sorts++;
+    const [share, more] = /need=size\*([\d.]+)\+([\d.]+);/.exec(material.vertexShader).slice(1).map(Number);
+    let lump = 0;
+    for (let i = 0; i < position.count; i++) lump = Math.max(lump, v3().fromBufferAttribute(position, i).length());
+    assert.ok(
+      share > lump,
+      `its highest lump stands ${lump.toFixed(2)} times its size from its middle, and it moves ${share} times its size away`,
+    );
+    assert.ok(more > longest / 2, `there is no room for an animal of ${longest} units beside it`);
+  }
+  assert.equal(sorts, 4);
 });
 
 const HALLEY = SOLAR_LANDMARKS.find(({ id }) => id === 'halley');
@@ -255,7 +317,6 @@ test('no current and no free space changes from one moment to the next', () => {
 
 test('nobody swims into something solid, however fast', () => {
   const { world, phenomena, see, find } = visit('cetus');
-  const silent = new Proxy({}, { get: () => () => {} });
   const middleOf = (name) => () => find(name).thing.group.position;
   const planets = find('nursery').thing.group.children.filter((part) => part.scale.x > 1);
   assert.equal(planets.length, 3);
