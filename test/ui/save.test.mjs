@@ -189,6 +189,22 @@ test('what was learned on another device is not taught again', { skip }, async (
   assert.equal(await lesson(), false);
 });
 
+test('what was done in another tab is here at once, so that an old tab does not write over it', { skip }, async () => {
+  const page = await visit();
+  await page.evaluate(() => ((ui.state.mode = 'title'), ui.scene('title')));
+  assert.equal(await page.textContent('#start'), 'Start swimming');
+  const other = await page.context().newPage();
+  await other.route('**/*', (route) => route.fulfill({ contentType: 'text/html', body: '<p>the same game</p>' }));
+  await other.goto('http://lab.test/other');
+  await other.evaluate(
+    (progress) => Object.entries(progress).forEach(([key, value]) => localStorage.setItem('cetus2-' + key, JSON.stringify(value))),
+    PROGRESS,
+  );
+  await page.waitForFunction(() => document.getElementById('titleLine').textContent === '3 of 14 worlds awake');
+  assert.equal(await page.textContent('#pickAnimal b'), 'Orca');
+  assert.deepEqual(await page.evaluate(() => [...ui.state.awake].sort()), ['diphda', 'menkar', 'mira']);
+});
+
 test('the game hears of a loaded save at once, and then everything goes on as usual', { skip }, async () => {
   const page = await visit();
   const events = () => page.evaluate(() => ui.events.splice(0).map(([name]) => name));

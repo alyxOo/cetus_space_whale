@@ -4,7 +4,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { store } from '../src/core/store.js';
 import { texts } from '../src/data/texts.js';
 import { LARGEST, pack } from '../src/play/savefile/format.js';
-import { logbook, state } from '../src/play/state.js';
+import { logbook, saveVoyage, state } from '../src/play/state.js';
 import { begin, createFile, elsewhere, end, lastFile, openPage, problem, wait, wake } from './savefile-browser.mjs';
 
 const words = texts.save;
@@ -111,6 +111,32 @@ test('a loaded save goes into the file that is kept up to date', async () => {
   await saving.load(pack(elsewhere()));
   await wait(0);
   assert.deepEqual(lastFile(file)['voyage-cetus'].awake, ['menkar', 'diphda']);
+});
+
+test('an old tab takes in what was done in another one, instead of writing over it', () => {
+  const { page } = openPage();
+  wake('mira');
+  state.mode = 'paused';
+  const evening = elsewhere()['voyage-cetus'];
+  page.inOtherTab({ logbook: elsewhere().logbook, 'voyage-cetus': { ...evening, awake: ['mira', ...evening.awake] } });
+  assert.deepEqual([...state.awake], ['mira', 'menkar', 'diphda']);
+  assert.equal(logbook.animals.orca, 3);
+  assert.ok(page.restored > 0, 'and its worlds wake here too');
+  state.mode = 'play'; // the old tab goes on
+  wake('tauCeti');
+  assert.deepEqual(store.get('voyage-cetus').awake, ['mira', 'menkar', 'diphda', 'tauCeti']);
+  assert.deepEqual(Object.keys(store.get('logbook').worlds).sort(), ['menkar', 'mira', 'tauCeti']);
+});
+
+test('while somebody swims nothing from another tab gets in between', () => {
+  const { page } = openPage();
+  state.mode = 'play';
+  wake('mira');
+  page.inOtherTab({ 'voyage-cetus': elsewhere()['voyage-cetus'], download: { at: 1, owed: false } });
+  assert.deepEqual([...state.awake], ['mira']);
+  assert.equal(page.restored, 0);
+  saveVoyage();
+  assert.deepEqual(store.get('voyage-cetus').awake, ['mira']);
 });
 
 test('odd things in the store never stop the game', async () => {

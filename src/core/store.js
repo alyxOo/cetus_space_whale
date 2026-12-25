@@ -61,6 +61,9 @@ export const store = {
   },
   /** handler(key, now, before) hears of every change */
   watch: (handler) => watchers.push(handler),
+  /** handler(key) hears of what the same game writes in another tab */
+  watchOthers: (handler) =>
+    globalThis.addEventListener?.('storage', ({ key }) => key?.startsWith(PREFIX) && handler(key.slice(PREFIX.length))),
 };
 
 const usual = {
