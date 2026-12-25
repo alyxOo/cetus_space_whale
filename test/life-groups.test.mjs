@@ -236,6 +236,22 @@ test('a low voice is heard from farther away than a high one, whoever listens', 
   }
 });
 
+test('nobody takes up an old conversation while others are talking', () => {
+  const s = stage('orca');
+  const { group, scene, events } = s;
+  const still = { speed: 0, steer: () => [0, 0] };
+  let calls = 0;
+  events.chat = () => calls++;
+  begin(group, 'travel', 1e9);
+  Object.assign(group, { restless: 1e9, chatAt: 0.1 });
+  swim(s, 0.2, still);
+  assert.ok(calls === 1 && group.calls > 0, 'they are in the middle of it');
+  scene.time += 60; // so long they were too far away from you to be heard
+  scene.spoke({}); // and somebody else has just begun
+  swim(s, 14, still);
+  assert.equal(calls, 1);
+});
+
 test('a long song is answered again and again', () => {
   const s = stage('dolphin');
   const spread = createAnswers({ scene: s.scene, groups: [s.group], chance: createRandom(3) });

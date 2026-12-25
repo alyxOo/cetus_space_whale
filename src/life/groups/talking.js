@@ -38,11 +38,13 @@ function speak(group, scene) {
   const { random, callers } = group;
   const sings = group.mood === 'sing';
   const habit = sings ? SINGER : group.social.talk;
+  // also in the middle of a conversation: it may have been out of earshot for a while, and others have begun
+  if (!scene.mayTalk(group)) {
+    group.calls = 0;
+    group.chatAt = random.span(...WAITS);
+    return;
+  }
   if (!group.calls) {
-    if (!scene.mayTalk(group)) {
-      group.chatAt = random.span(...WAITS);
-      return;
-    }
     group.calls = round(random.span(...habit.calls));
     callers[0] = random.pick(group.members);
     callers[1] = otherThan(callers[0]);
