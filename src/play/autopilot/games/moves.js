@@ -4,7 +4,8 @@ import { abs, clamp, max, min, v3 } from '../../../core/math.js';
 import { chance } from '../../../core/random.js';
 
 const DOWN = 0.95; // how steep it goes down: so much down for each part ahead
-const SINKS = 28; // seconds at most until it is down there. Small animals are slow and take most of them
+/** seconds at most down to the water and down in it. Small animals are slow and take most of them. fast: from so many units up, for a humpback, it hurries */
+const SINKS = { above: 34, below: 24, fast: 130 };
 const FLOOR = 1.1; // body lengths above the floor of a sea, where it swims along
 const NEARLY = { off: 30, counts: 0.3 }; // so many units for a humpback above that it is not there yet, and a second counts only so much of its time down there
 const AFTER = 2.2; // seconds that a leap goes on once it is out
@@ -25,6 +26,7 @@ const RIDE = { sings: 300, calls: 9, waits: 26, foot: 0.16, top: 0.72 }; // from
  * @property {number} dt  seconds since the last step
  * @property {number} [stays]  seconds that it wants to be at the bottom
  * @property {number} [depth]  units below the surface where it goes
+ * @property {number} [sinks]  seconds that it has been on its way down below the surface
  * @property {boolean} [isGas]  the clouds of a giant instead of a sea
  * @property {boolean} [isLively]  it comes up in a hurry
  * @property {number} [again]  how many leaps are left
@@ -93,11 +95,13 @@ export function createMoves({ world, flight, ways, taps }) {
     clearance,
     /** down to the floor of a sea, or into the clouds, a while along there and up again */
     dive(game) {
-      const { animal, sunk, sea, brisk } = flight;
+      const { animal, sunk, sea, brisk, altitude } = flight;
       const low = FLOOR * animal.length;
       if (game.phase === 'down') {
-        if (sunk > game.depth || (sea && clearance() < low) || game.since > SINKS) next(game, 'along');
-        return lean(-DOWN);
+        if (sea) game.sinks = (game.sinks ?? 0) + game.dt;
+        const isLate = sea ? game.sinks > SINKS.below : game.since > SINKS.above;
+        if (sunk > game.depth || (sea && clearance() < low) || isLate) next(game, 'along');
+        return { ...lean(-DOWN), fast: !sea && altitude > SINKS.fast * brisk };
       }
       if (game.phase === 'along') {
         const missing = game.isGas ? sunk - game.depth : low - clearance();

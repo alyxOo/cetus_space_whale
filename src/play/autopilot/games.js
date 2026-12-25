@@ -1,11 +1,12 @@
 // What the autopilot plays with a world while it is there, each species in its own way: it dives to the floor of a sea and leaps out of it, rolls on the
 // ground, breaks through ice, swims into the clouds of a giant, and lets a geyser throw it up. How it does that stands in games/moves.js.
-import { max } from '../../core/math.js';
+import { max, min } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 import { createMoves } from './games/moves.js';
 
-const LONGEST = 45; // seconds on top of those at the bottom. No game takes longer, whatever happens
-const DEPTH = { dive: [0.45, 0.9], leap: [2.2, 3.6] }; // a dive: a share of the way to the floor. A leap: so many body lengths
+const LONGEST = 95; // seconds on top of those at the bottom. No game takes longer, whatever happens
+/** a dive: a share of the way to the floor, but at most so many units for a humpback. A leap: so many body lengths */
+const DEPTH = { dive: [0.45, 0.9], most: 380, leap: [2.2, 3.6] };
 const RUBS = [5, 9]; // seconds on its back, at least and at most
 const RAM = { height: [70, 110], tries: 3 }; // units above the ice from which it comes down, for a humpback, and how often it tries
 const REACH = 2600; // units. So far it swims for a geyser
@@ -32,7 +33,8 @@ export function createGames({ world, flight, ways, taps }) {
     dive(body, stays) {
       if (!isOpen(body)) return null;
       const isGas = body.stuff === 'gas';
-      return { depth: (isGas ? body.deep : max(room(), 20)) * chance.span(...DEPTH.dive), stays, isGas, isLively: chance() < 0.6 };
+      const depth = min((isGas ? body.deep : max(room(), 20)) * chance.span(...DEPTH.dive), DEPTH.most * flight.brisk);
+      return { depth, stays, isGas, isLively: chance() < 0.6 };
     },
     leap(body) {
       const { length } = flight.animal;
