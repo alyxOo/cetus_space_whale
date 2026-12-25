@@ -175,7 +175,7 @@
     margin-bottom: 2vh;
   }
 }
-/* on a low screen the whale is drawn on the left and the words stand beside it. finale() in play/camera.js has the same limits */
+/* on a low screen the whale is drawn on the left and the words stand beside it. showConstellation() in play/camera/stage.js has the same limits */
 @media (max-height: 479px) and (min-width: 561px) {
   #finale {
     justify-items: end;
