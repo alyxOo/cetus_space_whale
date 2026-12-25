@@ -11,13 +11,17 @@ const IN_CLOUD = 650 * SPREAD; // in a cloud: they slow you down, but they do no
 /** bodies: the worlds as bodies/record.js describes them, clouds: those of the voyage */
 export function createSurvey(bodies, clouds) {
   const from = v3();
-  /** units between p and the ground of a world */
-  const altitude = (p, body) => {
+  /** units between p and the ground of a world. ground: which reading of it, see record.js */
+  const heightOver = (p, body, ground) => {
     const distance = p.distanceTo(body.position);
-    return distance - body.radius - (distance < body.radius * HILLS ? body.ground(p) : 0);
+    return distance - body.radius - (distance < body.radius * HILLS ? ground(p) : 0);
   };
+  /** for whoever asks for one place only. Beside a steep wall it is counted from the top of the wall, so that nobody swims into it */
+  const altitude = (p, body) => heightOver(p, body, body.ground);
   return {
     altitude,
+    /** just as you see it, for whoever swims so low that it touches the ground, and only around the eye. Elsewhere it is altitude() */
+    exactAltitude: (p, body) => heightOver(p, body, body.exactGround),
     /** the world whose ground is closest */
     nearest(p) {
       let best = bodies[0];

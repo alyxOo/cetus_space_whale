@@ -51,6 +51,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
     boost: 0, // 1 doubles the speed, fades by itself
     yaw: 0, // nose to the left, radians a second
     lift: 0, // nose up
+    rising: 0, // units a second at which steep ground ahead lifts it
     fast: 0, // 0..1
     effort: 0, // -1 braking .. 1 pushing off
     room: 400, // free space around it, in units
@@ -89,7 +90,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
       facing(animal.heading, a.subVectors(lookAt, position).normalize(), UP);
       animal.turned = animal.turnedGoal = round(animal.turnedGoal / TAU) * TAU;
       animal.axes();
-      Object.assign(flight, { speed: START * flight.brisk, boost: 0, yaw: 0, lift: 0 });
+      Object.assign(flight, { speed: START * flight.brisk, boost: 0, yaw: 0, lift: 0, rising: 0 });
       passages.forget(flight);
       flight.look();
     },
@@ -98,7 +99,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
       const p = flight.animal.position;
       const near = world.nearest(p);
       flight.near = near;
-      flight.altitude = near ? world.altitude(p, near) : Infinity;
+      flight.altitude = near ? world.exactAltitude(p, near) : Infinity;
       flight.room = max(0, min(world.room(p), phenomena?.room(p) ?? Infinity, roomBeforeFood(p)));
       flight.level =
         near && near.kind !== 'star' ? 1 - smoothstep(near.radius * GROUND.near, near.radius * GROUND.far, flight.altitude) : 0;
