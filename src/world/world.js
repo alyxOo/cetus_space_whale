@@ -1,6 +1,6 @@
 // Builds everything you can see from far away for one voyage: the sky, the sun and the worlds, the largest ones first.
 import * as THREE from 'three';
-import { max, v3 } from '../core/math.js';
+import { linear, max, v3 } from '../core/math.js';
 import { appear, hideAway } from '../render/appear.js';
 import { forgetCubes, prepareCube } from '../render/bake.js';
 import { scene, shared } from '../render/stage.js';
@@ -15,6 +15,7 @@ import { createStar } from './star.js';
 import { createSlicedSun, setLight } from './sun.js';
 import { createSurvey } from './survey.js';
 import { paintCode } from './surfaces.js';
+import { createVents } from './vents.js';
 
 const FIRST = 3; // so many worlds are painted before the first picture
 const SHARP = 2; // so many of them may have a sharp surface, the closest ones
@@ -82,7 +83,15 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
   await Promise.all(first.map((job) => job.then(() => onProgress(0.3 + (0.7 * ++opened) / first.length))));
 
   const survey = createSurvey(bodies, clouds);
+  const vents = createVents({ voyage, bodies, waves, parent: group });
   const byHeight = bodies.map((body) => ({ body, height: 0 }));
+  const water = {
+    medium: null,
+    deep: 0,
+    up: v3(),
+    middle: null,
+    sun: { position: sun.position, radius: sun.radius, ink: sun.ink?.map(linear) },
+  };
   return {
     voyage,
     group,
@@ -95,6 +104,15 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     first: background,
     openNext,
     ...survey,
+    /** Right before a picture is taken from the place `eye`: what it swims in there, for render/water.js, or null in the open */
+    dive(eye) {
+      const body = survey.nearest(eye);
+      const deep = survey.sunk(eye, body);
+      for (const one of bodies) one.dive?.(one === body && deep > 0);
+      if (!body.medium || deep <= 0) return null;
+      water.up.subVectors(eye, body.position).normalize();
+      return Object.assign(water, { medium: body.medium, deep, middle: body.position });
+    },
     /** what stays on the ground where somebody has touched it */
     marks,
     /** songs that run over the ground */
@@ -103,6 +121,8 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     growth,
     /** somebody sings over a world: its ground lights up, and what grows there answers. See echo.js */
     echo: createEcho({ survey, waves, growth }),
+    /** geysers, volcanoes and whirls of dust */
+    vents,
     /** @param {number} dt @param {import('three').Vector3} eye @param {import('./growth.js').Swimmer} [swimmer] */
     update(dt, eye, swimmer) {
       marks.update(dt, eye);
@@ -115,6 +135,7 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
         body.update(dt, eye, shared.uT.value);
       }
       growth.update(dt, eye, swimmer);
+      vents.update(dt, eye, swimmer);
     },
     /** paints what is near p with all its detail at once. For tests and pictures */
     async sharpen(p, faces) {
@@ -125,6 +146,7 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
       for (const body of bodies) body.dispose();
       marks.dispose();
       growth.dispose();
+      vents.dispose();
       slicedSun?.dispose();
       deepSky.dispose();
       scene.remove(group);

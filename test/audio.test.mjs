@@ -25,7 +25,7 @@ registerHooks({
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); // nothing here takes real time, wait() moves all clocks
 
 const KINDS = ['call', 'answer', 'song', 'click', 'buzz', 'whisper'];
-const PLACES = ['blackhole', 'wind', 'ice', 'star', 'pulsar'];
+const PLACES = ['blackhole', 'wind', 'ice', 'star', 'pulsar', 'geyser', 'volcano', 'whirl', 'sparks'];
 /** everything the game asks audio.js for, once. Whatever is new in audio.js needs a line here */
 const REQUESTS = {
   piece: ['solar', 3],
@@ -53,6 +53,9 @@ const REQUESTS = {
   friend: [],
   discover: [],
   comet: [0.4],
+  rumble: [1, 0],
+  eruption: ['volcano', 1, 0],
+  lift: [],
   pulsar: [0.7],
   chimes: [[{ rings: 'glass', wait: 0.4, size: 0.5, distance: 80, pan: 0.3, strength: 1 }]],
 };

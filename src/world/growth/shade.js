@@ -117,8 +117,11 @@ export function createShade({ beds, most, roots }) {
       });
       moveTo(eye.set(0, 0, 1));
     },
-    /** once in every frame, when the roots are there. here: the eye, seen from the middle of the world */
-    draw(here) {
+    /**
+     * Once in every frame, when the roots are there. here: the eye, seen from the middle of the world. hidden: by crop, whether the surface of a sea lies between
+     * the eye and them
+     */
+    draw(here, hidden) {
       if (!cast.uCast.value) return;
       const { value: wide } = cast.uCastWide;
       eye.copy(here).normalize();
@@ -126,7 +129,7 @@ export function createShade({ beds, most, roots }) {
       let count = 0;
       for (const { first, count: planted, crop, at } of beds.list) {
         const throws = throwing[crop];
-        if (!throws || max(Math.abs(at.dot(side)), Math.abs(at.dot(over))) > wide * 1.2 || at.dot(middle) < 0) continue;
+        if (!throws || hidden[crop] || max(Math.abs(at.dot(side)), Math.abs(at.dot(over))) > wide * 1.2 || at.dot(middle) < 0) continue;
         for (let id = first; id < first + planted && count < most - 1; id++) {
           ids.array[count++] = id * 2;
           ids.array[count++] = id * 2 + 1;

@@ -77,9 +77,15 @@ function worldOf(height, { radius = R, highest = 90, deep = 100, seed = 7 } = {}
   group.quaternion.set(0.1, 0.5, -0.2, 0.6).normalize(); // it has turned
   const back = group.quaternion.clone().invert();
   const position = group.position;
-  const floor = (p) => height(p.clone().sub(position).applyQuaternion(back).normalize());
-  const ground = (p) => Math.max(0, floor(p));
-  return { spec: { seed }, radius, highest, deep, ice: null, group, position, floor, ground, isCharted: () => true };
+  const own = {
+    group,
+    inward: (v) => v.applyQuaternion(back),
+    outward: (v) => v.applyQuaternion(group.quaternion),
+    height,
+    isReady: () => true,
+  };
+  const floor = (p) => height(own.inward(p.clone().sub(position)).normalize());
+  return { spec: { seed }, radius, highest, deep, ice: null, roof: 0, position, floor, own };
 }
 const tree = { kind: { tall: [15, 30], wide: 0.4, each: 170, reach: 480, steep: 1 }, high: [0.01, 0.6] };
 /** what stands around, as { place, size }, sorted. Only what is closer to the eye than the whole reach, because at the border it depends on the way */

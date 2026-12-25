@@ -1,0 +1,154 @@
+// How the autopilot carries out each of its games with a world, step by step and with the stick: down to the floor of a sea, out of it again, over the
+// ground on its back, through the ice, up with a geyser.
+import { clamp, max, v3 } from '../../../core/math.js';
+import { chance } from '../../../core/random.js';
+
+const DOWN = 0.95; // how steep it goes down: so much down for each part ahead
+const FLOOR = 1.1; // body lengths above the floor of a sea, where it swims along
+const AFTER = 2.2; // seconds that a leap goes on once it is out
+const WAY_OUT = 14; // seconds in which it looks for the hole in the ice. Then it makes another one
+const RIDE = { sings: 300, calls: 9, waits: 26, foot: 0.16, top: 0.72 }; // from so many units it sings to a geyser, calls: seconds of that song, waits: seconds until
+// it gives up. foot, top: shares of its height, where it swims in and from where on it has had its fun
+
+/**
+ * One game and how far it has come. What else it needs stands in ../games.js, where it begins
+ * @typedef {object} Game
+ * @property {'dive' | 'leap' | 'rub' | 'ram' | 'ride'} name
+ * @property {any} body  the world
+ * @property {string} phase
+ * @property {number} since  seconds in this phase
+ * @property {number} seconds  and in all
+ * @property {number} dt  seconds since the last step
+ * @property {number} [stays]  seconds that it wants to be at the bottom
+ * @property {number} [depth]  units below the surface where it goes
+ * @property {boolean} [isGas]  the clouds of a giant instead of a sea
+ * @property {boolean} [isLively]  it comes up in a hurry
+ * @property {number} [again]  how many leaps are left
+ * @property {number} [outside]  seconds since it came out
+ * @property {number} [height]  units above the ice from which it comes down
+ * @property {number} [tries]  how often it still rams it
+ * @property {any} [vent]  the geyser
+ * @property {number} [sung]  seconds that it has sung to it
+ */
+
+/** Each of them gives the stick of this moment, or null when the game is over. taps: see ../../autopilot.js */
+export function createMoves({ world, flight, ways, taps }) {
+  const out = v3(); // away from the middle of the world
+  const ahead = v3();
+  const way = v3();
+
+  /** the stick along the ground, and so much up (above 0) or down for each part ahead */
+  function lean(climb, turnTo) {
+    const { animal, near } = flight;
+    out.subVectors(animal.position, near.position).normalize();
+    ahead.copy(turnTo ? turnTo.sub(animal.position) : animal.forward);
+    ahead.addScaledVector(out, -ahead.dot(out));
+    if (ahead.lengthSq() < 1e-3) ahead.crossVectors(out, animal.right);
+    return flight.toward(ahead.normalize().addScaledVector(out, climb).normalize());
+  }
+  const next = (game, phase) => Object.assign(game, { phase, since: 0 });
+  /** units to the floor of the sea, or to the ground */
+  const clearance = () => world.clearance?.(flight.animal.position, flight.near) ?? flight.altitude;
+
+  /** back to the surface, and out of it, with all its force if it is lively */
+  function comeUp(game, isLively) {
+    if (!flight.sea) {
+      game.outside = (game.outside ?? 0) + game.dt;
+      return game.outside > AFTER || !isLively ? null : { ...lean(0.1), fast: true };
+    }
+    return { ...(throughHole(game) ?? lean(isLively ? 2.2 : 0.7)), fast: isLively };
+  }
+  /** under a shell of ice there is one way out. Null if there is no such shell, or once the hole is right above it */
+  function throughHole({ body, since }) {
+    const hole = body.ice?.holes.reduce((widest, other) => (other.wide > widest.wide ? other : widest));
+    if (!hole?.wide || since > WAY_OUT) return null;
+    body.own.outward(way.copy(hole.at).multiplyScalar(body.radius)).add(body.position);
+    const far = way.distanceTo(flight.animal.position);
+    return far < hole.wide * 1.5 ? null : lean(clamp(1 - far / 120, 0, 0.8), way);
+  }
+
+  return {
+    clearance,
+    /** down to the floor of a sea, or into the clouds, a while along there and up again */
+    dive(game) {
+      const { animal, sunk, sea } = flight;
+      const low = FLOOR * animal.length;
+      if (game.phase === 'down') {
+        if (sunk > game.depth || (sea && clearance() < low) || game.since > 16) next(game, 'along');
+        return lean(-DOWN);
+      }
+      if (game.phase === 'along') {
+        if (game.since > game.stays || !sea) next(game, 'up');
+        return lean(clamp((game.isGas ? sunk - game.depth : low - clearance()) / 30, -0.5, 0.7));
+      }
+      return comeUp(game, game.isLively);
+    },
+    /** just below the surface, and out of it: once, or again and again as dolphins do on their way */
+    leap(game) {
+      if (game.phase === 'down') {
+        if (flight.sunk > game.depth || game.since > 9) next(game, 'up');
+        return { ...lean(-0.8), fast: flight.sunk > 0 };
+      }
+      const stick = comeUp(game, true);
+      if (stick) return stick;
+      if (--game.again <= 0) return null;
+      game.outside = 0;
+      next(game, 'down');
+      return lean(-0.4);
+    },
+    /** down to the ground, over on its back, and along like that */
+    rub(game) {
+      if (game.phase === 'down') {
+        if (flight.touch.strength > 0.25) {
+          next(game, 'roll');
+          if (!flight.onBack) taps.push(chance() < 0.5 ? 'rollRight' : 'rollLeft');
+        } else if (game.since > 14) return null;
+        return lean(-0.8);
+      }
+      if (game.phase === 'roll') {
+        if (game.since > game.stays) {
+          next(game, 'up');
+          if (flight.onBack) taps.push('rollLeft');
+        }
+        return { ...lean(-0.35), pace: 34 * flight.brisk };
+      }
+      if (flight.sea) return comeUp(game, false);
+      return game.since > 2 ? null : lean(0.6);
+    },
+    /** up, and down onto the ice as hard as it can. Then into the sea below, and back */
+    ram(game) {
+      const { animal, altitude, sea, touch } = flight;
+      if (sea && game.phase !== 'below' && game.phase !== 'back') next(game, 'below');
+      if (game.phase === 'below') {
+        if (game.since > game.stays) next(game, 'back');
+        return lean(clamp((FLOOR * 2 * animal.length - clearance()) / 40, -0.5, 0.5));
+      }
+      if (game.phase === 'back') return comeUp(game, true);
+      if (game.phase === 'up') {
+        if (altitude > game.height || game.since > 9) next(game, 'fall');
+        return { ...lean(1.6), fast: true };
+      }
+      const isBroken = game.body.ice.openAt(way.subVectors(animal.position, game.body.position)) > 0;
+      if (!isBroken && touch.strength > 0.2 && game.since > 0.5) {
+        if (--game.tries <= 0) return null;
+        next(game, 'up');
+      }
+      return { ...lean(-2.4), fast: true };
+    },
+    /** to a geyser, a song for it, and into the stream as it blows */
+    ride(game) {
+      const { vent } = game;
+      const { animal, brisk } = flight;
+      const isBlowing = vent.power > 0.25;
+      const height = way.subVectors(animal.position, vent.place).dot(vent.up);
+      const aside = way.addScaledVector(vent.up, -height).length();
+      if (game.phase === 'ride') return height > vent.high * RIDE.top || !isBlowing || game.since > 8 ? null : { ...lean(1.4), fast: true };
+      if (isBlowing && aside < vent.wide + 8 && height > 0) next(game, 'ride');
+      way.copy(vent.place).addScaledVector(vent.up, max(vent.high * RIDE.foot, 12 * brisk));
+      const sings = !isBlowing && game.sung < RIDE.calls && way.distanceTo(animal.position) < RIDE.sings;
+      if (sings) game.sung += game.dt;
+      if (!isBlowing && game.sung >= RIDE.calls && game.since > RIDE.waits) return null;
+      return { ...ways.paced(ways.approach(way), way), sing: sings };
+    },
+  };
+}

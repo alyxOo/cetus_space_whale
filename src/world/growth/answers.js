@@ -13,26 +13,24 @@ const span = log(SIZES[1]) - small;
 const root = v3();
 /**
  * from: where the song begins, in space. speed, reach, strength: those of its ring, see bodies/waves.js. count: so many answer at most, one after the other
- * @param {{ beds: import('./beds.js').Beds, body: import('../bodies/record.js').Body, crops: import('./grounds.js').Crop[], isUnder: boolean }} around isUnder:
- *   the eye is in a sea, and what grows on land cannot be heard there
+ * @param {{ beds: import('./beds.js').Beds, body: import('../bodies/record.js').Body, crops: import('./grounds.js').Crop[], hidden: boolean[] }} around hidden: by
+ *   crop, whether the surface of a sea lies between the eye and them. Then nobody hears them either
  * @param {import('three').Vector3} from
  * @param {{ speed: number, reach: number, strength: number, count: number }} ring
  * @returns {Heard[]}
  */
-export function answersTo({ beds, body, crops, isUnder }, from, { speed, reach, strength, count }) {
-  const isSea = body.deep > 0;
+export function answersTo({ beds, body, crops, hidden }, from, { speed, reach, strength, count }) {
   const picked = Array.from({ length: count }, () => ({ weight: 0, bed: null, wait: 0 }));
   let last = FIRST;
   for (const { kind } of crops) last = max(last, min(reach, kind.reach) / speed);
   const placeOf = (d, height) =>
-    root
-      .copy(d)
-      .applyQuaternion(body.group.quaternion)
+    body.own
+      .outward(root.copy(d))
       .multiplyScalar(body.radius + height)
       .add(body.position);
   for (const bed of beds.list) {
     const { kind } = crops[bed.crop];
-    if (!bed.count || (isSea && isUnder === !kind.wet)) continue;
+    if (!bed.count || hidden[bed.crop]) continue;
     const wait = placeOf(bed.at, bed.height).distanceTo(from) / speed;
     const slot = picked[floor(((wait - FIRST) / (last - FIRST)) * count)];
     if (!slot) continue;

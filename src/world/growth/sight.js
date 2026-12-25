@@ -39,16 +39,15 @@ export function createSight({ beds, picture, camera, fineness }) {
 
   return {
     /**
-     * @param {{ body: import('../bodies/record.js').Body, crops: import('./grounds.js').Crop[], here: import('three').Vector3 }} place  here: the eye in the space
-     *   of the world
+     * @param {{ body: import('../bodies/record.js').Body, crops: import('./grounds.js').Crop[], hidden: boolean[], here: import('three').Vector3 }} place  hidden:
+     *   by crop, whether the surface of a sea lies between the eye and them. here: the eye in the space of the world
      */
-    choose({ body, crops, here }) {
-      lookAround(body.group);
+    choose({ body, crops, hidden, here }) {
+      lookAround(body.own.group);
       const { plants, list } = beds;
-      const isUnder = body.deep > 0 && here.length() < body.radius;
       crops.forEach(({ kind }, crop) => {
         counts.fill(0);
-        if (isUnder === !kind.wet && body.deep > 0) return picture.show(crop, counts); // the surface lies between the eye and them
+        if (hidden[crop]) return picture.show(crop, counts);
         const ids = picture.ids(crop);
         const finely = (fineness * (kind.finely ?? 1)) ** -2;
         const wide = 2.9 * sqrt(kind.each) + kind.tall[1]; // from the middle of a bed to its farthest corner, and a plant above that

@@ -11,9 +11,10 @@ export const NUMBERS = 8; // that are known about each plant, see below
 const LOOSE = 0.86; // how far a plant may stand away from the middle of its place, as a share of the way to the next one
 const AGAIN = 0.25; // widths of a bed. When the eye is so much farther on, it looks which beds are needed
 const KEEP = 1.12; // a bed is kept until it is so much farther away than it has to be, so that nobody at the border has it dug up again and again
+const UNSURE = 0.18; // of the mask. The map that is read here is coarse
 const FARTHEST = 0.5; // radians. No circle around the eye is larger, not even on the smallest moon
 const LONG_AGO = -100; // seconds. What was sown then has grown
-const DIVES = { above: 45, below: 12 }; // units over the sea and under it. In between there is what grows on land and what grows on its floor
+const DIVES = { above: 45, below: 12 }; // units over the surface of a sea and under it. In between there is what grows on land and what grows on its floor
 
 /** @typedef {ReturnType<typeof createBeds>} Beds */
 /**
@@ -47,6 +48,12 @@ export function shareOf(height, { highest, deep, ice }, wet = false) {
   return most > 0 ? Math.sign(height) * (abs(height) / most) ** 1.6 : 0;
 }
 
+/**
+ * Whoever is lower than that is in a sea, in units above the radius: its surface, or the middle of the shell of ice over it. d: the direction. No other world has one
+ * @param {import('../bodies/record.js').Body} body
+ */
+export const surfaceOf = ({ deep, ice, roof, own }, d) => (!deep ? -Infinity : ice ? (own.height(d) + roof) / 2 : 0);
+
 /** most: so many beds at once */
 export function createBeds(most) {
   /**
@@ -62,6 +69,7 @@ export function createBeds(most) {
   const list = [];
   const fresh = []; // beds that were sown and that the graphics card has not heard of
   let body = null;
+  let maskAt = null; // reads the mask of its ground
   let crops = []; // { kind, high, many, grove, grid, beds, waiting, last }
   let stamp = 0;
   const eye = v3();
@@ -71,15 +79,19 @@ export function createBeds(most) {
 
   /** how high the ground is in a direction, from the coarse map. It is the same wherever the eye is, so nobody comes or goes when the sharp one is there */
   function heightAt(d, wet) {
-    q.copy(d).applyQuaternion(body.group.quaternion).multiplyScalar(body.radius).add(body.position);
-    return wet ? body.floor(q) : body.ground(q);
+    if (!wet) return body.own.height(d);
+    return body.floor(body.own.outward(q.copy(d)).multiplyScalar(body.radius).add(body.position));
   }
 
   /** Would it like to live there? Only roughly, because the map is coarse: the shader looks once more and closely, see roots.js */
-  function likes({ kind: { wet }, high: [low, top], north: [from, to] }, d) {
+  function likes({ kind: { wet }, high: [low, top], north: [from, to], mask }, d) {
     const height = heightAt(d, wet);
     const isSea = body.deep > 0 && !body.ice;
     if (abs(d.y) < from || abs(d.y) > to || (isSea && (wet ? height >= 0 : height <= 0))) return false;
+    if (mask) {
+      const there = maskAt(d);
+      if (there < mask[0] - UNSURE || there > mask[1] + UNSURE) return false;
+    }
     const slack = 0.1 * (top - low) + 0.01;
     const share = shareOf(height, body, wet);
     return share > low - slack && share < top + slack;
@@ -172,13 +184,15 @@ export function createBeds(most) {
      * Another world, or none
      * @param {import('../bodies/record.js').Body | null} next
      * @param {import('./grounds.js').Crop[]} planted  what grows on it
+     * @param {((d: import('three').Vector3) => number) | null} mask  see readMask() in bodies/record.js. Only for those who look for one
      */
-    settle(next, planted = []) {
+    settle(next, planted = [], mask = null) {
       for (const bed of list) giveBack(bed);
       list.length = fresh.length = 0;
       body = next;
-      crops = planted.map(({ kind, high, north = [0, 1], many = 1, grove = null }, number) => ({
-        ...{ kind, high, north, many, grove, number, lastHeight: -1 },
+      maskAt = mask;
+      crops = planted.map(({ kind, high, mask: wanted = null, north = [0, 1], many = 1, grove = null }, number) => ({
+        ...{ kind, high, mask: wanted, north, many, grove, number, lastHeight: -1 },
         grid: createGrid(body.radius, sqrt(kind.each * PLACES)),
         beds: new Map(),
         waiting: [],
@@ -190,14 +204,14 @@ export function createBeds(most) {
      * @param {import('three').Vector3} here
      */
     tend(here, time, count) {
-      if (!body?.isCharted()) return;
+      if (!body?.own.isReady()) return;
       const above = here.length() - body.radius;
       eye.copy(here).normalize();
-      const isSea = body.deep > 0;
+      const surface = surfaceOf(body, eye);
       for (const crop of crops) {
         const { wet } = crop.kind;
         // on land nobody needs what grows in the sea, unless it is about to dive, and the other way round
-        const isWanted = !isSea || (wet ? above < DIVES.above : above > -DIVES.below);
+        const isWanted = wet ? above < surface + DIVES.above : above > surface - DIVES.below;
         const height = isWanted ? max(0, above - heightAt(eye, wet)) : Infinity;
         const moved = crop.last.distanceTo(eye) * body.radius;
         const wide = sqrt(crop.kind.each) * ROW;

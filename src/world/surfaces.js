@@ -18,6 +18,7 @@ import { SEAS } from './surfaces/seas.js';
  *   rise(p) gives the height as a share of the radius. Gas has no ground and does without.
  *   look(p, h) gives red and alpha of the cube map, h is the height at p. Red is the height once more, packed with HIGH() so that coasts stay sharp: 0.5 is
  *   the sea or the plain. For gas it is only a tone. Alpha is a mask with a meaning of its own. Green and blue are the slopes, they come by themselves.
+ *   Below a sea green makes the depth finer instead.
  *   At hand: uMix, the four knobs of the recipe, uSeed (render/glsl.js), which picks another world, uEye, the direction of its star when it was made,
  *   the slow noise of render/glsl.js and what stands in surfaces/patterns.js. Loops run to a multiple of uOnce, see PAINT in render/glsl.js.
  *
@@ -59,7 +60,12 @@ vec4 paint(vec3 d){
   vec3 t=normalize(cross(vec3(0.,1.,0.),d)+1e-5),b=cross(d,t),h=vec3(0.);
   for(int i=0;i<3*uOnce;i++)h+=rise(i==0?d:normalize(d+(i==1?t:b)*uStep))*vec3(i==0,i==1,i==2);
   vec2 l=look(d,h.x);
-  return vec4(l.x,.5+.5*clamp((h.yz-h.x)/uStep,-1.,1.),l.y);
+  vec4 o=vec4(l.x,.5+.5*clamp((h.yz-h.x)/uStep,-1.,1.),l.y);
+#ifdef OPEN_SEA
+  // Water is flat and needs no slopes. A byte is too coarse for the floor below it, which would look like stairs, so green holds what red has lost
+  if(l.x<.498){o.r=floor(l.x*255.+.5)/255.;o.g=.5+(l.x-o.r)*255.;}
+#endif
+  return o;
 }`;
 // gas: slopes from the tone, so that the bands look a little RAISED
 const GASSY = `
@@ -72,6 +78,6 @@ float rise(vec3 p){return 0.;}`;
 
 /** everything startCube() needs to paint a recipe */
 export const paintCode = (id) => {
-  const { paint, gas } = SURFACES[id];
-  return HEAD + paint + (gas ? GASSY : EARTHY);
+  const { paint, gas, sea } = SURFACES[id];
+  return (sea ? '\n#define OPEN_SEA\n' : '') + HEAD + paint + (gas ? GASSY : EARTHY);
 };

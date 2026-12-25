@@ -50,7 +50,7 @@ const floor = createMaterial({
   fs: `varying vec3 vP,vW;uniform vec3 uInk[6],uCtr;uniform float uR;void main(){vec3 q=vP*uR,N=normalize(vW-uCtr),L=normalize(uSunP-vW);float d=distance(vW,cameraPosition),g=VOL(q*.09).g*.6+VOL(q*.6).g*.4;
     vec3 c=mix(uInk[2],vec3(.5,.42,.34),.6)*(.35+.6*g)*(uSunlight*max(dot(N,L),0.)*.35+.10);vec3 water=mix(uInk[1],uInk[0],.35)*(.05+.5*max(dot(N,L),0.));SOLID(mix(water,c,exp(-d*.011)));}`,
 });
-const seabed = add(new THREE.Mesh(body.group.children[0].geometry, floor), 0, body.group);
+const seabed = add(new THREE.Mesh(body.own.group.children[0].geometry, floor), 0, body.own.group);
 const water = add(
   new THREE.Mesh(
     new THREE.SphereGeometry(900, 32, 24),
@@ -97,7 +97,7 @@ async function read(p) {
       const [whole, rest, grown] = [0, 1, 2].map((k) => THREE.DataUtils.fromHalfFloat(pixels[id * 4 + k]));
       if (grown < 0.5) continue;
       const [x, y, z, size] = beds.plants.subarray(id * NUMBERS);
-      const up = v3(x, y, z).applyQuaternion(body.group.quaternion);
+      const up = v3(x, y, z).applyQuaternion(body.own.group.quaternion);
       const root = up
         .clone()
         .multiplyScalar(R + whole + rest)
@@ -132,7 +132,7 @@ async function findSpot(crop) {
   }
   const { up } = best;
   // paint what is around it finely
-  const local = up.clone().applyQuaternion(body.group.quaternion.clone().invert());
+  const local = up.clone().applyQuaternion(body.own.group.quaternion.clone().invert());
   const faces = [0, 1, 2].flatMap((axis) =>
     Math.abs(local.getComponent(axis)) > 0.5 ? [axis * 2 + (local.getComponent(axis) < 0 ? 1 : 0)] : [],
   );
@@ -159,9 +159,9 @@ async function see(name, from, at, { up, fov = 56 }) {
   const isUnder = body.deep > 0 && from.distanceTo(body.position) < R;
   shared.uUnder.value = 0; // here nobody but these two knows how to draw a sea from inside
   moveTo(from);
-  seabed.geometry = body.group.children[0].geometry;
+  seabed.geometry = body.own.group.children[0].geometry;
   seabed.visible = water.visible = isUnder;
-  body.group.children[0].visible = !isUnder;
+  body.own.group.children[0].visible = !isUnder;
   water.position.copy(from);
   renderer.info.autoReset = false;
   renderer.info.reset();

@@ -47,7 +47,7 @@ export function createSpores(parent) {
   function letGo({ body, crops, beds, night }, i, way = null) {
     const [x, y, z, tall, , , number] = beds.plants.subarray(i, i + 8);
     const { kind, tones, glows = 1 } = crops[floor(number)];
-    out.set(x, y, z).applyQuaternion(body.group.quaternion);
+    body.own.outward(out.set(x, y, z));
     place.copy(out).multiplyScalar(body.radius).add(body.position);
     const height = kind.wet ? body.exactFloor(place) : body.exactGround(place);
     place.addScaledVector(out, height + tall * chance.span(0.45, 0.95)).add(chance.ball(speed).multiplyScalar(tall * kind.wide));
@@ -70,7 +70,7 @@ export function createSpores(parent) {
     const high = at.length();
     const reach = BRUSHED.reach * size;
     const passed = (velocity.length() * dt) / (HUMPBACK * size); // lengths of the animal
-    taken.copy(velocity).applyQuaternion(body.group.quaternion);
+    body.own.outward(taken.copy(velocity));
     /** how far from the point below it something stands */
     const farFrom = (direction) => direction.distanceTo(speed.copy(at).divideScalar(high)) * high;
     for (const { first, count, crop, height, at: middle } of near) {
@@ -89,16 +89,17 @@ export function createSpores(parent) {
     mesh: pool.mesh,
     /**
      * @param {number} dt
-     * @param {{ body: import('../bodies/record.js').Body, crops: import('./grounds.js').Crop[], beds: import('./beds.js').Beds, here: import('three').Vector3,
-     *   sun: import('three').Vector3, animal: { at: import('three').Vector3, velocity: import('three').Vector3, size: number } | null,
+     * @param {{ body: import('../bodies/record.js').Body, crops: import('./grounds.js').Crop[], hidden: boolean[], beds: import('./beds.js').Beds,
+     *   here: import('three').Vector3, sun: import('three').Vector3, animal: { at: import('three').Vector3, velocity: import('three').Vector3, size: number } | null,
      *   waves: ReturnType<typeof import('../bodies/waves.js').createWaves> }} around  here: the eye, sun: its direction. Both and the animal in the space of the world
      */
     update(dt, around) {
-      const { body, beds, here, sun, animal, waves } = around;
+      const { body, beds, hidden, here, sun, animal, waves } = around;
       pool.mesh.visible = true;
       const distance = here.length();
-      const isClose = ({ at, count, height }) =>
+      const isClose = ({ at, count, crop, height }) =>
         count > 0 &&
+        !hidden[crop] &&
         place
           .copy(at)
           .multiplyScalar(body.radius + height)
@@ -116,7 +117,7 @@ export function createSpores(parent) {
       if (waves.uniforms.uRings.value)
         for (let k = 0; k < SUNG.plants; k++) {
           const i = anybody();
-          place.fromArray(beds.plants, i).applyQuaternion(body.group.quaternion).multiplyScalar(body.radius).add(body.position);
+          body.own.outward(place.fromArray(beds.plants, i)).multiplyScalar(body.radius).add(body.position);
           for (let n = times(waves.at(place) * SUNG.each * dt); n > 0; n--) letGo(scene, i);
         }
       if (animal) brush(scene, near, dt);

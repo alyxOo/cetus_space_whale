@@ -1,7 +1,14 @@
-# Plays the game in Firefox and in WebKit, the engine of Safari. Start it by hand: Actions, browsers, Run workflow.
+# Plays the game on the machines of GitHub, in Firefox and in WebKit, the engine of Safari, or in Chrome. Start it by hand: Actions, browsers, Run workflow.
 name: browsers
 on:
   workflow_dispatch:
+    inputs:
+      browsers:
+        description: 'A list: "firefox", "webkit", "chrome"'
+        default: '["firefox", "webkit"]'
+      plays:
+        description: 'Only these plays with their options, separated by commas, a + stands for a comma in an option: everyone, places at=earth+saturn. Empty: all that belong here, and the tests of the pages'
+        default: ''
 
 permissions:
   contents: read
@@ -11,12 +18,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit]
+        browser: ${{ fromJSON(inputs.browsers) }}
     name: ${{ matrix.browser }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       BROWSER: ${{ matrix.browser }}
+      PLAYS: ${{ inputs.plays }}
       SCREEN: ${{ matrix.browser == 'firefox' && 'xvfb-run -a' || '' }} # without a screen Firefox has no WebGL
     steps:
       - uses: actions/checkout@v7
@@ -25,20 +33,23 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci && npm install --no-save playwright
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: matrix.browser != 'chrome' # this one is there already
+        run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run build -- --test
-      - run: $SCREEN node test/release.mjs
+      - if: inputs.plays == ''
+        run: $SCREEN node test/release.mjs
       - name: plays
         if: always()
         run: |
+          IFS=',' read -ra plays <<< "${PLAYS:-keys,touch 390 844 touch=1,flow,save,away,graphics quick=1,places at=earth+saturn+triton}"
           failed=0
-          for play in "keys" "touch 390 844 touch=1" "flow" "save" "away" "graphics quick=1" "places at=earth,saturn,triton"; do
-            set -- $play
-            echo "== $play"
+          for play in "${plays[@]}"; do
+            set -- ${play//+/,}
+            echo "== $*"
             $SCREEN node test/game.mjs "test/plays/$1.mjs" "${@:2}" || failed=1
           done
           exit $failed
-      - if: always()
+      - if: always() && inputs.plays == ''
         run: $SCREEN node --test --test-concurrency=1 test/ui/*.test.mjs
       - if: always()
         uses: actions/upload-artifact@v7

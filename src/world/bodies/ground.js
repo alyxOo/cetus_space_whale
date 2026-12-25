@@ -15,16 +15,16 @@ import { WAVES } from './waves.js';
 const vertex = `${DOME}${RELIEF}
 void main(){
   float gap;vec3 P=dome(gap);
-  vec4 q=vec4(P*uR*(1.+(uLift>0.?lifted(ground(P,gap).r):0.)),1.);
+  vec4 q=vec4(P*uR*(1.+(uUnder>.5&&uDeep>0.?solid(ground(P,gap).r):uLift>0.?lifted(ground(P,gap).r):0.)),1.);
   vP=P;vW=(modelMatrix*q).xyz;gl_Position=projectionMatrix*modelViewMatrix*q;
 }`;
 
-const fragment = ({ colour, map }, { CLOUDS, AIR: hasAir, RINGS, SHELL }) => `
+const fragment = ({ colour, map }, { CLOUDS, AIR: hasAir, RINGS, SEA, SHELL }) => `
 uniform mat4 modelMatrix;
 uniform float uWake,uHum,uR,uFine,uCloud,uAirH;uniform vec3 uDir,uAir,uAirK,uCtr,uInk[6],uEye;uniform vec4 uMix;
 varying vec3 vP,vW;
 ${RELIEF}${map ? 'uniform sampler2D uMap,uExtra,uNight;' + CHART : ''}${hasAir ? AIR : ''}${CLOUDS ? COVER : ''}${RINGS ? RING_SHADOW : ''}
-${SEABED.head}${SHELL ? ICE.head : ''}${MARKS.head}${SHADE.head}${WAVES}
+${SEA || SHELL ? SEABED.head : ''}${SHELL ? ICE.head : ''}${MARKS.head}${SHADE.head}${WAVES}
 // craggy noise and its slope
 float crag(vec3 q){float n=VOL(q).g;return n*.45+.55-1.1*abs(n-.5);}
 vec3 slope(vec3 q){float a=crag(q);return vec3(crag(q+vec3(.012,0.,0.)),crag(q+vec3(0.,.012,0.)),crag(q+vec3(0.,0.,.012)))-a;}
@@ -56,7 +56,7 @@ ${SHELL ? ICE.code : ''}
   if(close>0.)fine+=slope(D*150.)*1.1*close;
 #endif
   {${colour}}
-#ifdef SEA
+#if defined(SEA)||defined(SHELL)
   ${SEABED.code}
 #endif
 #ifdef SOLID_GROUND
@@ -67,7 +67,7 @@ ${SHELL ? ICE.code : ''}
   vec3 t=normalize(cross(vec3(0.,1.,0.),P)+1e-5),b=cross(P,t);
 #ifdef SOLID_GROUND
   float hollow=clamp(1.+(m.r-ground(P,.10).r)*1.5,.55,1.25);
-  if(SHADOW_STEPS>0&&gl>-.05&&far<uR*3.&&uWake>.001)shade*=mix(1.,shadowed(P,Lo,lifted(m.r)),1.-smoothstep(uR*1.5,uR*3.,far));
+  if(SHADOW_STEPS>0&&gl>-.05&&far<uR*3.&&uWake>.001&&uUnder<.5)shade*=mix(1.,shadowed(P,Lo,lifted(m.r)),1.-smoothstep(uR*1.5,uR*3.,far));
 #else
   float hollow=1.;
 #endif
@@ -97,8 +97,10 @@ ${SHELL ? ICE.code : ''}
   float front=uWake*1.36-.18,on=1.-smoothstep(front-.030,front+.004,d),edge=exp(-pow(abs(d-front)/.026,2.))*step(.002,uWake)*(1.-step(.999,uWake));
   c=mix(z,c,on)+edge*(uAir*1.8+vec3(.5,.25,.5));
 #ifdef AIR
-  vec3 through,haze=airLight(cameraPosition,-V,far,uCtr,uR,uAirH,uAirK*mix(.12+.5*uHum,1.,uWake),L,through);
-  c=c*through+haze;
+  if(uUnder<.5){
+    vec3 through,haze=airLight(cameraPosition,-V,far,uCtr,uR,uAirH,uAirK*mix(.12+.5*uHum,1.,uWake),L,through);
+    c=c*through+haze;
+  }
 #endif
   SOLID(deep(c,vW));
 }`;

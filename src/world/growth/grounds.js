@@ -123,6 +123,6 @@ const GROUNDS = {
  * The crops of a world. The worlds of our solar system are real, which is why nobody has to wake them, and on none of them anything grows but at home
  * @param {import('../bodies/record.js').Body} body @returns {Crop[]}
  */
-export const whatGrows = ({ group, sleeps, spec }) => (group && (sleeps || spec.surface === 'mapEarth') && GROUNDS[spec.surface]) || [];
+export const whatGrows = ({ own, sleeps, spec }) => (own && (sleeps || spec.surface === 'mapEarth') && GROUNDS[spec.surface]) || [];
 /** every kind that these worlds need, each of them once @param {import('../bodies/record.js').Body[]} bodies */
 export const kindsOf = (bodies) => [...new Set(bodies.flatMap(whatGrows).map(({ kind }) => kind))];
