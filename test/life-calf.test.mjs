@@ -138,3 +138,29 @@ test('it stops drinking when its mother rolls on her back, for then her milk is 
     assert.equal(calf.mode, 'cradle', species);
   }
 });
+
+test('a calf never keeps lying askew: not if it comes into the world while its mother rolls, and not if she has only lain on her side', () => {
+  const dt = 1 / 30;
+  for (const when of [0.3, 0.8, 1.4]) {
+    const mother = createGhost('bluewhale');
+    const run = (seconds, calf = null) => {
+      for (let t = 0; t < seconds; t += dt) {
+        mother.swim(dt);
+        calf?.update(dt);
+      }
+    };
+    mother.turnOver(2, 1);
+    run(when);
+    const calf = createCalf(mother, createGhost('bluewhale', { age: 'calf' }), { seed: 3, age: 0.05 });
+    run(6, calf);
+    assert.ok(Math.cos(calf.animal.turned) > 0.99, `begun ${when} s into a roll it lies turned by ${calf.animal.turned}`);
+    for (let k = 0; k < 20; k++) {
+      // to take a swarm she rolls on her side for some seconds
+      mother.turnOver(0.5, 1);
+      run(4, calf);
+      mother.turnOver(0.5, -1);
+      run(4, calf);
+      assert.ok(Math.cos(calf.animal.turned) > 0.95, `she is upright again, and it lies turned by ${calf.animal.turned}`);
+    }
+  }
+});
