@@ -27,6 +27,7 @@ const CLOSE = 0.3; // units for a humpback between its skin and the ground, and 
 const FREE = 0.5; // seconds without a touch until the next one is worth a word
 const SETTLES = { within: 4, fast: 9 }; // units and units a second: whoever wants to lie down comes down the last bit by itself
 const BENDS = { near: 2.4, down: 7, along: 6 }; // how quickly the ground turns the nose, per second: close to it, once it is touched, and to lie along it
+const RAMS = 34; // units a second straight down for a humpback. Whoever comes down on ice like that wants to get through it, and its nose does not turn away
 const CLIMBS = 0.1; // how far the nose points up from the ground then, for whoever does not want to stay
 const FEELS = { on: 11, off: 6, rub: 3 }; // how quickly a touch is felt and forgotten, per second
 const LANDING = { free: 7, costs: 0.0065, most: 0.4, takes: 7 }; // units a second straight down that cost nothing, what every one more costs of the speed, and
@@ -55,6 +56,8 @@ const airOver = (body, { animal, brisk }) =>
 /** Over a hole in the ice nobody keeps any air, or its rim would throw up whoever comes out of it. 0 over a hole, 1 a length away from it */
 const awayFromHoles = ({ position, length }, { ice, position: middle }) =>
   ice ? smoothstep(0, length, -ice.openAt(along.subVectors(position, middle))) : 1;
+
+const isRamming = ({ animal, near, speed, brisk }) => near.ice && near.wake >= 1 && -animal.forward.dot(out) * speed > RAMS * brisk;
 
 /**
  * What one touches at a place on the ground. The sea and the clouds of a world that sleeps are frozen hard, in a hole in the ice there is water, and the floor of
@@ -226,7 +229,7 @@ export function createContact({ world, rocks, on }) {
   function glide(flight, dt) {
     const { animal, brisk } = flight;
     const soft = hold.air * 0.7 + 10 * brisk * (1 - 0.6 * wish);
-    if (left.room > soft || animal.forward.dot(out) >= CLIMBS / 2) return;
+    if (left.room > soft || animal.forward.dot(out) >= CLIMBS / 2 || isRamming(flight)) return;
     const isDown = left.room < 0;
     bendNose(animal, out, { climb: CLIMBS, up: animal.up, share: dt * (isDown ? BENDS.down : BENDS.near) });
     if (isDown) flight.speed *= 1 - dt * 0.7;

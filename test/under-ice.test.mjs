@@ -166,3 +166,20 @@ test('the camera comes along through the hole, on both ways, without a jump and 
       heal();
     }
 });
+
+test('whoever comes down on the ice fast and steeply gets through at the first blow, and need not come straight down', async () => {
+  for (const species of EVERYBODY)
+    for (const steep of [-1.6, -3, -9]) {
+      const blows = [];
+      const one = swimmer(pond, species, at(0, -200, 170), at(0, -190, 100), {
+        touch({ hit, place, stuff }) {
+          if (stuff !== 'ice') return;
+          blows.push(ice.ram(place, hit / (38 * one.flight.brisk), Math.max(one.animal.length * 1.4, 11)));
+        },
+      });
+      await swim(one, 12, () => ahead(one.animal, steep), { until: () => one.height < -45 });
+      const name = `${species}, ${steep}: ${blows.join()}, at ${one.height.toFixed(0)}`;
+      assert.ok(blows[0] === 'breaks' && one.flight.sea === body && one.height < -45, name);
+      heal();
+    }
+});

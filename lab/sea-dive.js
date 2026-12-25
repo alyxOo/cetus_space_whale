@@ -1,4 +1,5 @@
-// Swims into a sea and leaps out of it with the real flight, the real camera and all that flies up, but without the rest of the game. Options:
+// Swims into a sea and leaps out of it with the real flight, the real camera and all that flies up, but without the rest of the game. A shell of ice it rams
+// from above and then from below. Options:
 //   voyage, only (id of a world), me (species), sun (sine of how high it stands, below 0 it is night), steep, sharp=0,
 //   shots=before,splash,in,deep,floor,rising,leap,fountain,after,glide (which pictures), width of the picture as usual
 import { camera, canvas, done, options, scene, shared } from './kit.js';
@@ -103,9 +104,12 @@ if (shots.includes('glide')) {
   swim(1.6, 0);
   await snap('glide');
 }
-const slope = -Number(steep);
-swim(12, slope, { until: () => flight.sea });
-swim(0.16, slope);
+const isIcy = !!body.ice;
+const slope = isIcy ? -9 : -Number(steep);
+const fast = isIcy;
+if (isIcy) swim(5, 2, { fast, until: () => flight.altitude > 110 * size });
+swim(12, slope, { fast, until: () => flight.sea });
+swim(0.16, slope, { fast });
 await snap('splash');
 swim(3, slope, { until: () => world.sunk(camera.position, body) > 0 });
 swim(0.3, slope);
@@ -115,9 +119,10 @@ await snap('deep');
 swim(14, slope * 0.6, { until: () => flight.sunk > deep * 0.82 });
 swim(1.5, -0.1);
 await snap('floor');
-swim(20, 1.6, { fast: true, until: () => flight.sunk < 16 * size });
+const climb = isIcy ? 9 : 1.6;
+swim(20, climb, { fast: true, until: () => flight.sunk < 16 * size - body.roof * 1.4 });
 await snap('rising');
-swim(3, 1.6, { fast: true, until: () => flight.sunk <= 0 });
+swim(12, climb, { fast: true, until: () => flight.sunk <= 0 });
 swim(0.16, 1.3, { fast: true });
 await snap('leap');
 swim(0.35, 1, { fast: true });
