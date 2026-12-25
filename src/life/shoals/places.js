@@ -1,14 +1,18 @@
 // Where a school lives: near a world, a cloud or a landmark close to you, and in a sea while you swim in there. Out of sight it moves in, and then it wanders about.
-import { clamp, max, v3 } from '../../core/math.js';
+import { ceil, clamp, max, v3 } from '../../core/math.js';
 import { waterAt } from '../../world/sides.js';
 import { gatheringPlace } from '../gathering.js';
+import { share } from '../steering.js';
 
 const NEARBY = 2600; // units from the eye: around what lies closer than this a school may live
 const AWAY = 1300; // along the ground of a planet it is lost from sight much earlier
 const LOWEST = 26; // free water below a school
 const HIGHEST = 220;
-/** in a sea nobody sees farther than this, and a school keeps so many of its radii off the floor and the surface, for its fish swim out of its middle */
-const SEA = { sight: 210, away: 520, margin: 0.9 };
+/**
+ * In a sea nobody sees farther than `sight`. margin: a school keeps so many of its radii off the floor and the surface, for its fish swim out of its middle. steps:
+ * units between two looks at the way ahead, tries: so many ways it looks at, rises: how quickly it gets out of the way of the floor, as a rate per second
+ */
+const SEA = { sight: 210, away: 520, margin: 0.9, steps: 40, tries: 8, rises: 2 };
 
 const p = v3();
 const q = v3();
@@ -26,16 +30,37 @@ export function moveCloser(shoal, eye, { world, landmarks, sides }) {
   shoal.isInSea = sides.isDown;
   shoal.place = moveIn(shoal, eye, world, gatheringPlace(world, landmarks, eye, NEARBY));
 }
-/** Puts a point into the water of a sea, as deep as it is or as deep as it may be. share: 0 at the floor to 1 at the surface. False if there is no room for a school */
-function putInSea(point, { radius }, { body }, share) {
+/** Puts a point into the water of a sea, as deep as it is or as deep as it may be. high: 0 at the floor to 1 at the surface. False if there is no room for a school */
+function putInSea(point, { radius }, { body }, high) {
   q.copy(point).sub(body.position);
   const far = q.length();
   const heights = waterAt(body, point, SEA.margin * radius);
   if (!heights) return false;
-  const [low, high] = heights;
-  const height = share === undefined ? clamp(far - body.radius, low, high) : low + (high - low) * share;
+  const [low, top] = heights;
+  const height = high === undefined ? clamp(far - body.radius, low, top) : low + (top - low) * high;
   point.copy(body.position).addScaledVector(q, (body.radius + height) / far);
   return true;
+}
+/** is there water all the way to its goal? */
+function isWayOpen({ centre, goal, radius, place: { body } }) {
+  const steps = ceil(centre.distanceTo(goal) / SEA.steps);
+  for (let i = 1; i <= steps; i++) if (!waterAt(body, p.lerpVectors(centre, goal, i / steps), SEA.margin * radius)) return false;
+  return true;
+}
+/** The floor rises and sinks below a school that swims through a sea. Its middle stays between floor and surface */
+export function keepInSea({ isInSea, place, centre, radius }, dt) {
+  const heights = isInSea && place && waterAt(place.body, centre, SEA.margin * radius, 0);
+  if (!heights) return;
+  const height = q.subVectors(centre, place.position).length() - place.radius;
+  centre.addScaledVector(q.normalize(), (clamp(height, ...heights) - height) * share(SEA.rises, dt));
+}
+/** Its world turns, its ground and its water, and a school goes along, or a hill would grow through it. Whoever is hunted stays with the hunters, who do not turn */
+export function turnAlong({ place, prey, centre, goal, base }, dt) {
+  const { own } = place?.body ?? {};
+  if (!own || prey) return;
+  own.carry(centre, dt);
+  own.carry(goal, dt);
+  own.carry(base, dt);
 }
 /** lifts a point near a world until a school has free water below it, also over a mountain */
 function clearGround(point, { radius }, world, body) {
@@ -87,10 +112,14 @@ export function wander(shoal, world) {
   // a stream swims on, more or less the way it came. The others stay where they are for a while
   random.ball(q);
   if (streams) q.addScaledVector(shoal.heading, 0.7);
-  shoal.goal.copy(shoal.centre).addScaledVector(q.normalize(), streams ? speed * 34 : random.span(5, 40));
+  const far = streams ? speed * 34 : random.span(5, 40);
+  shoal.goal.copy(shoal.centre).addScaledVector(q.normalize(), far);
   if (shoal.isInSea) {
-    // where there is no room it turns round
-    if (!putInSea(shoal.goal, shoal, place)) shoal.goal.copy(shoal.centre).addScaledVector(shoal.heading, -speed * 20);
+    // where land lies in its way it looks to the sides, then back, and closer and closer
+    for (let i = 1; i < SEA.tries && !(putInSea(shoal.goal, shoal, place) && isWayOpen(shoal)); i++) {
+      random.ball(q).addScaledVector(shoal.heading, 0.7 - 0.25 * i);
+      shoal.goal.copy(shoal.centre).addScaledVector(q.normalize(), far * (1 - i / SEA.tries));
+    }
   } else if (place.body) {
     const lowest = LOWEST + shoal.radius;
     p.copy(shoal.goal).sub(place.position);

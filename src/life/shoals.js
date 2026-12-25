@@ -8,7 +8,7 @@ import { createSides } from '../world/sides.js';
 import { advance, createSchool, drift, HABITS, STEP } from './school.js';
 import { LOOKS } from './shoals/looks.js';
 import { createPicture, createShapes } from './shoals/picture.js';
-import { moveCloser, wander } from './shoals/places.js';
+import { keepInSea, moveCloser, turnAlong, wander } from './shoals/places.js';
 
 export { gatheringPlace } from './gathering.js'; // jellyfish.js looks for it here
 export const SHOAL_KINDS = Object.keys(LOOKS);
@@ -85,6 +85,8 @@ export function createShoals(world, parent, { places = [] } = {}) {
       moveCloser(shoals[turn++ % shoals.length], eye, around);
       for (const shoal of shoals) {
         shoal.shown = clamp(shoal.shown + (shoal.place ? 1 : -1) * dt);
+        turnAlong(shoal, dt);
+        keepInSea(shoal, dt);
         if (shoal.place && ((shoal.change -= dt) < 0 || hasArrived(shoal))) {
           shoal.prey = false;
           wander(shoal, world);

@@ -31,16 +31,16 @@ export function createSides(world) {
 
 /**
  * How high something may live below or above a place of a world, in its sea, in its clouds or below its ice, in units above the radius of the world. margin: units
- * that stay free over the floor and below the surface. Null on land and where nobody gets in
- * @param {any} body @param {import('three').Vector3} p @param {number} margin
+ * that stay free over the floor and below the surface. Null on land and where nobody gets in. least: units of free water, with less there is none
+ * @param {any} body @param {import('three').Vector3} p @param {number} margin @param {number} [least]
  * @returns {[number, number] | null} the lowest and the highest
  */
-export function waterAt(body, p, margin) {
+export function waterAt(body, p, margin, least = FEW) {
   if (!body?.deep || !(body.wake >= 1)) return null;
   const low = body.stuff === 'gas' ? -0.6 * body.deep : body.floor(p);
   const high = body.ice ? min(body.ceiling(p), body.roof) : body.level;
   const free = high - low;
-  if (free < FEW) return null;
+  if (free < least) return null;
   const keeps = min(margin, free * 0.4);
   return [low + keeps, high - keeps];
 }

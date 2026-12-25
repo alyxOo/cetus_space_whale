@@ -230,6 +230,29 @@ test('the world turns, and the food in its sea goes along: no hill grows through
   swarms.dispose();
 });
 
+test('schools of fish swim between the floor and the surface, and round an island', async () => {
+  const sea = await openWorld('ocean', (x, y) => -55 + 95 * Math.sin(x / 130) * Math.cos(y / 150));
+  const { world, body } = sea;
+  const shoals = createShoals(world, new Group());
+  for (const shoal of shoals.list) shoal.seen = 0; // only their middles
+  const eye = at(-204, 0, -70);
+  let [looks, islands] = [0, 0];
+  for (let t = 0; t < 150; t += DT) {
+    if (Math.round(t / DT) % 5 === 0) await sea.update(eye, DT * 5);
+    shoals.update(DT, eye, []);
+    if (t < 6 || Math.round(t / DT) % 10) continue;
+    for (const { kind, centre, place, shown } of shoals.list) {
+      if (!place || shown < 1) continue;
+      const [height, low] = [centre.length() - R, body.floor(centre)];
+      looks++;
+      assert.ok(height < 0 && height > low, `${t.toFixed(0)} s: ${kind} at ${height.toFixed(0)}, the floor is at ${low.toFixed(0)}`);
+      if (centre.distanceTo(eye) < 520 && body.floor(up.copy(centre).addScaledVector(eye, -1).multiplyScalar(0.5).add(eye)) > 0) islands++;
+    }
+  }
+  assert.ok(looks > 5000 && islands > 50, `${looks} looks, ${islands} times there was an island between you and them`);
+  shoals.dispose();
+});
+
 test('a calf is never in the floor on which its mother lies, nor in the ice under which she swims', async () => {
   const icy = await openWorld('ice', () => -DEEP);
   const calf = createGhost('humpback', { scale: 0.35 });
