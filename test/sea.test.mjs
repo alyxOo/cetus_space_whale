@@ -2,9 +2,10 @@
 // Real worlds and real animals, only the graphics card is a stand-in that paints what a test asks for.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { shapeOf } from './bodies.mjs';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
+import { createCamera } from '../src/play/camera.js';
 
 const EVERYBODY = ['humpback', 'dolphin', 'bluewhale'];
 const up = new Vector3();
@@ -144,4 +145,89 @@ test('whoever is put somewhere else out of a sea is out of it without a splash',
       ['breach', 0],
     ],
   );
+});
+
+/** swims with a camera behind it. Tells where that was: { time, eye, animal }, heights above the water in units */
+async function film(pond, one, seconds, climb, how = {}) {
+  const camera = new PerspectiveCamera(56, 1.6, 1, 1e6);
+  const view = createCamera({ world: pond.world, flight: one.flight, camera, screen: { width: 1600, height: 1000, tall: false } });
+  view.jump();
+  const seen = [];
+  const wish = {
+    mode: 'play',
+    auto: false,
+    singing: false,
+    touch: false,
+    steering: false,
+    look: { x: 0, y: 0, zoom: 1, held: false },
+    scene: 'go',
+  };
+  await swim(pond, one, seconds, climb, {
+    fast: how.fast,
+    each(time) {
+      view.update(DT, { ...wish, ...how });
+      seen.push({ time, eye: camera.position.length() - R, animal: one.height });
+    },
+  });
+  return seen;
+}
+
+test('the camera follows into the sea and out of it, and is never cut by the surface', async () => {
+  const pond = await openWorld(SEA, () => -DEEP);
+  for (const species of EVERYBODY)
+    for (const auto of [false, true])
+      for (const steep of [0.35, 1.5]) {
+        const one = swimmer(pond, species, at(0, -900, 30), at(0, -800, 20));
+        const { view: size } = one.animal.spec;
+        // down, along the floor, and up again
+        const seen = await film(pond, one, 16, (t) => (one.height > -40 * size && t < 7 ? -steep : t < 9 ? 0 : steep), {
+          fast: true,
+          auto,
+        });
+        const name = `${species}, ${steep}, ${auto ? 'film' : 'yours'}`;
+        assert.ok(
+          seen.some(({ eye }) => eye < -3 * size),
+          `${name}: never below`,
+        );
+        assert.ok(seen.at(-1).eye > 0, `${name}: it does not come out again`);
+        let late = 0;
+        let latest = 0;
+        for (const { time, eye, animal } of seen) {
+          assert.ok(Math.abs(eye) > 1.4 * size, `${name}: ${eye.toFixed(2)} units from the surface after ${time.toFixed(2)} s`);
+          assert.ok(eye > -DEEP + 1, `${name}: in the floor`);
+          late = Math.sign(eye) !== Math.sign(animal) && Math.abs(animal) > 3 * size ? late + DT : 0;
+          latest = Math.max(latest, late);
+        }
+        assert.ok(latest < 0.5, `${name}: on the other side for ${latest.toFixed(2)} s`);
+      }
+});
+
+test('the picture does not flicker while somebody swims along the surface or porpoises', async () => {
+  const pond = await openWorld(SEA, () => -DEEP);
+  const changes = (seen) => seen.reduce((sum, { eye }, i) => sum + (i && Math.sign(eye) !== Math.sign(seen[i - 1].eye) ? 1 : 0), 0);
+  for (const species of ['humpback', 'dolphin']) {
+    const flat = swimmer(pond, species, at(0, -900, 0), at(0, -800, 0));
+    const { girth } = flat.animal;
+    const along = await film(pond, flat, 12, (t) => (0.5 * girth * Math.sin(t * 2) - flat.height) * 0.05);
+    assert.equal(changes(along), 0, `${species} along the surface`);
+    // up and down by four girths within five seconds, which is a leap for an animal in a hurry
+    const leaping = swimmer(pond, species, at(0, -900, 0), at(0, -800, 0));
+    const { brisk } = leaping.flight;
+    let most = 0;
+    const porpoise = await film(pond, leaping, 20, (t) => {
+      most = Math.max(most, Math.abs(leaping.height) / girth);
+      return (4 * girth * 1.3 * Math.cos(t * 1.3)) / (42 * brisk) - (leaping.height / girth) * 0.012;
+    });
+    assert.ok(most > 2.5 && most < 7, `${species}: ${most.toFixed(1)} girths`);
+    assert.ok(leaping.heard.length > 6, `${species} is heard only ${leaping.heard.length} times`);
+    assert.ok(changes(porpoise) < leaping.heard.length + 1, `${species}: the picture changes ${changes(porpoise)} times`);
+    let least = Infinity;
+    let last = 0;
+    porpoise.forEach(({ time, eye }, k) => {
+      if (!k || Math.sign(eye) === Math.sign(porpoise[k - 1].eye)) return;
+      if (last) least = Math.min(least, time - last);
+      last = time;
+    });
+    assert.ok(least > 0.9, `${species}: in and out within ${least.toFixed(2)} s`);
+  }
 });
