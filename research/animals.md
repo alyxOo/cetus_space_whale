@@ -209,7 +209,7 @@ The game shows the reef manta. What only the giant manta does is marked.
 - **Company.** Sharksuckers in 11 percent of sightings, two on average, at most 24, most often on females late in pregnancy. Golden trevallies in 0.7 percent, two on average, at most 29, hovering around the head. Young ones prefer young mantas. Rarer guests are red snapper, bluefin trevally, rainbow runner, cobia and pilot fish. Fish without a sucker stay within about 1 m. Little remoras sit inside the mouth of a feeding manta ([Hitchhiker guide 2021][hitchhiker]).
 - **Giant manta only.** A large remora on the back in 55 percent of sightings, one or two, at most three. Black trevallies in 3 percent ([Hitchhiker guide 2021][hitchhiker]).
 - **Depth.** Below 200 m, at most 672 m on record, perhaps followed by warming up at the cleaning stations ([Hitchhiker guide 2021][hitchhiker]).
-- **Marks.** The spots on the belly are different on every manta and stay for life. Reef mantas have them also between the gill slits and along the hind edge of the wings, giant mantas few or none there ([Stevens 2016][stevens]).
+- **Marks.** The spots on the belly are different on every manta and stay for life. Reef mantas have them also between the gill slits and along the hind edge of the wings, giant mantas few or none there ([Stevens 2016][stevens]). The white patches on the back of a reef manta begin behind the eyes, run backward and inward and fade out, so the black between them looks like a Y. Its mouth is white to light grey, and the dark mark beside the last gill slit is small. On a giant manta the front edge of the patches runs straight inward, which makes a T, the mouth is black, the mark is large and the wings have a dark hind edge ([key to the two species][mantakey], the letters after [Wikipedia][reefmanta]).
 - **Divers.** At the feeding and cleaning places they let divers come close without a sign of alarm ([Stevens 2016][stevens]).
 - **Not found.** Distance between neighbours, speed, wing beats, rest, eyes, sound, brain size, enemies.
 
@@ -399,6 +399,7 @@ Opened and used:
 36. [Jellyfish and Comb Jellies, Smithsonian Ocean][smithsonian]
 37. [Bartashevich et al. 2024, how sardines escape marlins, Communications Biology][fountain]
 38. [McComb, Frank, Hueter and Kajiura 2010, eyes of three coastal sharks, Physiological and Biochemical Zoology][mccombpupil]
+39. [Key to the reef manta and the giant manta, copy at Zenodo][mantakey]
 
 Found by search and read in excerpts only, for the table of food and the tusks:
 
@@ -448,6 +449,8 @@ Found by search and read in excerpts only, for the table of food and the tusks:
 [stevens]: https://etheses.whiterose.ac.uk/16981/1/Guy%20Stevens_Doctoral%20Thesis_Conservation%20and%20Population%20Ecology%20of%20Manta%20Rays%20in%20the%20Maldives_2016.pdf
 [hitchhiker]: https://pmc.ncbi.nlm.nih.gov/articles/PMC8279400
 [mantatrust]: https://mantatrust.org/mobulid-behavioural-ecology
+[mantakey]: https://zenodo.org/records/5626487
+[reefmanta]: https://en.wikipedia.org/wiki/Reef_manta_ray
 [nature]: https://www.nature.com/articles/s41586-024-07080-1.pdf
 [smithsonianmag]: https://www.smithsonianmag.com/smart-news/scientists-discover-how-some-whales-can-sing-while-holding-their-breath-underwater-180983836/
 [whalesong]: https://en.wikipedia.org/wiki/Whale_song
