@@ -19,6 +19,10 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 
 ![A whale and her calf between a sea world and the sun](docs/swimming.jpg)
 
+| ![A whale over glowing woods at night](docs/woods.jpg) | ![A whale and her calf above rocks on the floor of a sea](docs/reef.jpg) |
+| ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Woods on Theta Ceti light up where your song passes    | The sea of Xi Ceti                                                       |
+
 ## Controls
 
 |                           | Keyboard and mouse                 | Touch                            | Gamepad               |
