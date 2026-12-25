@@ -8,10 +8,9 @@ import { createUnderside } from './underside.js';
 const STAR = 0.07; // a star is touched so many radii above its surface already
 /**
  * Whoever swims along low without wanting more keeps a little air. The wish to get down lets go of it. down, up: how far the stick has to be pushed for that.
- * steep: whoever comes down as steeply as this wants it as well, unless the stick pulls it up with all its might, for one that only corrects its way does not
- * mean that. stays: seconds it lies there after the stick was let go. The others are rates per second
+ * steep: whoever comes down as steeply as this wants it as well. stays: seconds it lies there after the stick was let go. The others are rates per second
  */
-const WISH = { down: -0.3, up: 0.15, steep: -0.38, pulls: 0.7, comes: 3.4, goes: 5, stays: 1.7, fades: 0.75 };
+const WISH = { down: -0.3, up: 0.15, steep: -0.38, comes: 3.4, goes: 5, stays: 1.7, fades: 0.75 };
 const KEEPS = { aside: 0.6, ends: 0.35 }; // the share of the air that there is below its fins and flanks, and how much less of it at the nose and at the tail
 /** how deep a body lies in what gives way, in units for a humpback. Everything else is hard */
 const SOFT = { sand: 0.2, snow: 0.28, dust: 0.18, ash: 0.18, leaves: 0.24, earth: 0.07, salt: 0.05 };
@@ -81,11 +80,10 @@ function createWish() {
   let stays = 0; // seconds until it fades
   return ({ animal, touch }, { y }, dt) => {
     const isTouching = touch.strength > 0.1;
-    const isSteep = animal.forward.dot(out) < WISH.steep;
-    if (y > (isSteep ? WISH.pulls : WISH.up)) {
+    if (y > WISH.up) {
       stays = 0;
       wish = damp(wish, 0, WISH.goes, dt);
-    } else if (y < WISH.down || isSteep) {
+    } else if (y < WISH.down || animal.forward.dot(out) < WISH.steep) {
       stays = WISH.stays;
       wish = min(1, wish + dt * WISH.comes);
     } else {
