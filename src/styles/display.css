@@ -96,10 +96,11 @@
   background: var(--plate);
   transform: skewX(var(--lean));
 }
-/* a name is on its way: lessons and markers step aside */
+/* a name is on its way: lessons and markers step aside, apart from an arrow that has room at one of the other edges */
 #hud.naming #lesson,
 #hud.naming #talk,
-#hud.naming #badge {
+#hud.naming #badge,
+#hud.naming #target:is([data-side=''], [data-side='top']) {
   opacity: 0;
 }
 #lesson.away {
@@ -187,6 +188,7 @@
   width: 0;
   height: 0;
   will-change: transform;
+  transition: opacity 0.3s;
 }
 .marker p {
   position: absolute;

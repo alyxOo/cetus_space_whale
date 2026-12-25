@@ -53,6 +53,20 @@ test('names, news and lessons do not outlast the place where they belong', { ski
   assert.equal(await page.textContent('#news'), 'Tau Ceti is marked', 'what was said on the title is still to come');
 });
 
+test('a marker does not stand under the big name of a place, and comes back after it', { skip }, async () => {
+  const at = (x, y) => ({ name: 'Orca', distance: 100, x, y, behind: false });
+  const places = { 'in the picture': [at(0, 0.3), false], 'above it': [at(0, 3), false], 'to the side': [at(3, 0), true] };
+  for (const [where, [target, staysThere]] of Object.entries(places)) {
+    await show({ target });
+    await page.evaluate(() => ui.hud.arrive('Mira', 'A star'));
+    await page.waitForTimeout(600);
+    assert.equal(await isSeen('target'), staysThere, where);
+    await page.evaluate(() => ui.hud.forget());
+    await page.waitForTimeout(600);
+    assert.equal(await isSeen('target'), true, `${where}, afterwards`);
+  }
+});
+
 test('the lesson about steering knows whether up and down are flipped', { skip }, async () => {
   await page.evaluate(() => (ui.hud.forget(), ui.scene('steer')));
   await page.waitForTimeout(300);
