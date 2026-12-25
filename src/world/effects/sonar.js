@@ -23,7 +23,14 @@ export function createSonar() {
         ...GLOW,
         side: THREE.DoubleSide,
         uniforms,
-        vs: `varying vec3 vP,vW;void main(){vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        vs: `
+          varying vec3 vP,vW;
+          void main(){
+            vP=position;
+            vec4 w=modelMatrix*vec4(position,1.);
+            vW=w.xyz;
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          }`,
         fs: `uniform vec4 uPing;uniform float uPingPower,uShare;varying vec3 vP,vW;
           void main(){vec3 n=normalize(vW-uPing.xyz),V=normalize(cameraPosition-vW);float a=acos(clamp(vP.z,-1.,1.))/.95,g=1.-abs(dot(n,V));
           // finer rings inside the wave front, like the clicks inside a click

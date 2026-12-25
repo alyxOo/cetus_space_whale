@@ -42,7 +42,10 @@ function createEcho({ gain, filter, panner, delay }, water, reverb) {
 
 /** A soft limit for many sounds at once: what is louder than the threshold grows only a third as fast, and it lets go slowly, so nobody hears it breathe */
 const CROWD = { threshold: -14, knee: 0, ratio: 3, attack: 0.004, release: 0.5 };
-/** Browsers make up for a part of what a compressor may take, as the standard says, also for what it never touches. This takes it back, so soft sounds stay as they are */
+/**
+ * Browsers make up for a part of what a compressor may take, as the standard says, also for what it never touches. This takes it back, so soft sounds stay as
+ * they are
+ */
 const MAKES_UP = 10 ** ((0.6 * CROWD.threshold * (1 - 1 / CROWD.ratio)) / 20);
 
 /**

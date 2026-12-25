@@ -45,7 +45,9 @@ void main(){
   vec3 P=normalize(vP),G=normalize(mat3(modelMatrix)*P),E=cameraPosition-vW,L=normalize(uSunP-vW),Lo=normalize(transpose(mat3(modelMatrix))*L);
   float far=length(E);vec3 V=E/far;
   float ndv=clamp(dot(G,V),0.,1.),gl=dot(G,L),night=1.-smoothstep(-.12,.16,gl);
-  float face=smoothstep(.02,.30,ndv),mid=(1.-smoothstep(uR*1.6,uR*4.5,far))*face,near=(1.-smoothstep(240.,1300.,far))*face,nearer=(1.-smoothstep(60.,360.,far))*face,close=(1.-smoothstep(16.,95.,far))*face;
+  float face=smoothstep(.02,.30,ndv),mid=(1.-smoothstep(uR*1.6,uR*4.5,far))*face,
+    near=(1.-smoothstep(240.,1300.,far))*face,nearer=(1.-smoothstep(60.,360.,far))*face,
+    close=(1.-smoothstep(16.,95.,far))*face;
 ${SHELL ? ICE.code : ''}
   vec4 m=uSharpen>.999?textureCube(uSharp,P):uSharpen>.001?mix(textureCube(uBase,P),textureCube(uSharp,P),uSharpen):textureCube(uBase,P);
   vec2 s=m.gb*2.-1.;
@@ -90,11 +92,13 @@ ${SHELL ? ICE.code : ''}
   vec3 c=alb*(SUNLIGHT*nl*shade*mix(1.,hollow,.5)+soft)+SUNLIGHT*shine(N,V,L,rough)*gloss*shade*smoothstep(-.02,.1,gl)+glow;
   // asleep: the same ground, frozen and without a light on
   float grey=dot(alb,vec3(.25,.45,.30));
-  vec3 z=vec3(.46,.54,.76)*(pow(grey,.8)*.72+.030)*(SUNLIGHT*nl*vec3(.17,.28,.46)*shade+ambient(N,L)*1.55*hollow)+uAir*(.05+.20*uHum)*pow(1.-ndv,3.4)+song*vec3(.45,.65,.95);
+  vec3 z=vec3(.46,.54,.76)*(pow(grey,.8)*.72+.030)*(SUNLIGHT*nl*vec3(.17,.28,.46)*shade+ambient(N,L)*1.55*hollow)
+    +uAir*(.05+.20*uHum)*pow(1.-ndv,3.4)+song*vec3(.45,.65,.95);
 #ifdef SEA
   // a sleeping sea is frozen: plates of old ice, white cracks between them, and dark water shining through
   if(uWake<1.&&wet>0.&&far<uR*1.6){
-    float here=pow(1.-smoothstep(0.,uR*1.6,far),1.5)*face,drift=VOL(D*1.3).r,a=abs(VOL(D*2.3+drift*.3).g-.5),b=abs(VOL(D*8.3+17.).g-.5),wa=max(.022,fwidth(a)*1.6),wb=max(.03,fwidth(b)*1.6);
+    float here=pow(1.-smoothstep(0.,uR*1.6,far),1.5)*face,drift=VOL(D*1.3).r,a=abs(VOL(D*2.3+drift*.3).g-.5),
+      b=abs(VOL(D*8.3+17.).g-.5),wa=max(.022,fwidth(a)*1.6),wb=max(.03,fwidth(b)*1.6);
     // cracks finer than a pixel fade instead of sparkling
     float cracks=(1.-smoothstep(0.,wa,a))*.022/wa*here+(1.-smoothstep(0.,wb,b))*.018/wb*near,snow=smoothstep(.44,.68,drift+.45*(VOL(D*5.).g-.5))*here;
     z=z*(1.-.25*here+.9*snow)+vec3(.40,.62,1.)*(cracks*.9+snow*.10)*(SUNLIGHT*nl*vec3(.05,.10,.17)*shade+ambient(N,L)*.9+uAir*(.03+.25*uHum));

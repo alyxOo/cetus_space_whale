@@ -14,8 +14,12 @@ export const LOOKS = {
         [0.24, 0.07, 0.05, 0.07, 0],
       ],
     },
-    colour:
-      'c=mix(vec3(.55,.62,.68),vec3(.015,.07,.16),smoothstep(.05,.55,h));float d=length(vec2((fract(u*9.)-.5)/9.,h*.07-.012));c*=1.-.8*smoothstep(.018,.010,d)*step(.22,u)*step(u,.72);m=1.-smoothstep(.2,.7,h)*.75;g=vec3(.10,.55,1.)*.05;',
+    colour: `
+        c=mix(vec3(.55,.62,.68),vec3(.015,.07,.16),smoothstep(.05,.55,h));
+        float d=length(vec2((fract(u*9.)-.5)/9.,h*.07-.012));
+        c*=1.-.8*smoothstep(.018,.010,d)*step(.22,u)*step(u,.72);
+        m=1.-smoothstep(.2,.7,h)*.75;
+        g=vec3(.10,.55,1.)*.05;`,
   },
   lantern: {
     geometry: {
@@ -30,8 +34,13 @@ export const LOOKS = {
         [0.26, 0.09, 0.05, 0.08, 0],
       ],
     },
-    colour:
-      'c=mix(vec3(.10,.09,.12),vec3(.03,.03,.05),smoothstep(-.2,.6,h));m=.35;float q=u*15.,e=length(vec2(fract(q)-.5,(h+.62+.10*sin(u*20.))*2.6)),e2=length(vec2(fract(q*.6+.3)-.5,(h+.12)*3.2));g=vec3(.10,1.,.72)*(exp(-e*e*26.)*step(.12,u)*step(u,.92)+.5*exp(-e2*e2*30.)*step(.3,u)*step(u,.8))*(1.1+.9*sin(uT*1.7+k*40.+u*3.));',
+    colour: `
+        c=mix(vec3(.10,.09,.12),vec3(.03,.03,.05),smoothstep(-.2,.6,h));
+        m=.35;
+        float q=u*15.,e=length(vec2(fract(q)-.5,(h+.62+.10*sin(u*20.))*2.6)),
+          e2=length(vec2(fract(q*.6+.3)-.5,(h+.12)*3.2));
+        g=vec3(.10,1.,.72)*(exp(-e*e*26.)*step(.12,u)*step(u,.92)+.5*exp(-e2*e2*30.)*step(.3,u)*step(u,.8))
+          *(1.1+.9*sin(uT*1.7+k*40.+u*3.));`,
   },
   anthias: {
     geometry: {
@@ -45,8 +54,12 @@ export const LOOKS = {
         [0.3, 0.1, 0.06, 0.09, 0],
       ],
     },
-    colour:
-      'c=mix(vec3(1.,.20,.07),vec3(1.,.04,.32),smoothstep(-.3,.7,h+.6*(k-.5)));c=mix(c,vec3(.42,.06,.85),smoothstep(.55,.95,u));c=mix(c,vec3(1.,.55,.12),smoothstep(.06,.0,abs(h-.1-.5*(u-.1)))*step(u,.3));m=.16;g=c*.10;',
+    colour: `
+        c=mix(vec3(1.,.20,.07),vec3(1.,.04,.32),smoothstep(-.3,.7,h+.6*(k-.5)));
+        c=mix(c,vec3(.42,.06,.85),smoothstep(.55,.95,u));
+        c=mix(c,vec3(1.,.55,.12),smoothstep(.06,.0,abs(h-.1-.5*(u-.1)))*step(u,.3));
+        m=.16;
+        g=c*.10;`,
   },
   barracuda: {
     geometry: {
@@ -62,8 +75,11 @@ export const LOOKS = {
       eye: 0.014,
       eyeAt: 0.17,
     },
-    colour:
-      'c=mix(vec3(.52,.56,.60),vec3(.05,.08,.11),smoothstep(.0,.6,h));c*=1.-.55*smoothstep(.62,.9,sin(u*62.+h*1.6))*smoothstep(-.25,.3,h)*step(.2,u);m=.95-.6*smoothstep(.2,.7,h);g=vec3(0.);',
+    colour: `
+        c=mix(vec3(.52,.56,.60),vec3(.05,.08,.11),smoothstep(.0,.6,h));
+        c*=1.-.55*smoothstep(.62,.9,sin(u*62.+h*1.6))*smoothstep(-.25,.3,h)*step(.2,u);
+        m=.95-.6*smoothstep(.2,.7,h);
+        g=vec3(0.);`,
   },
   shrimpfish: {
     geometry: {
@@ -75,8 +91,11 @@ export const LOOKS = {
       eye: 0.018,
       eyeAt: 0.26,
     },
-    colour:
-      'c=mix(vec3(.78,.66,.36),vec3(.55,.46,.24),smoothstep(-.2,.7,h));c=mix(c,vec3(.09,.05,.03),smoothstep(.20,.10,abs(h+.02))*step(.08,u));m=.45;g=vec3(1.,.45,.12)*.05;',
+    colour: `
+        c=mix(vec3(.78,.66,.36),vec3(.55,.46,.24),smoothstep(-.2,.7,h));
+        c=mix(c,vec3(.09,.05,.03),smoothstep(.20,.10,abs(h+.02))*step(.08,u));
+        m=.45;
+        g=vec3(1.,.45,.12)*.05;`,
   },
   // firefly squid. It swims backward, so its arms are where a fish has its tail
   squid: {
@@ -89,7 +108,12 @@ export const LOOKS = {
       eye: 0.045,
       eyeAt: 0.66,
     },
-    colour:
-      'c=mix(vec3(.55,.10,.13),vec3(.80,.30,.24),smoothstep(-.4,.6,h)*(.6+.4*k));c=mix(c,vec3(.6,.2,.2),step(.7,u));m=.18;float q=length(fract(vec2(u*17.,h*3.+floor(u*17.)*.5))-.5);g=vec3(.05,.42,1.)*(exp(-q*q*40.)*smoothstep(.5,-.4,h)*1.2+2.6*smoothstep(.86,.99,u))*(.55+.45*sin(uT*2.3+k*30.));',
+    colour: `
+        c=mix(vec3(.55,.10,.13),vec3(.80,.30,.24),smoothstep(-.4,.6,h)*(.6+.4*k));
+        c=mix(c,vec3(.6,.2,.2),step(.7,u));
+        m=.18;
+        float q=length(fract(vec2(u*17.,h*3.+floor(u*17.)*.5))-.5);
+        g=vec3(.05,.42,1.)*(exp(-q*q*40.)*smoothstep(.5,-.4,h)*1.2+2.6*smoothstep(.86,.99,u))
+          *(.55+.45*sin(uT*2.3+k*30.));`,
   },
 };

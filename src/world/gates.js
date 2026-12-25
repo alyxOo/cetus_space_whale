@@ -95,7 +95,10 @@ export function createGates(world, parent) {
       geometry,
       createMaterial({
         vs: `attribute mat4 aM;attribute float aHit;varying float vK,vH;varying vec3 vW,vN;void main(){vK=uv.x;vH=exp(-(uT-aHit)*1.5);
-          vec4 w=aM*vec4(position*(1.+.30*vH*sin(min((uT-aHit)*7.,3.1416))),1.);vW=(modelMatrix*w).xyz;vN=mat3(aM)*normal;gl_Position=projectionMatrix*modelViewMatrix*w;}`,
+          vec4 w=aM*vec4(position*(1.+.30*vH*sin(min((uT-aHit)*7.,3.1416))),1.);
+          vW=(modelMatrix*w).xyz;vN=mat3(aM)*normal;
+          gl_Position=projectionMatrix*modelViewMatrix*w;
+        }`,
         fs: `varying float vK,vH;varying vec3 vW,vN;void main(){float nv=clamp(dot(normalize(vN),normalize(cameraPosition-vW)),0.,1.);
           vec3 c=mix(vec3(1.,.035,.30),vec3(.03,.62,1.),.5+.5*cos(vK*6.2832));c=mix(c,vec3(1.,.42,.05),pow(fract(vK*3.-uT*.45),6.));
           c=c*2.7+mix(c,vec3(1.),.55)*pow(nv,3.)*1.5;SOLID(deep(c*(1.+.25*uBeat+vH*2.2),vW));}`,

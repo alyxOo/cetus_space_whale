@@ -60,10 +60,15 @@ const SKINS = {
   salmon: `vec3 skin=mix(vec3(.74,.74,.74),vec3(.76,.62,.62),smoothstep(-.06,.0,vK.z));skin=mix(skin,vec3(.03,.09,.11),smoothstep(.015,.075,vK.z));
     skin*=1.-.7*step(.03,vK.z)*step(.93,h21(floor(vec2(vK.x*70.,vK.z*110.))));${LIT}`,
   // a brown and mottled back over silver, with a pale line along the flank
-  cod: `float spots=h21(floor(vec2(vK.x*46.,vK.z*64.)+floor(vK.y*9.)));vec3 skin=mix(vec3(.66,.67,.68),mix(vec3(.17,.13,.06),vec3(.36,.29,.15),spots),smoothstep(.0,.05,vK.z));
+  cod: `
+    float spots=h21(floor(vec2(vK.x*46.,vK.z*64.)+floor(vK.y*9.)));
+    vec3 skin=mix(vec3(.66,.67,.68),mix(vec3(.17,.13,.06),vec3(.36,.29,.15),spots),smoothstep(.0,.05,vK.z));
     skin=mix(skin,vec3(.75,.72,.62),.8*exp(-pow(abs(vK.z-.012)/.006,2.)));${LIT}`,
   // dark above and only a little paler below
-  halibut: `float spots=h21(floor(vec2(vK.x*34.,vK.y*7.+vK.z*30.)));vec3 skin=mix(vec3(.30,.27,.26),mix(vec3(.09,.075,.07),vec3(.17,.14,.12),spots),smoothstep(-.008,.012,vK.z));${LIT}`,
+  halibut: `
+    float spots=h21(floor(vec2(vK.x*34.,vK.y*7.+vK.z*30.)));
+    vec3 skin=mix(vec3(.30,.27,.26),mix(vec3(.09,.075,.07),vec3(.17,.14,.12),spots),smoothstep(-.008,.012,vK.z));
+    ${LIT}`,
   // red, with bands that light up and go out
   squid: `c=mix(vec3(.5,.10,.12),t,.4)*(.16+.55*rim)+t*pow(max(0.,sin(vK.x*90.+uT*4.)),12.)*.5+SUNLIGHT*(nl*.05+shine(n,V,L,.3)*.5);`,
 };

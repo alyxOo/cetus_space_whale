@@ -31,7 +31,9 @@ export const ICE = {
       vec4 was=uHoleOf[i];
       if(was.z<=0.||distance(P,uHoleAt[i].xyz)*uR>was.x*1.6)continue;
       // ice that has just grown is dark and smooth as glass, with clouds of air in it. The older it is, the more it looks like all the rest
-      vec2 q=besideHole(i,P);float young=smoothstep(-.4,1.6,insideOf(q,was.x,was.y)/uSize+(VOL(P*uR*.03/uSize).r-.5)*6.)*was.z,milky=smoothstep(.44,.70,VOL(P*uR*.021/uSize).r)*.7;
+      vec2 q=besideHole(i,P);
+      float young=smoothstep(-.4,1.6,insideOf(q,was.x,was.y)/uSize+(VOL(P*uR*.03/uSize).r-.5)*6.)*was.z,
+        milky=smoothstep(.44,.70,VOL(P*uR*.021/uSize).r)*.7;
       young*=mix(.22,1.,exp(-max(length(q)-uHoleAt[i].w,0.)/(5.*uSize)));
       alb=mix(alb,mix(uInk[2]*.10+vec3(.012,.030,.048),vec3(.62,.74,.84),milky*.6),young*.93);
       fine*=1.-.85*young;rough=mix(rough,.16,young);gloss=mix(gloss,1.5,young);glow*=1.-.8*young;

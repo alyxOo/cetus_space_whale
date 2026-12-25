@@ -20,7 +20,9 @@ uniform mat4 modelMatrix;uniform float uWake,uHum,uR,uFlare,uGrain,uCalm;uniform
 vec2 boil(vec3 P,float close,float nearer){
   vec3 q=P*uGrain+uSeed*.137;
   // the coarse layers bend each other, so that the block of noise never shows its repetition
-  float z=VOL(P*.37+uSeed*.2).r,a=VOL(q*.71+z*.6+vec3(0.,uT*.0030,0.)).r,b=VOL(q*2.7+a*.5+vec3(uT*.0045,0.,0.)).g,c=VOL(q*8.1+b*.4-vec3(0.,uT*.007,0.)).g,d=VOL(q*27.+c*.5+vec3(uT*.011,0.,0.)).g,e=VOL(q*83.+d*.4-vec3(0.,0.,uT*.017)).g;
+  float z=VOL(P*.37+uSeed*.2).r,a=VOL(q*.71+z*.6+vec3(0.,uT*.0030,0.)).r,b=VOL(q*2.7+a*.5+vec3(uT*.0045,0.,0.)).g,
+    c=VOL(q*8.1+b*.4-vec3(0.,uT*.007,0.)).g,d=VOL(q*27.+c*.5+vec3(uT*.011,0.,0.)).g,
+    e=VOL(q*83.+d*.4-vec3(0.,0.,uT*.017)).g;
   c=mix(.5,c,nearer*.55+.45); // from afar the small cells melt together
   float h=mix(a*.50+b*.30+c*.18,.10+a*.16+b*.20+c*.52,uCalm)+(d-.5)*mix(.13,.30,uCalm)*nearer+(e-.5)*mix(.10,.22,uCalm)*close+.01;
   float s=VOL(P*.83+uSeed*.31+vec3(uT*.0006,0.,0.)).r+.26*(VOL(P*3.7+uSeed*.2).g-.5)+.10*(c-.5),spot=smoothstep(.70,.79,s)*(1.-smoothstep(.45,.75,abs(P.y)));
@@ -36,7 +38,8 @@ void main(){
   c*=1.+uFlare*2.2*smoothstep(.35,.0,acos(clamp(dot(P,normalize(vec3(.3,.25,.9))),-1.,1.)))+uFlare*.5;
   // asleep: embers under ash
   vec3 z=mix(vec3(.010,.008,.018),vec3(.085,.022,.040),smoothstep(.42,.72,h))+ambient(G,normalize(uSunP-vW))*.05+uAir*(.05+.20*uHum)*pow(1.-ndv,3.4);
-  float n=VOL(P*.9+.2).r*.65+VOL(P*3.1).g*.35,d=acos(clamp(dot(P,uDir),-1.,1.))/3.14159+(n-.5)*.34,front=uWake*1.36-.18,on=1.-smoothstep(front-.030,front+.004,d);
+  float n=VOL(P*.9+.2).r*.65+VOL(P*3.1).g*.35,d=acos(clamp(dot(P,uDir),-1.,1.))/3.14159+(n-.5)*.34,
+    front=uWake*1.36-.18,on=1.-smoothstep(front-.030,front+.004,d);
   c=mix(z,c,on)+exp(-pow(abs((d-front)/.026),2.))*step(.002,uWake)*(1.-step(.999,uWake))*(uAir*1.8+vec3(.5,.25,.5));
   SOLID(deep(c,vW));
 }`,
@@ -53,7 +56,9 @@ void main(){
   // tongues of fire: where the ground is stirred they rise, soft at the tip
   float stirred=smoothstep(.50,.72,VOL(e*1.1+uSeed*.3+uT*.0009).r),tall=.012+(.05+.11*stirred)*smoothstep(.35,.75,fine);
   float fire=smoothstep(tall,tall*.25,o)*(.35+.9*smoothstep(.40,.65,VOL(e*9.+vec3(0.,0.,o*3.-uT*.02)).g))*(.25+stirred);
-  vec3 c=(uInk[1]*exp(-o*11.)*(.35+1.1*smoothstep(.35,.7,n))+uInk[0]*2.2*exp(-o*3.2)*.30*(.35+1.1*rays)+mix(uInk[1],uInk[2],.35)*fire*1.9*mix(1.,.6,uCalm)+uInk[3]*exp(-o*30.)*.6)*(1.+uFlare*2.)*uWake*uWake;
+  vec3 c=(uInk[1]*exp(-o*11.)*(.35+1.1*smoothstep(.35,.7,n))+uInk[0]*2.2*exp(-o*3.2)*.30*(.35+1.1*rays)
+    +mix(uInk[1],uInk[2],.35)*fire*1.9*mix(1.,.6,uCalm)+uInk[3]*exp(-o*30.)*.6)
+    *(1.+uFlare*2.)*uWake*uWake;
   c+=uAir*exp(-o*10.)*(.018+.16*uHum)*(1.-uWake);
   gl_FragColor=vec4(c*(1.-smoothstep(.9,1.35,o)),1.);
 }`,

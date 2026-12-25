@@ -132,7 +132,8 @@ void main(){
   vec3 o=vO*.9+vAt.y*7.3,L=normalize(uSunP-vW),G=normalize(mat3(modelMatrix)*normalize(vP)),V=normalize(cameraPosition-vW);
   float down=clamp(-vO.z,0.,1.),top=1.-smoothstep(.05,.22,down+(VOL(o*.11).g-.5)*.2);
   vec3 N=normalize(mat3(modelMatrix)*normalize(vN)-slope(o*.040)*1.6-slope(o*.13)*.6);
-  float day=smoothstep(-.10,.25,dot(G,L)),sunny=clamp(dot(N,L),0.,1.)*smoothstep(-.05,.10,dot(G,L)),layer=VOL(vec3(down*.35+vAt.y*.31,o.xy*.02)).g,inside=exp(-down*1.3);
+  float day=smoothstep(-.10,.25,dot(G,L)),sunny=clamp(dot(N,L),0.,1.)*smoothstep(-.05,.10,dot(G,L)),
+    layer=VOL(vec3(down*.35+vAt.y*.31,o.xy*.02)).g,inside=exp(-down*1.3);
   vec3 blue=mix(uIceTone[2]*.35+vec3(.01,.05,.08),mix(vec3(.14,.50,.70),uIceTone[1],.4),inside);
   vec3 alb=mix(mix(blue,vec3(.70,.82,.90),smoothstep(.50,.66,layer)*.55),mix(uIceTone[0],vec3(.86,.91,.96),.5)*(.72+.5*VOL(o*.09).g),top);
   vec3 c=alb*(SUNLIGHT*sunny+ambient(N,L)*1.5)+blue*(1.-top)*SUNLIGHT*day*(.10+.12*inside)+SUNLIGHT*shine(N,V,L,.25)*.7*sunny*(1.-.6*top);

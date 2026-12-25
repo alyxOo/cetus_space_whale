@@ -42,7 +42,8 @@ const HOLE = {
       float h=h21(i.xy+i.z*17.31);
       return c+step(.985,h)*exp(-dot(f,f)*70.)*mix(vec3(.7,.85,1.),vec3(1.,.8,.6),fract(h*913.))*2.2;
     }
-    // the glowing disc, turning. Two shifted phases of the same noise hide that it winds up. u: the way the gas goes, D: how much brighter it is where it comes toward you
+    // the glowing disc, turning. Two shifted phases of the same noise hide that it winds up. u: the way the gas goes, D: how much brighter it is where it
+    // comes toward you
     vec4 disc(vec3 q,vec3 v,float r){
       float a=atan(q.z,q.x),w=2.6*pow(r,-1.5),s=0.;
       for(int i=0;i<2;i++){
@@ -61,7 +62,8 @@ const HOLE = {
       return vec4(c*pow(3./r,1.55)*(.55+1.6*smoothstep(.40,.70,s))*2.3*D*D*D,clamp(den,0.,.97));
     }
     // the plane of the galaxy where a ray goes through it at x, in the space of the hot disc
-    // near the rim of the traced sphere the ordinary layers of gas take over: on the near side at once, behind the hole as the traced picture fades. full: makes up for that where there are none
+    // near the rim of the traced sphere the ordinary layers of gas take over: on the near side at once, behind the hole as the traced picture fades. full: makes
+    // up for that where there are none
     vec3 plane(vec3 x,vec3 v,float front,float full){
       vec3 y=uFlat*(transpose(uFrame)*x)*${(HORIZON / OUTER).toFixed(6)};
       float l=length(y.xz),k=l*${(OUTER / INNER).toFixed(4)};

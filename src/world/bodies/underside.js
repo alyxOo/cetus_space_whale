@@ -8,7 +8,13 @@ import { SWELL } from './swell.js';
 
 // vE: from the eye to this corner. The eye may be a hand's breadth below the surface, so it is worked out without large numbers
 const vertex = `${DOME}varying vec3 vE;
-void main(){float gap;vec3 P=dome(gap);vec4 q=vec4(P*uR,1.),e=modelViewMatrix*q;vP=P;vW=(modelMatrix*q).xyz;vE=e.xyz*mat3(viewMatrix);gl_Position=projectionMatrix*e;}`;
+void main(){
+  float gap;
+  vec3 P=dome(gap);
+  vec4 q=vec4(P*uR,1.),e=modelViewMatrix*q;
+  vP=P;vW=(modelMatrix*q).xyz;vE=e.xyz*mat3(viewMatrix);
+  gl_Position=projectionMatrix*e;
+}`;
 
 /**
  * Shader code for the fragments of a surface that is seen from below. defines: those of the world

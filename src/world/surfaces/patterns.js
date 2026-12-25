@@ -28,4 +28,5 @@ export const WATER = `
   float depth=clamp(-e,0.,1.);
   alb=mix(uInk[0],uInk[1],pow(clamp(depth*1.7,0.,1.),.55));
   rough=.20;gloss=2.6;s=vec2(0.);wet=1.;
-  fine=vec3(VOL(P*70.+uT*.012).g,VOL(P*70.+.37-uT*.010).g,VOL(P*70.+.71).g)*.05-.025+(vec3(VOL(P*260.+uT*.03).g,VOL(P*260.+.37-uT*.026).g,VOL(P*260.+.71).g)-.5)*.05*close;`;
+  fine=vec3(VOL(P*70.+uT*.012).g,VOL(P*70.+.37-uT*.010).g,VOL(P*70.+.71).g)*.05-.025
+    +(vec3(VOL(P*260.+uT*.03).g,VOL(P*260.+.37-uT*.026).g,VOL(P*260.+.71).g)-.5)*.05*close;`;

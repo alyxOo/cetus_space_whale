@@ -11,7 +11,15 @@ vec3 developed(vec3 c){c=pow(c,vec3(uPhoto.x));return max(mix(vec3(dot(c,vec3(.3
 const MAPPED = `uniform sampler2D uMap,uExtra;uniform vec4 uPeak[16];uniform float uRise[16];uniform vec3 uBlank;
 ${CHART}
 // mountains and basins that everybody knows: direction and width in uPeak, height in uRise
-float known(vec3 p){float h=0.;for(int i=0;i<16*uOnce;i++){if(uPeak[i].w<=0.)break;float d=acos(clamp(dot(p,uPeak[i].xyz),-1.,1.))/uPeak[i].w;h+=uRise[i]*exp(-d*d*1.4);}return h;}`;
+float known(vec3 p){
+  float h=0.;
+  for(int i=0;i<16*uOnce;i++){
+    if(uPeak[i].w<=0.)break;
+    float d=acos(clamp(dot(p,uPeak[i].xyz),-1.,1.))/uPeak[i].w;
+    h+=uRise[i]*exp(-d*d*1.4);
+  }
+  return h;
+}`;
 
 /** @type {Record<string, import('../surfaces.js').Recipe>} */
 export const PHOTOGRAPHED = {
@@ -25,7 +33,8 @@ export const PHOTOGRAPHED = {
     paint: `${CRATER}${MAPPED}
 float bright(vec3 p){return dot(sqrt(textureLod(uMap,onMap(p),0.).rgb),vec3(.35,.45,.20));}
 float rise(vec3 p){
-  return .010+known(p)+(bright(p)-.55)*.020*uMix.x+ridge(p*4.1+3.,8)*.022*uMix.z+craters(p,9.,uMix.y,.36)*.22+craters(p,25.,uMix.y,.36)*.34+craters(p,61.,uMix.y,.36)*.40+fb(p*31.,5)*.0024;
+  return .010+known(p)+(bright(p)-.55)*.020*uMix.x+ridge(p*4.1+3.,8)*.022*uMix.z+craters(p,9.,uMix.y,.36)*.22
+    +craters(p,25.,uMix.y,.36)*.34+craters(p,61.,uMix.y,.36)*.40+fb(p*31.,5)*.0024;
 }
 vec2 look(vec3 p,float h){vec3 c=textureLod(uMap,onMap(p),0.).rgb;return vec2(HIGH(h*18.),1.-smoothstep(.010,.045,distance(sqrt(c),uBlank)));}`,
     colour: `

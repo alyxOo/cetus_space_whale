@@ -20,7 +20,10 @@ uniform vec3 uVault;
 float pouch(float n){float x=min(abs(n-.5)*${STEEP.toFixed(2)},1.);return x*(2.-x);}
 float vaultAt(vec3 P,float open){
   vec3 q=P*uVault.x;
-  return uVault.z-uVault.y*mix(pouch(VOL(q*${SMALL.scale.toFixed(2)}+${SMALL.off.toFixed(2)}).g),pouch(VOL(q).r),${LARGE.toFixed(2)})*smoothstep(${RIM.map((x) => x.toFixed(1)).join()},-open);
+  return uVault.z
+    -uVault.y
+      *mix(pouch(VOL(q*${SMALL.scale.toFixed(2)}+${SMALL.off.toFixed(2)}).g),pouch(VOL(q).r),${LARGE.toFixed(2)})
+      *smoothstep(${RIM.map((x) => x.toFixed(1)).join()},-open);
 }`;
 
 const pouch = (n) => {

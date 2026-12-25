@@ -15,11 +15,24 @@ uniform float uT,uLife,uBeat,uStill,uHaze,uSize,uUnder; uniform vec3 uSunP,uSunl
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 // what the empty sky looks like: black, warmer toward the sun
-vec3 glow(vec3 d,vec3 s){float a=dot(d,s),b=max(a,0.);return uTint*(vec3(.0020,.0013,.0075)+vec3(.028,.006,.062)*pow(.5+.5*a,2.6)+vec3(.130,.010,.062)*pow(b,8.)+vec3(.80,.17,.10)*pow(b,38.)*.70);}
+vec3 glow(vec3 d,vec3 s){
+  float a=dot(d,s),b=max(a,0.);
+  return uTint
+    *(vec3(.0020,.0013,.0075)+vec3(.028,.006,.062)*pow(.5+.5*a,2.6)+vec3(.130,.010,.062)*pow(b,8.)
+      +vec3(.80,.17,.10)*pow(b,38.)*.70);
+}
 // soft light on a surface facing n: magenta from the sun's side, teal from the other. Under a natural sky (small uTint.r) it is nearly colourless
-vec3 ambient(vec3 n,vec3 s){float a=dot(n,normalize(vec3(-s.x,.45,-s.z))),b=.5+.5*dot(n,s);vec3 c=vec3(.016,.015,.045)+vec3(.030,.165,.270)*max(a,0.)+vec3(.022,.060,.105)*(.5+.5*a)+vec3(.30,.066,.180)*b*b*b;return mix(vec3(.26,.30,.38)*(c.r+c.g+c.b),c,clamp(uTint.r,0.,1.));}
+vec3 ambient(vec3 n,vec3 s){
+  float a=dot(n,normalize(vec3(-s.x,.45,-s.z))),b=.5+.5*dot(n,s);
+  vec3 c=vec3(.016,.015,.045)+vec3(.030,.165,.270)*max(a,0.)+vec3(.022,.060,.105)*(.5+.5*a)+vec3(.30,.066,.180)*b*b*b;
+  return mix(vec3(.26,.30,.38)*(c.r+c.g+c.b),c,clamp(uTint.r,0.,1.));
+}
 float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(3.14159*d*d);}
-float shine(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float nl=clamp(dot(n,l),0.,1.),nv=max(dot(n,v),.02),nh=clamp(dot(n,h),0.,1.),k=(r+1.)*(r+1.)*.125;return nl*ggx(nh,r)/(4.*mix(k,1.,nl)*mix(k,1.,nv))*(.04+.96*pow(1.-clamp(dot(v,h),0.,1.),5.));}
+float shine(vec3 n,vec3 v,vec3 l,float r){
+  vec3 h=normalize(v+l);
+  float nl=clamp(dot(n,l),0.,1.),nv=max(dot(n,v),.02),nh=clamp(dot(n,h),0.,1.),k=(r+1.)*(r+1.)*.125;
+  return nl*ggx(nh,r)/(4.*mix(k,1.,nl)*mix(k,1.,nv))*(.04+.96*pow(1.-clamp(dot(v,h),0.,1.),5.));
+}
 vec4 whole(vec4 c){return any(isnan(c))||any(isinf(c))?vec4(0.,0.,0.,.5):clamp(c,vec4(0.),vec4(60.,60.,60.,500.));}
 vec3 deep(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);return mix(glow(d/l,normalize(uSunP-cameraPosition))*1.6,c,exp(-l*uHaze));}
 ${SINK}`;
@@ -36,7 +49,18 @@ float gn(vec3 p){
   return 1.45*s;
 }
 float fb(vec3 p,int n){float a=.5,s=0.;for(int i=0;i<n*uOnce;i++){s+=a*gn(p);p=p*2.03+vec3(13.7,5.1,9.3);a*=.5;}return s;}
-float ridge(vec3 p,int n){float a=.5,s=0.,w=1.;for(int i=0;i<n*uOnce;i++){float r=1.-abs(gn(p));r*=r*w;w=clamp(r*1.9,0.,1.);s+=r*a;p=p*2.07+vec3(3.1,11.7,7.9);a*=.5;}return s;}
+float ridge(vec3 p,int n){
+  float a=.5,s=0.,w=1.;
+  for(int i=0;i<n*uOnce;i++){
+    float r=1.-abs(gn(p));
+    r*=r*w;
+    w=clamp(r*1.9,0.,1.);
+    s+=r*a;
+    p=p*2.07+vec3(3.1,11.7,7.9);
+    a*=.5;
+  }
+  return s;
+}
 // the curl of three noises: a flow without sources. Every round takes one difference, noise b along axis a, for the third direction c
 vec3 swirl(vec3 p){
   float e=.08;vec3 s=vec3(0.);

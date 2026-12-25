@@ -48,7 +48,9 @@ float cone(vec3 p,float scale,float share){
 }
 float crack(vec3 p){
   vec3 q=p*uMix.w,w=q+.10*vec3(gn(q*3.),gn(q*3.+7.),gn(q*3.+15.));vec3 a=cells(w*3.1),b=cells(w*8.3),c=cells(w*21.);
-  return uMix.x*max(max(exp(-pow((a.y-a.x)/.045,2.)),exp(-pow((b.y-b.x)/.060,2.))*.72*smoothstep(-.25,.2,gn(q*2.3))),exp(-pow((c.y-c.x)/.085,2.))*.42*smoothstep(-.1,.3,gn(q*3.7+4.)));
+  return uMix.x
+    *max(max(exp(-pow((a.y-a.x)/.045,2.)),exp(-pow((b.y-b.x)/.060,2.))*.72*smoothstep(-.25,.2,gn(q*2.3))),
+      exp(-pow((c.y-c.x)/.085,2.))*.42*smoothstep(-.1,.3,gn(q*3.7+4.)));
 }
 float plain(vec3 p){return fb(p*1.6+2.,6)+.16;}
 float rise(vec3 p){
@@ -64,7 +66,8 @@ vec2 look(vec3 p,float h){
     colour: `
   float k=m.a,a=VOL(P*5.3+vec3(uT*.0035,uT*.002,0.)).r,b=VOL(P*17.+a*.5-vec3(0.,uT*.006,uT*.004)).g,c=VOL(P*47.+b*.3).g;
   // a skin of dark plates drifts on the melt, the light comes through between them
-  float seam=exp(-abs(b-.5)*34.)+.55*exp(-abs(c-.5)*24.)*nearer,skin=smoothstep(.42,.60,a),hot=smoothstep(.25,1.,k)*mix(.30+.55*seam,1.,skin*(1.-smoothstep(.55,.95,k)*.72));
+  float seam=exp(-abs(b-.5)*34.)+.55*exp(-abs(c-.5)*24.)*nearer,skin=smoothstep(.42,.60,a),
+    hot=smoothstep(.25,1.,k)*mix(.30+.55*seam,1.,skin*(1.-smoothstep(.55,.95,k)*.72));
   alb=mix(uInk[0],uInk[1],smoothstep(.35,.7,VOL(P*2.1).r*.6+grit*.5));alb=mix(alb,uInk[2],smoothstep(.24,.8,e)*.7);rough=.62;gloss=.5;
   glow+=(mix(uInk[3]*.55,uInk[4],smoothstep(.30,.80,hot))*hot*hot*2.2+uInk[5]*pow(hot,5.)*1.6)*uMix.z;
   glow+=uInk[3]*.10*smoothstep(.0,.5,k)*(1.-hot);`,
@@ -80,7 +83,9 @@ vec2 look(vec3 p,float h){
 float mare(vec3 p){return smoothstep(-.10+uMix.w,.12+uMix.w,fb(p*1.25+7.,5));}
 float rise(vec3 p){
   vec3 q=p*uMix.y;float dry=mare(p);
-  return fb(p*2.3,7)*.016*(.25+.75*dry)+dry*.006+craters(q,1.9,uMix.x*.6,.42)*.16+craters(q,4.7,uMix.x,.38)*(.4+.6*dry)*.34+craters(q,11.,uMix.x,.36)*(.25+.75*dry)*.46+craters(q,27.,uMix.x,.34)*.50+craters(q,63.,uMix.x,.34)*.50+fb(p*33.,4)*.0016;
+  return fb(p*2.3,7)*.016*(.25+.75*dry)+dry*.006+craters(q,1.9,uMix.x*.6,.42)*.16
+    +craters(q,4.7,uMix.x,.38)*(.4+.6*dry)*.34+craters(q,11.,uMix.x,.36)*(.25+.75*dry)*.46
+    +craters(q,27.,uMix.x,.34)*.50+craters(q,63.,uMix.x,.34)*.50+fb(p*33.,4)*.0016;
 }
 float rays(vec3 p){
   vec3 q=p*uMix.y*1.9,i=floor(q),f=fract(q);float s=0.;
@@ -110,7 +115,11 @@ vec2 look(vec3 p,float h){return vec2(HIGH(h*16.),clamp(.5*mare(p)+.5*clamp(rays
     paint: `
 float rock(vec3 p){vec3 q=p*uMix.y;return fb(q*1.5+4.+.5*vec3(fb(q*2.1,4),fb(q*2.1+9.,4),fb(q*2.1+17.,4)),7)+uMix.x;}
 float steps(float x){float n=x*9.,k=floor(n),f=n-k;return (k+smoothstep(.55,.95,f)+f*.18)/9.;}
-float wind(vec3 p){vec3 q=p+.05*vec3(gn(p*3.),gn(p*3.+5.),gn(p*3.+9.));float a=sin(dot(q,normalize(vec3(1.,.25,.4)))*150.*uMix.z+4.*gn(q*7.)+1.5*gn(q*23.));return pow(.5+.5*a,2.2)*(.25+.75*smoothstep(-.2,.35,gn(p*4.+30.)));}
+float wind(vec3 p){
+  vec3 q=p+.05*vec3(gn(p*3.),gn(p*3.+5.),gn(p*3.+9.));
+  float a=sin(dot(q,normalize(vec3(1.,.25,.4)))*150.*uMix.z+4.*gn(q*7.)+1.5*gn(q*23.));
+  return pow(.5+.5*a,2.2)*(.25+.75*smoothstep(-.2,.35,gn(p*4.+30.)));
+}
 float rise(vec3 p){
   float r=rock(p),k=smoothstep(.02,.07,r),gorge=pow(max(0.,1.-abs(gn(p*2.6*uMix.y+.3*vec3(gn(p*6.),gn(p*6.+4.),gn(p*6.+8.))))),16.);
   float h=mix(.004+wind(p)*.0062,mix(r,steps(r),uMix.w)*.13+.006,k);
@@ -153,7 +162,8 @@ float field(vec3 p){return smoothstep(-.18,.25,fb(p*1.4+5.,5));}
 float rise(vec3 p){vec3 q=p*uMix.x;return max(druse(q,3.7,.42*uMix.y).x*field(p),max(druse(q,9.1,.75).x*(.55+.45*field(p)),druse(q,25.,1.).x));}
 vec2 look(vec3 p,float h){
   vec3 q=p*uMix.x;vec2 a=druse(q,3.7,.42*uMix.y),b=druse(q,9.1,.75),c=druse(q,25.,1.);
-  float gap=max(exp(-abs(a.x*field(p)-h)*400.)*exp(-a.y*150.),max(exp(-abs(b.x*(.55+.45*field(p))-h)*500.)*exp(-b.y*260.),exp(-abs(c.x-h)*900.)*exp(-c.y*520.)*.6));
+  float gap=max(exp(-abs(a.x*field(p)-h)*400.)*exp(-a.y*150.),
+    max(exp(-abs(b.x*(.55+.45*field(p))-h)*500.)*exp(-b.y*260.),exp(-abs(c.x-h)*900.)*exp(-c.y*520.)*.6));
   return vec2(HIGH(max(h*7.5-.12,0.)),clamp(gap,0.,1.));
 }`,
     colour: `

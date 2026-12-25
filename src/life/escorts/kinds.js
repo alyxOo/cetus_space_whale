@@ -34,8 +34,12 @@ export const KINDS = {
       eyeAt: 0.12,
     },
     // two pale lines along a dark flank, and the ribbed disc on top of the head
-    colour:
-      'c=mix(vec3(.16,.17,.19),vec3(.045,.05,.06),smoothstep(-.5,.3,h));c=mix(c,vec3(.55,.58,.60),smoothstep(.10,.03,abs(abs(h)-.34))*step(.08,u)*step(u,.9));float disc=step(.02,u)*step(u,.24)*step(.55,h);c=mix(c,mix(vec3(.22,.20,.20),vec3(.42,.40,.39),step(.5,fract(u*90.))),disc);m=.22;',
+    colour: `
+        c=mix(vec3(.16,.17,.19),vec3(.045,.05,.06),smoothstep(-.5,.3,h));
+        c=mix(c,vec3(.55,.58,.60),smoothstep(.10,.03,abs(abs(h)-.34))*step(.08,u)*step(u,.9));
+        float disc=step(.02,u)*step(u,.24)*step(.55,h);
+        c=mix(c,mix(vec3(.22,.20,.20),vec3(.42,.40,.39),step(.5,fract(u*90.))),disc);
+        m=.22;`,
   },
   pilot: {
     size: 0.42,
@@ -74,8 +78,11 @@ export const KINDS = {
       ],
     },
     // bright gold with narrow black bars
-    colour:
-      'c=mix(vec3(1.,.72,.08),vec3(.95,.52,.03),smoothstep(-.2,.8,h));c=mix(c,vec3(.03,.025,.02),smoothstep(.72,.88,sin(u*46.+1.2))*step(u,.86));m=.30;g=vec3(1.,.55,.05)*.05;',
+    colour: `
+        c=mix(vec3(1.,.72,.08),vec3(.95,.52,.03),smoothstep(-.2,.8,h));
+        c=mix(c,vec3(.03,.025,.02),smoothstep(.72,.88,sin(u*46.+1.2))*step(u,.86));
+        m=.30;
+        g=vec3(1.,.55,.05)*.05;`,
   },
   cobia: {
     size: 1.15,

@@ -101,7 +101,8 @@ const code = `
 #endif
       if(k.b>.02){
         // where skin has gone over it the ice is polished, and the rest of it is white
-        float line=k.b+(VOL(P*uR*.9/uSize).g-.5)*.22,core=smoothstep(.62,.80,line)*dim,frost=smoothstep(.26,.55,line)*dim,polished=smoothstep(.06,.18,k.b)*(1.-smoothstep(.55,.65,k.b))*dim;
+        float line=k.b+(VOL(P*uR*.9/uSize).g-.5)*.22,core=smoothstep(.62,.80,line)*dim,
+          frost=smoothstep(.26,.55,line)*dim,polished=smoothstep(.06,.18,k.b)*(1.-smoothstep(.55,.65,k.b))*dim;
         alb*=mix(vec3(1.),vec3(.58,.76,.92),polished*.8);gloss=mix(gloss,1.4,polished);fine*=1.-.7*polished;
         alb=mix(alb,mix(vec3(.80,.86,.95),alb,.25),frost*.75);alb*=1.-core*.85;fine*=1.-core;
         rough=mix(rough,.25,frost);
@@ -137,8 +138,11 @@ const STAMP = {
     void main(){
       // both ends in units beside the eye
       vec2 a=vec2(dot(aFrom.xyz,uSide),dot(aFrom.xyz,uOver))*uR,b=vec2(dot(aTo.xyz,uSide),dot(aTo.xyz,uOver))*uR;
-      float age=uT-aFrom.w,kind=floor(aLook.x+.5),lasts=kind<.5?${LASTS.furrow}.:kind<1.5?${LASTS.crack}.:kind<2.5?${LASTS.foam}.:kind<3.5?${LASTS.ember}.:${LASTS.scratch}.;
-      float left=kind<1.5||kind>3.5?1.-smoothstep(.5,1.,age/lasts):kind<2.5?exp(-age*.32)*(1.-smoothstep(.7,1.,age/lasts)):exp(-age*.62)*(1.-smoothstep(.7,1.,age/lasts));
+      float age=uT-aFrom.w,kind=floor(aLook.x+.5),
+        lasts=kind<.5?${LASTS.furrow}.:kind<1.5?${LASTS.crack}.:kind<2.5?${LASTS.foam}.:kind<3.5?${LASTS.ember}.
+          :${LASTS.scratch}.;
+      float left=kind<1.5||kind>3.5?1.-smoothstep(.5,1.,age/lasts):kind<2.5
+        ?exp(-age*.32)*(1.-smoothstep(.7,1.,age/lasts)):exp(-age*.62)*(1.-smoothstep(.7,1.,age/lasts));
       float wide=aTo.w,far=kind<.5?2.7:1.,on=step(0.,age)*step(age,lasts)*step(abs(aLook.z-uBody),.5)*step(0.,dot(aTo.xyz,uMid.xyz))*step(.01,aLook.y);
       // where the map is coarse a mark is drawn a little wider and weaker, or it would flicker
       vec2 mid=(a+b)*.5;float r=length(mid),pixel=(r+uMid.w)*(r+uMid.w)/uMid.w*uTexel,least=max(wide,pixel*.8);

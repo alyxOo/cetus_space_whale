@@ -51,6 +51,10 @@ export function show(crowd, eye, reach, close, far) {
  * All of this stays near zero, or far out in space the numbers would be too rough for so small a body.
  */
 export const PLACE = `attribute vec4 aP,aM,aH,aT;uniform mat3 uAxes;uniform vec3 uFrom,uUp;uniform float uLate,uLean;
-vec3 place(float roll,out vec3 X,out vec3 Y,out vec3 F,out float turn){F=normalize(aH.xyz+aT.xyz*uLate);X=normalize(cross(uUp,F));turn=dot(aT.xyz,X);Y=cross(F,X);
+vec3 place(float roll,out vec3 X,out vec3 Y,out vec3 F,out float turn){
+  F=normalize(aH.xyz+aT.xyz*uLate);
+  X=normalize(cross(uUp,F));
+  turn=dot(aT.xyz,X);
+  Y=cross(F,X);
   float a=roll-clamp(turn*uLean,-.9,.9),c=cos(a),s=sin(a);vec3 L=X*c+Y*s;Y=uAxes*(Y*c-X*s);X=uAxes*L;F=uAxes*F;return uFrom+uAxes*(aP.xyz+aM.xyz*uLate);}
 `;

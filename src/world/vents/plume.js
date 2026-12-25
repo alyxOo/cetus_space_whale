@@ -28,7 +28,9 @@ varying vec2 vQ;varying vec4 vC;varying vec3 vShade;varying float vDay;
 float power(float born){
   float since=born-uBegan;
   if(since<0.||since>uLasts)return uIdle;
-  return max(uIdle,smoothstep(0.,${SWELLS.toFixed(1)},since)*(uLasts>1e6?1.:1.-smoothstep(uLasts-${FADES.toFixed(1)},uLasts,since))*(.8+.2*sin(born*5.3)*sin(born*2.1+1.)));
+  return max(uIdle,
+    smoothstep(0.,${SWELLS.toFixed(1)},since)*(uLasts>1e6?1.:1.-smoothstep(uLasts-${FADES.toFixed(1)},uLasts,since))
+      *(.8+.2*sin(born*5.3)*sin(born*2.1+1.)));
 }
 void main(){
   bool isFire=uKind>.5&&uKind<1.5,isSpark=uKind>1.5&&uKind<2.5;
@@ -37,12 +39,15 @@ void main(){
   vec4 d=fract(aDice+floor(u)*vec4(.61803,.41421,.73205,.23607));
   vec3 at,fast;
   if(uKind>2.5){ // grains that run round in a whirl
-    float h=fract(aDice.y+uT*(.05+.09*own)),y=h*uHigh,r=uWide*.45+uHigh*(.020+.17*pow(h,1.7))*(.55+.7*own),spin=aDice.x*6.28319+uT*(3.4/(.55+r/(uWide+uHigh*.1)));
+    float h=fract(aDice.y+uT*(.05+.09*own)),y=h*uHigh,r=uWide*.45+uHigh*(.020+.17*pow(h,1.7))*(.55+.7*own),
+      spin=aDice.x*6.28319+uT*(3.4/(.55+r/(uWide+uHigh*.1)));
     vec2 lean=vec2(sin(uT*.50+h*3.1),cos(uT*.43+h*2.7))*y*.13;
     at=vec3(cos(spin)*r+lean.x,y,sin(spin)*r+lean.y);fast=vec3(-sin(spin),.2,cos(spin))*36.;
     p=power(uT);size=uHigh*(.0016+.0022*own);a=.8*smoothstep(0.,.05,h)*(1.-smoothstep(.62,1.,h))*smoothstep(0.,.3,p);
   }else{
-    float turn=d.x*6.28319,lean=isFire?(uAiry>.5?.06+.36*d.z:.10+.55*d.z):isSpark?.05+.26*d.z:uAiry>.5?.02+.15*d.z*d.z:.04+.20*d.z,v=2.*uHigh/up*sqrt(p)*(.34+.66*sqrt(d.y));
+    float turn=d.x*6.28319,
+      lean=isFire?(uAiry>.5?.06+.36*d.z:.10+.55*d.z):isSpark?.05+.26*d.z:uAiry>.5?.02+.15*d.z*d.z:.04+.20*d.z,
+      v=2.*uHigh/up*sqrt(p)*(.34+.66*sqrt(d.y));
     vec3 way=normalize(vec3(cos(turn)*lean,1.,sin(turn)*lean));
     at=vec3(cos(turn),0.,sin(turn))*uWide*.45*d.z+way*v*age-vec3(0.,.5*g*age*age,0.);fast=way*v-vec3(0.,g*age,0.);
     size=uHigh*(isFire?.0082:isSpark?.0056:.0027)*(.45+own);
@@ -58,7 +63,11 @@ void main(){
   vDay=smoothstep(-.12,.22,dot(normalize(modelMatrix[1].xyz),L))*(.8+2.6*pow(max(dot(V,L),0.),6.));
   // water glimmers in the light of what comes from below, and lava cools from white to a dark red
   vec3 c=uGlow*exp(-max(at.y,0.)/(uHigh*.14))*.9;vShade=uMatter;
-  if(isFire){float t=old*(1.05+.5*own);c=mix(mix(vec3(13.,7.,2.4),uGlow*7.,smoothstep(0.,.30,t)),uGlow*uGlow*vec3(1.1,.5,.4),smoothstep(.30,1.,t));vShade=vec3(.02);}
+  if(isFire){
+    float t=old*(1.05+.5*own);
+    c=mix(mix(vec3(13.,7.,2.4),uGlow*7.,smoothstep(0.,.30,t)),uGlow*uGlow*vec3(1.1,.5,.4),smoothstep(.30,1.,t));
+    vShade=vec3(.02);
+  }
   if(isSpark){c=mix(uGlow,vec3(1.),.16*own)*(2.6+6.*pow(.5+.5*sin(uT*9.+own*60.),6.))*(1.-old*.8);vShade=vec3(0.);}
   vC=vec4(c,a*uShow*smoothstep(uSize,6.*uSize,-m.z));
 }`;

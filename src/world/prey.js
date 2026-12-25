@@ -99,11 +99,45 @@ function fish(fine, { broad, deep, fork, tailTip, fins }) {
   return b.finish({ tail: -0.76, head: 0.55, low: -deep, high: deep });
 }
 /** herring and sardines: slim, with one fin on the back and a deeply forked tail */
-const herring = (fine) => fish(fine, { broad: 0.072, deep: 0.145, fork: 0.19, tailTip: 0.25, fins: [[0.06, 0.09, 0.14], [-0.2, -0.05, 0.12]] }); // prettier-ignore
+const herring = (fine) =>
+  fish(fine, {
+    broad: 0.072,
+    deep: 0.145,
+    fork: 0.19,
+    tailTip: 0.25,
+    fins: [
+      [0.06, 0.09, 0.14],
+      [-0.2, -0.05, 0.12],
+    ],
+  });
 /** a strong tail, and the small fat fin before it that only salmon and their relatives have */
-const salmon = (fine) => fish(fine, { broad: 0.098, deep: 0.14, fork: 0.15, tailTip: 0.7, fins: [[0.07, 0.08, 0.16], [-0.3, 0.035, 0.05], [-0.24, -0.06, 0.12]] }); // prettier-ignore
+const salmon = (fine) =>
+  fish(fine, {
+    broad: 0.098,
+    deep: 0.14,
+    fork: 0.15,
+    tailTip: 0.7,
+    fins: [
+      [0.07, 0.08, 0.16],
+      [-0.3, 0.035, 0.05],
+      [-0.24, -0.06, 0.12],
+    ],
+  });
 /** Arctic cod: three fins on the back, two on the belly like all cod, and unlike the others a tail that is forked like a V */
-const cod = (fine) => fish(fine, { broad: 0.095, deep: 0.13, fork: 0.16, tailTip: 0.4, fins: [[0.16, 0.08, 0.13], [-0.03, 0.065, 0.15], [-0.24, 0.05, 0.13], [-0.03, -0.055, 0.15], [-0.24, -0.045, 0.13]] }); // prettier-ignore
+const cod = (fine) =>
+  fish(fine, {
+    broad: 0.095,
+    deep: 0.13,
+    fork: 0.16,
+    tailTip: 0.4,
+    fins: [
+      [0.16, 0.08, 0.13],
+      [-0.03, 0.065, 0.15],
+      [-0.24, 0.05, 0.13],
+      [-0.03, -0.055, 0.15],
+      [-0.24, -0.045, 0.13],
+    ],
+  });
 
 /** A Greenland halibut: flat, and it swims lying down. One eye looks up, the other sits on the edge of the head and has not come all the way round */
 function flatfish(fine) {

@@ -13,10 +13,29 @@ const GROWS = 3; // seconds that a line takes from one star to the next
 const WHALE = { from: 6, takes: 4 }; // seconds of the finale in which the whale appears
 
 const LINES = {
-  vs: `attribute vec3 aTo;attribute vec4 aKind;uniform float uLit[${NUMBERS}];varying vec4 vK;varying float vLong,vLit,vFar;void main(){vec3 p=mix(position,aTo,aKind.x);vLong=distance(position,aTo);float d=distance(p,cameraPosition),art=step(${FIGURE - 0.5},aKind.z);
-          float w=max(7.,d*mix(.0017,.0021,art));vec3 s=normalize(cross(aTo-position,p-cameraPosition));vK=vec4(aKind.x,aKind.y,aKind.w,art);vLit=uLit[int(aKind.z+.5)];vFar=d;gl_Position=projectionMatrix*viewMatrix*vec4(p+s*aKind.y*w,1.);}`,
-  fs: `varying vec4 vK;varying float vLong,vLit,vFar;void main(){if(vLit<.001)discard;float x=abs(vK.y),art=vK.w,head=step(vK.z,vLit);float f=pow(fract(vK.x*vLong/8400.-uT*.35),5.)*(1.-art);
-          vec3 c=mix(mix(vec3(.05,.62,1.),vec3(1.,.72,.42),f*.8),vec3(1.,.06,.34),art);float tip=exp(-pow(abs((vK.z-vLit)*30.),2.))*(1.-step(.999,vLit));gl_FragColor=vec4(c*(exp(-x*x*7.)*(.40+f*1.6+art*.5)+tip*2.),head*(1.-x)*smoothstep(150.,1500.,vFar));}`,
+  vs: `
+    attribute vec3 aTo;attribute vec4 aKind;
+    uniform float uLit[${NUMBERS}];
+    varying vec4 vK;varying float vLong,vLit,vFar;
+    void main(){
+      vec3 p=mix(position,aTo,aKind.x);
+      vLong=distance(position,aTo);
+      float d=distance(p,cameraPosition),art=step(${FIGURE - 0.5},aKind.z);
+          float w=max(7.,d*mix(.0017,.0021,art));
+          vec3 s=normalize(cross(aTo-position,p-cameraPosition));
+          vK=vec4(aKind.x,aKind.y,aKind.w,art);vLit=uLit[int(aKind.z+.5)];vFar=d;
+          gl_Position=projectionMatrix*viewMatrix*vec4(p+s*aKind.y*w,1.);
+        }`,
+  fs: `
+    varying vec4 vK;varying float vLong,vLit,vFar;
+    void main(){
+      if(vLit<.001)discard;
+      float x=abs(vK.y),art=vK.w,head=step(vK.z,vLit);
+      float f=pow(fract(vK.x*vLong/8400.-uT*.35),5.)*(1.-art);
+          vec3 c=mix(mix(vec3(.05,.62,1.),vec3(1.,.72,.42),f*.8),vec3(1.,.06,.34),art);
+          float tip=exp(-pow(abs((vK.z-vLit)*30.),2.))*(1.-step(.999,vLit));
+          gl_FragColor=vec4(c*(exp(-x*x*7.)*(.40+f*1.6+art*.5)+tip*2.),head*(1.-x)*smoothstep(150.,1500.,vFar));
+        }`,
 };
 /** lit: how far each number has grown, 0..1 */
 function createLines(lit) {
@@ -49,11 +68,26 @@ function createLines(lit) {
 }
 
 const CORNERS = {
-  vs: `attribute vec4 aSpot;attribute float aGlow;uniform float uTop;varying vec2 vQ;varying vec4 vC;${SPRITE}void main(){vec3 e=cameraPosition-aSpot.xyz;float d=length(e);vQ=position.xy;
+  vs: `
+    attribute vec4 aSpot;attribute float aGlow;
+    uniform float uTop;
+    varying vec2 vQ;varying vec4 vC;
+    ${SPRITE}
+    void main(){
+      vec3 e=cameraPosition-aSpot.xyz;
+      float d=length(e);
+      vQ=position.xy;
             // stand in front of the world, not in its middle
             vec3 p=aSpot.xyz+e/d*min(aSpot.w*1.3,d*.9);float k=sprite(p,distance(p,cameraPosition)*mix(.012,mix(.022,.040,uTop),aGlow),vQ);
             vC=vec4(mix(vec3(.40,.30,1.),vec3(1.,.62,.24),aGlow),k*mix(.35,1.,aGlow)*smoothstep(aSpot.w*22.,aSpot.w*48.+500.,d));}`,
-  fs: `varying vec2 vQ;varying vec4 vC;void main(){float r=dot(vQ,vQ),f=exp(-r*34.)*3.+exp(-r*6.)*.18+(exp(-abs(vQ.y)*46.)*pow(max(1.-abs(vQ.x),1e-4),4.)+exp(-abs(vQ.x)*46.)*pow(max(1.-abs(vQ.y),1e-4),4.))*.9;gl_FragColor=vec4(vC.rgb*f*(1.-smoothstep(.8,1.,r)),vC.a);}`,
+  fs: `
+    varying vec2 vQ;varying vec4 vC;
+    void main(){
+      float r=dot(vQ,vQ),
+        f=exp(-r*34.)*3.+exp(-r*6.)*.18
+          +(exp(-abs(vQ.y)*46.)*pow(max(1.-abs(vQ.x),1e-4),4.)+exp(-abs(vQ.x)*46.)*pow(max(1.-abs(vQ.y),1e-4),4.))*.9;
+      gl_FragColor=vec4(vC.rgb*f*(1.-smoothstep(.8,1.,r)),vC.a);
+    }`,
 };
 /** The stars at the corners. Close by the world itself is there, so the star only shows from afar. glowing: 1 for each that is awake. top: 0..1, how far the finale is */
 function createCorners(bodies, glowing, top) {

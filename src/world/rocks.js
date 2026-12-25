@@ -16,7 +16,14 @@ const GROWING = 0.8; // how much of its size a rock gets in a second, so that no
 const DRAG = 0.45; // how fast a rock that was pushed loses its speed
 const BASE = 3000; // the point that all places are counted from moves on with the eye when it is farther away than this
 
-const TUMBLING = `${TURN}attribute vec4 aA,aS;centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;void main(){vR=turn(normalize(aS.xyz+.01),uT*aS.w+aS.x*9.);vP=position*(1.+aA.w*.12);vN=vR*normal;vC=aS.xyz;
+const TUMBLING = `
+  ${TURN}
+  attribute vec4 aA,aS;
+  centroid varying vec3 vP,vN,vW;
+  varying vec3 vC;varying mat3 vR;
+  void main(){
+    vR=turn(normalize(aS.xyz+.01),uT*aS.w+aS.x*9.);vP=position*(1.+aA.w*.12);vN=vR*normal;
+    vC=aS.xyz;
               vec4 p=vec4(vR*position*aA.w+aA.xyz,1.);vW=(modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`;
 
 /** rocks of one shape in one mesh. They read where they are from `at`: position and radius */

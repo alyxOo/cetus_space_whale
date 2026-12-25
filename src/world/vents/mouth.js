@@ -69,7 +69,9 @@ void main(){
   }else{
     // rings of colour around the pool, as microbes make them round hot springs, or blue ice
     float pool=smoothstep(.335,.315,r),w=r+.07*(n-.5)+.03*(m-.5);
-    vec3 warm=mix(vec3(.10,.42,.40),vec3(.62,.60,.16),smoothstep(.32,.42,w));warm=mix(warm,vec3(.72,.30,.05),smoothstep(.42,.54,w));warm=mix(warm,rock*1.25,smoothstep(.56,.84,w));
+    vec3 warm=mix(vec3(.10,.42,.40),vec3(.62,.60,.16),smoothstep(.32,.42,w));
+    warm=mix(warm,vec3(.72,.30,.05),smoothstep(.42,.54,w));
+    warm=mix(warm,rock*1.25,smoothstep(.56,.84,w));
     vec3 cold=mix(vec3(.18,.52,.78),vec3(.72,.86,.97),smoothstep(.32,.62,w));
     alb=mix(warm,cold,uCold)*(.72+.56*m);
     vec3 deepWater=mix(vec3(.02,.20,.28),lamp*.30,.45);

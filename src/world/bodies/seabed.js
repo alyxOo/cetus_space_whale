@@ -29,7 +29,8 @@ ${SWELL}`,
     grit+=(VOL(stony*.09).g-.5)*.6;
     if(tiny>0.)grit+=(VOL(stony*.41).g-.5)*.7*tiny;
     if(tinier>0.)grit+=(VOL(stony*2.3).g-.5)*.8*tinier;
-    float rocky=max(smoothstep(.16,.34,stone+(grit-.5)*.16),smoothstep(.7,1.5,length(s)+(grit-.5)*.5)),grown=smoothstep(.50,.64,patches+(grit-.5)*.3)*(.25+.75*rocky);
+    float rocky=max(smoothstep(.16,.34,stone+(grit-.5)*.16),smoothstep(.7,1.5,length(s)+(grit-.5)*.5)),
+      grown=smoothstep(.50,.64,patches+(grit-.5)*.3)*(.25+.75*rocky);
     alb=mix(uFloor[0]*(.72+.40*grit),uFloor[1]*(.22+.62*grit),rocky);
     alb=mix(alb,uFloor[2]*(.25+.7*grit),grown*.7)*mix(.4,1.,exp(-deep*uSeaFade.b));
     // ripples in the sand, as the swell leaves them

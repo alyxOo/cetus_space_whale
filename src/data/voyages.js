@@ -18,7 +18,7 @@ export const VOYAGES = { cetus: CETUS, solar: createSolar(new Date()) };
  * @property {number} radius
  * @property {'planet' | 'giant' | 'moon' | 'star'} [kind] a planet, if nothing else is said
  * @property {string} [line] one playful sentence. If a world is invented, it says so with a wink
- * @property {string[]} [facts] real astronomy, and nothing else
+ * @property {string[]} [facts] real astronomy, and nothing else, so an invented moon has none
  * @property {boolean} [main] it belongs to the story of its voyage
  * @property {boolean} [sleeps] false: it is awake from the beginning and nobody has to sing to it
  * @property {number} [seed] another number makes another world from the same recipe

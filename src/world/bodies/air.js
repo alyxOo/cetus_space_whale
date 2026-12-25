@@ -14,7 +14,9 @@ const fragment = `
 uniform float uWake,uHum,uR,uAirH;uniform vec3 uAirK,uCtr;varying vec3 vW;
 ${AIR}
 void main(){
-  vec3 through,d=normalize(vW-cameraPosition),light=airLight(cameraPosition,d,1e9,uCtr,uR,uAirH,uAirK*mix(.10+.8*uHum,1.,uWake*uWake),normalize(uSunP-uCtr),through);
+  vec3 through,d=normalize(vW-cameraPosition),
+    light=airLight(cameraPosition,d,1e9,uCtr,uR,uAirH,uAirK*mix(.10+.8*uHum,1.,uWake*uWake),normalize(uSunP-uCtr),
+      through);
   float a=clamp(1.-dot(through,vec3(.333)),0.,1.);
   gl_FragColor=vec4(light/max(a,.002),a);
 }`;

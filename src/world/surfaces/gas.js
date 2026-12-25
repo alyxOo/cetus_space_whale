@@ -37,7 +37,11 @@ vec2 look(vec3 p,float h){
   float r=length(s)/uMix.z*step(0.,dot(p,O))+step(dot(p,O),0.)*9.,g=3.4*exp(-r*r);
   vec3 q=p*cos(g)+cross(O,p)*sin(g)+O*dot(O,p)*(1.-cos(g));
   q=flow(q,uMix.x);q=normalize(q+swirl(q*vec3(7.,11.,7.))*uMix.x*.30+swirl(q*vec3(17.,27.,17.))*uMix.x*.12);
-  float y=(q.y+.006*fb(q*3.,4))*uMix.y,t=.5+uMix.w*(.20*sin(y*25.+.6)+.15*sin(y*43.+2.)+.13*sin(y*11.+1.2)+.36*fb(q*vec3(2.8,26.,2.8)+3.,8)+.10*fb(q*vec3(9.,40.,9.),5));
+  float y=(q.y+.006*fb(q*3.,4))*uMix.y,
+    t=.5
+      +uMix.w
+        *(.20*sin(y*25.+.6)+.15*sin(y*43.+2.)+.13*sin(y*11.+1.2)+.36*fb(q*vec3(2.8,26.,2.8)+3.,8)
+          +.10*fb(q*vec3(9.,40.,9.),5));
   return vec2(clamp(t,0.,1.),max(1.-smoothstep(.75,1.05,r),smoothstep(.36,.55,fb(q*vec3(6.,15.,6.)+77.,6))*.35));
 }`,
     colour: `

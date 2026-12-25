@@ -5,8 +5,12 @@ import { attribute } from '../render/material.js';
 import { noiseAt } from '../render/noise.js';
 
 /** GLSL: rotation by an angle around a unit axis */
-export const TURN =
-  'mat3 turn(vec3 k,float a){float c=cos(a),s=sin(a),o=1.-c;return mat3(c+k.x*k.x*o,k.y*k.x*o+k.z*s,k.z*k.x*o-k.y*s,k.x*k.y*o-k.z*s,c+k.y*k.y*o,k.z*k.y*o+k.x*s,k.x*k.z*o+k.y*s,k.y*k.z*o-k.x*s,c+k.z*k.z*o);}';
+export const TURN = `
+    mat3 turn(vec3 k,float a){
+      float c=cos(a),s=sin(a),o=1.-c;
+      return mat3(c+k.x*k.x*o,k.y*k.x*o+k.z*s,k.z*k.x*o-k.y*s,k.x*k.y*o-k.z*s,c+k.y*k.y*o,k.z*k.y*o+k.x*s,
+        k.x*k.z*o+k.y*s,k.y*k.z*o-k.x*s,c+k.z*k.z*o);
+    }`;
 
 /** Fragment shader for boulders. Needs the varyings vP (on the stone), vN, vW, vC (three random numbers), vR (its rotation) and the define ICE, 0 or 1 */
 export const STONE = `uniform mat4 modelMatrix;centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;

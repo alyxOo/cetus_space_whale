@@ -73,13 +73,21 @@ void main(){
     N=normalize(vec3(vK.yz,sqrt(max(1.-dot(vK.yz,vK.yz),0.)))*mat3(viewMatrix));shade=.45+.55*smoothstep(-.9,.7,dot(N,up));
   }
   // close by nothing is quite smooth
-  if(near>0.&&vK.x<2.5){vec3 q=vec3(vK.yz*vec2(3.1,5.3),vL.y+vL.z*3.);if(vK.x<.5)q.xy*=vec2(1.4,1.);N=normalize(N+near*(vec3(VOL(q).g,VOL(q+.31).g,VOL(q+.67).g)-.5)*(vK.x<.5?1.5:.22));}
+  if(near>0.&&vK.x<2.5){
+    vec3 q=vec3(vK.yz*vec2(3.1,5.3),vL.y+vL.z*3.);
+    if(vK.x<.5)q.xy*=vec2(1.4,1.);
+    N=normalize(N+near*(vec3(VOL(q).g,VOL(q+.31).g,VOL(q+.67).g)-.5)*(vK.x<.5?1.5:.22));
+  }
   vec3 alb,tone;float rough,gloss,soft,mirror,lit,song;
   paintPart(vK.x,vK.y,vK.z,vL.y,vL.z,vK.w,N,V,outside,vStem,vLeaf,vLight,alb,rough,gloss,soft,mirror,tone,lit,song);
   float nl=dot(N,L),ndv=clamp(dot(N,V),0.,1.);
   if(vF.y>.5){ // in a sea it gets dark with the depth, and the waves above gather the light in lines that dance over everything, just as on the floor, see seabed.js
     float deep=uR-length(vW-uCtr);alb*=mix(.4,1.,exp(-deep*uSeaFade.b));
-    if(sun>.01){vec3 P=up*mat3(modelMatrix);sun*=mix(1.,.35+.75*dancing(P*uR+L*mat3(modelMatrix)*deep*.7,P),(1.-smoothstep(90.,320.,far))*(1.-smoothstep(60.,240.,deep)*.6));}
+    if(sun>.01){
+      vec3 P=up*mat3(modelMatrix);
+      sun*=mix(1.,.35+.75*dancing(P*uR+L*mat3(modelMatrix)*deep*.7,P),
+        (1.-smoothstep(90.,320.,far))*(1.-smoothstep(60.,240.,deep)*.6));
+    }
   }
   vec3 bright=uSunlight*sun,sky=ambient(N,L)*mix(vec3(1.1),vec3(1.55,.92,1.10),clamp(uTint.r,0.,1.))*(1.55+.5*ndv)*shade*(1.-.35*night);
   // the sun shines on it, and through it where it is thin

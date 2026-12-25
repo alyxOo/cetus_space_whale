@@ -6,7 +6,8 @@ import { addPart, wrapInto } from './space.js';
 import { SPARK, SPRITE } from './sprites.js';
 
 /**
- * They are the only things of a landmark with a size in units of the world: you do not grow with the sky. They fill two boxes that move with the eye, wrapped, so they stand still in space:
+ * They are the only things of a landmark with a size in units of the world: you do not grow with the sky. They fill two boxes that move with the eye, wrapped, so
+ * they stand still in space:
  * every other grain lies in a box four times as wide and is larger. So there is something right beside you and something on the way to the far stars.
  * The boxes lie more ahead of the eye than behind it, so that few grains are enough. Nobody has to draw them from far away, that is what userData.onlyNear says.
  * box: how wide the small one is, size: how large a grain, drawn: how far it is drawn out along its way (0 for a round spark), all in units of the world.

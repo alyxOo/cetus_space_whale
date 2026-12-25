@@ -16,7 +16,8 @@ export function createBubbles() {
     vs: `attribute vec4 aPlace,aShape,aUp,aPush;varying vec2 vQ;varying float vA;varying vec3 vR,vU2,vF;
       void main(){float t=uT-aPlace.w,k=clamp(t/max(aShape.y,.01),0.,1.),on=step(0.,t)*step(k,.999),s=aShape.w;
       vec3 u=aUp.xyz,a=normalize(cross(u,vec3(.31,.89,.33))+1e-4),b=cross(u,a);
-      vec3 p=aPlace.xyz+aPush.xyz*(1.-exp(-t*${held}))/${held}+(a*sin(t*2.6+aShape.z*40.)+b*cos(t*2.1+aShape.z*70.))*.5*s*min(1.,t*3.)+u*t*(2.2+aShape.x*2.6)*sqrt(s);
+      vec3 p=aPlace.xyz+aPush.xyz*(1.-exp(-t*${held}))/${held}
+        +(a*sin(t*2.6+aShape.z*40.)+b*cos(t*2.1+aShape.z*70.))*.5*s*min(1.,t*3.)+u*t*(2.2+aShape.x*2.6)*sqrt(s);
       vec4 m=modelViewMatrix*vec4(p,1.);
       vQ=position.xy*vec2(1.+.12*sin(t*9.+aShape.z*9.),1.-.12*sin(t*9.+aShape.z*9.));m.xy+=vQ*aShape.x*s*on*(1.+k*.6);
       vQ=position.xy;gl_Position=projectionMatrix*m;

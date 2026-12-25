@@ -26,23 +26,38 @@ const is = (/** @type {Grain[]} */ ...names) => `(${names.map((name) => `abs(kin
 
 const drags = NAMES.map((name, i) => `kind<${i}.5?${KINDS[name].toFixed(2)}:`).join('') + '1.';
 
-const vertex = `uniform vec3 uGlide;attribute vec4 aPlace,aSpeed,aColour,aFall;varying vec2 vQ;varying vec4 vC;varying vec4 vK;varying float vHigh;varying vec3 vN,vL,vAir;
+const vertex = `
+  uniform vec3 uGlide;
+  attribute vec4 aPlace,aSpeed,aColour,aFall;
+  varying vec2 vQ;varying vec4 vC;varying vec4 vK;varying float vHigh;varying vec3 vN,vL,vAir;
   // turns v round an axis of length 1
   vec3 spun(vec3 v,vec3 a,float w){return v*cos(w)+cross(a,v)*sin(w)+a*dot(a,v)*(1.-cos(w));}
   void main(){
-    float t=uT-aPlace.w,k=clamp(t/max(aSpeed.w,.01),0.,1.),on=step(0.,t)*step(k,.999),kind=floor(aFall.w),own=fract(aFall.w),drag=${drags},spent=(1.-exp(-t*drag))/drag;
-    vec3 way=aSpeed.xyz*spent+aFall.xyz*(t-spent)/drag,rush=aSpeed.xyz*exp(-t*drag)+aFall.xyz*spent,up=dot(aFall.xyz,aFall.xyz)>0.?-normalize(aFall.xyz):vec3(0.);
+    float t=uT-aPlace.w,k=clamp(t/max(aSpeed.w,.01),0.,1.),on=step(0.,t)*step(k,.999),kind=floor(aFall.w),
+      own=fract(aFall.w),drag=${drags},spent=(1.-exp(-t*drag))/drag;
+    vec3 way=aSpeed.xyz*spent+aFall.xyz*(t-spent)/drag,rush=aSpeed.xyz*exp(-t*drag)+aFall.xyz*spent,
+      up=dot(aFall.xyz,aFall.xyz)>0.?-normalize(aFall.xyz):vec3(0.);
     float size=aColour.w*on,high=dot(way,up);vec2 q=position.xy;vQ=q;vN=vec3(0.,0.,1.);
     bool soft=${is('cloud', 'plume')},fast=${is('grain', 'drop', 'spark', 'sheet')},flat3=${is('chip', 'leaf')};
     if(${is('spark')}&&high<0.)way+=up*(-high+min(-high*.35,abs(aSpeed.w)*.4)*abs(sin(t*11.+own*9.)));
-    if(${is('leaf', 'flake')}){float s=t*(2.2+own*2.5)+own*40.;way+=normalize(cross(up,vec3(.31,.83,.47))+1e-4)*sin(s)*size*2.2+normalize(cross(up,vec3(.83,.21,.51))+1e-4)*cos(s*.8)*size*2.2;}
-    if(soft){size*=${is('plume')}?.6+1.5*k:.32+1.68*(1.-exp(-t*1.5));vec3 u=(aPlace.xyz+way)*.021/uSize+own*3.;way+=(vec3(VOL(u).r,VOL(u+.37).r,VOL(u+.71).r)-.5)*k*size*1.7;}
+    if(${is('leaf', 'flake')}){
+      float s=t*(2.2+own*2.5)+own*40.;
+      way+=normalize(cross(up,vec3(.31,.83,.47))+1e-4)*sin(s)*size*2.2
+        +normalize(cross(up,vec3(.83,.21,.51))+1e-4)*cos(s*.8)*size*2.2;
+    }
+    if(soft){
+      size*=${is('plume')}?.6+1.5*k:.32+1.68*(1.-exp(-t*1.5));
+      vec3 u=(aPlace.xyz+way)*.021/uSize+own*3.;
+      way+=(vec3(VOL(u).r,VOL(u+.37).r,VOL(u+.71).r)-.5)*k*size*1.7;
+    }
     vec4 m=modelViewMatrix*vec4(aPlace.xyz+way,1.);
     float seen=smoothstep(uSize*(soft?3.:1.),uSize*(soft?13.:5.),-m.z);size*=step(.004,seen);
     vec3 place=(modelMatrix*vec4(aPlace.xyz,1.)).xyz,L=normalize(uSunP-place);
     if(flat3){
       // a small thing that really turns in space
-      vec3 axis=normalize(vec3(sin(own*91.),cos(own*57.),sin(own*33.+1.))),p=spun(vec3(q*vec2(.55+.45*fract(own*7.),1.),0.),axis,t*(3.+9.*fract(own*13.))*(${is('leaf')}?.45:1.)+own*40.)*size;
+      vec3 axis=normalize(vec3(sin(own*91.),cos(own*57.),sin(own*33.+1.))),
+        p=spun(vec3(q*vec2(.55+.45*fract(own*7.),1.),0.),axis,t*(3.+9.*fract(own*13.))*(${is('leaf')}?.45:1.)+own*40.)
+          *size;
       vN=mat3(viewMatrix)*spun(vec3(0.,0.,1.),axis,t*(3.+9.*fract(own*13.))*(${is('leaf')}?.45:1.)+own*40.);m.xyz+=mat3(viewMatrix)*p;
     }else if(fast){
       // drops fly along with whoever leaps out of the water, and so does the eye. What stands still for the eye leaves no streak
@@ -54,7 +69,8 @@ const vertex = `uniform vec3 uGlide;attribute vec4 aPlace,aSpeed,aColour,aFall;v
     }else{float turn=own*40.+t*(own-.5)*1.1,c=cos(turn),s=sin(turn);vQ=q;m.xy+=mat2(c,s,-s,c)*q*size;}
     gl_Position=projectionMatrix*m;
     // how high this corner is above the ground that it comes from. A cloud melts into it over the last bit, so vHigh is 1 where that ends
-    vec3 corner=(m.xyz-(modelViewMatrix*vec4(aPlace.xyz,1.)).xyz);vHigh=dot(up,up)>0.?dot(corner,(viewMatrix*vec4(up,0.)).xyz)/max(min(size*.5,1.7*uSize),.001):9.;
+    vec3 corner=(m.xyz-(modelViewMatrix*vec4(aPlace.xyz,1.)).xyz);
+    vHigh=dot(up,up)>0.?dot(corner,(viewMatrix*vec4(up,0.)).xyz)/max(min(size*.5,1.7*uSize),.001):9.;
     vK=vec4(kind,own,dot(up,up)>0.?smoothstep(-.12,.22,dot(up,L)):1.,k);vL=(viewMatrix*vec4(L,0.)).xyz;
     // the light of the sky, just as the ground gets it, see bodies/ground.js
     vAir=ambient(dot(up,up)>0.?up:L,L)*mix(vec3(1.1),vec3(1.55,.92,1.10),clamp(uTint.r,0.,1.))*(1.75-.6*(1.-vK.z))+vec3(.006,.007,.012);
@@ -80,7 +96,9 @@ const fragment = `uniform samplerCube uSky;varying vec2 vQ;varying vec4 vC;varyi
     }else if(${is('sheet')}){
       // grains without number, in streaks, thinning out toward the tip
       // cut askew through the block of noise, or one would see that it comes again and again
-      vec2 g=vec2(q.x*2.3,q.y*.55)*vN.z;float slant=g.x*.382+g.y*.271,n=VOL(vec3(g,slant+own*9.)).g*.6+VOL(vec3(g*2.3,slant*1.7+own*5.+k*.15)).g*.55,left=.52+.20*k+.16*r;
+      vec2 g=vec2(q.x*2.3,q.y*.55)*vN.z;
+      float slant=g.x*.382+g.y*.271,n=VOL(vec3(g,slant+own*9.)).g*.6+VOL(vec3(g*2.3,slant*1.7+own*5.+k*.15)).g*.55,
+        left=.52+.20*k+.16*r;
       a=smoothstep(left,left+.10,n)*(1.-smoothstep(.35,1.,r))*.85*smoothstep(-.1,.7,vHigh);
       float ahead=pow(max(-L.z,0.),6.);c=vC.rgb*(sun*(.42+.55*n+ahead*.9)+air);
     }else if(${is('chip')}){

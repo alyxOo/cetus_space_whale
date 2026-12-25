@@ -18,7 +18,8 @@ float crack(vec3 p){
 }
 float rise(vec3 p){
   float c=crack(p),side=smoothstep(.05,.35,c)*(1.-smoothstep(.35,.9,c));
-  return fb(p*3.1,8)*.022-smoothstep(.3,1.,c)*.020+side*.006+craters(p,4.3,uMix.y,.34)*.20+craters(p,13.,uMix.y,.30)*.30+ridge(p*7.+3.,6)*.010+fb(p*27.,4)*.0024;
+  return fb(p*3.1,8)*.022-smoothstep(.3,1.,c)*.020+side*.006+craters(p,4.3,uMix.y,.34)*.20
+    +craters(p,13.,uMix.y,.30)*.30+ridge(p*7.+3.,6)*.010+fb(p*27.,4)*.0024;
 }
 vec2 look(vec3 p,float h){return vec2(HIGH(h*18.),clamp(crack(p),0.,1.));}`,
     colour: `
@@ -37,8 +38,17 @@ vec2 look(vec3 p,float h){return vec2(HIGH(h*18.),clamp(crack(p),0.,1.));}`,
     only: true,
     mix: [0.5, 1, 0, 0],
     paint: `${CRATER}
-vec2 local(vec3 p){vec3 H=normalize(vec3(-.10,.36,1.)),e=normalize(cross(vec3(0.,1.,0.),H)),n=cross(H,e);return dot(p,H)<.1?vec2(9.):vec2(dot(p,e),dot(p,n))/.40;}
-float heart(vec3 p){vec2 q=local(p);q.y=q.y*1.02+.10;q+=.07*vec2(fb(p*6.,4),fb(p*6.+9.,4));float a=dot(q,q)-1.;return smoothstep(.10,-.10,a*a*a-q.x*q.x*q.y*q.y*q.y);}
+vec2 local(vec3 p){
+  vec3 H=normalize(vec3(-.10,.36,1.)),e=normalize(cross(vec3(0.,1.,0.),H)),n=cross(H,e);
+  return dot(p,H)<.1?vec2(9.):vec2(dot(p,e),dot(p,n))/.40;
+}
+float heart(vec3 p){
+  vec2 q=local(p);
+  q.y=q.y*1.02+.10;
+  q+=.07*vec2(fb(p*6.,4),fb(p*6.+9.,4));
+  float a=dot(q,q)-1.;
+  return smoothstep(.10,-.10,a*a*a-q.x*q.x*q.y*q.y*q.y);
+}
 float whale(vec3 p){vec2 q=local(p)-vec2(-2.05,-1.05);q+=.30*vec2(fb(p*3.+4.,5),fb(p*3.+14.,5));return smoothstep(.95,.45,length(q*vec2(.72,1.75)));}
 float rise(vec3 p){
   vec2 q=local(p);float k=heart(p),west=k*smoothstep(.12,-.10,q.x);
@@ -51,7 +61,10 @@ vec2 look(vec3 p,float h){return vec2(HIGH(h*18.),clamp(.42+.30*fb(p*2.1+6.,6)+.
 `,
     colour: `
   float v=m.a+.10*(grit-.5);
-  alb=mix(uInk[3],uInk[0],smoothstep(.0,.22,v));alb=mix(alb,uInk[1],smoothstep(.22,.55,v));alb=mix(alb,uInk[4],smoothstep(.50,.72,v));alb=mix(alb,uInk[2],smoothstep(.70,.92,v));
+  alb=mix(uInk[3],uInk[0],smoothstep(.0,.22,v));
+  alb=mix(alb,uInk[1],smoothstep(.22,.55,v));
+  alb=mix(alb,uInk[4],smoothstep(.50,.72,v));
+  alb=mix(alb,uInk[2],smoothstep(.70,.92,v));
   alb*=.80+.40*grit;rough=.75-.25*smoothstep(.7,.95,v);gloss=.10+.35*smoothstep(.7,.95,v);`,
   },
 };

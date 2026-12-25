@@ -31,14 +31,22 @@ export function createPlankton(parent) {
       createMaterial({
         ...GLOW,
         uniforms,
-        vs: `attribute vec4 aP;uniform vec4 uBody[${BODIES}],uAxis[${BODIES}];uniform float uStir[${BODIES}],uMuch;uniform vec3 uEye;varying vec2 vQ;varying vec3 vC;
+        vs: `
+          attribute vec4 aP;
+          uniform vec4 uBody[${BODIES}],uAxis[${BODIES}];uniform float uStir[${BODIES}],uMuch;
+          uniform vec3 uEye;
+          varying vec2 vQ;varying vec3 vC;
         void main(){vec3 p=mod(aP.xyz-uEye+${BOX / 2}.,${BOX}.)-${BOX / 2}.+vec3(sin(uT*.5+aP.w*40.),sin(uT*.4+aP.w*70.),cos(uT*.45+aP.w*90.))*.5;
           float light=0.;for(int i=0;i<${BODIES};i++){if(uStir[i]<=0.)continue;vec3 o=p-uBody[i].xyz;
             // the wake is widest behind the tail
-            float s=dot(o,uAxis[i].xyz),t=clamp(s,-uAxis[i].w*3.2,uAxis[i].w),wide=uBody[i].w*(1.+.8*smoothstep(uAxis[i].w,-uAxis[i].w*3.,s)),d=length(o-uAxis[i].xyz*t);
+            float s=dot(o,uAxis[i].xyz),t=clamp(s,-uAxis[i].w*3.2,uAxis[i].w),
+              wide=uBody[i].w*(1.+.8*smoothstep(uAxis[i].w,-uAxis[i].w*3.,s)),d=length(o-uAxis[i].xyz*t);
             light=max(light,uStir[i]*exp(-d*d/(wide*wide))*(1.-smoothstep(uAxis[i].w*1.5,uAxis[i].w*3.4,-s)));}
           float blink=pow(.5+.5*sin(uT*(5.+aP.w*7.)+aP.w*120.),3.);light*=.35+.65*blink;float d=length(p);
-          vec4 m=vec4(mat3(viewMatrix)*p,1.);vQ=position.xy;m.xy+=vQ*(.05+.13*aP.w)*step(.02,light)*(1.+light);gl_Position=light<.02?vec4(2.,2.,2.,1.):projectionMatrix*m;
+          vec4 m=vec4(mat3(viewMatrix)*p,1.);
+          vQ=position.xy;
+          m.xy+=vQ*(.05+.13*aP.w)*step(.02,light)*(1.+light);
+          gl_Position=light<.02?vec4(2.,2.,2.,1.):projectionMatrix*m;
           vC=mix(vec3(.05,.62,1.),vec3(.35,1.,.75),fract(aP.w*7.))*light*uMuch*smoothstep(2.,9.,d)*(1.-smoothstep(${BOX * 0.36}.,${BOX * 0.5}.,d));}`,
         fs: 'varying vec2 vQ;varying vec3 vC;void main(){float r=dot(vQ,vQ);gl_FragColor=vec4(vC*(exp(-r*4.)+1.5*exp(-r*30.))*(1.-smoothstep(.7,1.,r)),1.);}',
       }),

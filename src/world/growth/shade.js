@@ -18,7 +18,9 @@ attribute float aId;uniform float uR,uCastWide;uniform mat3 uCastAt;uniform vec3
 varying vec2 vQ;varying vec4 vC;varying float vOwn;
 void main(){
   float id=floor(aId*.5+.01),isShade=aId-id*2.;
-  ivec2 at=plantAt(id);vec4 stand=texelFetch(uStand,at,0),a=texelFetch(uPlants,ivec2(at.x*2,at.y),0),b=texelFetch(uPlants,ivec2(at.x*2+1,at.y),0),song=texelFetch(uSong,at,0);
+  ivec2 at=plantAt(id);
+  vec4 stand=texelFetch(uStand,at,0),a=texelFetch(uPlants,ivec2(at.x*2,at.y),0),
+    b=texelFetch(uPlants,ivec2(at.x*2+1,at.y),0),song=texelFetch(uSong,at,0);
   int crop=int(b.z);float own=fract(b.z),size=a.w*stand.z/uR;
   vec4 throws=uThrows[crop]; // how wide its crown is, how high that hangs, how dark its shade is, how bright its light
   vec3 P=uCastAt*a.xyz,sun=uCastAt*uSunHere;vec2 q=position.xy,off=vec2(0.);float r=size*throws.x;
@@ -29,7 +31,9 @@ void main(){
     q=way*dot(q,way)*min(low,2.6)+(q-way*dot(q,way));
     vC=vec4(0.,0.,0.,throws.z*stand.w*smoothstep(.02,.2,sun.z));
   }else{
-    float night=1.-smoothstep(-.12,.16,sun.z),t=max(song.y-.12,0.),flash=(song.x*(smoothstep(-.1,.08,song.y-.05)*exp(-t*2.4)*1.4+smoothstep(.05,.4,song.y)*exp(-t*.6)*.5)+song.z*.4);
+    float night=1.-smoothstep(-.12,.16,sun.z),t=max(song.y-.12,0.),
+      flash=(song.x*(smoothstep(-.1,.08,song.y-.05)*exp(-t*2.4)*1.4+smoothstep(.05,.4,song.y)*exp(-t*.6)*.5)
+        +song.z*.4);
     r*=1.35;vC=vec4(uLights[crop*2+(own>.68?1:0)]*throws.w*(night*.22+flash*(.5+1.7*night))*song.w,.30*throws.z);
   }
   vQ=position.xy;vOwn=own*31.;

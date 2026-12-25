@@ -34,7 +34,9 @@ vec3 swell(vec3 q,float far){
   vec4 n=vec4(VOL(q*.0043).rg,VOL(q*.0117+.3).rg);float off=(n.r-.5)*5.2+(n.a-.5)*2.6;vec3 s=vec3(0.);
 ${WAVES.map(
   (wave) =>
-    `  s+=${vector(wave.way.map((x) => x * wave.steep))}*cos(${angle(wave)})*(1.-smoothstep(${number(wave.length * SHARP[0])},${number(wave.length * SHARP[1])},far));`,
+    `s+=${vector(wave.way.map((x) => x * wave.steep))}
+    *cos(${angle(wave)})*(1.-smoothstep(${number(wave.length * SHARP[0])},${number(wave.length * SHARP[1])},far));
+    `,
 ).join('\n')}
   return s*(.35+1.3*n.b);
 }
@@ -43,7 +45,11 @@ float dancing(vec3 q,vec3 up){
 ${WAVES.slice(GATHER.first, GATHER.last)
   .map(
     (wave) =>
-      `  p=sin(${angle(wave)})*${number(wave.steep * wave.k * GATHER.focus)};w=vec2(dot(a,${vector(wave.way)}),dot(b,${vector(wave.way)}));h+=vec3(w.x*w.x,w.x*w.y,w.y*w.y)*p;`,
+      `p=sin(${angle(wave)})*${number(wave.steep * wave.k * GATHER.focus)}
+      ;
+      w=vec2(dot(a,${vector(wave.way)}),dot(b,${vector(wave.way)}));
+      h+=vec3(w.x*w.x,w.x*w.y,w.y*w.y)*p;
+      `,
   )
   .join('\n')}
   // the waves are lenses. Where they fold the light onto itself it is brightest

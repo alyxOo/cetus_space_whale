@@ -41,7 +41,9 @@ void main(){
   // its upper end is hidden behind the edge of the ground
   float top=lifted(painted(P,0.).r)*uR,h=mix(top+.03*uSize,uRoof,position.y*position.y),down=max(top-h,0.)/uSize;
   // farther down it lies back a little, and every layer has broken in its own way
-  float rough=VOL(P*uR*.045/uSize+vec3(0.,h*.05/uSize,0.)).r-.5,cut=VOL(vec3(h*.045/uSize,.21*cos(position.x*${EACH.toFixed(5)}),.21*sin(position.x*${EACH.toFixed(5)}))+aHole*.37).g-.5;
+  float rough=VOL(P*uR*.045/uSize+vec3(0.,h*.05/uSize,0.)).r-.5,
+    cut=VOL(vec3(h*.045/uSize,.21*cos(position.x*${EACH.toFixed(5)}),.21*sin(position.x*${EACH.toFixed(5)}))+aHole*.37).g
+      -.5;
   q-=n*uSize*max(.32+smoothstep(0.,2.5,down)*(1.1+2.6*rough+1.5*cut),.2);
   vec4 at=vec4(normalize(hole.xyz*uR+side*q.x+over*q.y)*(uR+h),1.);
   vP=at.xyz;vW=(modelMatrix*at).xyz;vIn=side*n.x+over*n.y;vAt=vec4(h,down*uSize,of.w,top);vQ=q;vWide=vec2(hole.w,position.x*.35*of.x);
@@ -68,7 +70,8 @@ void main(){
   vec3 alb=mix(blue,mix(uIceTone[0],vec3(.86),.35),airy*(.25+.45*inside));
   alb=mix(alb,mix(uIceTone[0],vec3(.84,.89,.94),.6),snow);
   // it has split from top to bottom, here and there
-  float splits=1.-abs(VOL(vec3(vWide.y/uSize*.013,h/uSize*.0035,.37)).g-.5)*2.,cracks=smoothstep(.965,.997,splits)*(1.-snow)*smoothstep(.40,.60,VOL(vec3(vWide.y/uSize*.02,.6,h/uSize*.02)).r);
+  float splits=1.-abs(VOL(vec3(vWide.y/uSize*.013,h/uSize*.0035,.37)).g-.5)*2.,
+    cracks=smoothstep(.965,.997,splits)*(1.-snow)*smoothstep(.40,.60,VOL(vec3(vWide.y/uSize*.02,.6,h/uSize*.02)).r);
   vec3 c=alb*(SUNLIGHT*sunny+ambient(N,L)*(1.1+.9*inside)*(.45+.55*inside));
   c+=blue*SUNLIGHT*day*inside*(.12+.22*crag(q*.015))*(1.-.5*airy)+vec3(.55,.75,.9)*cracks*(.10+.25*inside)*(SUNLIGHT*day*.3+.05);
   c+=SUNLIGHT*shine(N,V,L,.22)*.8*sunny*(1.-airy*.6);
@@ -106,7 +109,8 @@ void main(){
   vec3 ice=mix(vec3(.10,.42,.62),uIceTone[1],.4)*(.10+.5*exp(-(high-meets)/(.6*high)))*(SUNLIGHT*day*.35+ambient(way,L)*1.2)+uIceTone[3]*(1.-day)*.10;
   // little light comes back from below: its own colour, and at night the glow of what lives down there
   float drift=VOL(q*.017+vec3(uT*.004,0.,uT*.003)).r,spark=smoothstep(.60,.80,VOL(q*.055+vec3(0.,uT*.011,0.)).r);
-  vec3 c=(uIceTone[2]*.05+vec3(.004,.034,.050))*(SUNLIGHT*day*.22+ambient(G,L)*.7)*(.7+.6*drift)+uIceTone[3]*(1.-.85*day)*(.03+.26*spark)*smoothstep(0.,4.,edge);
+  vec3 c=(uIceTone[2]*.05+vec3(.004,.034,.050))*(SUNLIGHT*day*.22+ambient(G,L)*.7)*(.7+.6*drift)
+    +uIceTone[3]*(1.-.85*day)*(.03+.26*spark)*smoothstep(0.,4.,edge);
   c=mix(c,mix(sky,ice,isWall),.03+.97*pow(1.-max(dot(N,V),0.),5.))+SUNLIGHT*shine(N,V,L,.09)*(1.-isWall)*day*1.3;
   // foam after the blow, slush at the edge, and needles of new ice before it closes
   float wide=VOL(q*.030+uT*.004).g,bits=VOL(q*.071-uT*.006).g,small=VOL(q*.19+uT*.004).g,tiny=VOL(q*.83).g;

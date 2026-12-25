@@ -144,7 +144,10 @@ function addEyes({ corner, index }, { x, y, u }, size) {
 const SCALES = `
 vec3 scales(vec3 c,vec3 n,vec3 w,float mirror,float rough){vec3 V=normalize(cameraPosition-w),L=normalize(uSunP-w);if(dot(n,V)<0.)n=-n;vec3 R=reflect(-V,n);
   float nl=max(dot(n,L),0.),nv=clamp(dot(n,V),0.,1.);vec3 sky=glow(R,L)*3.+ambient(R,L)*1.1;
-  return c*(uSunlight*(nl*.8+.08)+ambient(n,L)*2.2)+mirror*(sky*(.35+.65*c)+uSunlight*pow(max(dot(R,L),0.),14.)*.55*(.4+c))+uSunlight*shine(n,V,L,rough)*.5+vec3(.08,.35,.50)*pow(1.-nv,3.)*.35;}
+  return c*(uSunlight*(nl*.8+.08)+ambient(n,L)*2.2)
+    +mirror*(sky*(.35+.65*c)+uSunlight*pow(max(dot(R,L),0.),14.)*.55*(.4+c))+uSunlight*shine(n,V,L,rough)*.5
+    +vec3(.08,.35,.50)*pow(1.-nv,3.)*.35;
+}
 `;
 /**
  * The fragment shader of a fish. Its vertex shader hands over vW (place), vN (normal), vE (aE.x, height, aE.y) and vK.
@@ -152,7 +155,12 @@ vec3 scales(vec3 c,vec3 n,vec3 w,float mirror,float rough){vec3 V=normalize(came
  * (light of its own). mirror: what m is without that. light: code that makes a picture of all this. varyings: more that the light needs
  */
 export const fishPaint = ({ high, colour, mirror, light, varyings = '' }) =>
-  `${SCALES}varying vec3 vW,vN,vE;varying float vK${varyings};void main(){vec3 n=normalize(vN),c,g=vec3(0.);float u=vE.x,h=clamp(vE.y/${high(0.4).toFixed(3)},-1.,1.),k=vK,m=${mirror};
+  `
+    ${SCALES}
+    varying vec3 vW,vN,vE;varying float vK${varyings};
+    void main(){
+      vec3 n=normalize(vN),c,g=vec3(0.);
+      float u=vE.x,h=clamp(vE.y/${high(0.4).toFixed(3)},-1.,1.),k=vK,m=${mirror};
     if(vE.z>1.5){SOLID(deep(vec3(.01)+uSunlight*shine(n,normalize(cameraPosition-vW),normalize(uSunP-vW),.2)*.6,vW));return;}
     ${colour}
     ${light}}`;

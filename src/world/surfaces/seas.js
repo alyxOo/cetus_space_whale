@@ -51,7 +51,10 @@ vec2 look(vec3 p,float h){float c=land(p);return vec2(HIGH(c<0.?c*2.:h*8.6),weat
     mix: [0.66, 1, 0, 0], // how wide the eye is open, the others do nothing
     paint: `
 float open(vec3 p){return acos(clamp(dot(p,uEye),-1.,1.))+.13*fb(p*2.6+3.,5)+.05*fb(p*9.,4)-uMix.x;}
-float crack(vec3 p){vec3 w=p+.14*vec3(gn(p*2.),gn(p*2.+7.),gn(p*2.+15.));return pow(max(0.,1.-abs(gn(w*2.3+3.))),60.)+.7*pow(max(0.,1.-abs(gn(w*5.6+11.))),40.);}
+float crack(vec3 p){
+  vec3 w=p+.14*vec3(gn(p*2.),gn(p*2.+7.),gn(p*2.+15.));
+  return pow(max(0.,1.-abs(gn(w*2.3+3.))),60.)+.7*pow(max(0.,1.-abs(gn(w*5.6+11.))),40.);
+}
 float floe(vec3 p,float a){
   vec3 q=p+.012*vec3(gn(p*19.),gn(p*19.+3.),gn(p*19.+8.)),c=cells(q*17.),d=cells(q*43.);
   return max(step(c.z,a*1.5-.2)*smoothstep(.03,.07,c.y-c.x-.13*(1.-a)),step(d.z,a*1.2-.1)*smoothstep(.04,.08,d.y-d.x-.12*(1.-a)));
@@ -67,7 +70,9 @@ vec2 look(vec3 p,float h){
   vec3 e=normalize(cross(uEye,vec3(.3,1.,.2))),n=cross(uEye,e);
   float r=acos(clamp(dot(p,uEye),-1.,1.)),g=2.9*exp(-r*2.6);
   vec3 q=p*cos(g)+cross(uEye,p)*sin(g)+uEye*dot(uEye,p)*(1.-cos(g));
-  float arm=.5+.5*sin(atan(dot(q,n),dot(q,e))*3.+r*9.),cl=smoothstep(.0,.55,fb(q*2.4+40.,8)+.32*arm*exp(-r*r*2.6)+.14*exp(-r*3.)-.05)*(1.-.75*exp(-r*r*900.))*smoothstep(2.4,1.2,r);
+  float arm=.5+.5*sin(atan(dot(q,n),dot(q,e))*3.+r*9.),
+    cl=smoothstep(.0,.55,fb(q*2.4+40.,8)+.32*arm*exp(-r*r*2.6)+.14*exp(-r*3.)-.05)*(1.-.75*exp(-r*r*900.))
+      *smoothstep(2.4,1.2,r);
   return vec2(HIGH(mix(-.25-.6*smoothstep(.1,-.5,open(p)),.004+h*22.,smoothstep(.45,.55,k))),cl);
 }`,
     colour: `
@@ -96,7 +101,8 @@ float river(vec3 p){
   return max(pow(max(0.,1.-abs(gn(w*1.9+2.))),46.),pow(max(0.,1.-abs(gn(w*4.4+9.))),34.)*.9);
 }
 float rise(vec3 p){
-  float a=hills(p),h=a<0.?a*.02:a*.045+ridge(p*3.4+2.,8)*smoothstep(.05,.48,a)*.092,w=smoothstep(.30,.75,river(p)*(.80+.75*gn(p*4.7+3.)))*(1.-smoothstep(.30,.55,a));
+  float a=hills(p),h=a<0.?a*.02:a*.045+ridge(p*3.4+2.,8)*smoothstep(.05,.48,a)*.092,
+    w=smoothstep(.30,.75,river(p)*(.80+.75*gn(p*4.7+3.)))*(1.-smoothstep(.30,.55,a));
   vec3 c=cells(p*74.);
   return mix(h+.004,-.010,w)+(1.-w)*step(0.,a)*max(0.,.5-c.x)*.0062*(1.-smoothstep(.45,.62,a));
 }
@@ -162,7 +168,9 @@ float rise(vec3 p){float h=shape(p);return h<0.?h*.010:h*.050+fb(p*41.,4)*.002;}
 vec2 look(vec3 p,float h){float a=shape(p);return vec2(HIGH(a<0.?a*1.25:a*3.2),smoothstep(-.25,.4,fb(p*37.,5)+.4*gn(p*9.)));}`,
     colour: `
   if(e<0.){${WATER}
-    float shoal=exp(-depth*7.);alb=mix(alb,uInk[2],shoal*.85);alb=mix(alb,mix(uInk[4],uInk[5],VOL(P*9.).r),shoal*smoothstep(.52,.72,m.a+.3*(VOL(P*61.).g-.5))*.62);
+    float shoal=exp(-depth*7.);
+    alb=mix(alb,uInk[2],shoal*.85);
+    alb=mix(alb,mix(uInk[4],uInk[5],VOL(P*9.).r),shoal*smoothstep(.52,.72,m.a+.3*(VOL(P*61.).g-.5))*.62);
     glow+=mix(uInk[0],uInk[5],m.a)*shoal*night*.75*uMix.z*(.6+.6*VOL(P*47.+uT*.012).g);glow+=uInk[2]*shoal*.05;
   }else{
     alb=mix(vec3(.78,.70,.58),uInk[3],smoothstep(.06,.20,e+.14*(grit-.5)));alb*=.75+.5*grit;rough=.85;gloss=.12;

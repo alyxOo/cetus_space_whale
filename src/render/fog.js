@@ -46,7 +46,8 @@ export const FOG_FROM = {
 /** The whole pass. It writes the light of the fog, and how much of what lies behind it still arrives. In there that is nothing at all in the end.
  * deck: where a ray meets the painted clouds. As long as they are drawn, the fog below them shows through more and more */
 export const FOG = `uniform sampler2D uMain;uniform vec3 uCam,uRt,uUp,uFw;uniform vec2 uTan;uniform float uSteps;
-uniform samplerCube uFogTone;uniform vec3 uFogInk[6],uFogGlow,uFogAir,uFogUp,uFogAt;uniform mat3 uFogTurn;uniform vec4 uFogSun,uFogSize,uFogFlash;uniform float uFogOpen;
+uniform samplerCube uFogTone;uniform vec3 uFogInk[6],uFogGlow,uFogAir,uFogUp,uFogAt;uniform mat3 uFogTurn;
+uniform vec4 uFogSun,uFogSize,uFogFlash;uniform float uFogOpen;
 const float TOP=${TOP.toFixed(1)},SIGHT=${SIGHT.toFixed(1)};
 vec3 inkAt(vec4 m,float off){
   float v=mix(.46,m.r,.72)+off;
@@ -80,7 +81,8 @@ void main(){
     vec3 p=(uFogAt+d*t)/${TILE.toFixed(1)}+vec3(uT*${(WIND / TILE).toFixed(5)},0.,uT*${((WIND * 0.4) / TILE).toFixed(5)});
     float x=VOL(p).r,fine=1.-smoothstep(40.,210.,t),g=puffs(x,p,h,fine);
     // clear around the eye and whoever it follows, and never quite empty
-    float thick=(g*.052+.0016*smoothstep(TOP,-16.,h))*(.10+.90*smoothstep(8.*uSize,46.*uSize+36.,t))*uFogSize.w*(t>deck?min(uFogOpen,1.):1.),al=1.-exp(-thick*dt);
+    float thick=(g*.052+.0016*smoothstep(TOP,-16.,h))*(.10+.90*smoothstep(8.*uSize,46.*uSize+36.,t))*uFogSize.w*(t>deck?min(uFogOpen,1.):1.),
+      al=1.-exp(-thick*dt);
     if(al>.0008){
       vec3 q=p+l*.045;
       float shadow=clamp(.30+(g-puffs(VOL(q).r,q,h+15.,fine))*1.5,0.,1.)*exp(-down*1.5);
