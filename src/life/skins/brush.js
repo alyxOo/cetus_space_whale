@@ -47,7 +47,7 @@ const twoCoats = ({ before, coat, blend, after }) => `
       if(coat==1&&vB.z<.004)break;
       bool own=coat==0;
       float part=own?vI.x:0.,u=own?vI.z:vB.x,v=own?vI.w:vB.y,s=part<.5?u:(uBody.x-p.z)/uBody.y,f=v,
-        under=own?step(uUnder,gl_FragCoord.y)*smoothstep(0.,.18,v):0.;
+        under=own?step(uBelow,gl_FragCoord.y)*smoothstep(0.,.18,v):0.;
       ${coat}
       ${blend}
     }
@@ -101,7 +101,7 @@ const createBrush = (skin, stroke) =>
       uEyeAt: { value: v3() },
       uEyeSize: { value: 1 },
       uHole: { value: v3() },
-      uUnder: { value: 0 },
+      uBelow: { value: 0 },
       uInverse: { value: 1 },
       uRim: { value: new THREE.Vector2() },
       uLips: { value: new THREE.Vector2() },
@@ -147,7 +147,7 @@ export function dip(species, stroke, { shape, seed, young, height }) {
   u.uEyeAt.value.fromArray(eyeAt);
   u.uEyeSize.value = form.eye.size;
   u.uHole.value.fromArray(hole);
-  u.uUnder.value = height * UNDERSIDES;
+  u.uBelow.value = height * UNDERSIDES;
   u.uInverse.value = 1 / scale;
   u.uRim.value.set(1 / height, 2 / height); // two pixels
   u.uLips.value.fromArray(lips);

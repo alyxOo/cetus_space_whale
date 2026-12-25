@@ -40,7 +40,7 @@ export const KIT = `
   varying vec4 vI;
   uniform vec4 uBody,uVar,uGills;
   uniform vec3 uEyeAt,uHole;
-  uniform float uEyeSize,uUnder;
+  uniform float uEyeSize,uBelow;
   float knobs(float s,float f,float row,float a,float b,float n,float r){
     float k=(s-a)/(b-a)*n,c=clamp(floor(k)+.5,.5,n-.5),i=h11(c*7.3+row*91.);
     vec2 d=vec2((k-c+(i-.5)*.35)*(b-a)/n*12.6,(f-row-(h11(i*37.)-.5)*.035)*(1.+14.*s));
