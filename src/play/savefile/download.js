@@ -15,7 +15,10 @@ export function handOver(text) {
   const isSure = mayDownload();
   if (isSure === false) throw new Error('downloads are forbidden here');
   if (canSave()) {
-    if (!save(FILE_NAME, text)) throw new Error('the app could not write the file');
+    // Android puts a number behind a name that it has already, but only up to 32. With the time in its name there is room for any number of files
+    const time = new Date().toISOString().slice(0, 19).replaceAll(':', '');
+    const names = [FILE_NAME, FILE_NAME.replace('.json', `-${time}.json`)];
+    if (!names.some((name) => save(name, text))) throw new Error('the app could not write the file');
     return true;
   }
   const link = document.createElement('a');

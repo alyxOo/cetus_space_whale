@@ -110,14 +110,22 @@ public final class MainActivity extends ComponentActivity {
 
   /** What the page may ask of the app, see src/play/host.js. It calls these on a thread of its own */
   private final class App {
-    /** puts a file into the downloads. If there is one of this name, Android puts a number behind it */
+    /**
+     * Puts a file into the downloads. If there is one of this name, Android puts a number behind it.
+     * It only counts to 32 and then throws, so the page tries another name when it hears false
+     */
     @JavascriptInterface
     public boolean save(String name, String text) {
       ContentResolver resolver = getContentResolver();
       ContentValues about = new ContentValues();
       about.put(MediaStore.Downloads.DISPLAY_NAME, name);
       about.put(MediaStore.Downloads.MIME_TYPE, "application/json");
-      Uri file = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, about);
+      Uri file;
+      try {
+        file = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, about);
+      } catch (IllegalStateException e) {
+        return false;
+      }
       if (file == null) return false;
       try (OutputStream out = resolver.openOutputStream(file)) {
         if (out == null) throw new IOException("no way to write");

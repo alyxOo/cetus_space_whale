@@ -162,6 +162,21 @@ test('an app around the page writes the file itself, and if it cannot there is t
   assert.ok(saving.text);
 });
 
+test('an app that has too many files of the same name gets one with the time in it', async () => {
+  const files = [];
+  // as Android does it: numbers up to 32, and then it refuses
+  const app = { save: (name, text) => files.filter((file) => file.name === name).length < 33 && !!files.push({ name, text }) };
+  const { saving } = openPage({ app });
+  for (let i = 0; i < 40; i++) {
+    await wait(1);
+    saving.download();
+    assert.equal(saving.note, words.saved, `file ${i + 1}`);
+  }
+  const names = files.map(({ name }) => name).filter((name) => name !== 'cetus-space-whale-save.json');
+  assert.equal(new Set(names).size, 7);
+  for (const name of names) assert.match(name, /^cetus-space-whale-save-2026-12-24T\d{6}\.json$/);
+});
+
 test('a place for one file helps where downloads have failed', async () => {
   const file = createFile();
   let place = null;
