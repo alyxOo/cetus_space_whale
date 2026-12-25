@@ -7,13 +7,16 @@ import { v3 } from '../src/core/math.js';
 import { createRandom } from '../src/core/random.js';
 import { LINKS, STARS } from '../src/data/constellation.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
-import { placeOfPlanet } from '../src/data/voyages/solar/planets.js';
+import { createSolar, farFromSun, placed } from '../src/data/voyages/solar.js';
+import { SPREAD } from '../src/data/scale.js';
+import { placeOfPlanet, placeOnOrbit } from '../src/data/voyages/solar/planets.js';
 import { SOLAR_LANDMARKS } from '../src/data/phenomena/solar.js';
 import { createFlight } from '../src/play/flight.js';
 import { fakeAnimal, worldOf } from './standins.mjs';
 
 const { createConstellation } = await import('../src/world/constellation.js');
 const { createPhenomena } = await import('../src/world/phenomena.js');
+const { createPath } = await import('../src/world/phenomena/comet/path.js');
 const { meteors } = await import('../src/world/phenomena/meteors.js');
 const { createStar } = await import('../src/world/star.js');
 const { scene, shared } = await import('../src/render/stage.js');
@@ -71,6 +74,56 @@ test('wherever a landmark is dense there are grains or stones around you', () =>
     see(comet.position.clone().addScaledVector(away, far));
     assert.ok(isGrainy(comet), `no grains in the tail of the comet, ${far} units from its core`);
   }
+});
+
+const HALLEY = SOLAR_LANDMARKS.find(({ id }) => id === 'halley');
+/** how much free space there is between a place and the ground of a world or its rings, in radii of all that */
+const freeOver = (p, { position, radius, ring }) => p.distanceTo(position) / (radius * Math.max(1, ring?.outer ?? 1)) - 1;
+
+test("Halley's Comet comes in on its real orbit", () => {
+  const orbit = { size: 17.834, round: 0.96714, lean: 162.26, closest: 169.75, node: 58.42 };
+  const real = Array.from({ length: 12000 }, (_, i) => placed(placeOnOrbit(orbit, (i / 12000) * 2 * Math.PI)));
+  const way = createPath(HALLEY.path, []);
+  const beside = (p) => Math.sqrt(real.reduce((least, q) => Math.min(least, p.distanceToSquared(q)), Infinity));
+  let closest = Infinity;
+  for (let share = 0; share < 1; share += 0.001) {
+    const p = way.at(share);
+    closest = Math.min(closest, p.length());
+    assert.ok(beside(p) < 300, `${Math.round(beside(p))} units beside it, ${Math.round(p.length())} from the Sun`);
+  }
+  // so many astronomical units from the Sun: https://nssdc.gsfc.nasa.gov/planetary/factsheet/cometfact.html
+  assert.ok(Math.abs(closest / (farFromSun(0.587) * SPREAD) - 1) < 0.005, `it comes to ${Math.round(closest)} units from the Sun`);
+});
+
+test("Halley's Comet keeps away from every world on every day of a year", () => {
+  // Venus is the planet that it comes closest to. And on the twentieth of May 2031 its real orbit leads through our moon, which stands much farther away from
+  // Earth here than in truth, compared with the space between the planets
+  const real = createPath(HALLEY.path, []);
+  // the giants are never near, so only its way round the Sun is looked at closely
+  const shares = Array.from({ length: 4000 }, (_, i) => i / 4000).filter((share, i) => i % 40 === 0 || real.at(share).length() < 250000);
+  for (let day = 0; day < 365; day++) {
+    const date = new Date(Date.UTC(2031, 0, 1) + day * 86400000);
+    const worlds = createSolar(date).bodies.map(({ id, at, radius, ring }) => ({ id, position: at, radius, ring }));
+    const way = createPath(HALLEY.path, worlds);
+    for (const share of shares) {
+      const p = way.at(share);
+      const close = worlds.find((world) => freeOver(p, world) < 0.9);
+      if (close) assert.fail(`${date.toISOString().slice(0, 10)}: ${freeOver(p, close).toFixed(2)} radii over ${close.id}`);
+    }
+  }
+  // and the comet itself, all the way round the Sun on that day in May
+  const { world, see, find } = visit('solar', createSolar(new Date('2031-05-20T22:00Z')));
+  const { position } = find('halley');
+  const before = position.clone();
+  let nearest = Infinity;
+  for (let seconds = 0; seconds < 1200; seconds++) {
+    see(v3(), 1);
+    assert.ok(position.distanceTo(before) < 1000, 'it jumps');
+    before.copy(position);
+    for (const body of world.bodies) assert.ok(freeOver(position, body) > 0.9, `it comes too close to ${body.id}`);
+    nearest = Math.min(nearest, position.length());
+  }
+  assert.ok(nearest < 120000, 'it never came to the Sun');
 });
 
 test('the solar wind blows as far as it can be seen, and no farther', () => {
