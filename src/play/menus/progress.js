@@ -20,7 +20,7 @@ export function createProgress(voyages = {}) {
       const old = saved(id, seed);
       if (!old) return '';
       const bodies = bodiesOf(id, seed);
-      if (!bodies) return `${(id === 'solar' ? old.visited : old.awake)?.length ?? 0} ${texts.voyages[id].count}`;
+      if (!bodies) return texts.voyages[id].count((id === 'solar' ? old.visited : old.awake)?.length ?? 0);
       const { done, total } = countWorlds({ id, bodies }, { awake: new Set(old.awake), visited: new Set(old.visited) });
       return texts.voyages[id].done(done, total);
     },

@@ -33,6 +33,22 @@ What this means for a calf in the game:
 - Trips away are short and get longer with age. The dolphin numbers below can drive them directly.
 - When orcas attack, a humpback mother and her escort take the calf between them. More than two adults close a ring around it ([Pitman et al.][pitman]).
 
+## How long they are
+
+One unit of the game is 1.1 metres. `length` and `males` stand in `src/data/species.js`. You and every other mother are as long as a grown female.
+
+| Animal      | In the game                                                                     | In the sea                                                                                                                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Humpback    | 13.9 m                                                                          | adults 11 to 16 m ([FAO guide][fao])                                                                                                                                                                                                     |
+| Blue whale  | 24.8 m                                                                          | mostly 23 to 27 m ([FAO guide][fao])                                                                                                                                                                                                     |
+| Sperm whale | cows 11 m, bulls 16 m. Families have no bulls, those who travel alone are bulls | cows 11 to 13 m, bulls 16 m on average ([Alaska Department of Fish and Game][adfgsperm]). For the first ten years both grow alike                                                                                                        |
+| Orca        | cows 6.3 m, bulls 7.1 m                                                         | fish eaters off northern Vancouver Island 6.28 and 7.14 m ([NOAA repository][orcanorth]), off the south 6.0 and 6.9 m ([Endangered Species Research 13][orcasouth]). The longest on record are 7.7 and 9 m ([COSEWIC 2008][cosewicorca]) |
+| Dolphin     | 3.1 m                                                                           | adults 1.9 to 3.8 m ([FAO guide][fao])                                                                                                                                                                                                   |
+| Narwhal     | 4.6 m without the tusk                                                          | females up to 4.94 m, males up to 5.40 m ([COSEWIC 2024][cosewicnarwhal]), in an older guide 4.2 and 4.7 m ([FAO guide][fao])                                                                                                            |
+| Whale shark | 10.5 m                                                                          | up to 18.8 m on record ([Animal Diversity Web][adw])                                                                                                                                                                                     |
+| Hammerhead  | 3.2 m                                                                           | up to 3.7 to 4.3 m ([Save Our Seas][saveourseas])                                                                                                                                                                                        |
+| Reef manta  | 4 m from wing to wing                                                           | 1.4 to 3.6 m in the Maldives ([Stevens 2016][stevens]). Larger ones elsewhere: only a figure above 5 m without a clear species                                                                                                           |
+
 ## Growing up
 
 |             | Length when it is weaned                                                                                                           | What comes then                                                                                                                                                                | In the game: `grown`, `leaves` |
@@ -404,7 +420,8 @@ Opened and used:
 Found by search and read in excerpts only, for the table of food, the tusks and single facts:
 
 - [What whales eat, Natural History Museum, London][nhm]
-- [How humpbacks feed, Alaska Department of Fish and Game][adfgfeeding]
+- [How humpbacks feed][adfgfeeding] and [Sperm whale][adfgsperm], Alaska Department of Fish and Game
+- How long orcas grow, measured from the air: [northern][orcanorth] and [southern][orcasouth] fish eaters off Vancouver Island
 - [Killer whales: diet and eating habits, SeaWorld][seaworld]
 - [Finley and Gibb 1982, summer diet of the narwhal in Pond Inlet, Canadian Journal of Zoology][finley]
 - [Laidre and Heide-Jorgensen 2005, winter feeding of narwhals][laidre]
@@ -415,6 +432,9 @@ Found by search and read in excerpts only, for the table of food, the tusks and 
 - [Torres-Rojas et al. 2010, stomachs of young scalloped hammerheads, Aquatic Ecology][torres]
 - [What reef mantas eat, 2021][mantafood]
 
+[adfgsperm]: https://www.adfg.alaska.gov/index.cfm?adfg=spermwhale.printerfriendly
+[orcanorth]: https://repository.library.noaa.gov/view/noaa/65253
+[orcasouth]: https://int-res.com/abstracts/esr/v13/n3/p173-180
 [adfgfeeding]: https://www.adfg.alaska.gov/static/viewing/pdfs/whale_behaviors.pdf
 [videsen]: https://research-repository.st-andrews.ac.uk/bitstream/10023/13227/1/Final_submision_funct_ecol.pdf
 [tackaberry]: https://pmc.ncbi.nlm.nih.gov/articles/PMC7060748/

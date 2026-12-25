@@ -145,7 +145,7 @@ export function createMenus(handlers) {
 
   const actions = {
     resume,
-    restart: () => question.ask(texts.pause.restartQuestion, { yes: handlers.restart, no: null }),
+    restart: () => question.ask(texts.voyages[state.voyage].startOver, { yes: handlers.restart, no: null }),
     leave: handlers.leave,
     reload: () => location.reload(),
   };

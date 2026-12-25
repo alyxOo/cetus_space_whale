@@ -21,7 +21,7 @@ export function createTally() {
       if (voyage !== counted) {
         counted = voyage;
         wait = 0;
-        unit.textContent = (texts.voyages[voyage.id] ?? texts.voyages.cetus).count;
+        unit.textContent = (texts.voyages[voyage.id] ?? texts.voyages.cetus).unit;
         stars.replaceChildren(...story.map(() => document.createElement('i')));
       }
       if ((wait -= dt) > 0) return;

@@ -127,3 +127,22 @@ test('one call, one answer, now and then a second one', () => {
   assert.ok(Math.max(...counts) <= 2, `answers to each call: ${counts}`);
   assert.ok(total >= 12, `answers to each call: ${counts}`);
 });
+
+test('mothers are cows, families of sperm whales have no bulls, and those who travel alone are bulls', () => {
+  let mixed = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const { groups } = visit(createEndless(seed), createEndless(seed).main[0]).life;
+    for (const { species, members } of groups) {
+      const { length, males } = SPECIES[species];
+      for (const { body, calf } of members) {
+        assert.ok(!calf || !body.bull, `${species}: a bull with a calf`);
+        const usual = length * ((body.bull && males.longer) || 1);
+        assert.ok(Math.abs(body.length / usual - 1) < 0.09, `${species}: ${body.length.toFixed(1)} units long`);
+      }
+      const bulls = members.filter(({ body }) => body.bull).length;
+      if (species === 'spermwhale') assert.equal(bulls, members.length > 1 ? 0 : 1);
+      if (species === 'orca' && bulls && bulls < members.length) mixed++;
+    }
+  }
+  assert.ok(mixed > 0, 'bulls and cows of the orcas never swim together');
+});

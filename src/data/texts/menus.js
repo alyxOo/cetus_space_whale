@@ -3,6 +3,7 @@
 const onOrOff = (on) => (on ? 'On' : 'Off');
 const LEVELS = { low: 'Low', mid: 'Medium', high: 'High', finest: 'Finest' };
 const count = (n, one, many) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+const SLEEPS_AGAIN = 'Start this voyage over? Its worlds fall asleep again. Your logbook stays.';
 
 export const menus = {
   common: {
@@ -31,29 +32,33 @@ export const menus = {
     quit: 'Quit',
   },
 
-  /** the three voyages as the menu describes them. unit: what counts as a world there */
+  /** The three voyages as the menu describes them. unit: beside the numbers in the corner of the display. count: for a sky that is not loaded, so nobody
+   * knows how many worlds it has */
   voyages: {
     heading: 'Choose a voyage',
     cetus: {
       name: 'Cetus',
       line: 'The stars of the Whale have gone dark. Eat to fill your song, then sing them awake.',
       done: (n, total) => `${n} of ${total} worlds awake`,
-      count: 'worlds awake',
-      fresh: 'New voyage',
+      unit: 'worlds awake',
+      count: (n) => count(n, 'world awake', 'worlds awake'),
+      startOver: SLEEPS_AGAIN,
     },
     solar: {
       name: 'Solar system',
       line: 'Visit the planets of our Sun and their moons. Most of them are painted from real photos of space probes.',
       done: (n, total) => `${n} of ${total} worlds visited`,
-      count: 'worlds visited',
-      fresh: 'New voyage',
+      unit: 'worlds visited',
+      count: (n) => count(n, 'world visited', 'worlds visited'),
+      startOver: 'Start this voyage over? You begin at Earth again and none of its worlds counts as visited. Your logbook stays.',
     },
     endless: {
       name: 'Endless sky',
       line: 'A sky that nobody has seen before. Its number always leads back to it, so you can give it to a friend.',
       done: (n, total) => `${n} of ${total} worlds awake`,
-      count: 'worlds awake',
-      fresh: 'New sky',
+      unit: 'worlds awake',
+      count: (n) => count(n, 'world awake', 'worlds awake'),
+      startOver: SLEEPS_AGAIN,
       number: 'Number of the sky',
       another: 'Another sky',
       named: (seed) => `Sky ${seed}`,
@@ -61,7 +66,6 @@ export const menus = {
     chosen: 'Chosen',
     choose: 'Choose',
     fresh: 'Start over',
-    freshQuestion: 'Start this voyage over? Its worlds fall asleep again. Your logbook stays.',
   },
 
   pause: {
@@ -70,7 +74,6 @@ export const menus = {
     animal: 'Swim as another animal',
     logbook: 'Logbook',
     restart: 'Start this voyage over',
-    restartQuestion: 'Start this voyage over? Its worlds fall asleep again. Your logbook stays.',
     leave: 'Back to the title',
     controls: 'Controls',
   },

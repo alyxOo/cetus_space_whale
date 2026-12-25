@@ -60,7 +60,7 @@ export function createVoyages({ choice, progress, screens, ask, start }) {
     const done = make('p', { class: 'done' });
     const again = make(
       'button',
-      { class: 'plain', onclick: () => ask(words.freshQuestion, { yes: () => startOver(id), no: null }) },
+      { class: 'plain', onclick: () => ask(words[id].startOver, { yes: () => startOver(id), no: null }) },
       words.fresh,
     );
     const redraw = () => {
