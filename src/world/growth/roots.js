@@ -8,6 +8,7 @@ import { AIR } from '../../render/glsl.js';
 import { createMaterial } from '../../render/material.js';
 import { byTier } from '../../render/stage.js';
 import { airSteps } from '../bodies/air.js';
+import { HOLES } from '../bodies/ice/outline.js';
 import { RELIEF } from '../bodies/relief.js';
 import { WAVES } from '../bodies/waves.js';
 import { CHART } from '../surfaces/photographed.js';
@@ -23,8 +24,10 @@ const BOW = 3.6; // units. So wide is the way that a humpback pushes free
 const NOSE = 5.5; // units from its middle to its nose
 const BOW_WAVE = 0.08; // seconds. So long before the nose arrives the water does
 
-const BARE = 12; // places on a world where nothing grows, the mouths of geysers and volcanoes
+const MOUTHS = 12; // places on a world where nothing grows, the mouths of geysers and volcanoes,
+const BARE = MOUTHS + HOLES; // and the holes in its ice
 const OPENS = 9; // units a second. When a world wakes up its mouths open, and what stood there makes room
+const TORN = 1.4; // radii of a hole. Its corners reach out to 1.16 of them, and it takes with it what stands beside it
 
 /** For the vertex shader of the plants. plantAt(id) is their pixel, uPlants holds what beds.js knows about them */
 export const ROOTS = `uniform highp sampler2D uPlants,uStand,uLean,uAirs,uSong;
@@ -215,6 +218,7 @@ export function createRoots(beds, most, waves) {
     });
   const [open, shelled] = [program(), program({ SHELL: 1 })]; // the second one is for worlds whose sea lies under ice, see bodies/relief.js
   let material = open;
+  let holes = []; // those in its ice, see bodies/ice.js
   let sinceStep = 0;
 
   /** The animal pushes the plants aside, a little before its nose gets there. at: where it is, way: where it swims, both in the space of the world */
@@ -233,9 +237,11 @@ export function createRoots(beds, most, waves) {
     ways[0].set(way.x, way.y, way.z, BOW * size);
   }
 
-  /** nothing grows in the mouth of a geyser. vents: those of this world, see world/vents.js */
+  /** nothing grows in the mouth of a geyser, and what stands where ice breaks is gone with it. vents: those of this world, see world/vents.js */
   function clear(dt, vents) {
     uniforms.uBare.value.forEach((place, i) => {
+      const hole = holes[i - MOUTHS];
+      if (hole) return void place.set(hole.at.x, hole.at.y, hole.at.z, hole.wide * TORN);
       const vent = vents[i];
       if (!vent || vent.kind === 'whirl') return void (place.w = 0);
       const { direction, wide } = vent;
@@ -264,6 +270,7 @@ export function createRoots(beds, most, waves) {
       uniforms.uHasSea.value = body.deep > 0 && !body.ice ? 1 : 0;
       uniforms.uDim.value = body.ice ? 1 : 2.1 / max(1, body.deep);
       material = body.ice ? shelled : open;
+      holes = body.ice?.holes ?? [];
       uniforms.uWeatherOf.value = body.weather;
       crops.forEach(({ kind, high: [low, top], mask: [thin, full] = [-1, 2], north = [0, 1.1], seen }, i) => {
         uniforms.uPlace.value[i].set(low, top, kind.steep, max(0.003, (top - low) * 0.12));
