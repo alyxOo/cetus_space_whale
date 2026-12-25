@@ -9,10 +9,12 @@ const { height = 70, after = '0.12,0.5,1.4,4,30', views = 'over', wide } = optio
 const out = v3();
 const upward = () => out.copy(animal.position).sub(body.position).normalize();
 
-/** up, and then down onto it as steeply as it can */
-await swim(2.4, () => ({ x: 0, y: animal.forward.dot(upward()) < 0.6 ? 1 : 0, fast: true }));
-await swim(8, () => ({ x: 0, y: world.exactAltitude(animal.position, body) > height * size ? 0 : 0.2, fast: true }));
-tell(`${world.exactAltitude(animal.position, body).toFixed(0)} units above the ice, ${flight.speed.toFixed(0)} units a second`);
+// from up there it comes down as steeply as it can
+const from = v3()
+  .copy(animal.position)
+  .addScaledVector(upward(), height * size);
+flight.put(from, v3().copy(body.position).addScaledVector(animal.forward, 40));
+for (let i = 0; i < 90; i++) body.update(1 / 60, camera.position, 0);
 const hole = body.ice.holes[0];
 if (wide) body.ice.open(upward(), Number(wide));
 else

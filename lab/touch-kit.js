@@ -151,7 +151,7 @@ export async function swim(time, stick, each = () => {}) {
     step(typeof stick === 'function' ? stick(t) : stick);
     each(t);
     if (options.roll && Math.abs(animal.turnedGoal - animal.turned) < 0.9 && flight.touch.strength > 0.5) animal.turnOver(1, 1);
-    if (n++ % 15 === 0) await pause();
+    if (n++ % 15 === 0) await pause(20);
   }
 }
 
@@ -224,10 +224,12 @@ export async function shoot(shot, when = '') {
   }
   await saveView(`${when}${shot}`);
 }
-for (let i = 0; i < 12; i++) {
+// the heights around the eye are read back from the graphics card, which takes its time here
+for (let i = 0; i < 60 && (i < 12 || body.exactGround(start) === body.ground(start)); i++) {
   body.update(0.05, start, 0);
-  await pause(25);
+  await pause(100);
 }
+tell(`the ground is ${body.exactGround(start).toFixed(2)} high here, and ${body.ground(start).toFixed(2)} in the coarse map`);
 
 /** the sun goes down behind the horizon, and the world stays where it is */
 export function letNightFall() {
