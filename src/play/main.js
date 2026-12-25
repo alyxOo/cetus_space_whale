@@ -41,6 +41,7 @@ let player = null;
 let busy = true; // something is being built, so nothing moves
 let lost = false; // the graphics card has gone
 let stirring = 0; // seconds for which everything still moves in a pause
+let hasMore = false; // something has got ready, and there was no picture of it yet
 
 const input = createInput();
 const hud = createHud();
@@ -140,7 +141,8 @@ async function build(id, seed) {
   settle();
   tell(1);
   busy = false;
-  backstage = finishLoading(g, rest, () => number !== voyages || lost).catch((problem) =>
+  const isOver = () => number !== voyages || lost;
+  backstage = finishLoading(g, rest, { isOver, onStep: () => (hasMore = true) }).catch((problem) =>
     console.warn('getting ready behind the title:', problem),
   );
 }
@@ -307,7 +309,8 @@ function frame(time) {
   const hasMoved = room.step(dt);
   if (state.mode === 'paused') {
     if (stirring > 0) tick(dt);
-    if (stirring > 0 || hasMoved) draw();
+    if (stirring > 0 || hasMoved || hasMore) draw();
+    hasMore = false;
     stirring -= dt;
     return taps();
   }

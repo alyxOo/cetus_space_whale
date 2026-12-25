@@ -86,8 +86,11 @@ export async function raiseCurtain(first, passes) {
   await Promise.all([passes, ...[...first].filter(Boolean).map(appear)]);
   return rest;
 }
-/** The rest gets ready in small steps, while the title is on the screen or you swim off already. isOver(): nobody needs it any more */
-export async function finishLoading({ world, life }, rest, isOver) {
+/**
+ * The rest gets ready in small steps, while the title is on the screen or you swim off already. isOver(): nobody needs it any more. onStep(): something more can
+ * be seen
+ */
+export async function finishLoading({ world, life }, rest, { isOver, onStep }) {
   const steps = async function* () {
     for (const thing of rest) yield await appear(thing);
     yield await world.prepare();
@@ -96,6 +99,7 @@ export async function finishLoading({ world, life }, rest, isOver) {
   };
   for await (const step of steps()) {
     if (isOver()) return step;
+    onStep();
     await breathe();
   }
   if (__TEST__) console.log('everything is ready');

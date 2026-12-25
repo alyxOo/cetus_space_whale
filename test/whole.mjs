@@ -24,7 +24,7 @@ const STANDINS = {
     }
     export const crispness = () => 0, isDue = () => true, keepPace = () => {}, resetPace = () => {}, watch = { start() {}, stop() {} };
     export const wantsRebuild = () => graphicsNow().detail !== device.tier, takeDetail = () => (device.tier = graphicsNow().detail);`,
-  '/src/render/post.js': 'export const pictureMaterials = [], drawPicture = () => {}, rehearse = () => {};',
+  '/src/render/post.js': 'export const pictureMaterials = [], drawPicture = () => void standins.pictures.drawn++, rehearse = () => {};',
   '/src/render/bake.js': 'export const compilePasses = async () => {};',
   '/src/render/appear.js': 'export const hideAway = () => {}, appear = async () => {};',
   '/src/life/skins.js': `export const skinWidths = () => ({ relief: 1, colour: 1 }), reliefOf = () => null;
@@ -130,6 +130,8 @@ const audio = {
 };
 /** the display. last: what it got to show in the last frame */
 export const hud = { last: null };
+/** what comes on the screen. drawn: how many pictures so far */
+export const pictures = { drawn: 0 };
 const lessons = (await import('../src/play/hud/lessons.js')).createLessons({ announce() {}, isBusy: () => false });
 const display = {
   ...{
@@ -165,7 +167,7 @@ export const menus = {
   ...{ progress() {}, refresh() {}, setVoyage() {} },
 };
 const silent = new Proxy(audio, { get: (known, name) => known[name] ?? (() => 0) });
-globalThis.standins = { element, note, hands, hud: display, menus, audio: silent, group: () => new Group() };
+globalThis.standins = { element, note, hands, pictures, hud: display, menus, audio: silent, group: () => new Group() };
 
 /* ---------- playing ---------- */
 const write = console.log;

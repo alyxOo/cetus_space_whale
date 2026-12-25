@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { Vector3 } from 'three';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
-import { events, game, hands, menus, placeOf, putOver, run } from './whole.mjs';
+import { drawNext, events, game, hands, menus, pictures, placeOf, putOver, run } from './whole.mjs';
 
 const { state, logbook } = game;
 for (const species of SPECIES_IDS) logbook.animals[species] = 9; // nobody comes by with whom the autopilot would rather talk
@@ -75,5 +75,22 @@ test('the camera of the finale goes round the world where you are, and never thr
     assert.ok(camera.position.y > 1e5, 'far above all worlds in the end');
     game.goOn();
   }
+  game.leave();
+});
+
+test('beside the settings a pause shows whatever gets ready after other graphics were chosen, and then no more pictures are drawn', async () => {
+  await game.start({ voyage: 'cetus' });
+  game.pause(true);
+  const { world } = game.parts;
+  game.change('detail', state.detail === 'high' ? 'mid' : 'high');
+  while (menus.open !== 'settings') await new Promise((go) => setTimeout(go, 5));
+  assert.notEqual(game.parts.world, world, 'it was built anew');
+  await game.complete;
+  const { drawn } = pictures;
+  drawNext();
+  assert.equal(pictures.drawn, drawn + 1, 'the worlds that were not ready for the first picture');
+  drawNext();
+  assert.equal(pictures.drawn, drawn + 1, 'nothing moves any more');
+  game.pause(false);
   game.leave();
 });
