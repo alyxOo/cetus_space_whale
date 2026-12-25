@@ -389,7 +389,7 @@ Opened and used:
 26. [Scalloped hammerhead, Save Our Seas Foundation][saveourseas]
 27. [McComb, Tricas and Kajiura 2009, what hammerheads see][mccomb]
 28. [Scalloped hammerheads on their side, Animal Biotelemetry 2020][royer]
-29. [Stevens 2016, mantas of the Maldives, thesis, University of York][stevens], first quarter
+29. [Stevens 2016, mantas of the Maldives, thesis, University of York][stevens], first quarter, and a [key to reef manta and giant manta, copy at Zenodo][mantakey]
 30. [A hitchhiker guide to manta rays, PLoS ONE 2021][hitchhiker], first 60 percent
 31. [Behaviour of manta and devil rays, Manta Trust][mantatrust]
 32. [The larynx of baleen whales, Nature 2024][nature], abstract and captions only
@@ -399,7 +399,6 @@ Opened and used:
 36. [Jellyfish and Comb Jellies, Smithsonian Ocean][smithsonian]
 37. [Bartashevich et al. 2024, how sardines escape marlins, Communications Biology][fountain]
 38. [McComb, Frank, Hueter and Kajiura 2010, eyes of three coastal sharks, Physiological and Biochemical Zoology][mccombpupil]
-39. [Key to the reef manta and the giant manta, copy at Zenodo][mantakey]
 
 Found by search and read in excerpts only, for the table of food and the tusks:
 
