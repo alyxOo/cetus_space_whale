@@ -2,12 +2,15 @@
 // from above and then from below. Options:
 //   voyage, only (id of a world), me (species), sun (sine of how high it stands, below 0 it is night), steep, sharp=0,
 //   shots=before,splash,in,deep,floor,rising,leap,fountain,after,glide (which pictures), width of the picture as usual
+//   with=orca (a group of them swims with you, and you have your calf, if your kind has any)
 import { camera, canvas, done, options, scene, shared } from './kit.js';
 import { advanceClock } from '../src/core/clock.js';
 import { v3 } from '../src/core/math.js';
 import { SPECIES } from '../src/data/species.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
 import { createAnimal } from '../src/life/animal.js';
+import { attend, settle } from '../src/life/groups.js';
+import { createLife } from '../src/life/life.js';
 import { createCamera } from '../src/play/camera.js';
 import { createFlight } from '../src/play/flight.js';
 import { createHappenings } from '../src/play/happenings.js';
@@ -59,6 +62,22 @@ const along = v3().copy(toSun).addScaledVector(best, -toSun.dot(best)).normalize
 flight.put(spot, v3().copy(spot).addScaledVector(along, 100));
 view.jump();
 
+let life = null;
+if (options.with) {
+  life = createLife(world, effects, silent, { phenomena: [] });
+  for await (const step of life.prepare()) void step;
+  life.setPlayer(player);
+  const group = life.groups.find(({ species }) => species === options.with);
+  group.centre
+    .copy(spot)
+    .addScaledVector(player.right, 30 * size)
+    .addScaledVector(best, 6);
+  group.goal.copy(group.centre).addScaledVector(along, 200);
+  settle(group);
+  attend(group, 'follow', 900);
+  group.until = Infinity;
+}
+
 const way = v3();
 const how = {
   mode: 'play',
@@ -80,6 +99,7 @@ function swim(seconds, climb, { fast = false, until = () => false } = {}) {
     player.speed = flight.speed;
     player.swim(DT, { yaw: flight.yaw, lift: flight.lift, fast: flight.fast, effort: flight.effort });
     player.place();
+    life?.update(DT, player);
     world.update(DT, camera.position);
     effects.update(DT, { eye: camera.position, velocity: flight.velocity });
     trails.step(DT, player.tips);
