@@ -8,11 +8,24 @@ import { createCalf } from '../src/life/calf.js';
 import { SHAPES } from '../src/life/groups/shapes.js';
 import { planTouch } from '../src/life/groups/touching.js';
 import { WHIMS } from '../src/life/groups/whims.js';
-import { attend, begin, createGroup, createScene, hear, isBound, meet, merge, settle, split, updateGroup } from '../src/life/groups.js';
+import {
+  arrival,
+  attend,
+  begin,
+  createGroup,
+  createScene,
+  hear,
+  isBound,
+  meet,
+  merge,
+  settle,
+  split,
+  updateGroup,
+} from '../src/life/groups.js';
 import { createAnswers } from '../src/life/life/answers.js';
 import { PAIRS } from '../src/life/social/pairs.js';
 import { feeling, MANNERS, SOCIAL } from '../src/life/social.js';
-import { closeness, createGhost, spinBody } from '../src/life/steering.js';
+import { closeness, createGhost, createOutline, lookAhead, spinBody, trace } from '../src/life/steering.js';
 
 const DT = 1 / 60;
 const planet = { id: 'p', kind: 'planet', position: new Vector3(), radius: 1200 };
@@ -177,6 +190,26 @@ test('two touch side by side and not one above the other, wherever on a planet t
   }
 });
 
+test('for two that want to touch fins do not count, only bodies', () => {
+  for (const species of ['orca', 'humpback', 'dolphin', 'spermwhale']) {
+    const [a, b] = [createGhost(species), createGhost(species)];
+    const L = a.length;
+    const still = trace(createOutline(a));
+    const comes = createOutline(b);
+    for (const [apart, soon] of [
+      [0.7, false],
+      [0.35, true],
+    ]) {
+      b.position.set(apart * L, 0, 0);
+      const { when } = lookAhead(still, trace(comes, -0.08 * L, 0, 0), 0.01 * L, -L, 2.4);
+      assert.ok(
+        soon ? when > 1 && when < 2.4 : when === Infinity,
+        `${species}: ${apart} lengths apart they are too close in ${when.toFixed(2)} s`,
+      );
+    }
+  }
+});
+
 test('your own kind touches you now and then, however it was turning when it came', () => {
   const s = stage('orca', 'orca');
   const { group } = s;
@@ -186,6 +219,21 @@ test('your own kind touches you now and then, however it was turning when it cam
   let touched = 0;
   swim(s, 90, { speed: 25, steer: () => [0, 0], each: () => (touched += group.contact?.near === 1 ? DT : 0) });
   assert.ok(touched > 5, `they touched you for ${touched.toFixed(1)} seconds in a minute and a half`);
+});
+
+test('a low voice is heard from farther away than a high one, whoever listens', () => {
+  const hears = (listener, caller, far) => {
+    const { group } = stage(listener);
+    const from = group.centre.clone().add(new Vector3(far, 0, 0));
+    return arrival(group, { from, species: caller, strength: 1 }, 10, 1000) < Infinity;
+  };
+  assert.ok(hears('dolphin', 'bluewhale', 2000), 'a dolphin hears a blue whale far away');
+  assert.ok(!hears('bluewhale', 'dolphin', 2000), 'but the blue whale does not hear the dolphin');
+  assert.ok(hears('bluewhale', 'dolphin', 600));
+  for (const fish of ['whaleshark', 'hammerhead', 'manta']) {
+    assert.ok(hears(fish, 'bluewhale', 600));
+    assert.ok(!hears(fish, 'bluewhale', 900), `a ${fish} only notices what is close`);
+  }
 });
 
 test('a long song is answered again and again', () => {
@@ -282,6 +330,30 @@ test('whoever is frightened by others swims away from them, and not from you far
   }
 });
 
+test('wild humpbacks chase orcas off, also when they were resting or eating', () => {
+  for (const mood of ['travel', 'rest', 'feed', 'social']) {
+    const s = stage('humpback');
+    const { group, scene } = s;
+    const { group: orcas } = stage('orca', 'humpback', { seed: 9 });
+    group.centre.set(-150, 1500, 0);
+    orcas.centre.set(0, 1500, 0);
+    for (const g of [group, orcas]) {
+      settle(g);
+      begin(g, g === group ? mood : 'travel', 1e9);
+    }
+    let flees = Infinity;
+    for (let second = 0; second < 40 && flees === Infinity; second++) {
+      meet(group, orcas, scene);
+      if (orcas.mood === 'wary') flees = second;
+      swim(s, 1, { speed: 0, steer: () => [0, 0], each: () => updateGroup(orcas, DT, scene) });
+    }
+    assert.ok(
+      flees < 20,
+      `from ${mood}: they did not get to the orcas, ${group.centre.distanceTo(orcas.centre).toFixed(0)} units are left`,
+    );
+  }
+});
+
 test('groups merge, and split when they are too large', () => {
   const { group: a, scene } = stage('orca', 'humpback', { count: 6 });
   const { group: b } = stage('orca', 'humpback', { count: 6, seed: 9 });
@@ -291,7 +363,27 @@ test('groups merge, and split when they are too large', () => {
   merge(a, b);
   assert.equal(a.members.length, 12);
   assert.ok(a.members.length > a.social.largest);
+  // one half swims off while two of them touch: nobody trails after the other
+  const [stays, leaves] = [a.members[0], a.members[11]];
+  a.contact = {
+    a: leaves,
+    b: stays,
+    rubs: false,
+    side: 1,
+    out: 2,
+    up: 0,
+    ahead: 1,
+    far: 3,
+    near: 1,
+    takes: 5,
+    stays: 9,
+    leaves: false,
+    slide: 0,
+  };
+  stays.close = 1;
   const c = split(a);
+  assert.equal(a.contact, null);
+  assert.equal(stays.close, 0);
   assert.equal(a.members.length + c.members.length, 12);
   assert.ok(c.members.every((m) => m.group === c));
 });
