@@ -3,9 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { Vector3 } from 'three';
+import { advanceClock } from '../src/core/clock.js';
 import { store } from '../src/core/store.js';
+import { SPECIES } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { createLessons } from '../src/play/hud/lessons.js';
+import { watchFriendships } from '../src/play/rules/friendships.js';
+import { createLessons as createMoments } from '../src/play/rules/lessons.js';
 import { state } from '../src/play/state.js';
 
 const folder = path.join(import.meta.dirname, '../src/play');
@@ -14,12 +19,27 @@ const code = fs
   .filter((file) => file.endsWith('.js') && !file.startsWith('hud')) // the display itself only passes them on
   .map((file) => fs.readFileSync(path.join(folder, file), 'utf8'))
   .join('\n');
+const ALL = Object.keys(texts.lessons).sort();
 
 test('every lesson is taught at some moment, and learned by doing it', () => {
-  for (const id of Object.keys(texts.lessons)) {
-    assert.match(code, new RegExp(`teach\\('${id}'|^    ${id}: `, 'm'), `nobody teaches ${id}`); // most of them stand in the table of rules/lessons.js
-    assert.match(code, new RegExp(`learned\\('${id}'\\)`), `${id} would come again and again`);
-  }
+  const taught = new Set();
+  const hud = /** @type {any} */ ({ teach: (id) => taught.add(id), say() {} });
+  const flight = { animal: { position: new Vector3(), spec: SPECIES.humpback } };
+  // the first minutes of a voyage: there is food, half a song and a world that hears it
+  const { step } = createMoments({ flight, hud, swarms: { nearest: () => ({ food: { kind: 'krill' } }) }, voice: { hearing: {} } });
+  Object.assign(state, { song: 35, seconds: 0 });
+  step();
+  assert.ok(!taught.has('roll') && !taught.has('autopilot'), 'everything at once');
+  for (; state.seconds < 180; state.seconds++) step();
+  // and an animal that listens
+  const life = {};
+  watchFriendships({ life: { on: (event, listener) => (life[event] = listener) }, hud, audio: {} });
+  life.meet({ species: 'orca' });
+  advanceClock(5);
+  assert.deepEqual([...taught].sort(), ALL);
+  // what nobody learns would come again and again
+  const learned = [...code.matchAll(/learned\('(\w+)'\)/g)].map(([, id]) => id);
+  assert.deepEqual([...new Set(learned)].sort(), ALL);
 });
 
 /** the line on the display, without a page */
@@ -55,6 +75,16 @@ test('what the autopilot does teaches nobody anything, what you do yourself does
   lessons.teach('call');
   wait(2);
   assert.equal(shows(), '', 'never again');
+});
+
+test('whoever is hungry reads what is there to eat, and how this animal does it', () => {
+  for (const { feeding, eats, name } of Object.values(SPECIES))
+    for (const food of Object.keys(eats)) {
+      const { lessons, shows, wait } = openDisplay();
+      lessons.teach('feed', { way: feeding, food });
+      wait(1);
+      assert.match(shows(), new RegExp(`^Swim .* the ${texts.food[food]}\\. You.+`, 'i'), `${name}, ${food}`);
+    }
 });
 
 test('a lesson that has waited too long is not shown any more: whom it was about has gone', () => {
