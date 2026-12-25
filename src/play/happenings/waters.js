@@ -103,7 +103,7 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
   /** how far the middle of the body is from the surface, in girths, below or above it */
   function farFrom(body) {
     const { position, girth } = player();
-    return abs(position.distanceTo(body.position) - body.radius - body.level) / girth;
+    return abs(trip().world.sunk(position, body)) / girth;
   }
 
   return {

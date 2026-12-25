@@ -74,9 +74,10 @@ export function createSplash({ trip, player, effects }) {
     /** where the surface of this world is right below the animal or above it, and what its water looks like. Call it before anything else */
     look(body) {
       const { position, forward } = player();
-      up.subVectors(position, body.position).normalize();
-      down.copy(up).multiplyScalar(-FALLS);
-      spot.copy(body.position).addScaledVector(up, body.radius + body.level);
+      up.subVectors(position, body.position);
+      const level = body.ice ? body.ice.levelAt(up) : body.level;
+      down.copy(up.normalize()).multiplyScalar(-FALLS);
+      spot.copy(body.position).addScaledVector(up, body.radius + level);
       side.crossVectors(up, forward).normalize();
       ahead.crossVectors(side, up);
       lit(water, body.medium?.top ?? body.air, 1);

@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { shapeOf } from './bodies.mjs';
+import { advanceClock, shapeOf } from './bodies.mjs';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
 import { VOYAGES } from '../src/data/voyages.js';
 import { createGames } from '../src/play/autopilot/games.js';
+import { throwUp } from '../src/life/life/splashes.js';
 import { createCamera } from '../src/play/camera.js';
 import { createWaters } from '../src/play/happenings/waters.js';
 import { SURFACES } from '../src/world/surfaces.js';
@@ -250,4 +251,39 @@ test('nobody is caught in the sea of a small moon after the hole has frozen over
       );
       for (let t = 0; t < 200; t += 0.1) moon.body.ice.update(0.1);
     }
+});
+
+test('whoever dives into a hole splashes where the water is, also in a valley of the ice and while it wells up', async () => {
+  for (const [floor, age] of [
+    [-170, 1], // the water stands lower there than anywhere else
+    [-90, 86], // and here it has come up nearly to the rim
+  ]) {
+    const { body: shell, world } = await openWorld('ice', () => floor);
+    const hole = shell.ice.open(at(0, 0), 18);
+    while (hole.age < age) shell.ice.update(0.1);
+    assert.ok(Math.abs(hole.level - shell.level) > 8, `${hole.level.toFixed(1)} and ${shell.level.toFixed(1)}`);
+    const places = [];
+    const foam = [];
+    const effects = {
+      grains: (count, { kind }, make) => kind === 'drop' && Array.from({ length: count }, () => places.push(make()[0].length() - R)),
+      ...{ bubbles() {}, sparks() {}, ring: (place) => places.push(place.length() - R) },
+    };
+    const marks = { add: (_, place, { kind }) => foam.push([kind, place.length() - R]) };
+    const { flight, animal } = swimmer({ world }, 'dolphin', at(0, 0, hole.level), at(0, 1, hole.level - 9));
+    const trip = { world: { ...world, marks, sun: { position: new Vector3(0, 0, 1e6) } }, flight, view: { shake() {} } };
+    const audio = new Proxy({}, { get: () => () => {} });
+    const waters = createWaters({ trip: () => trip, player: () => animal, effects, audio, blowSoon() {} });
+    waters.on.plunge(shell, 40);
+    advanceClock(1); // and the rings that come later
+    throwUp(effects, trip.world, { body: animal, planet: shell, speed: 20 }); // as whoever comes along with you does
+    assert.ok(places.length > 40 && foam.length === 2);
+    for (const height of [...places, ...foam.map(([, high]) => high)])
+      assert.ok(Math.abs(height - hole.level) < 1.5, `at ${height.toFixed(1)}, and the water stands at ${hole.level.toFixed(1)}`);
+    // and whoever glides along on it cuts through it
+    flight.look();
+    flight.speed = 30;
+    foam.length = 0;
+    waters.update(0.3);
+    assert.deepEqual([foam.length, foam[0]?.[0]], [1, 'foam']);
+  }
 });

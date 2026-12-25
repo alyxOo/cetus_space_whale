@@ -28,8 +28,9 @@ export function throwUp(effects, world, { body, planet, speed }) {
   const size = body.length / HUMPBACK;
   const strength = smoothstep(HARD[0], HARD[1], speed / size ** 0.5);
   if (planet.stuff === 'gas') return strength;
-  up.subVectors(body.position, planet.position).normalize();
-  spot.copy(planet.position).addScaledVector(up, planet.radius + planet.level);
+  up.subVectors(body.position, planet.position);
+  const level = planet.ice ? planet.ice.levelAt(up) : planet.level;
+  spot.copy(planet.position).addScaledVector(up.normalize(), planet.radius + level);
   side.crossVectors(up, body.forward).normalize();
   ahead.crossVectors(side, up);
   const fast = sqrt(2 * FALLS * between(HIGH, strength) * size);
