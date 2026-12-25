@@ -1,7 +1,7 @@
 // Whole journeys: what a player goes through between the title and the finale, with the real rules, animals and landmarks but without a page
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { events, game, hands, hideTab, menus, run, saved, sound } from './whole.mjs';
+import { events, game, hands, hideTab, menus, placeOf, putOver, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
 
@@ -85,4 +85,26 @@ test('a cloud ends where you leave the voyage', async () => {
   await game.start({ voyage: 'solar' });
   assert.equal(sound.isMuffled, false, 'nor in another voyage');
   game.leave();
+});
+
+test('nobody hangs before the sun with an open mouth', async () => {
+  for (const species of ['humpback', 'whaleshark']) {
+    logbook.animals[species] = 9;
+    await game.start({ voyage: 'cetus', species, auto: true });
+    putOver(placeOf('diphda'), 200);
+    const isFilter = species === 'whaleshark';
+    run(60, () => game.player.gape > 0.9 && (!isFilter || sound.rush > 0));
+    assert.ok(game.player.gape > 0.9, `${species} eats`);
+    game.pause(true);
+    if (isFilter) {
+      // the water stops running when somebody else takes over
+      game.swimAs('humpback');
+      assert.equal(sound.rush, 0);
+      game.swimAs(species);
+      sound.rush = 1;
+    }
+    game.leave();
+    run(1);
+    assert.deepEqual([game.player.gape, sound.rush], [0, 0], `${species} on the title`);
+  }
 });

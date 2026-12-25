@@ -204,6 +204,7 @@ function leave() {
   state.auto = state.helm = false;
   g.pointing.stop();
   g.pilot.stop();
+  g.feeding.take(player);
   g.flight.put(g.world.start.position, g.world.start.lookAt);
   g.view.jump();
   menus.show('title');
