@@ -20,8 +20,8 @@ function addBentLight(parent) {
     {
       ...GLOW,
       uniforms: { uMass: { value: MASSES } },
-      // a card that faces the camera and stands a little in front of the middle. vE: the way from the eye to the pixel
-      vs: `varying vec3 vE;void main(){vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);float d=max(-m.z/UNIT,1.);m.xy+=position.xy*UNIT*(${SIGHT.toFixed(1)}*1.05)*min(1.,.45+d*.0004);
+      // a card that faces the camera and stands a little in front of the middle, larger than what it shows. vE: the way from the eye to the pixel
+      vs: `varying vec3 vE;void main(){vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);float d=max(-m.z/UNIT,1.);m.xy+=position.xy*UNIT*(${SIGHT.toFixed(1)}*1.5)*min(1.,.45+d*.0004);
         m.z+=UNIT*min(${(SIGHT * 0.3).toFixed(1)},d*.1);vE=transpose(mat3(viewMatrix))*m.xyz;gl_Position=projectionMatrix*m;}`,
       fs: `uniform vec3 uMass[3];varying vec3 vE;
         float gal(vec2 q,float seed,out vec3 c){float a=seed*40.,e=.30+.6*fract(seed*7.3);mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));q=R*q;q.y/=e;float r=length(q),arm=.6+.4*cos(2.*atan(q.y,q.x)-r*34.);
@@ -31,11 +31,13 @@ function addBentLight(parent) {
             vec3 n=o/l,e=d-n*dot(d,n);if(dot(e,e)>.0049)continue;vec3 u=normalize(cross(n,vec3(.2,1.,.1))),v=cross(n,u),c;float b=gal(vec2(dot(e,u),dot(e,v))*13.*(.62+1.5*h),h,c);s+=c*b*(.5+1.2*h);}return s;}
         void main(){vec3 d=normalize(vE),c=-uEye;float D=length(c);c/=D;vec3 u=normalize(cross(c,abs(c.y)>.95?vec3(1.,0.,0.):vec3(0.,1.,0.))),v=cross(c,u);float f=max(dot(d,c),.05);vec2 at=vec2(dot(d,u),dot(d,v))/f,bent=at;
           float size=.30/sqrt(1.+D/3400.),mag=0.; // angle of the ring that a mass draws, smaller from far away
+          // the field ends in a soft circle, from far away before the edges of the card
+          float a=length(at)/min(size*2.9,${SIGHT.toFixed(1)}/(D-min(${(SIGHT * 0.3).toFixed(1)},D*.1))),edge=1.-smoothstep(.72,1.,a);if(a>1.)discard;
           for(int i=0;i<3;i++){vec3 m=uMass[i]-uEye;float mf=dot(m,c);if(mf<60.)continue;vec2 o=at-vec2(dot(m,u),dot(m,v))/mf;float w=i==0?.52:i==1?.40:.20,r2=dot(o,o)+size*size*.012;bent-=o*(w*size*size/r2);mag+=w*size*size/r2;}
           vec3 e=normalize(c+u*bent.x+v*bent.y),light=far(e);
           // the Dragon: one large spiral behind the cluster, pulled into a long arc
           vec3 k=normalize(vec3(.075,.926,.392)),kc;vec3 ku=normalize(cross(k,vec3(0.,0.,1.))),kv=cross(k,ku);vec3 kd=e-k*dot(e,k);if(dot(e,k)>0.)light+=gal(vec2(dot(kd,ku),dot(kd,kv))*4.4,.37,kc)*mix(vec3(1.,.16,.46),vec3(.35,.60,1.),smoothstep(.02,.10,length(kd)))*(.5+1.6*VOL(kd*9.+.3).g)*3.4;
-          float a=length(at)/(size*2.9),edge=1.-smoothstep(.72,1.,a);light*=.85+min(mag,2.2)*.9;
+          light*=.85+min(mag,2.2)*.9;
           float ring=exp(-dot(bent,bent)/(size*size*.0032))*.05;gl_FragColor=vec4(min(light,vec3(5.))*edge+vec3(.45,.55,1.)*ring*edge,smoothstep(40.,500.,D)*.95);}`,
     },
     5,
