@@ -727,6 +727,12 @@
     font-size: 17px;
   }
 }
+@media (max-width: 560px) {
+  /* there is no room for the count beside a fourth button */
+  #hud:has([data-tap='camera']:not([hidden])) #tally {
+    opacity: 0;
+  }
+}
 /* thumbs cover the lower part of a phone, so the news moves up */
 [data-device='touch'] #news,
 [data-device='touch'] #hud.film #news {

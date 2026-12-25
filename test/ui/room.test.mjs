@@ -203,3 +203,15 @@ test('news stand below a lesson, however long it is, and not under it', { skip }
     }),
   ),
 );
+
+test('the button that gives back the film camera does not lie over the count of worlds', { skip }, () =>
+  onEverySize((page) =>
+    page.evaluate(() => {
+      ui.state.auto = true;
+      ui.lay.show({ isYours: true }, 0.2);
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX', key: 'x' })); // somebody is there, so the buttons are
+      ui.lay.show({ isYours: true }, 0.2);
+      return ui.lay.isSeen('corner') ? ui.lay.clashes(['tally'], ['corner']) : ['there are no buttons'];
+    }),
+  ),
+);
