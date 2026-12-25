@@ -72,7 +72,7 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     const { pilot, rules, view } = trip();
     const { goal, scene } = pilot;
     const look = input.takeLook();
-    if (look.x || look.y) hud.learned('look');
+    if (state.mode === 'play' && (look.x || look.y)) hud.learned('look');
     view.update(dt, {
       mode: state.mode,
       auto: state.alone,

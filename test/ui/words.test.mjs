@@ -82,6 +82,14 @@ test('a voyage goes on after its finale, and the title says so', { skip }, async
   assert.equal(await page.textContent('#titleLine'), '2 of 14 worlds awake');
 });
 
+test('a game that is installed and fills the screen anyway has no switch for it that says Off', { skip }, async () => {
+  const count = () => page.evaluate(() => (ui.scene('settings'), document.querySelectorAll('#settings [data-id^="fullscreen"]').length));
+  assert.equal(await count(), 2);
+  await page.evaluate(() => ((window.askMedia = matchMedia), (window.matchMedia = () => ({ matches: true }))));
+  assert.equal(await count(), 0);
+  await page.evaluate(() => (window.matchMedia = window.askMedia));
+});
+
 test('"Swim there" on the title leads into the voyage that the logbook tells about', { skip }, async () => {
   await page.evaluate(() => ((ui.state.mode = 'title'), ui.scene('voyages'), document.querySelectorAll('.voyage .plate')[1].click()));
   assert.equal(await page.textContent('#pickVoyage b'), 'Solar system');

@@ -128,6 +128,10 @@ export function createMenus(handlers) {
     if (screens.open === 'question') question.close();
     else if (!screens.back() && (screens.open === 'pause' || screens.open === 'finale')) resume();
   }
+  /** what Escape, the B button and the back button of a phone do. The button at the top leaves the logbook at once, they go back to its list first */
+  function stepBack() {
+    if (screens.open !== 'logbook' || !logbook.goBack()) back();
+  }
   /** a save file was loaded. What is on the screen follows at once, and so does the world behind it */
   function restored() {
     if (!['play', 'paused', 'finale'].includes(state.mode)) {
@@ -158,7 +162,7 @@ export function createMenus(handlers) {
   for (const button of allOf('[data-show]')) button.onclick = () => screens.show(button.dataset.show);
   for (const button of allOf('[data-back]')) button.onclick = back;
   document.addEventListener('fullscreenchange', refresh);
-  createFocus({ screens, back });
+  createFocus({ screens, back: stepBack });
   refresh();
 
   return {
@@ -177,7 +181,7 @@ export function createMenus(handlers) {
     /** the same as Escape. false if there is nowhere to go back to */
     goBack() {
       if (['loading', 'title', 'lost'].includes(screens.open)) return false;
-      back();
+      stepBack();
       return true;
     },
     progress: loading.progress,

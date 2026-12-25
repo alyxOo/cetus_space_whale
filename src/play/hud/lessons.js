@@ -13,11 +13,19 @@ const BY_ITSELF = ['feed', 'sing', 'call', 'roll', 'talk']; // the autopilot doe
 /** isBusy(): something else stands where the lessons are shown */
 export function createLessons({ announce, isBusy }) {
   const lesson = at('lesson');
-  const known = new Set(store.get('lessons') ?? []);
+  const known = new Set();
   const queue = [];
   const resting = {}; // id -> when it may come again
   const current = { id: null, about: null, left: 0, done: false, hands: '' };
   let time = 0;
+  function know(id) {
+    known.add(id);
+    const i = queue.findIndex((next) => next.id === id);
+    if (i >= 0) queue.splice(i, 1);
+  }
+  const remember = (ids) => Array.isArray(ids) && ids.forEach(know);
+  remember(store.get('lessons'));
+  store.watch((key, now) => key === 'lessons' && remember(now)); // a save file brings those that were learned on another device
   /** what the words depend on: the device, and whether up and down are flipped */
   const readHands = () => `${document.body.dataset.device} ${prefs.invert}`;
 
@@ -54,11 +62,9 @@ export function createLessons({ announce, isBusy }) {
     learned(id) {
       if (state.alone && BY_ITSELF.includes(id)) return;
       if (!known.has(id)) {
-        known.add(id);
+        know(id);
         store.set('lessons', [...known]);
       }
-      const i = queue.findIndex((next) => next.id === id);
-      if (i >= 0) queue.splice(i, 1);
       if (current.id !== id || current.done) return;
       Object.assign(current, { done: true, left: GLAD });
       lesson.classList.add('done');
