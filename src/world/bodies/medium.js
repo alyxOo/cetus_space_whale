@@ -12,7 +12,7 @@ import { clamp, linear, max, min, v3 } from '../../core/math.js';
 
 const mix = (a, b, share) => v3().lerpVectors(a, b, share);
 const SHELLS = linear('#d8c4a4'); // sand is made of shells everywhere
-const WARM = linear('#ff8a3c'); // the vents of a world whose cracks do not shine
+const LIVING = linear('#38b6e8'); // the light of what lives below ice whose cracks do not shine by themselves. Only the vents on the floor are warm
 
 /** by the recipe of the ground, see world/surfaces/. ink: its six colours @type {Record<string, (ink: Vector3[]) => Tones>} */
 const TONES = {
@@ -35,7 +35,7 @@ const TONES = {
   ice: (ink) => ({
     top: ink[5],
     dark: mix(ink[5], v3(), 0.93),
-    glow: strongest(ink[3]) > 0.1 ? ink[3] : WARM,
+    glow: strongest(ink[3]) > 0.1 ? ink[3] : LIVING,
     sand: mix(ink[1], ink[5], 0.5),
     rock: ink[0],
     growth: ink[4],
