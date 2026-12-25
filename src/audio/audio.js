@@ -162,6 +162,7 @@ export const audio = {
   splash: once('splash'),
   plunge: once('plunge'),
   breach: once('breach'),
+  thunder: once('thunder'),
   roll: once('roll'),
   bump: once('bump'),
   gate: once('gate'),
@@ -174,4 +175,8 @@ export const audio = {
   rumble: once('rumble'),
   eruption: once('eruption'),
   lift: once('lift'),
+  scrape: sound('scrape'),
+  land: once('land'),
+  crack: once('crack'),
+  shatter: once('shatter'),
 };

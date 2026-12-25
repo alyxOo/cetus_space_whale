@@ -1,14 +1,16 @@
 // What all views of the camera share: where the animal is and how large it is, a frame that turns after it a little late, the angle of the lens, a hand
-// that trembles, the rule that nobody ever looks out from inside a world, and the way through the surface of a sea, after the animal and never slowly.
+// that trembles, the rule that nobody ever looks out from inside a world, and the way through the surface of a sea, after the animal and never slowly. The way
+// through a hole in the ice stands in shaft.js.
 import { Quaternion } from 'three';
 import { now } from '../../core/clock.js';
 import { abs, clamp, ease, exp, lerp, max, min, PI, sin, tan, v3 } from '../../core/math.js';
 import { prefs } from '../../core/store.js';
+import { createShaftWay } from './shaft.js';
 
 const CALMS = 3; // how fast a tremble fades, as a rate per second
 const WIDE = 66; // degrees that the picture shows from side to side
 const TALL = 47; // the same on a phone that is held upright
-const LEAST = { land: 7, floor: 3 }; // units above the ground and above the floor of a sea, for a humpback
+const LEAST = { land: 7, floor: 3, roof: 2.4 }; // units above the ground, above the floor of a sea and below the ice over it, for a humpback
 /**
  * The surface of a sea. So close to it the picture would be cut in two, so the camera is never closer (units, for a humpback). It follows as soon as the
  * animal is so deep (girths), and comes out when the animal does. passes: seconds that it takes, when the animal goes in flat and when it goes straight down,
@@ -31,6 +33,7 @@ export function createRig({ world, flight, camera, screen }) {
   let stayed = 0; // seconds since that has changed
   let passed = 0; // how far it is on its way through, 0 above .. 1 below
   let side = 0; // where it has ended up in this frame, 1 above, -1 below, 0: nobody has asked yet
+  const shaft = createShaftWay({ world, flight, size: () => rig.size, least: LEAST });
 
   /** height: of p above the water */
   function besideSurface(p, body, height) {
@@ -78,6 +81,7 @@ export function createRig({ world, flight, camera, screen }) {
     outside(p) {
       const body = world.nearest(p);
       if (!body) return p;
+      if (body.ice && body.wake >= 1) return shaft.lead(p, body);
       const deep = world.sunk(p, body);
       if (deep > -Infinity) return besideSurface(p, body, -deep);
       const least = leastOver(body);
@@ -98,6 +102,7 @@ export function createRig({ world, flight, camera, screen }) {
       stayed = Infinity;
       followThrough(0);
       passed = isBelow ? 1 : 0;
+      shaft.jump();
     },
     /** a place beside the animal, in units: to its right, above it, before it */
     spot: (out, x, y, z) =>
@@ -121,6 +126,7 @@ export function createRig({ world, flight, camera, screen }) {
     settle(dt) {
       shaking *= exp(-dt * CALMS);
       followThrough(dt);
+      shaft.follow(dt);
     },
     tremble(p) {
       if (shaking < 0.01) return;

@@ -79,7 +79,7 @@ export const SOCIAL = {
     carries: 1500,
     tint: '#4fd8ff',
     breath: [28, 60],
-    own: { stray: [0.5, 0.28, 0.2], slow: 24, late: 1.6, every: [26, 60], whims: ['lag', 'aside', 'roll', 'tilt'], pairs: 0.15 },
+    own: { stray: [0.5, 0.28, 0.2], slow: 24, late: 1.6, every: [26, 60], whims: ['lag', 'aside', 'roll', 'tilt', 'rub'], pairs: 0.15 },
     calf: {
       leaves: 'all',
       places: {
@@ -204,7 +204,7 @@ export const SOCIAL = {
       slow: 15,
       late: 0.9,
       every: [14, 36],
-      whims: ['sprint', 'lag', 'swap', 'aside', 'roll'],
+      whims: ['sprint', 'lag', 'swap', 'aside', 'roll', 'rub'],
       pairs: 0.35,
     },
     calf: {
@@ -356,7 +356,7 @@ export const SOCIAL = {
     carries: 700,
     gesture: 'tilt',
     tint: '#a8c0d8',
-    own: { stray: [0.7, 0.4, 0.3], slow: 17, late: 1, every: [14, 40], whims: ['tilt', 'swap', 'aside', 'sprint', 'lag'], pairs: 0 },
+    own: { stray: [0.7, 0.4, 0.3], slow: 17, late: 1, every: [14, 40], whims: ['tilt', 'swap', 'aside', 'sprint', 'lag', 'rub'], pairs: 0 },
     calf: null, // born in shallow bays, without a parent
     escorts: [{ kind: 'remora', where: 'belly', count: [1, 2] }],
   },

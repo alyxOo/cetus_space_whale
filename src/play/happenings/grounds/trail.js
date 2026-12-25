@@ -11,9 +11,9 @@ const KEEPS = {
   salt: { kind: 'furrow', deep: 0.5 },
   earth: { kind: 'furrow', deep: 0.7 },
   leaves: { kind: 'furrow', deep: 0.75 },
-  metal: { kind: 'furrow', deep: 0.12 },
-  ice: { kind: 'furrow', deep: 0.16 },
-  crystal: { kind: 'furrow', deep: 0.14 },
+  metal: { kind: 'scratch', deep: 0.9 },
+  ice: { kind: 'scratch', deep: 1 },
+  crystal: { kind: 'scratch', deep: 0.9 },
   water: { kind: 'foam', deep: 0.7 },
 };
 const LEAST = 0.12; // a lighter touch leaves nothing behind
@@ -70,7 +70,7 @@ export function createTrail({ world, onDrag }) {
       belly.draw(marks, body, touch.place, { kind, wide, strength: min(1, deep * (0.45 + 0.55 * strength) * (1 + 0.15 * rub)) });
       if (glows)
         heat.draw(marks, body, touch.place, { kind: 'ember', wide: wide * 0.95, strength: glows * strength * chance.span(0.55, 1) });
-      if (kind === 'furrow') dragFins(animal, body, touch, { kind, wide: animal.girth * FIN.wide, strength: deep * FIN.deep });
+      if (kind !== 'foam') dragFins(animal, body, touch, { kind, wide: animal.girth * FIN.wide, strength: deep * FIN.deep });
     },
     stop,
   };

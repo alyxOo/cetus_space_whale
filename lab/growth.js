@@ -8,13 +8,10 @@ import { canvas } from '../src/render/stage.js';
 import { max, v3 } from '../src/core/math.js';
 import { createRandom } from '../src/core/random.js';
 import { VOYAGES } from '../src/data/voyages.js';
-import { add, createMaterial } from '../src/render/material.js';
 import { dressPicture, drawPicture, resizePictures } from '../src/render/post.js';
 import { createBody, fetchLooks } from '../src/world/bodies.js';
-import { DOME } from '../src/world/bodies/dome.js';
-import { RELIEF } from '../src/world/bodies/relief.js';
 import { createGrowth } from '../src/world/growth.js';
-import { NUMBERS } from '../src/world/growth/beds.js';
+import { NUMBERS, surfaceOf } from '../src/world/growth/beds.js';
 import { whatGrows } from '../src/world/growth/grounds.js';
 import { createSky } from '../src/world/sky.js';
 import { SURFACES } from '../src/world/surfaces.js';
@@ -42,28 +39,6 @@ while (await growth.openNext());
 tell('plants');
 const crops = whatGrows(body);
 
-// the floor of a sea as it will look from below, more or less, and water around it
-const floor = createMaterial({
-  uniforms: body.uniforms,
-  defines: body.ice ? { SHELL: 1 } : { SEA: 1 },
-  vs: `${DOME}${RELIEF}void main(){float gap;vec3 P=dome(gap);vec4 q=vec4(P*uR*(1.+solid(ground(P,gap).r)),1.);vP=P;vW=(modelMatrix*q).xyz;gl_Position=projectionMatrix*modelViewMatrix*q;}`,
-  fs: `varying vec3 vP,vW;uniform vec3 uInk[6],uCtr;uniform float uR;void main(){vec3 q=vP*uR,N=normalize(vW-uCtr),L=normalize(uSunP-vW);float d=distance(vW,cameraPosition),g=VOL(q*.09).g*.6+VOL(q*.6).g*.4;
-    vec3 c=mix(uInk[2],vec3(.5,.42,.34),.6)*(.35+.6*g)*(uSunlight*max(dot(N,L),0.)*.35+.10);vec3 water=mix(uInk[1],uInk[0],.35)*(.05+.5*max(dot(N,L),0.));SOLID(mix(water,c,exp(-d*.011)));}`,
-});
-const seabed = add(new THREE.Mesh(body.own.group.children[0].geometry, floor), 0, body.own.group);
-const water = add(
-  new THREE.Mesh(
-    new THREE.SphereGeometry(900, 32, 24),
-    createMaterial({
-      uniforms: body.uniforms,
-      side: THREE.BackSide,
-      vs: 'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fs: 'varying vec3 vW;uniform vec3 uInk[6],uCtr;void main(){vec3 d=normalize(vW-cameraPosition),N=normalize(vW-uCtr),L=normalize(uSunP-vW);SOLID(mix(uInk[1],uInk[0],.35+.4*max(dot(d,N),0.))*(.05+.5*max(dot(N,L),0.)));}',
-    }),
-  ),
-  0,
-);
-
 /** the sun, so many degrees above the horizon at a place */
 function setSun(up, side, degrees) {
   const angle = (degrees * Math.PI) / 180;
@@ -76,8 +51,15 @@ function standOn(p, h, wet) {
   const out = p.clone().sub(body.position).normalize();
   return out.multiplyScalar(R + heightOf(p, wet) + h).add(body.position);
 }
+/** how deep a place is in a sea, or below 0 */
+function sunkAt(p) {
+  const out = p.clone().sub(body.position);
+  const height = out.length() - R;
+  return height < surfaceOf(body, body.own.inward(out).normalize()) ? body.level - height : -1;
+}
 function moveTo(p) {
   eye.copy(p);
+  shared.uUnder.value = sunkAt(p) > 0 ? 1 : 0;
   for (let i = 0; i < 2; i++) {
     body.update(0.001, eye, shared.uT.value);
     waves.update(0);
@@ -114,7 +96,6 @@ async function findSpot(crop) {
   const { wet } = crops[crop].kind;
   let best = null;
   for (let i = 0; i < 60; i++) {
-    // on Earth over a place that is known for it
     const d = random.ball().normalize();
     const spot = d.clone().multiplyScalar(R).add(body.position);
     const height = wet ? body.floor(spot) : body.ground(spot);
@@ -156,17 +137,16 @@ async function see(name, from, at, { up, fov = 56 }) {
   look(from.toArray(), at.toArray(), fov, up.toArray());
   camera.near = 0.3;
   camera.updateProjectionMatrix();
-  const isUnder = body.deep > 0 && from.distanceTo(body.position) < R;
-  shared.uUnder.value = 0; // here nobody but these two knows how to draw a sea from inside
   moveTo(from);
-  seabed.geometry = body.own.group.children[0].geometry;
-  seabed.visible = water.visible = isUnder;
-  body.own.group.children[0].visible = !isUnder;
-  water.position.copy(from);
+  const deep = sunkAt(from);
+  body.dive(deep > 0);
+  const sun = { position: shared.uSunP.value, radius: 1.2e5 };
+  const water =
+    deep > 0 ? { medium: body.medium, deep, up: from.clone().sub(body.position).normalize(), middle: body.position, sun } : null;
   renderer.info.autoReset = false;
   renderer.info.reset();
   if (options.plain) draw();
-  else drawPicture({ clouds: [], rush: 0, crisp: 0 });
+  else drawPicture({ clouds: [], water, rush: 0, crisp: 0 });
   if (options.count) {
     const shown = [];
     scene.traverse(

@@ -35,12 +35,19 @@ ${SWELL}`,
     fine=slope(q*.060)*1.5*rocky*tiny+slope(q*.33)*.5*tiny*(.25+rocky)+slope(q*2.1)*.4*tinier;
     rough=.9;gloss=.05;wet=0.;
     float lit=exp(-deep*uSeaFade.b);
-    shade*=lit*mix(1.,.35+.75*dancing(q+Lo*deep*.7,P),(1.-smoothstep(90.,320.,far))*(1.-smoothstep(60.,240.,deep)*.6));
+    shade*=lit*mix(1.,.35+.75*dancing(q+Lo*deep*.7,P),(1.-smoothstep(90.,320.,far))*(1.-smoothstep(60.,240.,deep)*.6))*shaftAt(vW-cameraPosition);
     // By night the crests of the ripples shine where something small is stirred, in bands that wander over the sand, light gathers at the foot of the rocks, and
     // colonies on them breathe
     float stirred=smoothstep(.50,.66,VOL(q*.0125+vec3(uT*.0045,-uT*.003,uT*.002)).r),crest=pow(.5+.5*cos(wave-1.2),7.)*(1.-rocky)*tiny;
     float foot=1.-abs(rocky*2.-1.),breath=.6+.4*sin(uT*.7+patches*50.),colony=smoothstep(.56,.74,VOL(q*.11+.2).g)*smoothstep(.45,.62,VOL(q*.021).r)*rocky;
     vec3 other=mix(uFloor[3],uFloor[2]*1.8,smoothstep(.44,.58,patches));
-    glow=night*(uFloor[3]*(crest*stirred*2.6+.015)+other*(foot*foot*(.25+1.1*stirred)+colony*breath)*(.4+.6*tiny));
+    glow=(SHELLED?1.:night)*(uFloor[3]*(crest*stirred*2.6+.015)+other*(foot*foot*(.25+1.1*stirred)+colony*breath)*(.4+.6*tiny));
+#ifdef SHELL
+    // No sky down here, but warmth: here and there it wells up out of long rifts in the floor, white hot in the middle, and lights up the rocks around them
+    alb*=.5;shade*=2.;
+    vec3 at=q*.0062;float heat=smoothstep(.50,.62,VOL(q*.0024+.7).r),rift=abs(VOL(at+(VOL(at*2.7).rrr-.5)*.10).r-.5+(VOL(q*.055).g-.5)*.035);
+    float hot=heat*(1.-smoothstep(0.,.0042,rift)),warm=heat*(1.-smoothstep(0.,.030,rift)),lit2=heat*(1.-smoothstep(0.,.16,rift));
+    glow+=(vec3(1.,.72,.36)*hot*4.5+vec3(1.,.30,.07)*warm*warm*(.35+1.1*grit)+uFloor[3]*lit2*lit2*(.10+.34*grit))*(.82+.18*sin(uT*.8+patches*30.));
+#endif
   }`,
 };

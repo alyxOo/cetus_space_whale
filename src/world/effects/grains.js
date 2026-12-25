@@ -68,22 +68,29 @@ const fragment = `varying vec2 vQ;varying vec4 vC;varying vec4 vK;varying float 
       // a ball of dust: noise eats into its edge, more and more, and the side that looks at the sun throws a shadow through it
       float z=sqrt(1.-r);vec3 p=vec3(q,z*.8)*.19+vec3(own*7.,own*13.,uT*.012+own);
       vec2 n=VOL(p).rg,f=VOL(p*3.3+n.r*.45).rg;
-      float body=n.r*.52+n.g*.27+f.r*.30+f.g*.20-.145,eaten=.16+.34*k,d=smoothstep(eaten,eaten+.40,body*(1.30-r*1.05));
+      // without air nothing billows, and the dust is thinner
+      float thick=${is('plume')}?.6:1.,body=n.r*.52+n.g*.27+f.r*.30+f.g*.20-.145,eaten=.28-.12*thick+.34*k,d=smoothstep(eaten,eaten+.40,body*(1.30-r*1.05));
       float shade=clamp(.5+(body+.145-dot(VOL(p+L*.085).rg,vec2(.95,.34)))*2.6+dot(vec3(q,z),L)*.46,0.,1.);
       float ahead=pow(max(-L.z,0.),5.),thin=1.-d;
       c=vC.rgb*(sun*(pow(shade,1.5)*(.66+.2*thin)+ahead*(.3+1.6*thin*thin))+air*(.85+.5*shade));
-      a=d*(1.-r)*(1.+r*.8)*mix(.60,.40,k)*smoothstep(.03,1.,vHigh);
+      a=d*(1.-r)*(1.+r*.8)*mix(.60,.40,k)*thick*smoothstep(.03,1.,vHigh);
     }else if(${is('sheet')}){
       // grains without number, in streaks, thinning out toward the tip
-      vec2 g=vec2(q.x*2.3,q.y*.55)*vN.z;float n=VOL(vec3(g,own*9.)).g*.6+VOL(vec3(g*2.3,own*5.+k*.15)).g*.55,left=.52+.20*k+.16*r;
+      // cut askew through the block of noise, or one would see that it comes again and again
+      vec2 g=vec2(q.x*2.3,q.y*.55)*vN.z;float slant=g.x*.382+g.y*.271,n=VOL(vec3(g,slant+own*9.)).g*.6+VOL(vec3(g*2.3,slant*1.7+own*5.+k*.15)).g*.55,left=.52+.20*k+.16*r;
       a=smoothstep(left,left+.10,n)*(1.-smoothstep(.35,1.,r))*.85*smoothstep(-.1,.7,vHigh);
       float ahead=pow(max(-L.z,0.),6.);c=vC.rgb*(sun*(.42+.55*n+ahead*.9)+air);
     }else if(${is('chip')}){
-      // a shard with two faces, each of them a mirror
-      vec2 e=abs(q);float edge=max(e.x*1.55+e.y*.72,e.y*1.02),side=step(0.,q.x+q.y*.25-.08);a=1.-smoothstep(.80,.90,edge);if(a<.01)discard;
-      vec3 n=normalize(vN);n=n.z<0.?-n:n;vec3 m=normalize(n+vec3(side*.7-.35,.18-side*.3,0.));
-      float flash=pow(max(dot(m,normalize(L+vec3(0.,0.,1.))),0.),42.),rim=smoothstep(.55,.85,edge);
-      c=vC.rgb*(sun*(.22+.55*abs(dot(m,L)))+air*1.3)+sun*flash*2.6+vC.rgb*(sun*.35+air)*rim;a*=.62+.38*max(rim,flash);
+      // a shard with five corners, none like the other. Its edges are cut, and each of its faces is a mirror
+      float edge=-1.;vec2 to=vec2(0.);
+      for(int i=0;i<5;i++){
+        float j=float(i),w=(j+.7*fract(own*(13.7+j*7.3)))*1.2566,e;vec2 d=vec2(cos(w),sin(w));
+        e=dot(q,d)/(.44+.50*fract(own*(5.1+j*11.9)));if(e>edge){edge=e;to=d;}
+      }
+      a=1.-smoothstep(.90,1.,edge);if(a<.01)discard;
+      vec3 n=normalize(vN);n=n.z<0.?-n:n;vec3 m=normalize(n+vec3(to,0.)*.85*smoothstep(.36,.42,edge));
+      float flash=pow(max(dot(m,normalize(L+vec3(0.,0.,1.))),0.),36.),through=pow(max(-L.z,0.),3.);
+      c=vC.rgb*(sun*(.10+.75*max(dot(m,L),0.)+.45*through)+air*(.8+.7*m.y))+sun*flash*3.;a*=.78+.22*flash;
     }else if(${is('leaf')}){
       float wide=.62*(1.-q.y*q.y)*(1.+.25*q.y);a=1.-smoothstep(wide-.06,wide+.02,abs(q.x));if(a<.01||abs(q.y)>1.)discard;
       vec3 n=normalize(vN);float face=dot(n,L)*(n.z<0.?-1.:1.),vein=1.-.35*exp(-abs(q.x)*22.);

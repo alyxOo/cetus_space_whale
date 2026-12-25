@@ -1,8 +1,8 @@
 // What is solid: an animal comes down to the ground of a world until its belly lies on it, slides along and gets up again at any time. And it butts rocks aside.
-import { Quaternion } from 'three';
 import { FLIGHT } from '../../config.js';
 import { abs, clamp, cos, damp, exp, hypot, max, min, smoothstep, v3 } from '../../core/math.js';
-import { facing } from './facing.js';
+import { createCeiling } from './ceiling.js';
+import { bendNose } from './facing.js';
 import { createUnderside } from './underside.js';
 
 const STAR = 0.07; // a star is touched so many radii above its surface already
@@ -14,8 +14,8 @@ const WISH = { down: -0.3, up: 0.15, steep: -0.38, comes: 3.4, goes: 5, stays: 1
 const KEEPS = { aside: 0.6, ends: 0.35 }; // the share of the air that there is below its fins and flanks, and how much less of it at the nose and at the tail
 /** how deep a body lies in what gives way, in units for a humpback. Everything else is hard */
 const SOFT = { sand: 0.2, snow: 0.28, dust: 0.18, ash: 0.18, leaves: 0.24, earth: 0.07, salt: 0.05 };
-const HARD = -0.05; // so far off the hard ground, for the pose is one picture old
-const FIN = 3; // a fin lies so many times as deep in the one, and keeps so many times as far off the other
+const HARD = -0.12; // so far off the hard ground, for the pose is one picture old
+const FIN = { soft: 3, hard: 2 }; // a fin lies so many times as deep in the one, and keeps so many times as far off the other
 const SLACK = 0.055; // lengths. Half as far stand the places apart that are asked for, and whoever is not level with the ground may be lower in between
 /** how strongly each ground holds back whoever lies on it with its whole weight, as a rate per second */
 const HOLDS = {
@@ -33,7 +33,8 @@ const LANDING = { free: 7, costs: 0.0065, most: 0.4, takes: 7 }; // units a seco
 const SLIPS = 7; // units a second to the side for a slope of 1. Whoever lies askew on a bank slides off it
 
 /** From its nose and its fins it also looks ahead: a wall lifts it before it is there and not all at once */
-const AHEAD = { least: 8, most: 14, seconds: 0.42 }; // so many places on each of these lines, and as far as it gets in that time
+const AHEAD = { least: 8, most: 14, seconds: 0.42, late: 1.2 }; // so many places on each of these lines, and as far as it gets in that time. What it does not
+// reach within the last of these seconds is not in its way: whoever goes straight down a hole is not lifted out of it by its walls
 const GRAIN = 0.0015; // radii from one to the next, about as far as the pixels of the sharp ground stand apart, so that no small island slips through
 const STEEP = { from: 0.5, full: 1, over: 2.4 }; // units up for each unit ahead. Gentle slopes do not lift it, what is as steep as the second does so in time, and
 // it passes over that with so many units to spare, for a humpback
@@ -45,14 +46,18 @@ const down = v3();
 const along = v3();
 const side = v3();
 const place = v3();
-const turned = new Quaternion();
 
 /** the air below whoever swims along low, in units */
 const airOver = (body, { animal, brisk }) =>
   max(body.radius * FLIGHT.minAltitude * clamp(brisk, 0.5, 1), animal.girth * 1.6 + 2.5 * animal.spec.view) - animal.girth * 1.2;
 
+/** Over a hole in the ice nobody keeps any air, or its rim would throw up whoever comes out of it. 0 over a hole, 1 a length away from it */
+const awayFromHoles = ({ position, length }, { ice, position: middle }) =>
+  ice ? smoothstep(0, length, -ice.openAt(along.subVectors(position, middle))) : 1;
+
 /**
- * What one touches at a place on the ground. The sea and the clouds of a world that sleeps are frozen hard, and in a hole in the ice there is water
+ * What one touches at a place on the ground. The sea and the clouds of a world that sleeps are frozen hard, in a hole in the ice there is water, and the floor of
+ * every sea is sand
  * @param {any} body @param {import('three').Vector3} p
  * @returns {import('../../world/surfaces.js').Stuff}
  */
@@ -60,11 +65,10 @@ function stuffAt(body, p) {
   const { stuff = 'dust', deep, ice, wake } = body;
   if (stuff === 'gas') return wake < 1 ? 'snow' : 'gas';
   if (!deep) return stuff;
-  if (ice) return ice.openAt(along.subVectors(p, body.position)) > 0 ? 'water' : stuff;
   const floor = body.exactFloor(p);
-  if (floor >= 0) return stuff;
-  const isAtTheBottom = p.distanceTo(body.position) - body.radius < floor * 0.5;
-  return isAtTheBottom ? 'sand' : wake < 1 ? 'ice' : 'water';
+  if (p.distanceTo(body.position) - body.radius < floor * 0.5) return 'sand';
+  if (ice) return ice.openAt(along.subVectors(p, body.position)) > 0 ? 'water' : stuff;
+  return floor >= 0 ? stuff : wake < 1 ? 'ice' : 'water';
 }
 
 /** How much it wants to get down, 0 to 1. The stick says so, or how steeply it comes. While it rolls about down there it stays */
@@ -87,9 +91,33 @@ function createWish() {
   };
 }
 
+/** roomAt(p, body): units between a place and what stops it there */
+function createSlope(roomAt) {
+  /** how far the ground climbs along a way through the middle of the body, units up for each unit */
+  function slopeAlong({ animal, near }, way, far) {
+    const ahead = roomAt(place.copy(animal.position).addScaledVector(way, far), near);
+    const behind = roomAt(place.addScaledVector(way, -2 * far), near);
+    return clamp((behind - ahead) / (2 * far), -1.5, 1.5);
+  }
+  /** How the ground lies under the body: writes the way away from it to touch.up and tells how far it climbs ahead, or null, if there is nothing to lie on. One
+   * end of it may hang over a hole and the other one over the ice beside it, and that is no slope */
+  return (flight) => {
+    const { animal, touch, near } = flight;
+    touch.up.copy(out);
+    if (roomAt(animal.position, near) > animal.length) return null;
+    along.copy(animal.forward).addScaledVector(out, -animal.forward.dot(out)).normalize();
+    side.crossVectors(along, out);
+    const climbs = slopeAlong(flight, along, animal.length * 0.36);
+    const leans = slopeAlong(flight, side, max(animal.girth, animal.length * 0.2));
+    touch.up.addScaledVector(along, -climbs).addScaledVector(side, -leans).normalize();
+    return climbs;
+  };
+}
+
 /** on: see createFlight(). It hears touch(touch) and bump(rock, direction) */
 export function createContact({ world, rocks, on }) {
   const underside = createUnderside();
+  const ceiling = createCeiling({ world, on });
   const feelWish = createWish();
   let wish = 0; // 0: it keeps a little air, 1: it wants to touch
   let free = FREE; // seconds since the last touch
@@ -101,6 +129,7 @@ export function createContact({ world, rocks, on }) {
 
   /** units between a place and what stops it there */
   const roomAt = (p, body) => world.exactRoom(p, body) - hold.shell;
+  const feelSlope = createSlope(roomAt);
 
   /** measures what is left under the body, below 0 it has to rise, and finds the place where it touches. climbs: how steep the ground is there */
   function measure({ animal, near, touch }, climbs) {
@@ -111,7 +140,9 @@ export function createContact({ world, rocks, on }) {
     side.set(0, 0, 0);
     for (let i = 0; i < count; i++) {
       const { at, along: far, kind } = feet[i];
-      const skin = roomAt(place.copy(animal.position).add(at), near) + (kind === 'fin' ? hold.soft * FIN : hold.soft - slack);
+      const skin =
+        roomAt(place.copy(animal.position).add(at), near) +
+        (kind === 'fin' ? hold.soft * FIN[hold.soft > 0 ? 'soft' : 'hard'] : hold.soft - slack);
       left.room = min(left.room, skin - hold.air * (kind === 'belly' ? 1 - KEEPS.ends * abs(far) : KEEPS.aside));
       left.skin = min(left.skin, skin);
       if (kind !== 'belly') continue;
@@ -125,6 +156,7 @@ export function createContact({ world, rocks, on }) {
 
   /** how fast the ground has to lift it to get it over what lies ahead, in units a second, on top of what it climbs or sinks by itself */
   function liftAhead({ animal, near, speed }) {
+    if (near.ice && near.isOpen(animal.position) && world.altitude(animal.position, near) < 0) return 0; // the walls of a hole lead it down, see ceiling.js
     const { feet, count } = underside.of(animal, down);
     const climb = animal.forward.dot(out);
     along.copy(animal.forward).addScaledVector(out, -climb);
@@ -132,44 +164,24 @@ export function createContact({ world, rocks, on }) {
     along.normalize();
     const spare = STEEP.over * animal.spec.view;
     const places = clamp((fast * AHEAD.seconds) / (near.radius * GRAIN), AHEAD.least, AHEAD.most);
+    let hangs = 0; // so far below the way of its nose hangs its belly, which has to get over it as well
+    for (let i = 1; i < count; i++) {
+      side.subVectors(feet[0].at, feet[i].at);
+      if (feet[i].kind === 'belly') hangs = max(hangs, side.dot(out) - side.dot(animal.forward) * climb);
+    }
     let rise = 0;
     for (let i = 0; i < count; i++) {
-      const { at, along: where, kind } = feet[i];
-      if (i && (kind !== 'fin' || where < 0)) continue; // from its nose and from its side fins
+      if (!feet[i].leads) continue;
       for (let k = 0; k < places; k++) {
         const far = near.radius * GRAIN * (k + 0.5);
-        const lacks = hold.air * KEEPS.aside - roomAt(place.copy(animal.position).add(at).addScaledVector(along, far), near);
+        if (far > fast * AHEAD.late) break;
+        const lacks =
+          hold.air * KEEPS.aside + (i ? 0 : hangs) - roomAt(place.copy(animal.position).add(feet[i].at).addScaledVector(along, far), near);
         const steep = smoothstep(STEEP.from, STEEP.full, lacks / far);
         if (steep > 0) rise = max(rise, ((lacks + spare) * steep) / max(SOON, far / fast));
       }
     }
     return rise > 0 ? max(0, rise - climb * speed) : 0;
-  }
-
-  /** how far the ground climbs along a way through the middle of the body, units up for each unit */
-  function slopeAlong({ animal, near }, way, far) {
-    const ahead = roomAt(place.copy(animal.position).addScaledVector(way, far), near);
-    const behind = roomAt(place.addScaledVector(way, -2 * far), near);
-    return clamp((behind - ahead) / (2 * far), -1.5, 1.5);
-  }
-  /** how the ground lies under the body: writes the way away from it to touch.up and tells how far it climbs ahead */
-  function feelSlope(flight) {
-    const { animal, touch } = flight;
-    along.copy(animal.forward).addScaledVector(out, -animal.forward.dot(out)).normalize();
-    side.crossVectors(along, out);
-    const climbs = slopeAlong(flight, along, animal.length * 0.36);
-    const leans = slopeAlong(flight, side, max(animal.girth, animal.length * 0.2));
-    touch.up.copy(out).addScaledVector(along, -climbs).addScaledVector(side, -leans).normalize();
-    return climbs;
-  }
-
-  /** turns the nose so that it climbs this much, units up for each unit ahead, and the back toward up */
-  function bendNose({ animal }, climb, up, share) {
-    along.copy(animal.forward).addScaledVector(out, -animal.forward.dot(out));
-    if (along.lengthSq() < 1e-4) return; // straight down there is no way ahead
-    along.normalize().addScaledVector(out, climb).normalize();
-    animal.heading.slerp(facing(turned, along, up), min(1, share));
-    animal.axes();
   }
 
   /** Writes down what is felt of the ground, and gives word that it was touched */
@@ -199,7 +211,8 @@ export function createContact({ world, rocks, on }) {
     const { strength, stuff, up } = touch;
     const isTooLow = animal.forward.dot(out) < climbs / hypot(1, climbs);
     // whoever wants to leave is not pulled back
-    bendNose(flight, climbs + (wish < 0.5 ? CLIMBS : 0), up, dt * BENDS.along * (isTooLow ? max(strength, 0.5) : strength * wish));
+    const share = dt * BENDS.along * (isTooLow ? max(strength, 0.5) : strength * wish);
+    bendNose(animal, out, { climb: climbs + (wish < 0.5 ? CLIMBS : 0), up, share });
     if (flight.lift < 0) flight.lift *= exp(-dt * 14 * strength); // the ground holds the body straight
     flight.speed *= exp(-dt * (HOLDS[stuff] * strength + stun * LANDING.takes));
     stun *= exp(-dt * LANDING.takes);
@@ -213,7 +226,7 @@ export function createContact({ world, rocks, on }) {
     const soft = hold.air * 0.7 + 10 * brisk * (1 - 0.6 * wish);
     if (left.room > soft || animal.forward.dot(out) >= CLIMBS / 2) return;
     const isDown = left.room < 0;
-    bendNose(flight, CLIMBS, animal.up, dt * (isDown ? BENDS.down : BENDS.near));
+    bendNose(animal, out, { climb: CLIMBS, up: animal.up, share: dt * (isDown ? BENDS.down : BENDS.near) });
     if (isDown) flight.speed *= 1 - dt * 0.7;
   }
 
@@ -231,20 +244,19 @@ export function createContact({ world, rocks, on }) {
     down.copy(out).negate();
     wish = feelWish(flight, stick, dt);
     const air = airOver(near, flight);
-    hold.air = air * (1 - wish);
+    hold.air = air * (1 - wish) * awayFromHoles(animal, near);
     hold.shell = near.kind === 'star' ? near.radius * STAR : 0;
     const height = animal.position.distanceTo(near.position) - near.radius - hold.shell;
     if (height > near.highest + animal.length + air * 1.7 + 10 * brisk) return leave(flight, dt);
 
     const climbs = feelSlope(flight);
-    if (free === 0) lie(flight, dt, climbs);
-    else glide(flight, dt);
+    if (climbs !== null) free === 0 ? lie(flight, dt, climbs) : glide(flight, dt);
     flight.rising = damp(flight.rising, liftAhead(flight), LIFTS, dt);
     animal.position.addScaledVector(out, flight.rising * dt);
 
     touch.stuff = stuffAt(near, place.copy(animal.position).addScaledVector(out, -roomAt(animal.position, near)));
     hold.soft = (SOFT[touch.stuff] ?? HARD) * view;
-    measure(flight, climbs);
+    measure(flight, climbs ?? 0);
     const { room } = left;
     if (room < 0) animal.position.addScaledVector(out, -room);
     else if (wish > 0.5 && room < SETTLES.within * view) animal.position.addScaledVector(out, -min(room, SETTLES.fast * brisk * wish * dt));
@@ -256,6 +268,7 @@ export function createContact({ world, rocks, on }) {
     /** @param {number} dt @param {import('../flight.js').Flight} flight @param {import('../flight.js').Stick} stick */
     step(dt, flight, stick) {
       if (flight.near) meetGround(flight, dt, stick);
+      ceiling.step(dt, flight);
       buttRocks(flight, rocks, on);
     },
   };

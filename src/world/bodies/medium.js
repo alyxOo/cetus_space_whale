@@ -1,5 +1,6 @@
-// What one swims in on a world: the water of its sea, the oil of its lakes or the water below its ice. Its colours in the light and in the deep, how far
-// one sees in there, and what lies on the floor. All of it comes from the six colours of that world, so that it fits what is seen from above.
+// What one swims in on a world: the water of its sea, the oil of its lakes, the water below its ice or the clouds of a giant. Its colours in the light and in
+// the deep, how far one sees in there, and what lies on the floor. All of it comes from the six colours of that world, so that it fits what is seen from above.
+import { Vector4 } from 'three';
 import { clamp, linear, max, min, v3 } from '../../core/math.js';
 
 /** @typedef {import('three').Vector3} Vector3 */
@@ -50,10 +51,12 @@ const SHINES = 0.045; // how strongly the water glows by itself at night
 
 const strongest = ({ x, y, z }) => max(x, y, z, 1e-4);
 
+/** a photograph brings its own colours, and the ink only tints it. The recipe that stands in for it has all six */
+const lookOf = (spec) => (spec.map && spec.fallback ? spec.fallback : spec);
+
 /** spec: the description of the world. deep: how deep its sea is, in units */
 export function createMedium(spec, deep) {
-  // a photograph brings its own colours, and the ink only tints it. The recipe that stands in for it has all six
-  const { surface, ink } = spec.map && spec.fallback ? spec.fallback : spec;
+  const { surface, ink } = lookOf(spec);
   const { top, dark, glow, sand, rock, growth, bright = BRIGHT, far = FAR.of } = (TONES[surface] ?? TONES.ice)(ink.map(linear));
   const see = clamp(deep * far, min(FAR.least, deep * 1.2), FAR.most);
   const most = strongest(top);
@@ -67,4 +70,26 @@ export function createMedium(spec, deep) {
     /** for the shader of the floor: sand, rock, what grows on it, and what glows at night */
     uniforms: { uFloor: { value: [sand, rock, growth, glow] } },
   };
+}
+
+/**
+ * The clouds of giants, by the recipe of their ground. veils: the colours of the great storms and of the high veils, instead of the last two. glow: the light
+ * from the deep, shines: how strong it is
+ * @type {Record<string, (ink: Vector3[]) => { veils?: Vector3[], glow: Vector3, shines: number }>}
+ */
+const CLOUDS = {
+  storms: (ink) => ({ glow: mix(ink[4], ink[2], 0.4), shines: 0.5 }),
+  bands: (ink) => ({ glow: mix(ink[4], ink[2], 0.3), shines: 0.42 }),
+  // so close to its star that it glows from below
+  ember: (ink) => ({ veils: [ink[3], ink[3]], glow: mix(ink[4], ink[5], 0.25), shines: 1.5 }),
+  // dark glass, and the colours of a soap bubble in it
+  opal: (ink) => ({ veils: [ink[4], ink[5]], glow: mix(ink[3], ink[4], 0.45), shines: 0.75 }),
+};
+
+/** What fills the clouds of a giant, see render/fog.js @returns {{ clouds: import('../../render/fog.js').Clouds }} */
+export function createCloudMedium(spec) {
+  const { surface, ink: colours } = lookOf(spec);
+  const ink = colours.map(linear);
+  const { veils = ink.slice(4), glow, shines } = (CLOUDS[surface] ?? CLOUDS.bands)(ink);
+  return { clouds: { ink: [...ink.slice(0, 4), ...veils], glow: glow.clone(), shines, flash: new Vector4(0, 0, 0, 0), grown: 0 } };
 }
