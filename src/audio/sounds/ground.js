@@ -1,6 +1,6 @@
 // Bodies on a ground: sand that hisses, snow that crunches, crystals that ring, metal that grinds, ice that creaks and breaks, a thump when somebody lands, and
 // the low hum of an animal that rolls about and likes it.
-import { clamp, exp, floor, lerp, min, PI, sin, TAU } from '../../core/math.js';
+import { clamp, exp, floor, lerp, max, min, PI, sin, TAU } from '../../core/math.js';
 import { clicks, DEEP, falling, pulses, rush, tone, wander } from '../synth.js';
 
 /** @typedef {import('../synth.js').Strip} Strip */
@@ -84,7 +84,7 @@ function paintRustle(strip, random) {
       rush(strip, {
         at,
         seconds: to - from,
-        level: (u) => loud * sin((PI * lerp(from, to, u)) / long) ** 1.5,
+        level: (u) => loud * max(0, sin((PI * lerp(from, to, u)) / long)) ** 1.5,
         low,
         high: low * 2.2,
         random,

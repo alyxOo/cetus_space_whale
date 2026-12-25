@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { CALLS, paintSound } from '../src/audio/calls.js';
 import { whistleOf } from '../src/audio/calls/dolphin.js';
 import { individualOf } from '../src/audio/calls/individual.js';
+import { createStrip, DEEP, rush } from '../src/audio/synth.js';
+import { createRandom } from '../src/core/random.js';
 import { SPECIES_IDS } from '../src/data/species.js';
 
 const KINDS = ['call', 'answer', 'song', 'click', 'buzz', 'whisper'];
@@ -50,6 +52,19 @@ test('every call of every animal is clean, the same each time, and no two animal
           `${name}: animals 1 and ${seed} sound the same`,
         );
     }
+});
+
+test('whoever paints a rush of water asks how loud it is as seldom as how high, or the first touch of a wood would make the picture stutter', () => {
+  const strip = createStrip(0.5, DEEP);
+  let asked = 0;
+  const level = (u) => {
+    asked++;
+    return u;
+  };
+  rush(strip, { seconds: 0.5, level, low: 100, high: 4000, random: createRandom(1) });
+  assert.ok(asked < strip.samples.length / 10, `${asked} times for ${strip.samples.length} samples`);
+  const loudest = (from, to) => Math.max(...strip.samples.slice(from * DEEP, to * DEEP).map(Math.abs));
+  assert.ok(loudest(0, 0.05) < 0.25 * loudest(0.45, 0.5), 'and it still swells');
 });
 
 test('the wop and the grunts of humpbacks and the whistles of dolphins are what studies of the real animals measured', () => {

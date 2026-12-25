@@ -165,15 +165,20 @@ export function rush(strip, { at = 0, seconds, level, low, high, random }) {
   let under = 0;
   let lowK = 0;
   let highK = 0;
+  let loud = 0;
+  let louder = 0;
   for (let i = 0; i < count; i++) {
     if (i % STEP === 0) {
       lowK = read(low, i / count);
       highK = read(high, i / count);
+      loud = level(i / count);
+      louder = (level(min(1, (i + STEP) / count)) - loud) / STEP;
     }
     a += (random() * 2 - 1 - a) * highK;
     b += (a - b) * highK;
     under += (b - under) * lowK;
-    samples[from + i] += (b - under) * level(i / count);
+    samples[from + i] += (b - under) * loud;
+    loud += louder;
   }
 }
 
