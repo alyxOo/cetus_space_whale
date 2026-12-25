@@ -482,6 +482,21 @@ test('a world that has heard a part of a song is still half awake at the next vi
   game.leave();
 });
 
+test('who leaves while it rolls about on a ground does not go on shining on the title', async () => {
+  await game.start({ voyage: 'cetus' });
+  Object.assign(placeOf('iotaCeti'), { wake: 1, awake: true });
+  putOver(placeOf('iotaCeti'), 40);
+  hands.steer = { x: 0, y: -1 };
+  run(6);
+  for (let i = 0; i < 20; i++, run(0.25)) game.player.turnOver(1, 1);
+  hands.steer = { x: 0, y: 0 };
+  const { uGlow } = game.player.uniforms;
+  assert.ok(uGlow.value > 1.5, `it shines ${uGlow.value} times as much`);
+  game.leave();
+  run(1);
+  assert.equal(uGlow.value, 1);
+});
+
 test('a voyage that was begun anew on another device begins anew here', async () => {
   const { store } = await import('../src/core/store.js');
   const { slotOf, takeIn } = await import('../src/play/state.js');

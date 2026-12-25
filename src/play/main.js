@@ -225,6 +225,7 @@ function leave() {
   hud.show(false);
   audio.start();
   state.mode = 'title';
+  happenings.forget();
   g.flight.put(g.world.start.position, g.world.start.lookAt);
   g.feeding.take(player);
   helm.setAuto(false, true);
@@ -235,6 +236,7 @@ function leave() {
 
 function finale() {
   g.rules.silence();
+  happenings.forget();
   state.mode = 'finale';
   hud.show(false);
   g.view.startFinale();

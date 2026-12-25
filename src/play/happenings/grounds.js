@@ -54,6 +54,11 @@ export function createGrounds({ trip, player, effects, audio }) {
         trip().view.shake(lerp(...SHAKES, power));
       },
     },
+    /** its skin shines as always, and no furrow goes on */
+    forget() {
+      trail.stop();
+      player().uniforms.uGlow.value = 1;
+    },
     /** as long as the touch lasts. @param {number} dt */
     update(dt) {
       const { flight, world } = trip();

@@ -97,6 +97,10 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
     update(dt) {
       for (const part of parts) part.update(dt);
     },
+    /** it has left the place where it was. Nothing that began there goes on */
+    forget() {
+      for (const part of parts) part.forget();
+    },
     /** halves: half turns. way: 1 to the right, -1 to the left */
     roll(halves, way) {
       player().turnOver(halves, way);
