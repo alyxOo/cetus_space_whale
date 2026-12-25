@@ -704,11 +704,7 @@
     height: 15px;
   }
   #company li span {
-    padding: 12px 0 12px 12px;
-    margin: -12px 0 -12px -12px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    line-height: 1.2; /* a long name takes two lines beside the buttons for thumbs */
   }
   #arrival {
     top: 21%;

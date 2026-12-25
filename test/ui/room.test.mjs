@@ -204,6 +204,22 @@ test('news stand below a lesson, however long it is, and not under it', { skip }
   ),
 );
 
+test('the names of those who swim with you are not cut short', { skip }, () =>
+  onEverySize((page) =>
+    page.evaluate(() => {
+      const companions = [
+        { species: 'humpback', name: 'Your calf, still small' },
+        { species: 'hammerhead', name: 'Scalloped hammerhead' },
+      ];
+      ui.lay.show({ companions });
+      const names = [...document.querySelectorAll('#company li span')].filter((e) => e.offsetWidth); // the smallest phones only show who it is
+      return names
+        .filter((e) => e.scrollWidth > e.clientWidth + 1)
+        .map((e) => `${e.textContent}: ${e.clientWidth} of ${e.scrollWidth} pixels`);
+    }),
+  ),
+);
+
 test('the button that gives back the film camera does not lie over the count of worlds', { skip }, () =>
   onEverySize((page) =>
     page.evaluate(() => {
