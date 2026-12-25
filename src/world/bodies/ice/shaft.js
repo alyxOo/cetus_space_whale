@@ -39,7 +39,7 @@ void main(){
   vec3 side=holeSide(hole.xyz),over=cross(hole.xyz,side);vec2 n,q=onOutline(position.x,hole.w,of.y,n);
   vec3 P=normalize(hole.xyz*uR+side*q.x+over*q.y);
   // its upper end is hidden behind the edge of the ground
-  float top=lifted(painted(P,0.).r)*uR,h=mix(top+.3*uSize,uRoof,position.y*position.y),down=max(top-h,0.)/uSize;
+  float top=lifted(painted(P,0.).r)*uR,h=mix(top+.03*uSize,uRoof,position.y*position.y),down=max(top-h,0.)/uSize;
   // farther down it lies back a little, and every layer has broken in its own way
   float rough=VOL(P*uR*.045/uSize+vec3(0.,h*.05/uSize,0.)).r-.5,cut=VOL(vec3(h*.045/uSize,.21*cos(position.x*${EACH.toFixed(5)}),.21*sin(position.x*${EACH.toFixed(5)}))+aHole*.37).g-.5;
   q-=n*uSize*max(.32+smoothstep(0.,2.5,down)*(1.1+2.6*rough+1.5*cut),.2);
@@ -109,11 +109,13 @@ void main(){
   vec3 c=(uIceTone[2]*.05+vec3(.004,.034,.050))*(SUNLIGHT*day*.22+ambient(G,L)*.7)*(.7+.6*drift)+uIceTone[3]*(1.-.85*day)*(.03+.26*spark)*smoothstep(0.,4.,edge);
   c=mix(c,mix(sky,ice,isWall),.03+.97*pow(1.-max(dot(N,V),0.),5.))+SUNLIGHT*shine(N,V,L,.09)*(1.-isWall)*day*1.3;
   // foam after the blow, slush at the edge, and needles of new ice before it closes
-  float bits=VOL(q*.026+vec3(uT*.004)).g*.55+VOL(q*.085-vec3(0.,uT*.007,0.)).g*.45,web=1.-abs(VOL(q*.034+vec3(bits*.11,uT*.005,0.)).g-.5)*2.;
-  float foam=max(smoothstep(.70-.22*stirred,.80-.20*stirred,bits),smoothstep(1.02-.20*stirred,1.06-.12*stirred,web+bits*.12)*.75)*smoothstep(.05,.5,stirred);
-  float rim=exp(-max(edge,0.)/1.3),slush=smoothstep(.42,.70,bits+.35*rim)*rim,young=smoothstep(76.,96.,vAt.y)*exp(-max(edge,0.)/2.6);
+  float wide=VOL(q*.030+uT*.004).g,bits=VOL(q*.071-uT*.006).g,small=VOL(q*.19+uT*.004).g,tiny=VOL(q*.83).g;
+  // the same net of bubbles as on an open sea, see marks.js
+  float net=max(1.-abs(wide*2.-1.)*4.2,.95-abs(bits*2.-1.)*3.2)+(small-.5)*.8+stirred*.2;
+  float foam=smoothstep(.04,.4,stirred)*max(smoothstep(1.-stirred*.8,1.3-stirred*.5,net),smoothstep(.86,1.2,stirred*1.05+(bits-.5)*1.7+(small-.5)*1.1));
+  float rim=exp(-max(edge,0.)/1.3),slush=smoothstep(.42,.70,bits*.55+small*.45+.35*rim)*rim,young=smoothstep(76.,96.,vAt.y)*exp(-max(edge,0.)/2.6);
   vec3 white=vec3(.76,.85,.92)*(SUNLIGHT*clamp(dot(N,L),0.,1.)*day*.8+ambient(G,L)*1.3);
-  c=mix(c,white,clamp(foam*.8+slush*.75,0.,.92));
+  c=mix(c,white*(.42+.62*tiny+.55*small),clamp(foam*.8+slush*.75,0.,.92));
   float milky=smoothstep(.42,.66,VOL(q*.035).r);
   c=mix(c,white*(.30+.4*milky),young*(.35+.45*milky));
   SOLID(deep(c,vW));
