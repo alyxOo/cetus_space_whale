@@ -72,6 +72,7 @@
 }
 .choices button {
   flex: none;
+  min-width: 44px;
   min-height: 46px;
   padding: 0;
 }
@@ -80,6 +81,7 @@
   padding: 5px 13px;
   font-size: 16px;
   color: var(--mist);
+  text-align: center;
   white-space: nowrap;
   background: rgb(207 192 245 / 0.1);
   clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); /* it leans, but its word does not */

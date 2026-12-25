@@ -148,3 +148,36 @@ test('another list of the logbook begins at its top', { skip }, () =>
     }),
   ),
 );
+
+test('a finger can hit everything that can be pressed', { skip }, () =>
+  onEverySize(async (page) => {
+    const flaws = [];
+    for (const scene of [
+      'title',
+      'voyages',
+      'animals',
+      'settings',
+      'mix',
+      'volume',
+      'file',
+      'credits',
+      'pause',
+      'question',
+      'logbook',
+      'finale',
+      'feeding',
+    ])
+      // prettier-ignore
+      flaws.push(
+          ...(await page.evaluate((scene) => {
+            ui.scene(scene);
+            const inside = document.getElementById(ui.menus.open ?? 'hud');
+            const small = [...inside.querySelectorAll('button, a[href], input, summary')].filter(
+              (e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && (e.offsetWidth < 44 || e.offsetHeight < 44),
+            );
+            return small.map((e) => `${scene} ${e.ariaLabel ?? e.textContent} ${e.offsetWidth} x ${e.offsetHeight}`);
+          }, scene)),
+        );
+    return flaws;
+  }, 'glass'),
+);
