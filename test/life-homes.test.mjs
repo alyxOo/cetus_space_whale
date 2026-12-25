@@ -7,6 +7,7 @@ import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
 import { worldOf } from './standins.mjs';
 
+const { attend } = await import('../src/life/groups.js');
 const { createLife } = await import('../src/life/life.js');
 const { homesIn, suits } = await import('../src/life/homes.js');
 const { SOCIAL } = await import('../src/life/social.js');
@@ -29,6 +30,7 @@ function visit(voyage, id, { me = 'humpback', awake = true } = {}) {
     s.at = body;
   };
   s.run = (seconds, each) => {
+    const { player } = s; // you may have become somebody else
     for (let i = 0; i < seconds / DT; i++) {
       s.time += DT;
       advanceClock(DT);
@@ -111,6 +113,25 @@ test('it is quiet out there: conversations are rare, and one of them at a time',
     }
     for (const { species } of heard) assert.notEqual(SPECIES[species].voice, 'none');
   }
+});
+
+test('friends have to get to know you again when you have become another animal', () => {
+  const s = visit(VOYAGES.cetus, 'diphda');
+  const dolphins = s.life.groups.find(({ species }) => species === 'dolphin');
+  dolphins.centre.copy(s.player.position).x += 60;
+  dolphins.members.forEach(({ body }) => body.position.copy(dolphins.centre));
+  s.run(0.1);
+  attend(dolphins, 'follow', Infinity);
+  dolphins.until = 1e9;
+  s.run(5);
+  assert.equal(dolphins.mood, 'follow');
+  const orca = createGhost('orca');
+  orca.position.copy(s.player.position);
+  s.player = orca;
+  s.life.setPlayer(orca);
+  assert.notEqual(dolphins.mood, 'follow');
+  dolphins.restless = 0;
+  s.run(120, () => assert.ok(!['curious', 'follow'].includes(dolphins.mood), 'dolphins come to an orca as if they knew it'));
 });
 
 test('one call, one answer, now and then a second one', () => {

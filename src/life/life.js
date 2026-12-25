@@ -122,9 +122,13 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
     /** You are this animal now: it gets its own young, or the company its kind really has. childhood: that of its calf when you left it */
     setPlayer(animal, childhood = null) {
       if (scene.player) escorts.release(scene.player);
+      const isNew = scene.player !== animal;
       scene.player = animal;
-      // groups that followed the old you have to get to know the new one
-      for (const g of groups) if (isBound(g)) begin(g, 'travel');
+      for (const g of groups) {
+        if (isBound(g)) begin(g, 'travel');
+        // friends of the old you have to get to know the new one
+        if (isNew) Object.assign(g, { friend: false, exchanges: 0 });
+      }
       family.take(childhood);
       if (!SOCIAL[animal.species].calf) escorts.attach(animal);
       if (isPrepared) for (const step of family.prepare()) void step; // later on nobody waits for small steps
