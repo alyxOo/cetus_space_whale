@@ -1,18 +1,18 @@
 // What flies about when somebody breaks through the surface of a sea: the crown of drops of a dive, the fountain of a leap, spray, rings and foam on the
 // water, and the bubbles that are torn along into the deep. In the clouds of a giant there is only mist.
 import { later } from '../../core/clock.js';
-import { cos, max, round, sin, smoothstep, sqrt, TAU, v3 } from '../../core/math.js';
+import { clamp, cos, max, round, sin, smoothstep, sqrt, TAU, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 
 const FALLS = 22; // units a second squared, for everything that is thrown up here. The splash of a dolphin is small and over soon, that of a whale takes its time
 const HARD = [3, 78]; // units a second, straight down or up, for a humpback: below the first it slips in, from the second on it is the greatest splash there is
 /**
  * how high drops fly for a humpback, softly and with all its force, how many there are, and how much spray. outward: how much of their way goes to the side,
- * along: how much of the speed they take along
+ * along: how much of the speed of the body they take along, at least and at most. A fountain rises with whoever leaps out of the water, and rains down after it
  */
 const LOOKS = {
-  crown: { high: [1.5, 11], drops: [14, 120], spray: [3, 14], outward: 0.5, along: 0.1 },
-  fountain: { high: [3, 27], drops: [24, 190], spray: [6, 26], outward: 0.3, along: 0.35 },
+  crown: { high: [1.5, 11], drops: [14, 120], spray: [3, 14], outward: 0.5, along: [0, 0.1] },
+  fountain: { high: [2, 13], drops: [24, 230], spray: [6, 30], outward: 0.6, along: [0.05, 0.92] },
 };
 const FOAM = [5, 13]; // its radius for a humpback
 /** the rings that run over the water: seconds until they begin, and how strong and wide they are */
@@ -59,8 +59,8 @@ export function createSplash({ trip, player, effects }) {
       .multiplyScalar(lift)
       .addScaledVector(side, x * lift * outward * chance.span(0.4, 1))
       .addScaledVector(ahead, z * lift * outward * chance.span(0.4, 1))
-      .addScaledVector(forward, trip().flight.speed * along * chance());
-    return { place, way, lift };
+      .addScaledVector(forward, trip().flight.speed * chance.span(along[0], along[1]));
+    return { place, way };
   }
 
   const splash = {
@@ -96,8 +96,8 @@ export function createSplash({ trip, player, effects }) {
       const tone = v3().lerpVectors(WHITE, water, 0.45);
       const count = round(between(look.drops, strength));
       effects.grains(count, { kind: 'drop', fall: down }, () => {
-        const { place, way, lift } = fling(fast, look);
-        return [place, way, splash.airtime(lift) + 0.25, tone, splash.dropSize(size, 0.25)];
+        const { place, way } = fling(fast, look);
+        return [place, way, clamp(splash.airtime(way.dot(up)), 0.3, 2.4) + 0.2, tone, splash.dropSize(size, 0.25)];
       });
       effects.grains(round(between(look.spray, strength)), { kind: 'cloud', fall: v3().copy(down).multiplyScalar(0.1) }, () => {
         const { place, way } = fling(fast * 0.62, look);
@@ -105,8 +105,8 @@ export function createSplash({ trip, player, effects }) {
       });
       if (!isNight) return;
       effects.sparks(round(count * 0.4), () => {
-        const { place, way, lift } = fling(fast * 0.8, look);
-        return [place, way, lift / FALLS + 0.3, glow, size ** 0.75 * chance.span(0.08, 0.26)];
+        const { place, way } = fling(fast * 0.8, look);
+        return [place, way, chance.span(0.5, 1.4), glow, size ** 0.75 * chance.span(0.08, 0.26)];
       });
     },
     /** rings that run over the water, and foam that stays for a while */

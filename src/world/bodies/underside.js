@@ -6,8 +6,9 @@ import { add, createMaterial } from '../../render/material.js';
 import { DOME } from './dome.js';
 import { SWELL } from './swell.js';
 
-const vertex = `${DOME}
-void main(){float gap;vec3 P=dome(gap);vec4 q=vec4(P*uR,1.);vP=P;vW=(modelMatrix*q).xyz;gl_Position=projectionMatrix*modelViewMatrix*q;}`;
+// vE: from the eye to this corner. The eye may be a hand's breadth below the surface, so it is worked out without large numbers
+const vertex = `${DOME}varying vec3 vE;
+void main(){float gap;vec3 P=dome(gap);vec4 q=vec4(P*uR,1.),e=modelViewMatrix*q;vP=P;vW=(modelMatrix*q).xyz;vE=e.xyz*mat3(viewMatrix);gl_Position=projectionMatrix*e;}`;
 
 const fragment = `
 uniform mat4 modelMatrix;uniform samplerCube uSky;uniform float uR,uAirH;uniform vec3 uCtr,uAirK,uSunInk[3];uniform vec2 uSunSize;
@@ -29,8 +30,8 @@ vec3 above(vec3 r,vec3 G,vec3 L){
   return c;
 }
 void main(){
-  vec3 P=normalize(vP),G=normalize(mat3(modelMatrix)*P),E=vW-cameraPosition,L=normalize(uSunP-vW);
-  float far=length(E);vec3 d=E/far,s=swell(P*uR,far),N=-normalize(mat3(modelMatrix)*(P-s+P*dot(s,P)));
+  vec3 P=normalize(vP),G=normalize(mat3(modelMatrix)*P),L=normalize(uSunP-vW);
+  float far=length(vE);vec3 d=vE/far,s=swell(P*uR,far),N=-normalize(mat3(modelMatrix)*(P-s+P*dot(s,P)));
   float away=dot(d,N);
   if(away>-.02)N=normalize(N-d*(away+.02)); // the far side of a wave that nobody can see
   vec3 r=refract(d,N,1.33),m=reflect(d,N);

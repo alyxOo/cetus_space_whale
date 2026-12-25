@@ -5,7 +5,7 @@ import { chance } from '../../core/random.js';
 import { createSplash, strengthOf } from './splash.js';
 
 const RUNS_OFF = { seconds: 2.2, drops: 130 }; // after a leap, drops a second at first
-const TRAIL = { seconds: 2.6, bubbles: 46, usual: 3.5 }; // after a dive, bubbles a second at first, and later on while it is fast
+const TRAIL = { seconds: 3, bubbles: 110, usual: 4 }; // after a dive, bubbles a second at first, and later on while it is fast
 const SIGHS = [9, 17]; // seconds between two breaths of bubbles down there
 /** whoever is so close to the surface, in girths, cuts through it. foam: its radius for a humpback, every: seconds, drops: a second, high: units they fly */
 const SKIM = { within: 1.15, foam: 3.2, every: 0.22, drops: 46, high: 1.7, slowest: 0.15 };
