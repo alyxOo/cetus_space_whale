@@ -67,6 +67,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
     pilot,
     pointing,
     passes, // resolves when the shaders of the picture are ready
+    round: state.again, // it may be begun anew on another device meanwhile
     dispose() {
       forgetPlans();
       audio.inCloud(false); // perhaps you leave from inside a cloud, and the next voyage begins in the open

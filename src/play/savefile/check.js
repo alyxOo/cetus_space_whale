@@ -4,7 +4,7 @@ import { COMPANIONS, PHENOMENA, VISITORS } from '../../data/phenomena.js';
 import { SPECIES, SPECIES_IDS } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
 import { VOYAGES } from '../../data/voyages.js';
-import { slotOf } from '../state.js';
+import { recordOf, slotOf } from '../state.js';
 
 /**
  * Everything the game keeps, by the keys of the store. Under `voyage-cetus`, `voyage-solar` and `voyage-endless-<number>` stands what is saved of a voyage
@@ -19,7 +19,7 @@ import { slotOf } from '../state.js';
  */
 
 /** larger numbers and longer lists make no sense */
-const MOST = { krill: 1e9, seconds: 1e9, exchanges: 1e6, sky: 999999, worlds: 64, calves: 1e4, waits: 3600 };
+const MOST = { krill: 1e9, seconds: 1e9, exchanges: 1e6, sky: 999999, worlds: 64, calves: 1e4, waits: 3600, again: 1e4 };
 const SKY = '[1-9]\\d{0,5}'; // the number of an endless sky
 const VOYAGE = new RegExp(`^voyage-(?:${Object.keys(VOYAGES).join('|')}|endless-${SKY})$`);
 const ENDLESS_WORLD = new RegExp(`^e(${SKY})-([a-z]{3,20})$`);
@@ -84,15 +84,20 @@ const CHECKS = {
 /** settings that go into no file, because they belong to this device */
 export const STAYS_HERE = ['saveFile', 'volumes', 'quality', 'graphics', 'brightness', 'limit', 'rate']; // what fits one device would not fit another
 
-function checkVoyage(slot, { awake, visited, krill, seconds, finished }) {
+function checkVoyage(slot, { awake, visited, half, krill, seconds, finished, again }) {
   const worlds = (ids) => listOf(ids, (id) => worldOf(id)?.slot === slot).slice(0, MOST.worlds);
-  return {
-    awake: worlds(awake),
+  const woken = worlds(awake);
+  const isHalf = (share) => typeof share === 'number' && share > 0 && share < 1;
+  const others = worlds(partsOf(half).map(([id]) => id)).filter((id) => isHalf(half[id]) && !woken.includes(id));
+  return recordOf({
+    awake: woken,
     visited: worlds(visited),
+    half: Object.fromEntries(others.map((id) => [id, half[id]])),
     krill: amount(krill, MOST.krill) ?? 0,
     seconds: amount(seconds, MOST.seconds) ?? 0,
     finished: finished === true,
-  };
+    again: amount(again, MOST.again) ?? 0,
+  });
 }
 
 /** is this the key of what is saved of a voyage? */

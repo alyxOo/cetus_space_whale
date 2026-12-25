@@ -38,7 +38,7 @@ The settings hold a volume each for music, animals and sounds, and everything ab
 
 ## Your progress
 
-It stays on your device by itself. In the settings you can also keep it as a file: switched to automatic, Chrome and Edge write into one file of your choice, the Android app keeps one in the downloads, and other browsers save a new one when you pause after something new. Load the file on another device, and both states are united.
+It stays on your device by itself. In the settings you can also keep it as a file: switched to automatic, Chrome and Edge write into one file of your choice, the Android app keeps one in the downloads, and other browsers save a new one when you pause after something new. Load the file on another device, and both states are united. A voyage that you have started over stays started over, unless you load a file from before by hand.
 
 ## Apps
 
@@ -65,7 +65,7 @@ git commit -m "Describe the change"
 git push
 ```
 
-[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together and how to add a world, an animal or a voyage. What is known about the behaviour of the animals, with sources, stands in [research/animals.md](research/animals.md).
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together and how to add a world, an animal or a voyage. What is known about the behaviour of the animals, with sources, stands in [research/animals.md](research/animals.md), and where the facts about space come from in [research/space.md](research/space.md).
 
 ## Credits
 

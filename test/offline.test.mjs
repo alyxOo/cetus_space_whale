@@ -5,9 +5,10 @@ import { beforeEach, test } from 'node:test';
 import vm from 'node:vm';
 
 const HOME = 'https://whale.test/game/';
-const code = readFileSync(new URL('../src/sw.js', import.meta.url), 'utf8').replace('__FILES__', '["./", "icons/192.png"]');
+const source = readFileSync(new URL('../src/sw.js', import.meta.url), 'utf8').replace('__FILES__', '["./", "icons/192.png"]');
 const settle = () => new Promise((go) => setImmediate(go));
 const full = (address) => new URL(address.url ?? address, HOME).href;
+const bare = (address) => full(address).split('?')[0];
 
 let stores; // what the browser keeps: name -> address -> text
 let net; // address -> answer, or null without a connection
@@ -18,7 +19,12 @@ const caches = {
     if (!stores.has(name)) stores.set(name, new Map());
     const held = stores.get(name);
     return {
-      match: async (request) => (held.has(full(request)) ? new Response(held.get(full(request))) : undefined),
+      async match(request, { ignoreSearch = false } = {}) {
+        const key = [...held.keys()].find((one) => (ignoreSearch ? bare(one) === bare(request) : one === full(request)));
+        return key && new Response(held.get(key));
+      },
+      keys: async (request) => [...held.keys()].filter((one) => bare(one) === bare(request)),
+      delete: async (request) => held.delete(full(request)),
       put: async (request, answer) => void held.set(full(request), await answer.text()),
       /** all of them or none, as a browser does it */
       addAll: async (list) => {
@@ -36,11 +42,12 @@ async function fetch(request) {
   if (!net) throw new TypeError('no connection');
   return net(full(request));
 }
-/** a version of the game takes over the page. Returns how it answers a request */
-async function install(version) {
+/** a version of the game takes over the page. mark: of the map of Io. Returns how it answers a request */
+async function install(version, mark = 'a') {
   const handlers = {};
   const self = { addEventListener: (name, handler) => (handlers[name] = handler), skipWaiting() {}, clients: { async claim() {} } };
-  vm.runInNewContext(code.replace('__VERSION__', JSON.stringify(version)), { self, caches, fetch, URL, Response, location: new URL(HOME) });
+  const code = source.replace('__VERSION__', JSON.stringify(version)).replace('__MAPS__', JSON.stringify({ 'io.jpg': mark }));
+  vm.runInNewContext(code, { self, caches, fetch, URL, Response, location: new URL(HOME) });
   for (const name of ['install', 'activate']) {
     let done;
     handlers[name]({ waitUntil: (work) => (done = work) });
@@ -89,6 +96,19 @@ test('the maps are fetched once and outlive a new version', async () => {
   const next = await install('two');
   net = null;
   assert.equal(await next('maps/io.jpg'), 'map for first');
+});
+
+test('a map that has changed is fetched again, and takes the place of the old one', async () => {
+  const open = await install('one');
+  await open('maps/io.jpg');
+  const next = await install('two', 'b');
+  net = null;
+  assert.equal(await next('maps/io.jpg'), 'map for first', 'without a connection the old one is better than none');
+  net = page('second');
+  assert.equal(await next('maps/io.jpg'), 'map for second');
+  net = null;
+  assert.equal(await next('maps/io.jpg'), 'map for second');
+  assert.equal(stores.get('cetus-maps').size, 1, 'nobody needs both');
 });
 
 test('a new version that arrives while the server is in trouble does not take over, and the old one plays on', async () => {

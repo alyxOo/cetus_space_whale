@@ -26,6 +26,7 @@ export function createPhenomena(voyage, world) {
   const seed = voyage.seed ?? 1;
   const entries = PHENOMENA[voyage.id] ?? inventLandmarks(seed, world);
   const list = entries.map((entry, i) => build(entry, i, { seed, world })).filter(Boolean);
+  const galaxy = list.find(({ thing }) => thing.hides); // no sky has two of them
   const handlers = [];
   const tellers = list.map((item) => (event, details) => handlers.forEach((handle) => handle(event, { ...details, phenomenon: item })));
   const q = v3();
@@ -37,6 +38,8 @@ export function createPhenomena(voyage, world) {
 
   return {
     list,
+    /** { position, radius } of the picture around the black hole, which hides the gas behind it, or null if there is none */
+    blackHole: galaxy ? { position: galaxy.position, radius: galaxy.thing.hides * galaxy.scale } : null,
     /** handle(event, { phenomenon, strength? }) hears of: sweep, ride, portal, meteors, record */
     on: (handle) => handlers.push(handle),
     /** eye: position of the camera, player: { position, forward, voice } */

@@ -52,6 +52,7 @@ export { wormhole } from './wormhole.js';
  * @property {(p: Vector3, out: Vector3) => Vector3} [current] writes how fast a swimmer at p is carried along into out, which is 0 0 0 before
  * @property {(p: Vector3) => number} [room] free space at p, so that one slows down near it
  * @property {(p: Vector3, forward: Vector3) => { position: Vector3, direction: Vector3 } | null} [portal] where you come out if you swim in at p
+ * @property {number} [hides] the radius of the picture around a black hole, which hides the clouds of gas behind it
  * @property {() => void} [begin] starts its show right away
  * @property {() => void} dispose
  */

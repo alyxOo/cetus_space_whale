@@ -289,6 +289,11 @@
   top: 14px;
   translate: -50% 0;
   text-align: center;
+  transition: opacity 0.3s;
+}
+/* the news of a phone stands up there, and would lie over the name */
+[data-device='touch'] #hud.telling #target.high p {
+  opacity: 0;
 }
 #target[data-side='left'] p {
   top: -24px;

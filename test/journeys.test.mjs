@@ -434,3 +434,62 @@ test('whoever only chooses another animal on the title has not begun a voyage', 
   assert.ok(progress.saved('solar', 1));
   assert.equal(progress.lineOf('solar', 1), texts.voyages.solar.count(1));
 });
+
+/** the game builds something, and the test waits until that is on the screen */
+async function shown(name) {
+  while (menus.open !== name) await new Promise((go) => setTimeout(go, 5));
+}
+
+test('a world that has heard a part of a song is still half awake at the next visit, and other graphics change nothing but the picture', async () => {
+  await game.start({ voyage: 'cetus', fresh: true });
+  const mira = placeOf('mira');
+  const sing = (seconds) => {
+    state.song = 100;
+    hands.sing = true;
+    run(seconds);
+    hands.sing = false;
+    run(1);
+  };
+  putOver(mira, 900);
+  sing(4);
+  const { wake } = mira;
+  assert.ok(wake > 0.1 && wake < 0.9, wake);
+  menus.handlers.setCourse('menkar');
+  game.pause(true);
+  const place = game.player.position.clone();
+  game.change('detail', state.detail === 'low' ? 'mid' : 'low');
+  await shown('graphics');
+  assert.notEqual(placeOf('mira'), mira, 'it was built anew');
+  assert.ok(Math.abs(placeOf('mira').wake - wake) < 1e-3, placeOf('mira').wake);
+  assert.ok(placeOf('mira').wakeFrom.angleTo(mira.wakeFrom) < 1e-3, 'its colours come from the same side');
+  assert.equal(game.parts.rules.marked?.thing, placeOf('menkar'), 'the sign still shows the way');
+  assert.ok(game.player.position.distanceTo(place) < 100 && state.mode === 'paused');
+  game.pause(false);
+  game.leave();
+  await game.start({ voyage: 'solar' });
+  game.leave();
+  await game.start({ voyage: 'cetus' });
+  assert.ok(Math.abs(placeOf('mira').wake - wake) < 1e-3, placeOf('mira').wake);
+  putOver(placeOf('mira'), 900);
+  sing(40);
+  assert.ok(placeOf('mira').awake && !state.half.size, 'and the rest of the song is enough');
+  game.leave();
+});
+
+test('a voyage that was begun anew on another device begins anew here', async () => {
+  const { store } = await import('../src/core/store.js');
+  const { slotOf, takeIn } = await import('../src/play/state.js');
+  await game.start({ voyage: 'cetus' });
+  game.parts.rules.wakeUp(placeOf('menkar'));
+  game.leave();
+  assert.ok(placeOf('menkar').awake);
+  const { again } = state;
+  store.set(slotOf('cetus', 1), { awake: ['diphda'], visited: [], krill: 0, seconds: 9, finished: false, again: again + 1 });
+  takeIn(); // see savefile/load.js
+  menus.handlers.restored();
+  await shown('title');
+  assert.ok(!placeOf('menkar').awake && placeOf('diphda').awake);
+  await game.start({ voyage: 'cetus', fresh: true });
+  assert.equal(state.again, again + 2);
+  game.leave();
+});

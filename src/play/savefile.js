@@ -165,7 +165,7 @@ export function createSaveFile({ show, restored, change }) {
       const { problem, entries } = await read(source).catch(() => ({ problem: 'broken' }));
       if (problem) news = words[problem];
       else {
-        take(entries);
+        take(entries, true);
         news = words.loaded(tally(entries));
       }
       show();

@@ -1,9 +1,9 @@
 // A comet on a long round trip between the worlds. The blue tail of gas points straight away from the sun, the pale one of dust
 // lags behind and curls. Inside the tails you are carried along with the comet.
-import { CatmullRomCurve3 } from 'three';
 import { max, min, v3 } from '../../core/math.js';
 import { byTier, shared } from '../../render/stage.js';
 import { createStone, TURN } from '../stone.js';
+import { createPath } from './comet/path.js';
 import { createBeam } from './parts/beam.js';
 import { createGlow } from './parts/glow.js';
 import { addPart, createGroup, disposeGroup, keepOut } from './parts/space.js';
@@ -46,16 +46,10 @@ const addJets = (parent) =>
   });
 
 /** path: places on its way, as [x, y, z]. start: where on it the comet begins, 0..1 */
-export function comet({ path, start = 0, scale }, { random }) {
+export function comet({ path, start = 0, scale }, { random, world }) {
   const group = createGroup(v3(), scale);
   const { position } = group; // the group travels
-  const curve = new CatmullRomCurve3(
-    path.map(([x, y, z]) => v3(x, y, z)),
-    true,
-    'centripetal',
-  );
-  curve.arcLengthDivisions = 400;
-  const whole = curve.getLength();
+  const way = createPath(path, world.bodies);
   const velocity = v3();
   const away = v3(1, 0, 0);
   const side = v3(0, 1, 0);
@@ -109,8 +103,8 @@ export function comet({ path, start = 0, scale }, { random }) {
   let share = start % 1;
   let since = 0;
   const settle = () => {
-    curve.getPointAt(share, position);
-    curve.getTangentAt(share, velocity).multiplyScalar(SPEED);
+    way.at(share, position);
+    way.along(share, velocity).multiplyScalar(SPEED);
     away.copy(position).sub(shared.uSunP.value).normalize();
     // side: against the direction of travel, at right angles to the tail
     side.copy(velocity).negate().addScaledVector(away, velocity.dot(away)).normalize();
@@ -129,7 +123,7 @@ export function comet({ path, start = 0, scale }, { random }) {
     grainsWithin: GAS, // to the end of its tails
     /** events: 'ride' when you come into a tail */
     update(dt, eye, player, tell) {
-      share = (share + (SPEED * scale * dt) / whole) % 1;
+      share = (share + (SPEED * scale * dt) / way.whole) % 1;
       settle();
       since += dt;
       const inTail = player && max(gas.at(player.position).depth, dust.at(player.position).depth) > 0.3;

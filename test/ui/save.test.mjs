@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, afterEach, before, test } from 'node:test';
 import { pack, unpack } from '../../src/play/savefile.js';
+import { isMissing as skip } from '../chrome.mjs';
 import { claimSlot } from '../slots.mjs';
 import { createPage, open } from './page.mjs';
 
-const skip = !fs.existsSync('/usr/bin/google-chrome') && 'needs Chrome';
 const NAME = 'cetus-space-whale-save.json';
 /** a player with three worlds, one friend and the orca as last animal */
 const PROGRESS = {
@@ -243,7 +243,10 @@ test('inside an artifact the row lights up when the host is there, and asks righ
   });
   // the page around it has another origin, as in Claude
   await page.route('http://claude.test/', (route) =>
-    route.fulfill({ contentType: 'text/html', body: '<iframe src="http://lab.test/" style="width:1100px;height:650px"></iframe>' }),
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><iframe src="http://lab.test/" style="width:1100px;height:650px"></iframe>',
+    }),
   );
   await page.goto('http://claude.test/');
   const frame = page.frames().at(-1);
@@ -326,7 +329,7 @@ test('in a frame that forbids everything the save goes out and in as text', { sk
   await page.route('http://lab.test/frame', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<iframe sandbox="allow-scripts" src="/" style="width:1100px;height:650px"></iframe>',
+      body: '<!doctype html><iframe sandbox="allow-scripts" src="/" style="width:1100px;height:650px"></iframe>',
     }),
   );
   await page.goto('http://lab.test/frame');

@@ -84,7 +84,7 @@ One unit of the game is 1.1 metres. `length` and `males` stand in `src/data/spec
 - **Speed.** 2.09 m/s with 0.24 tail beats a second on the way, 2.81 m/s with 0.34 in a lunge, up to about 9 m/s on record ([Gough 2021][gough]).
 - **Rest and dives.** In calm water they lie at the surface like logs and take few breaths ([Lyamin et al.][lyamin]). Minutes: not found. Mothers with calves rested about 26 percent of the time on the breeding grounds, an older result cited by [Videsen 2017][videsen]. Two tagged whales dived for 2 to 6 min ([Discover Animals 2025][dolphinplay]).
 - **Song.** Mainly by males on the breeding grounds. Sounds form phrases, phrases form themes, themes form a song of a few to more than twenty minutes, repeated in sessions of more than 20 h. It changes over time within a population ([Stimpert 2012][stimpert]). An encyclopedia adds that whales of one area sing almost the same song at any time, but names no study for it ([Wikipedia][whalesong]).
-- **Skin.** Black or dark grey above, white below with a border that varies, white under the flippers. The underside of the tail goes from all black to all white and serves to tell them apart. Each knob on the head carries a hair. Flippers reach a third of the body length ([FAO guide][fao]).
+- **Skin.** Black or dark grey above, white below with a border that varies, white under the flippers. The underside of the tail goes from all black to all white and serves to tell them apart. Each knob on the head carries a hair. Flippers reach a third of the body length ([FAO guide][fao]). 9 to 11 knobs stand on the front edge of a flipper over the joints of the hand. The first and the fourth are the largest, toward the tip they shrink and move closer together ([Fish et al. 2011][knobs]).
 - **Not found.** Eyes, share of the day for travel, feeding and play.
 
 ## Blue whale, `bluewhale`
@@ -419,7 +419,7 @@ Opened and used:
 26. [Scalloped hammerhead, Save Our Seas Foundation][saveourseas]
 27. [McComb, Tricas and Kajiura 2009, what hammerheads see][mccomb]
 28. [Scalloped hammerheads on their side, Animal Biotelemetry 2020][royer]
-29. [Stevens 2016, mantas of the Maldives, thesis, University of York][stevens], first quarter, and a [key to reef manta and giant manta, copy at Zenodo][mantakey]
+29. [Stevens 2016, mantas of the Maldives, thesis, University of York][stevens], first quarter, and [Marshall, Compagno and Bennett 2009, Zootaxa 2301][mantakey], their key to reef manta and giant manta as a copy at Zenodo
 30. [A hitchhiker guide to manta rays, PLoS ONE 2021][hitchhiker], first 60 percent
 31. [Behaviour of manta and devil rays, Manta Trust][mantatrust]
 32. [The larynx of baleen whales, Nature 2024][nature], abstract and captions only
@@ -436,6 +436,7 @@ Opened and used:
 43. [Miller et al. 2004, orcas that answer with the same call, Animal Behaviour][millercalls], abstract
 44. [Au and Lammers, chapter on the acoustics of whales and dolphins in a handbook][aulammers], first three quarters
 45. [Blackwell et al. 2018, clicks, buzzes and calls of narwhals, PLoS ONE][blackwell]
+46. [Fish, Weber, Murray and Howle 2011, the knobs on the flippers of humpbacks, Integrative and Comparative Biology][knobs]
 
 Found by search and read in excerpts only, for the table of food, the tusks and single facts:
 
@@ -492,6 +493,7 @@ Found by search and read in excerpts only, for the table of food, the tusks and 
 [hitchhiker]: https://pmc.ncbi.nlm.nih.gov/articles/PMC8279400
 [mantatrust]: https://mantatrust.org/mobulid-behavioural-ecology
 [mantakey]: https://zenodo.org/records/5626487
+[knobs]: https://apps.dtic.mil/sti/pdfs/ADA555120.pdf
 [reefmanta]: https://en.wikipedia.org/wiki/Reef_manta_ray
 [nature]: https://www.nature.com/articles/s41586-024-07080-1.pdf
 [smithsonianmag]: https://www.smithsonianmag.com/smart-news/scientists-discover-how-some-whales-can-sing-while-holding-their-breath-underwater-180983836/

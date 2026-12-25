@@ -88,6 +88,7 @@ export function createHud() {
       lessons.update(dt);
       arrival.update(dt);
       setClass(hud, 'naming', arrival.isShown);
+      setClass(hud, 'telling', news.isShown);
     },
   };
 }

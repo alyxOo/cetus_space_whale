@@ -11,4 +11,4 @@
 | Exo 2                                                                | Natanael Gama                                                                                  | [SIL Open Font License 1.1](https://openfontlicense.org/)  |
 | Mr Dafoe                                                             | Alejandro Paul (Sudtipos)                                                                      | [SIL Open Font License 1.1](https://openfontlicense.org/)  |
 
-The maps were scaled, sharpened and lit anew for this game. What was looked up about the behaviour of the animals, with links, stands in [research/animals.md](research/animals.md), and what could not be confirmed is marked there.
+The maps were scaled, sharpened and lit anew for this game. What was looked up about the behaviour of the animals, with links, stands in [research/animals.md](research/animals.md), the sources of the facts about space in [research/space.md](research/space.md). What could not be confirmed is marked there.

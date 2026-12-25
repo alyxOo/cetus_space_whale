@@ -1,10 +1,10 @@
-// Runs the whole game in Chrome with its clock in our hands: node test/game.mjs test/plays/name.mjs [width height] [key=value ...]
+// Runs the whole game in Chrome, or in another browser (see test/chrome.mjs), with its clock in our hands: node test/game.mjs test/plays/name.mjs [width height] [key=value ...]
 // page=shots/other.html plays another build than shots/test.html
 // steady=1 takes chance and real time out of it, so that two runs are the same down to the last number
 // The play gets { page, complete(), run(seconds, step), shot(name), game(fn, ...args), check(name, ok, value), log } and can press real keys through page.
 import fs from 'node:fs';
 import path from 'node:path';
-import { isHarmless, launch } from './chrome.mjs';
+import { fingers, isHarmless, launch } from './chrome.mjs';
 import { claimSlot } from './slots.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -16,8 +16,7 @@ const release = await claimSlot();
 const browser = await launch({ real: true });
 const context = await browser.newContext({
   viewport: { width, height },
-  hasTouch: !!options.touch,
-  isMobile: !!options.touch,
+  ...fingers(!!options.touch),
   deviceScaleFactor: Number(options.density ?? 1),
 });
 const page = await context.newPage();
@@ -27,7 +26,7 @@ page.on('console', (m) => {
   if (m.type() === 'log') console.log('  page:', m.text());
   else if (!isHarmless(m.text())) problems.push(m.type() + ': ' + m.text().slice(0, 1500));
 });
-page.on('pageerror', (e) => problems.push('PAGE ERROR ' + e.stack.slice(0, 1500)));
+page.on('pageerror', (e) => problems.push('PAGE ERROR ' + `${e.message}\n${e.stack}`.slice(0, 1500)));
 await page.route('**/*', (route) => {
   const url = new URL(route.request().url());
   if (url.host !== 'game.test') return route.abort();
@@ -51,7 +50,8 @@ const ready = await page
   })
   .then(() => true)
   .catch(() => false);
-console.log(ready ? `ready after ${((Date.now() - began) / 1000).toFixed(1)} s` : 'NEVER READY');
+if (ready) console.log(`ready after ${((Date.now() - began) / 1000).toFixed(1)} s`);
+else problems.push('NEVER READY');
 const game = (fn, ...args) => page.evaluate(fn, ...args);
 const tools = {
   page,

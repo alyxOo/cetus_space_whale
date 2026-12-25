@@ -53,6 +53,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
     const spent = min(SONG.spend * dt, state.song, (1 - hearing.wake) * whole + 0.01);
     state.song -= spent;
     hearing.wake = min(1, hearing.wake + spent / whole);
+    state.half.set(hearing.id, hearing.wake);
     if (hearing.wake >= 0.999) onAwake(hearing);
   }
   function remind(dt) {

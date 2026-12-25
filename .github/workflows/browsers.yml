@@ -1,0 +1,52 @@
+# Plays the game in Firefox and in WebKit, the engine of Safari. Start it by hand: Actions, browsers, Run workflow.
+name: browsers
+on:
+  workflow_dispatch:
+  push:
+    branches: [version-2] # TRIAL
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      BROWSER: ${{ matrix.browser }}
+      SCREEN: ${{ matrix.browser == 'firefox' && 'xvfb-run -a' || '' }} # without a screen Firefox has no WebGL
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run build -- --test
+      - run: $SCREEN node test/release.mjs
+      - name: plays
+        if: always()
+        run: |
+          failed=0
+          for play in "keys" "touch 390 844 touch=1" "flow" "save" "away" "graphics quick=1" "places at=earth,saturn,triton"; do
+            set -- $play
+            echo "== $play"
+            $SCREEN node test/game.mjs "test/plays/$1.mjs" "${@:2}" || failed=1
+          done
+          exit $failed
+      - if: always()
+        run: $SCREEN node --test --test-concurrency=1 test/ui/*.test.mjs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: shots/*.jpg
+          if-no-files-found: ignore
+      - if: always() # small, for whoever only reads the log
+        run: for picture in shots/*.jpg; do echo "PICTURE $picture $(base64 -w 0 "$picture")"; done

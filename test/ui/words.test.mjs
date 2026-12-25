@@ -1,11 +1,10 @@
 // What the display and the menus say has to be true: which world a song wakes, whose news it is, and what a button leads to.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { after, before, beforeEach, test } from 'node:test';
+import { isMissing as skip } from '../chrome.mjs';
 import { claimSlot } from '../slots.mjs';
 import { createPage, open } from './page.mjs';
 
-const skip = !fs.existsSync('/usr/bin/google-chrome') && 'needs Chrome';
 const FINISHED = { awake: ['diphda', 'mira'], visited: ['diphda', 'mira'], krill: 900, seconds: 4000, finished: true };
 let browser;
 let page;

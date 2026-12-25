@@ -264,6 +264,35 @@ test('time, krill and the finale of a voyage come from the side that is further'
   assert.deepEqual(rest(merge(far, longer)['voyage-cetus']), [3, 601, false]);
 });
 
+test('whoever starts a voyage over gives it up on every device, but a file picked by hand brings it back', () => {
+  const old = { 'voyage-cetus': voyage(['mira', 'menkar'], ['mira'], 4000, 900, true) };
+  const anew = { 'voyage-cetus': { ...voyage(['diphda'], ['diphda'], 60, 5), again: 1 } };
+  assert.deepEqual(merge(anew, old), anew);
+  assert.deepEqual(merge(old, anew), anew);
+  assert.deepEqual(merge(old, anew, true), anew, 'also by hand, because it is the later one');
+  assert.equal(weight('voyage-cetus', old['voyage-cetus'], anew['voyage-cetus']), 0, 'nobody misses what was given up');
+  assert.equal(
+    weight('voyage-cetus', { ...voyage([], [], 0, 0), again: 1 }, old['voyage-cetus']),
+    1,
+    'but the other device has to hear of it',
+  );
+  assert.equal(weight('voyage-cetus', anew['voyage-cetus'], old['voyage-cetus']), 2);
+  const back = merge(anew, old, true)['voyage-cetus'];
+  assert.deepEqual(back, { ...voyage(['diphda', 'mira', 'menkar'], ['diphda', 'mira'], 4000, 900, true), again: 2 });
+  assert.deepEqual(merge(anew, { 'voyage-cetus': back })['voyage-cetus'], back, 'and then it stays on every device');
+});
+
+test('a world that has heard a part of a song stays half awake, as far as the better of both sides', () => {
+  const here = { 'voyage-cetus': { ...voyage([], [], 10, 0), half: { mira: 0.3, menkar: 0.9 } } };
+  const there = { 'voyage-cetus': { ...voyage(['menkar'], [], 5, 0), half: { mira: 0.6, diphda: 0.1 } } };
+  for (const both of [merge(here, there), merge(there, here)]) assert.deepEqual(both['voyage-cetus'].half, { mira: 0.6, diphda: 0.1 });
+  const slot = 'voyage-cetus';
+  const odd = { mira: 0.5, menkar: 1, diphda: 0, tauCeti: '0.5', earth: 0.5, nowhere: 0.5, xiCeti: -1, ['__proto__']: 0.5 };
+  assert.deepEqual(check({ [slot]: { ...voyage([], [], 1, 1), half: odd } })[slot].half, { mira: 0.5 });
+  assert.equal('half' in check({ [slot]: { ...voyage(['mira'], [], 1, 1), half: { mira: 0.5 } } })[slot], false, 'it is awake already');
+  for (const again of [-1, 'x', 1e9, null]) assert.equal('again' in check({ [slot]: { ...voyage([], [], 1, 1), again } })[slot], false);
+});
+
 test('further means: finale, worlds, time, krill, in this order', () => {
   const order = [
     undefined,

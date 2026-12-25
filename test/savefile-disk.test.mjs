@@ -436,9 +436,29 @@ test('what was given up on purpose does not come back out of its own file', asyn
   assert.equal(saving.note, words.asks);
   await saving.started();
   await wait(0);
-  assert.equal(lastFile(file)['voyage-cetus'], undefined);
+  assert.deepEqual(lastFile(file)['voyage-cetus'], { awake: [], visited: [], krill: 0, seconds: 0, finished: false, again: 1 });
   assert.equal(state.awake.size, 0);
   assert.equal(page.restored, 0);
+});
+
+test('whoever starts over on one computer finds it like that on the other one', async () => {
+  const file = createFile();
+  const { page, saving } = openPage({ picker: () => file });
+  await saving.turn(true);
+  wake('mira');
+  await wait(0);
+  file.permission = 'prompt';
+  await wait(20);
+  const { entries } = await unpack(file.texts.at(-1));
+  const anew = { awake: [], visited: [], krill: 0, seconds: 0, finished: false, again: 1 };
+  file.texts.push(pack({ ...entries, 'voyage-cetus': anew }, new Date('2026-12-26T10:00:00Z')));
+  wake('menkar'); // the browser asks for the file again
+  await wait(0);
+  await saving.started();
+  await wait(0);
+  assert.deepEqual([state.awake.size, state.again], [0, 1]);
+  assert.equal(page.restored, 1);
+  assert.deepEqual(lastFile(file)['voyage-cetus'], anew);
 });
 
 test('it knows when a new file could replace the only copy of what a player has done', async () => {

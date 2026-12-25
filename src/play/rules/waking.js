@@ -23,6 +23,7 @@ export function createWaking({ world, flight, effects, audio, life, hud, view, c
     body.wake = 1;
     body.awake = true;
     state.awake.add(body.id);
+    state.half.delete(body.id);
     constellation?.wake(body.id, atOnce);
   }
   function shine({ position, radius, air }) {
@@ -69,11 +70,11 @@ export function createWaking({ world, flight, effects, audio, life, hud, view, c
       saveVoyage();
       progress.check(FINALE);
     },
-    /** worlds that were awake when you left */
+    /** worlds that were awake when you left, or had heard a part of a song */
     restore() {
-      for (const id of state.awake) {
-        const body = world.bodies.find((o) => o.id === id);
-        if (body) setAwake(body, true);
+      for (const body of world.bodies) {
+        if (state.awake.has(body.id)) setAwake(body, true);
+        else if (body.sleeps && !body.awake) body.wake = state.half.get(body.id) ?? 0;
       }
       shared.uLife.value = progress.share(); // also when nothing is awake: the voyage before may have left a bright sky behind
       if (state.finished) constellation?.finale(Infinity);
