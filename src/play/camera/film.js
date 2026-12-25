@@ -31,34 +31,45 @@ export function createFilm(rig, chase) {
   let shot = SHOTS[0];
   let last = null;
   let seconds = 0;
+  let view = null; // what the last picture showed: showWaking, showTwo or showShot
+  const picture = { from: v3(), turn: new Quaternion(), lens: 50 }; // and how it was taken, seen from the animal
   const cut = { mix: 1, from: v3(), turn: new Quaternion(), lens: 50 };
   const place = v3(); // where the camera is, when it swims along by itself
   const a = v3();
   const b = v3();
   const c = v3();
-  const q = new Quaternion();
 
+  function keepPicture() {
+    picture.from.copy(camera.position).sub(flight.animal.position);
+    picture.turn.copy(camera.quaternion);
+    picture.lens = camera.fov;
+  }
+  /** glide from the last picture to whatever is shown from now on */
+  function beginCut() {
+    cut.from.copy(picture.from);
+    cut.turn.copy(picture.turn);
+    cut.lens = picture.lens;
+    cut.mix = 0;
+  }
   function nextShot(scene) {
     const fitting = SHOTS.filter((one) => one !== shot && one !== last && one.scenes.includes(scene));
     if (fitting.length) {
-      cut.from.copy(camera.position).sub(flight.animal.position);
-      cut.turn.copy(camera.quaternion);
-      cut.lens = camera.fov;
-      cut.mix = 0;
+      beginCut();
       last = shot;
       shot = chance.pick(fitting);
     }
     seconds = 0;
   }
-  /** the camera swims along and drifts toward its place, however fast the animal is */
-  function travel(goal, dt, rate) {
-    if (place.distanceTo(flight.animal.position) > LOST * rig.size) place.copy(goal);
-    place.addScaledVector(flight.velocity, dt).lerp(goal, 1 - exp(-dt * rate));
+  /** the camera swims along and drifts toward its place, however fast the animal is. isNew: it begins there */
+  function travel(goal, dt, rate, isNew) {
+    place.addScaledVector(flight.velocity, dt);
+    if (isNew || place.distanceTo(flight.animal.position) > LOST * rig.size) place.copy(goal);
+    else place.lerp(goal, 1 - exp(-dt * rate));
     camera.position.copy(rig.outside(place));
   }
 
   /** keeps a waking world in the picture */
-  function showWaking(dt, waking) {
+  function showWaking(dt, { waking }, isNew) {
     const { size } = rig;
     const p = flight.animal.position;
     rig.follow(1.6, dt);
@@ -68,13 +79,13 @@ export function createFilm(rig, chase) {
       .addScaledVector(a, 30 * size)
       .addScaledVector(c, sin(now() * 0.11) * 22 * size)
       .addScaledVector(UP, 9 * size);
-    travel(b, dt, 1.5);
+    travel(b, dt, 1.5, isNew);
     camera.up.copy(flight.up);
     camera.lookAt(b.copy(p).addScaledVector(a.subVectors(waking.position, p).normalize(), 7 * size));
     camera.fov = clamp(rig.lens + 6, 56, 84);
   }
   /** two animals side by side, and room for the larger one */
-  function showTwo(dt, other) {
+  function showTwo(dt, { other }, isNew) {
     const size = sqrt(rig.size * max(rig.size, other.spec.view));
     const p = flight.animal.position;
     rig.follow(1.2, dt);
@@ -86,14 +97,18 @@ export function createFilm(rig, chase) {
       .addScaledVector(c, -(16 * size + apart * 0.8))
       .addScaledVector(forward, 10 * size)
       .addScaledVector(above, 5 * size);
-    travel(b, dt, 1.3);
+    travel(b, dt, 1.3, isNew);
     camera.up.copy(above);
     camera.lookAt(a);
     camera.fov = clamp(rig.lens - 6, 40, 70);
   }
-  function showShot(dt) {
+  function showShot(dt, how) {
     const { size } = rig;
     const { place: at, look, lens } = shot;
+    if (!at) {
+      chase(dt, how);
+      return void place.copy(camera.position);
+    }
     rig.follow(1.5, dt);
     const drift = seconds * 0.35;
     const wide = screen.tall ? 1.35 : 1;
@@ -111,13 +126,13 @@ export function createFilm(rig, chase) {
   /** glides from the last shot to this one */
   function mix(dt) {
     if (cut.mix >= 1) return;
+    const before = ease(cut.mix);
     cut.mix = min(1, cut.mix + dt / CUT);
     const t = ease(cut.mix);
     a.copy(camera.position);
-    q.copy(camera.quaternion);
     camera.position.copy(flight.animal.position).add(cut.from).lerp(a, t);
     rig.outside(camera.position);
-    camera.quaternion.slerpQuaternions(cut.turn, q, t);
+    rig.turnOn(cut.turn, before, t);
     camera.fov = lerp(cut.lens, camera.fov, t);
   }
   return {
@@ -125,6 +140,7 @@ export function createFilm(rig, chase) {
     restart() {
       shot = SHOTS[0];
       seconds = 0;
+      view = null;
       cut.mix = 1;
     },
     /** how: { scene, waking, other, isGliding }, see play/camera.js. isGliding: it still comes from another view */
@@ -134,14 +150,15 @@ export function createFilm(rig, chase) {
       seconds += dt;
       const isOver = seconds > (shot.seconds ?? LONG) || (seconds > SHORT && !shot.scenes.includes(scene));
       if (isOver && !isGliding && cut.mix >= 1) nextShot(scene);
-      if (waking && world.altitude(p, waking) < waking.radius * 1.3) showWaking(dt, waking);
-      else if (other && other.position.distanceTo(p) < 90 * sqrt(rig.size * max(rig.size, other.spec.view))) showTwo(dt, other);
-      else if (shot.place) showShot(dt);
-      else {
-        chase(dt, how);
-        place.copy(camera.position);
-      }
+      const isWaking = waking && world.altitude(p, waking) < waking.radius * 1.3;
+      const areTwo = other && other.position.distanceTo(p) < 90 * sqrt(rig.size * max(rig.size, other.spec.view));
+      const next = isWaking ? showWaking : areTwo ? showTwo : showShot;
+      const isNew = next !== view;
+      if (isNew && view) beginCut();
+      view = next;
+      view(dt, how, isNew);
       mix(dt);
+      keepPicture();
     },
   };
 }

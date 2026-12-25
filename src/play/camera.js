@@ -27,7 +27,6 @@ export function createCamera({ world, flight, camera, screen }) {
   let moment = 0; // seconds in the finale
   const place = v3(); // where the animal was when the last picture was taken
   const a = v3();
-  const q = new Quaternion();
 
   function keepPicture() {
     cut.from.copy(camera.position).sub(flight.animal.position);
@@ -43,25 +42,28 @@ export function createCamera({ world, flight, camera, screen }) {
   }
   function mix(dt) {
     if (cut.mix >= 1) return;
+    const before = ease(cut.mix);
     cut.mix = min(1, cut.mix + dt / cut.seconds);
     const t = ease(cut.mix);
     a.copy(camera.position);
-    q.copy(camera.quaternion);
     camera.position.copy(flight.animal.position).add(cut.from).lerp(a, t);
     rig.outside(camera.position);
-    camera.quaternion.slerpQuaternions(cut.turn, q, t);
+    rig.turnOn(cut.turn, before, t);
     camera.fov = lerp(cut.lens, camera.fov, t);
   }
   /** slowly away from the last picture of the voyage */
   function finale(dt) {
+    const before = smoothstep(0, 6, moment);
     moment += dt;
     stage.finale();
     const t = smoothstep(0, 7.5, moment);
     if (t >= 1) return;
     a.copy(camera.position);
-    q.copy(camera.quaternion);
-    camera.position.lerpVectors(cut.from, a, t * t * (1.6 - 0.6 * t));
-    camera.quaternion.slerpQuaternions(cut.turn, q, smoothstep(0, 6, moment));
+    camera.position
+      .copy(flight.animal.position)
+      .add(cut.from)
+      .lerp(a, t * t * (1.6 - 0.6 * t));
+    rig.turnOn(cut.turn, before, smoothstep(0, 6, moment));
     camera.fov = lerp(cut.lens, camera.fov, t);
   }
   function swim(dt, how) {
@@ -111,8 +113,8 @@ export function createCamera({ world, flight, camera, screen }) {
     startFinale() {
       moment = 0;
       free.giveBack();
+      stage.beginFinale();
       keepPicture();
-      cut.from.copy(camera.position);
     },
     /**
      * Once per frame, when everything has moved. how: { mode, auto: the animal swims by itself, singing, touch: thumbs cover the lower corners,
