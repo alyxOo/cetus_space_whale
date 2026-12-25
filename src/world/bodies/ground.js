@@ -50,14 +50,18 @@ ${SHELL ? ICE.code : ''}
   vec4 m=uSharpen>.999?textureCube(uSharp,P):uSharpen>.001?mix(textureCube(uBase,P),textureCube(uSharp,P),uSharpen):textureCube(uBase,P);
   vec2 s=m.gb*2.-1.;
   vec3 D=P*uFine*(1.+vRise),alb=vec3(.2),glow=vec3(0.),fine=vec3(0.);
-  float e=high(m.r),grit=.5+(VOL(D*11.).g-.5)*.62*mid,rough=.7,gloss=.2,shade=1.,wet=0.;
+  float e=high(m.r),grit=.5,rough=.7,gloss=.2,shade=1.,wet=0.;
+  bool isFloor=${SEA || SHELL ? SEABED.isFloor : 'false'}; // it paints itself, so none of this would be seen
+  if(!isFloor){
+    grit+=(VOL(D*11.).g-.5)*.62*mid;
 #ifdef SOLID_GROUND
-  grit+=(VOL(D*47.).g-.5)*.60*nearer+(VOL(D*190.).g-.5)*.60*close;
-  if(near>0.)fine+=slope(D*13.)*1.5*near;
-  if(nearer>0.)fine+=slope(D*41.)*1.5*nearer;
-  if(close>0.)fine+=slope(D*150.)*1.1*close;
+    if(near>0.)fine+=slope(D*13.)*1.5*near;
+    if(nearer>0.){grit+=(VOL(D*47.).g-.5)*.60*nearer;fine+=slope(D*41.)*1.5*nearer;}
+    if(close>0.){grit+=(VOL(D*190.).g-.5)*.60*close;fine+=slope(D*150.)*1.1*close;}
 #endif
-  {${colour}}
+  }
+  // a photograph is read everywhere, for it needs to know what lies beside each point
+  ${map ? '' : 'if(!isFloor)'}{${colour}}
 #if defined(SEA)||defined(SHELL)
   ${SEABED.code}
 #endif
