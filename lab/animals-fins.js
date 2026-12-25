@@ -1,6 +1,7 @@
 // close looks at the fins, on sheets of six. options: species=, sheets=flipper,back,tail,player,moves,joint detail=low age=calf seed= skin= sun=x,y,z
 // player: what you see while you swim as this animal. moves: it swims, turns and rolls. joint: the side fin as far as it goes. still=1: as it was built, without any movement
 // show=G|N|c shows the normals of the shape, those with the relief of the skin, or the bare colour. zoom= comes closer. grid=1x1 only=4 draws one picture of the sheet
+// glow=1 the light that only the player has, tag= a word for the names of the pictures
 import { camera, canvas, done, draw, look, options, renderer, shared, THREE } from './kit.js';
 import { paintCube } from '../src/render/bake.js';
 import { createAnimal } from '../src/life/animal.js';
@@ -32,10 +33,9 @@ for (const name of names) {
   animal.uniforms.uGlow.value = +(options.glow ?? 0);
   if (options.show) {
     const { material } = animal.mesh;
-    material.fragmentShader = material.fragmentShader.replace(
-      'SOLID(deep(o,vW));}',
-      `SOLID(${options.show === 'c' ? 'c' : options.show + '*.5+.5'});}`,
-    );
+    const lit = 'SOLID(deep(o,vW));'; // how the skin ends in life/animal/look.js
+    if (!material.fragmentShader.includes(lit)) throw new Error('the shader of the animals ends in another way now');
+    material.fragmentShader = material.fragmentShader.replace(lit, `SOLID(${options.show === 'c' ? 'c' : options.show + '*.5+.5'});`);
   }
   const L = animal.length;
   camera.near = L * 0.002;
