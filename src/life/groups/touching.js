@@ -70,8 +70,8 @@ const isFree = ({ calf, whim }) => !calf && !whim.lasts;
 /** free water between two that swim side by side. Infinity if one is ahead of the other or above it */
 function gapBeside(a, b, L) {
   if (abs(target.copy(b.position).sub(a.position).dot(a.forward)) > 0.6 * L) return Infinity;
-  const { gap, y } = closeness(a, b);
-  return abs(y) > 0.8 ? Infinity : gap;
+  const { gap, x, y, z } = closeness(a, b);
+  return abs(target.set(x, y, z).dot(a.up)) > 0.8 ? Infinity : gap;
 }
 function closestToYou({ members, L }, player) {
   let best = null;

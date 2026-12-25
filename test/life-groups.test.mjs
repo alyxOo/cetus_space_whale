@@ -1,11 +1,12 @@
 // The social life without a picture: distances, answers, coming and going, and what it costs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { createRandom } from '../src/core/random.js';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { createCalf } from '../src/life/calf.js';
 import { SHAPES } from '../src/life/groups/shapes.js';
+import { planTouch } from '../src/life/groups/touching.js';
 import { WHIMS } from '../src/life/groups/whims.js';
 import { attend, begin, createGroup, createScene, hear, isBound, meet, merge, settle, split, updateGroup } from '../src/life/groups.js';
 import { createAnswers } from '../src/life/life/answers.js';
@@ -151,6 +152,29 @@ test('whoever leaves you swims on and does not turn round', () => {
       });
       assert.ok(turn < 1.3, `${mood}, seed ${seed}: they turn by ${((turn * 180) / Math.PI).toFixed(0)} degrees`);
     }
+});
+
+test('two touch side by side and not one above the other, wherever on a planet they are', () => {
+  const ahead = new Vector3(0, 0, 1);
+  for (const up of [new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(-0.6, -0.8, 0)]) {
+    const left = new Vector3().crossVectors(up, ahead);
+    const touches = (way) => {
+      const { group, scene, player } = stage('orca', 'humpback', { count: 2 });
+      scene.follow(DT, player, null);
+      begin(group, 'social', 1e9);
+      const [a, b] = group.members.map(({ body }) => body);
+      for (const body of [a, b]) {
+        body.heading.setFromRotationMatrix(new Matrix4().makeBasis(left, up, ahead));
+        body.axes();
+      }
+      a.position.copy(up).multiplyScalar(1500);
+      b.position.copy(a.position).addScaledVector(way, 0.4 * group.L);
+      for (let i = 0; i < 30 && !group.contact; i++) planTouch(group, scene);
+      return !!group.contact;
+    };
+    assert.ok(touches(left), `side by side, up is ${up.toArray()}`);
+    assert.ok(!touches(up), `above each other, up is ${up.toArray()}`);
+  }
 });
 
 test('a long song is answered again and again', () => {
