@@ -66,11 +66,14 @@ test('every lesson is taught at some moment, and learned by doing it', () => {
 function openDisplay() {
   const classes = new Set(['away']);
   const lesson = {
+    style: {},
     textContent: '',
     replaceChildren: (...words) => (lesson.textContent = words.join('')),
     classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) },
   };
-  globalThis.document = /** @type {any} */ ({ body: { dataset: { device: 'touch' } }, getElementById: () => lesson });
+  const range = { selectNodeContents() {}, getBoundingClientRect: () => ({ width: 200 }) };
+  const page = { body: { dataset: { device: 'touch' } }, getElementById: () => lesson, createRange: () => range };
+  Object.assign(globalThis, { document: page, getComputedStyle: () => ({ paddingLeft: '20px', paddingRight: '20px' }) });
   const lessons = createLessons({ announce() {}, isBusy: () => false });
   const shows = () => (classes.has('away') ? '' : lesson.textContent);
   const wait = (seconds) => {

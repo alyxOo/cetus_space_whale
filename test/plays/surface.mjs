@@ -44,13 +44,13 @@ export default async ({ game, shot, check, log, options }) => {
       },
       { at, side: Number(side), high: Number(high) },
     );
-  /** beside one of its geysers, volcanoes or whirls. False if there is none */
+  /** beside one of its geysers, volcanoes or whirls. Tells how many units high it throws somebody, or null if there is none */
   const goToVent = () =>
     game(() => {
       const { game } = window;
       const { world, flight, view } = game.parts;
       const [vent] = world.vents.list;
-      if (!vent) return false;
+      if (!vent) return null;
       const aside = vent.up.clone().cross({ x: 0, y: 1, z: 0 }).normalize();
       const { view: size } = game.player.spec;
       const spot = vent.place.clone().addScaledVector(aside, vent.wide + 90 * size);
@@ -58,7 +58,7 @@ export default async ({ game, shot, check, log, options }) => {
       flight.put(spot, vent.place.clone().addScaledVector(vent.up, 20));
       view.jump();
       for (let i = 0; i < 30; i++) game.tick(1 / 30);
-      return true;
+      return vent.high;
     });
   const found = await start();
   check(`${at} is in this voyage`, !!found, found ?? 'nobody knows it');
@@ -66,7 +66,8 @@ export default async ({ game, shot, check, log, options }) => {
   await shot(`${at}-${me}-start`);
   for (const name of (options.do ?? 'dive').split(',')) {
     const isGame = !['sing', 'look'].includes(name); // these are only swimming along, with and without a song
-    if (name === 'ride') check('it has something to ride on', await goToVent());
+    const high = name === 'ride' && (await goToVent());
+    if (name === 'ride') check('it has something to ride on', high !== null, high);
     const hasBegun = await game(
       ({ name, auto, isGame }) => {
         const { game } = window;
@@ -128,7 +129,7 @@ export default async ({ game, shot, check, log, options }) => {
     if (name === 'ride')
       check(
         'ride: it was thrown up',
-        seen.some(({ altitude }) => altitude > 110),
+        seen.some(({ altitude }) => altitude > high * 0.6),
       );
     check(`${name} comes to an end`, !seen.at(-1)?.isPlaying);
   }
