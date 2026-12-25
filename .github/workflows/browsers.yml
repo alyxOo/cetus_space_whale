@@ -16,7 +16,7 @@ jobs:
         browser: [firefox, webkit]
     name: ${{ matrix.browser }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       BROWSER: ${{ matrix.browser }}
     steps:
@@ -29,10 +29,16 @@ jobs:
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run build -- --test
       - run: xvfb-run -a node test/release.mjs
-      - if: always()
-        run: xvfb-run -a node test/game.mjs test/plays/keys.mjs
-      - if: always()
-        run: xvfb-run -a node test/game.mjs test/plays/touch.mjs 390 844 touch=1
+      - name: plays
+        if: always()
+        run: |
+          failed=0
+          for play in "keys" "touch 390 844 touch=1" "flow" "save" "away" "graphics quick=1" "places at=earth,saturn,triton"; do
+            set -- $play
+            echo "== $play"
+            xvfb-run -a node test/game.mjs "test/plays/$1.mjs" "${@:2}" || failed=1
+          done
+          exit $failed
       - if: always()
         run: xvfb-run -a node --test --test-concurrency=1 test/ui/*.test.mjs
       - if: always()
