@@ -72,6 +72,7 @@ export const events = [];
 const note = (...what) => void events.push(what);
 
 /* ---------- the browser ---------- */
+let nextPicture = null; // what the game wants to do for the next picture
 const listeners = {};
 const listen = (type, handler) => (listeners[type] ??= []).push(handler);
 const kept = new Map();
@@ -96,7 +97,7 @@ Object.assign(globalThis, {
   __TEST__: true,
   document: page,
   addEventListener: listen,
-  requestAnimationFrame() {},
+  requestAnimationFrame: (draw) => void (nextPicture = draw),
   localStorage: {
     getItem: (key) => kept.get(key) ?? null,
     setItem: (key, value) => kept.set(key, value),
@@ -118,7 +119,7 @@ const audio = {
 export const hud = { last: null };
 const lessons = (await import('../src/play/hud/lessons.js')).createLessons({ announce() {}, isBusy: () => false });
 const display = {
-  ...{ hover() {}, show() {}, flash() {}, teach: lessons.teach, learned: lessons.learned },
+  ...{ hover() {}, show() {}, flash() {}, forget: lessons.forget, teach: lessons.teach, learned: lessons.learned },
   ...{ say: (text) => note('say', text), arrive: (name) => note('arrive', name), update: (dt, view) => (hud.last = view) },
 };
 /** the hands, as play/input.js would tell it. taps, click and look are taken once, everything else lasts until it is changed */
@@ -146,7 +147,10 @@ globalThis.standins = { element, note, hands, hud: display, menus, audio: silent
 const write = console.log;
 console.log = (...words) => /^load |^everything is ready/.test(words[0]) || write(...words);
 await import('../src/play/main.js');
-while (menus.open !== 'title') await new Promise((go) => setTimeout(go, 5));
+while (menus.open !== 'title') {
+  if (menus.open === 'lost') throw new Error('the game did not start, see above');
+  await new Promise((go) => setTimeout(go, 5));
+}
 /** the handle that main.js has for tests: state, player, parts, start(), pause(), leave() and more */
 export const { game } = globalThis;
 
@@ -158,6 +162,8 @@ export function run(seconds, each = () => false, step = 1 / 30) {
   }
   return seconds;
 }
+/** the browser asks for the next picture, as it does all the time while somebody looks */
+export const drawNext = () => nextPicture(performance.now());
 /** a world or a landmark of the voyage */
 export const placeOf = (id) => [...game.parts.world.bodies, ...game.parts.phenomena.list].find((place) => place.id === id);
 /** puts the animal so many units above the ground of a world, level, on the side where `out` points */

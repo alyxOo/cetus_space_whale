@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { texts } from '../src/data/texts.js';
-import { events, game, hands, hideTab, locks, menus, placeOf, putOver, run, saved, sound } from './whole.mjs';
+import { drawNext, events, game, hands, hideTab, locks, menus, placeOf, putOver, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
 
@@ -170,7 +170,10 @@ test('a new start does not take over how you lay and where you had put the camer
 });
 
 test('the screen stays on while the animal swims by itself, and only then', async () => {
-  const settle = () => new Promise((go) => setTimeout(go, 1));
+  const settle = () => {
+    drawNext();
+    return new Promise((go) => setTimeout(go, 1));
+  };
   await game.start({ voyage: 'cetus', auto: true });
   await settle();
   assert.equal(locks.size, 1);
@@ -178,10 +181,12 @@ test('the screen stays on while the animal swims by itself, and only then', asyn
   hideTab(true);
   hideTab(false);
   assert.equal(state.mode, 'paused');
+  await settle();
   menus.handlers.resume();
   await settle();
   assert.deepEqual([state.alone, locks.size], [true, 1], 'and comes back');
   game.pause(true);
+  await settle();
   assert.equal(locks.size, 0, 'a pause may last');
   game.leave();
   await settle();
