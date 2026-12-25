@@ -71,6 +71,7 @@ export function auroraOval({ near, scale, pole }, { random, world }) {
   curtains.setAttribute('aLook', instanced([0, random() * 9, 1, 1, 1, random() * 9, 0.86, 0.8], 4));
   const uniforms = { uSing: { value: 0 } };
   const size = planet.radius / scale;
+  const long = TAU * size * 0.33 * 1.3; // once round
   addPart(
     curtains,
     {
@@ -78,8 +79,10 @@ export function auroraOval({ near, scale, pole }, { random, world }) {
       side: THREE.DoubleSide,
       uniforms,
       vs: `attribute vec4 aLook;varying vec3 vK;varying float vD;void main(){float a=position.x*6.28318,v=position.y,th=(.33+.035*sin(a*3.+uT*.05+aLook.y)+.018*sin(a*7.-uT*.13)+.008*sin(a*19.+uT*.3))*aLook.z,r=${size.toFixed(1)}*(1.012+.115*v*aLook.w);
-        vec3 p=vec3(sin(th)*cos(a),cos(th),sin(th)*sin(a))*r;vK=vec3(a*${(size * 0.33).toFixed(1)}*1.3,v,aLook.y);vD=distance(p,uEye);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-      fs: `varying vec3 vK;varying float vD;${LIGHT}void main(){vec4 c=curtain(vK,vD);gl_FragColor=vec4(c.rgb*1.1,smoothstep(4.,50.,vD));}`,
+        vec3 p=vec3(sin(th)*cos(a),cos(th),sin(th)*sin(a))*r;vK=vec3(position.x*${long.toFixed(1)},v,aLook.y);vD=distance(p,uEye);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+      // where the ring closes, its end melts into its beginning
+      fs: `varying vec3 vK;varying float vD;${LIGHT}void main(){vec4 c=curtain(vK,vD);float u=vK.x/${long.toFixed(1)};if(u<.08)c=mix(curtain(vK+vec3(${long.toFixed(1)},0.,0.),vD),c,smoothstep(0.,.08,u));
+        gl_FragColor=vec4(c.rgb*1.1,smoothstep(4.,50.,vD));}`,
     },
     6,
     group,

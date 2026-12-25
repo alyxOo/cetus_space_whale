@@ -12,8 +12,8 @@ const LANDMARKS = [
     name: 'Messier 77',
     position: place(40.67, -0.01, -9500),
     facts: [
-      'A spiral galaxy in Cetus, about 47 million light-years away.',
-      'In its heart sits a black hole as heavy as about 15 million suns.',
+      'A spiral galaxy in Cetus, about 35 million light-years away.',
+      'In its heart sits a black hole as heavy as several million suns.',
       'In 2022 a detector in the ice of the South Pole reported neutrinos from it.',
     ],
   },

@@ -45,7 +45,7 @@ export function resize() {
   view.onResize?.(height);
 }
 /** a picture that is drawn smaller than the screen gets sharpened a little */
-export const crispness = () => ((isAutomatic ? view.scale : view.share) < 0.98 ? 0.55 : 0);
+export const crispness = () => (view.share < 0.98 ? 0.55 : 0);
 
 /** How fine things are built counts from the next voyage on. Is it another level than the one that is built now? */
 export const wantsRebuild = () => graphicsNow().detail !== device.tier;

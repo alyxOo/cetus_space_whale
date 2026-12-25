@@ -1,4 +1,4 @@
-// The landmarks that an endless sky can have. world/phenomena.js picks some of the visitors by the number of the sky and finds places for them.
+// The landmarks that an endless sky can have. world/phenomena/invented.js picks some of the visitors by the number of the sky and finds places for them.
 import { grownLandmark } from '../map.js';
 import { KINDS } from './kinds.js';
 
@@ -9,7 +9,7 @@ export const VISITORS = [
     name: 'A spiral galaxy',
     facts: [
       'Most large galaxies have a giant black hole in their heart.',
-      'Gas that falls toward it gets so hot that it outshines all the stars.',
+      'Gas that falls toward it can get so hot that it outshines all the stars.',
     ],
   },
   {

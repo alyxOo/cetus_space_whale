@@ -5,6 +5,8 @@ import { cos, min, PI, sin, TAU, v3 } from '../../core/math.js';
 const NORTH = v3(0, 1, 0);
 const FASTEST = 0.0032; // radians a second, and
 const GROUND_SPEED = 2.6; // units a second at the equator, which holds large worlds back
+/** how fast a world of this radius turns, in radians a second */
+export const turningOf = (radius) => min(FASTEST, GROUND_SPEED / radius);
 
 /** direction of a place given by latitude and longitude (east is positive) */
 export const globe = (latitude, longitude) => {
@@ -38,7 +40,7 @@ export const standOf = ({ axis, tilt = 14, lean = 8 }) =>
 export function createSpin(spec, { position, toSun, still = false }) {
   const { radius, show = null, isBackwards = false } = spec;
   const stand = standOf(spec);
-  const speed = still ? 0 : min(FASTEST, GROUND_SPEED / radius) * (isBackwards ? -1 : 1);
+  const speed = still ? 0 : turningOf(radius) * (isBackwards ? -1 : 1);
   let angle = show ? turnToDay(globe(show[0], show[1]), stand, toSun) : 0;
   const group = new THREE.Group();
   group.position.copy(position);
