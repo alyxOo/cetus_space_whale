@@ -7,7 +7,7 @@ import { SPECIES_IDS } from '../src/data/species.js';
 import { createCalf } from '../src/life/calf.js';
 import { SHAPES } from '../src/life/groups/shapes.js';
 import { planTouch } from '../src/life/groups/touching.js';
-import { WHIMS } from '../src/life/groups/whims.js';
+import { inStep, WHIMS } from '../src/life/groups/whims.js';
 import {
   arrival,
   attend,
@@ -165,6 +165,15 @@ test('whoever leaves you swims on and does not turn round', () => {
       });
       assert.ok(turn < 1.3, `${mood}, seed ${seed}: they turn by ${((turn * 180) / Math.PI).toFixed(0)} degrees`);
     }
+});
+
+test('two neighbours are in step for as much of the time as their habits say', () => {
+  for (const species of SPECIES_IDS) {
+    const { pairs } = SOCIAL[species].own;
+    let together = 0;
+    for (let i = 0; i < 20000; i++) if (inStep({ group: { clock: i, social: SOCIAL[species] }, index: 0 })) together += 1 / 20000;
+    assert.ok(Math.abs(together - pairs) < 0.01, `${species}: ${together.toFixed(2)} instead of ${pairs}`);
+  }
 });
 
 test('two touch side by side and not one above the other, wherever on a planet they are', () => {

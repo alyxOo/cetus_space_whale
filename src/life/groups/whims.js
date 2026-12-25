@@ -1,7 +1,7 @@
 // What everybody does for itself, so that a group never swims like a block: it drifts out of its place, lives in a rhythm of its own, has ideas, and
 // changes places with others.
 import { Vector3 } from 'three';
-import { abs, clamp, floor, hypot, max, min, PI, sin, TAU } from '../../core/math.js';
+import { abs, clamp, cos, floor, hypot, max, min, PI, sin, TAU } from '../../core/math.js';
 import { clearance } from '../steering.js';
 import { isBound } from './moods.js';
 import { spacing } from './neighbours.js';
@@ -218,8 +218,8 @@ export function trade(group) {
 }
 
 /* ---------------------------------------------------------------- rhythm */
-/** true while this one and its partner do things at the same moment */
-export const inStep = ({ group, index }) => 0.5 + 0.5 * sin(group.clock * 0.11 + floor(index / 2) * 2.7) < group.social.own.pairs;
+/** true while this one and its partner do things at the same moment, for the share of the time that stands in social.js */
+export const inStep = ({ group, index }) => sin(group.clock * 0.11 + floor(index / 2) * 2.7) < -cos(PI * group.social.own.pairs);
 /**
  * Everybody has its own rhythm. Two neighbours fall into step for a while, then each goes on at its own pace
  * @param {Group} group
