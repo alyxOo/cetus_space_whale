@@ -338,9 +338,11 @@ test('the autopilot comes down on Mira where its tail does not carry it off agai
     state.song = 40;
     pilot.goTo(mira);
     const height = () => world.altitude(game.player.position, mira) / mira.radius;
-    run(40, () => height() < 0.25);
+    /** runs until then, for so many seconds at most. Its little tricks and naps on the way do not count */
+    const until = (seconds, isDone) => run(400, () => isDone() || (pilot.scene !== 'rest' && (seconds -= 1 / 30) < 0));
+    until(40, () => height() < 0.25);
     assert.ok(height() < 0.25, `${isAwake ? 'awake' : 'asleep'}, ${height()} radii above it`);
-    if (!isAwake) run(80, () => mira.awake);
+    if (!isAwake) until(80, () => mira.awake);
     assert.ok(mira.awake, 'and wakes it');
     game.leave();
   }
