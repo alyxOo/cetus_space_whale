@@ -107,11 +107,15 @@ const code = `
         glow+=mix(uInk[4],uInk[3],.3)*(core*.9+frost*frost*.10)*(.12+.88*night)*uMarkLook.w*2.;
       }
       if(k.a>.01){
-        float bits=VOL(P*uR*.23/uSize+vec3(uT*.012)).g*.6+VOL(P*uR*.71/uSize).g*.4;
 #if defined(SEA)||defined(SHELL)
-        float lace=smoothstep(1.02-k.a*.85,1.12-k.a*.55,bits+.42*k.a)*dim;
-        alb=mix(alb,vec3(.78,.84,.90),lace*.9);rough=mix(rough,.6,lace);gloss*=1.-.8*lace;
+        // bubbles that push each other leave a net of thin walls. Where there are many it closes, and below it the water is full of air
+        vec3 at=P*uR/uSize;float a=VOL(at*.030+uT*.002).g,b=VOL(at*.071-uT*.003).g,c=VOL(at*.19+uT*.004).g,tiny=VOL(at*.83).g;
+        float net=max(1.-abs(a*2.-1.)*4.2,.95-abs(b*2.-1.)*3.2),some=smoothstep(.02,.5,k.a);
+        float lace=max(some*smoothstep(1.-k.a*.9,1.3-k.a*.6,net+(c-.5)*.8+k.a*.2),some*smoothstep(.74,1.10,k.a*1.12+(b-.5)*1.7+(c-.5)*1.1))*dim;
+        alb=mix(alb,alb*1.6+vec3(.03,.10,.11),some*.7*dim);
+        alb=mix(alb,vec3(.60,.66,.71)*(.42+.62*tiny+.55*c),lace*.88);rough=mix(rough,.7,lace);gloss*=1.-.9*lace;
 #else
+        float bits=VOL(P*uR*.23/uSize+vec3(uT*.012)).g*.6+VOL(P*uR*.71/uSize).g*.4;
         // a skin of dark crust closes over the heat
         float heat=k.a*dim,open=smoothstep(.95-heat*.75,1.05-heat*.35,bits+.35*heat);
         glow+=mix(vec3(1.,.10,.015),vec3(1.,.52,.12),smoothstep(.35,.95,heat*open))*(open*heat*heat*5.+heat*heat*heat*.25);
