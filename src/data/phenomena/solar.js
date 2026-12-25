@@ -29,7 +29,7 @@ const LANDMARKS = [
     // its real orbit, against the direction of the planets. In truth it is far out right now, here it is on its way in
     path: wayRound({ size: 17.834, round: 0.96714, lean: 162.26, closest: 169.75, node: 58.42 }, 30, 4).map((p) => p.toArray()),
     facts: [
-      'It comes back every 75 to 79 years. The next time is 2061.',
+      'It comes back every 74 to 79 years. The next time is 2061.',
       'It circles the Sun the other way round than all the planets.',
       ...KINDS.comet.facts,
     ],
