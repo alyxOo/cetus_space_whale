@@ -7,7 +7,7 @@ import { SPECIES_IDS } from '../src/data/species.js';
 import { createCalf } from '../src/life/calf.js';
 import { SHAPES } from '../src/life/groups/shapes.js';
 import { planTouch } from '../src/life/groups/touching.js';
-import { WHIMS } from '../src/life/groups/whims.js';
+import { inStep, WHIMS } from '../src/life/groups/whims.js';
 import {
   arrival,
   attend,
@@ -25,7 +25,7 @@ import {
 import { createAnswers } from '../src/life/life/answers.js';
 import { PAIRS } from '../src/life/social/pairs.js';
 import { feeling, MANNERS, SOCIAL } from '../src/life/social.js';
-import { closeness, createGhost, createOutline, lookAhead, spinBody, trace } from '../src/life/steering.js';
+import { closeness, createGhost, createOutline, lookAhead, retrace, spinBody, trace } from '../src/life/steering.js';
 
 const DT = 1 / 60;
 const planet = { id: 'p', kind: 'planet', position: new Vector3(), radius: 1200 };
@@ -167,6 +167,15 @@ test('whoever leaves you swims on and does not turn round', () => {
     }
 });
 
+test('two neighbours are in step for as much of the time as their habits say', () => {
+  for (const species of SPECIES_IDS) {
+    const { pairs } = SOCIAL[species].own;
+    let together = 0;
+    for (let i = 0; i < 20000; i++) if (inStep({ group: { clock: i, social: SOCIAL[species] }, index: 0 })) together += 1 / 20000;
+    assert.ok(Math.abs(together - pairs) < 0.01, `${species}: ${together.toFixed(2)} instead of ${pairs}`);
+  }
+});
+
 test('two touch side by side and not one above the other, wherever on a planet they are', () => {
   const ahead = new Vector3(0, 0, 1);
   for (const up of [new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(-0.6, -0.8, 0)]) {
@@ -187,6 +196,18 @@ test('two touch side by side and not one above the other, wherever on a planet t
     };
     assert.ok(touches(left), `side by side, up is ${up.toArray()}`);
     assert.ok(!touches(up), `above each other, up is ${up.toArray()}`);
+  }
+});
+
+test('large and small ones that race side by side see each other stand still', () => {
+  for (const speed of [40, 6500, 16000]) {
+    const outlines = ['humpback', 'dolphin'].map((species) => {
+      const body = createGhost(species);
+      const before = retrace(null, body, DT);
+      body.position.z += speed * DT;
+      return retrace(before, body, DT);
+    });
+    for (const { vz } of outlines) assert.ok(Math.abs(vz - speed) < 1, `${vz.toFixed(0)} instead of ${speed} units a second`);
   }
 });
 
@@ -221,6 +242,44 @@ test('your own kind touches you now and then, however it was turning when it cam
   assert.ok(touched > 5, `they touched you for ${touched.toFixed(1)} seconds in a minute and a half`);
 });
 
+test('animals without a voice answer with their body, a manta with a somersault', () => {
+  for (const species of ['whaleshark', 'hammerhead', 'manta']) {
+    const s = stage(species);
+    const { group, player } = s;
+    const seen = (v) => v.applyQuaternion(player.heading.clone().invert());
+    attend(group, 'curious', 1e9);
+    swim(s, 10);
+    group.exchanges = MANNERS.calm.joins - 1; // with this answer they join you
+    hear(group, { from: player.position, species: 'humpback', kind: 'call', at: s.scene.time, answers: true });
+    let member = null;
+    const start = new Vector3();
+    let [over, farthest, turned] = [false, 0, 0];
+    swim(s, 14, {
+      each() {
+        member ??= group.members.find(({ gesture }) => gesture > 0);
+        if (!member) return;
+        const { body, loops } = member;
+        turned = Math.max(turned, Math.abs(Math.sin(body.turned / 2)));
+        const place = seen(body.position.clone().sub(player.position));
+        if (!loops) return;
+        if (!over && farthest === 0) start.copy(place);
+        farthest = Math.max(farthest, place.distanceTo(start), 0.01);
+        over ||= seen(body.up.clone()).y < -0.8;
+      },
+    });
+    assert.equal(group.mood, 'follow');
+    assert.ok(member, `${species}: nobody has answered`);
+    assert.equal(member.gesture > 0, false, 'it is over by now');
+    if (species !== 'manta') {
+      assert.ok(turned > (species === 'whaleshark' ? 0.95 : 0.5), `${species}: it hardly turned`);
+      continue;
+    }
+    assert.ok(over, 'the manta was never on its back');
+    assert.ok(farthest < 5 * group.L, `it was swept ${(farthest / group.L).toFixed(1)} lengths away`);
+    assert.ok(seen(member.body.up.clone()).y > 0.7 && member.body.forward.dot(player.forward) > 0.7, 'it does not swim on beside you');
+  }
+});
+
 test('a low voice is heard from farther away than a high one, whoever listens', () => {
   const hears = (listener, caller, far) => {
     const { group } = stage(listener);
@@ -234,6 +293,41 @@ test('a low voice is heard from farther away than a high one, whoever listens', 
     assert.ok(hears(fish, 'bluewhale', 600));
     assert.ok(!hears(fish, 'bluewhale', 900), `a ${fish} only notices what is close`);
   }
+});
+
+test('a singer is seen to sing as long as its phrase is heard', () => {
+  const s = stage('humpback', 'humpback', { count: 1 });
+  const { group, events } = s;
+  const [{ body }] = group.members;
+  let since = null;
+  events.chat = (member, from, kind) => {
+    assert.equal(kind, 'song');
+    since ??= s.scene.time;
+  };
+  begin(group, 'sing', 1e9);
+  Object.assign(group, { restless: 1e9, chatAt: 0.1 });
+  swim(s, 8.5, {
+    speed: 0,
+    steer: () => [0, 0],
+    each: (t) => since === null || t < since + 0.1 || assert.equal(body.voice, 1, `after ${t - since} s`),
+  });
+  assert.ok(since !== null);
+});
+
+test('nobody takes up an old conversation while others are talking', () => {
+  const s = stage('orca');
+  const { group, scene, events } = s;
+  const still = { speed: 0, steer: () => [0, 0] };
+  let calls = 0;
+  events.chat = () => calls++;
+  begin(group, 'travel', 1e9);
+  Object.assign(group, { restless: 1e9, chatAt: 0.1 });
+  swim(s, 0.2, still);
+  assert.ok(calls === 1 && group.calls > 0, 'they are in the middle of it');
+  scene.time += 60; // so long they were too far away from you to be heard
+  scene.spoke({}); // and somebody else has just begun
+  swim(s, 14, still);
+  assert.equal(calls, 1);
 });
 
 test('a long song is answered again and again', () => {

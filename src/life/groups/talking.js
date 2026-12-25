@@ -12,6 +12,7 @@ import { inStep } from './whims.js';
 const AUDIBLE = 900; // units: farther away nobody notices them
 /** a lone male. calls: how many phrases, pause: seconds from the beginning of one to the next, every: seconds of silence. For others see social.js */
 const SINGER = { calls: [1, 2], pause: [9.5, 12], every: [45, 90] };
+const SOUNDS = { call: 1.2, song: 9 }; // seconds that you can see it sound. How long a phrase is stands in audio/calls/humpback.js
 const WAITS = [5, 20]; // seconds until they try again while others are heard
 
 /**
@@ -38,18 +39,20 @@ function speak(group, scene) {
   const { random, callers } = group;
   const sings = group.mood === 'sing';
   const habit = sings ? SINGER : group.social.talk;
+  // also in the middle of a conversation: it may have been out of earshot for a while, and others have begun
+  if (!scene.mayTalk(group)) {
+    group.calls = 0;
+    group.chatAt = random.span(...WAITS);
+    return;
+  }
   if (!group.calls) {
-    if (!scene.mayTalk(group)) {
-      group.chatAt = random.span(...WAITS);
-      return;
-    }
     group.calls = round(random.span(...habit.calls));
     callers[0] = random.pick(group.members);
     callers[1] = otherThan(callers[0]);
   }
   const speaker = callers[group.calls % 2];
   group.calls--;
-  speaker.sounding = 1.2;
+  speaker.sounding = sings ? SOUNDS.song : SOUNDS.call;
   scene.spoke(group);
   scene.events.chat(speaker, group, sings ? 'song' : (shapeOf(group).voice ?? 'call'));
   group.chatAt = random.span(...(group.calls ? habit.pause : habit.every));

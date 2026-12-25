@@ -94,7 +94,7 @@ export function begin(group, mood, seconds) {
   if (follows) group.track.reset(group.centre, group.forward);
   for (const member of group.members) {
     relax(member);
-    member.halves = 0;
+    member.halves = member.gesture = 0;
   }
   if (isBound(group) !== wasBound) group.reframe = true;
   if (mood === 'sing') group.chatAt = min(group.chatAt, random.span(3, 8));

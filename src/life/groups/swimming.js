@@ -1,7 +1,7 @@
 // How one animal swims to its place: where that place is right now, how fast it has to be to get there, where its nose points, and the stroke that
 // takes it along. It never slides sideways and never swims backward.
 import { Quaternion, Vector3 } from 'three';
-import { abs, clamp, damp, hypot, lerp, max, min, PI, sin, smoothstep } from '../../core/math.js';
+import { abs, clamp, cos, damp, ease, hypot, lerp, max, min, PI, sin, smoothstep, TAU } from '../../core/math.js';
 import { NOSE, share, steer, TAIL, taper } from '../steering.js';
 import { placeInCompany } from './company.js';
 import { isBound, moodOf } from './moods.js';
@@ -19,6 +19,9 @@ const TURNS = { usual: 1.1, loops: 1.6 }; // how fast it turns at most, compared
 const LIES = { side: 0.2, up: 0.08 }; // how far the nose points past the way of the group while it hardly moves, in rad
 const WANDERS = { side: 0.085, up: 0.045 }; // the same while it swims
 const LEAN = { share: 0.55, most: 0.85 }; // how far it leans into a turn, for each rad/s and at most, in rad
+const ANSWERS = { usual: 3.3, loop: 6.5 }; // seconds that it takes to answer with its body, see gesture in social.js
+const LOOP = { wide: 1.05, over: 0.82 }; // such a loop, from its middle, in body lengths, and the share of the time after which only the nose comes up
+const STILL = { begins: 6, ends: 1.2 }; // how quickly the stream stops for it and comes back, per second
 
 const wanted = new Vector3(); // where it should be, in the frame
 const step = new Vector3();
@@ -41,8 +44,8 @@ export function swimMember(member, dt, scene, frame) {
   glidePlace(member, dt, scene, frame);
   // the water moves with you when they follow you
   if (group.carried > 0) body.position.addScaledVector(carrier.shift, group.carried);
-  const flow = group.carried * min(carrier.speed, FLOW);
-  const off = chooseSpeed(member, dt, frame);
+  const flow = group.carried * min(carrier.speed, FLOW) * (1 - standStill(member, carrier, dt));
+  const off = (member.off = chooseSpeed(member, dt, frame));
   water.copy(member.velocity);
   if (flow > 0) water.addScaledVector(carrier.forward, flow);
   const through = water.length();
@@ -50,6 +53,17 @@ export function swimMember(member, dt, scene, frame) {
   swimAhead(member, dt, carrier, flow, through);
   if (group.body && group.far < 3000) keepAbove(member, group.body, scene.world, dt);
   pose(member, dt, through);
+}
+
+/**
+ * Whoever turns a somersault stays beside you as if both of you stood still, or the stream would sweep it away. 0..1, it comes back when the nose
+ * points along it again
+ */
+function standStill(member, carrier, dt) {
+  if (member.loops) member.still = damp(member.still, 1, STILL.begins, dt);
+  else if (member.still > 0)
+    member.still = damp(member.still, 0, STILL.ends * clamp(2 * member.body.forward.dot(carrier.forward) - 0.8), dt);
+  return ease(member.still);
 }
 
 /* ---------------------------------------------------------------- where its place is */
@@ -61,6 +75,23 @@ function findPlace(member, dt, scene, frame) {
   member.home.copy(wanted);
   stray(member, wanted, dt, scene);
   if (group.contact) closeGap(member, wanted, scene, frame);
+  if (member.gesture > 0 && group.social.gesture === 'loop') turnLoop(member, wanted, frame);
+}
+/** One somersault backward on the spot: up and over, its back to the inside. It ends where and as it began */
+function turnLoop(member, place, frame) {
+  const { group, body, spot, way, back, gesture } = member;
+  if (gesture === 1) {
+    // first it swims to its place
+    if (member.off > 0.6 * group.L) return;
+    spot.copy(member.place);
+    way.copy(body.forward).applyQuaternion(undo.copy(frame.heading).invert()).setY(0).normalize();
+  }
+  const a = TAU * min(1, (1 - gesture) / LOOP.over);
+  const r = LOOP.wide * group.L;
+  place.copy(spot).addScaledVector(way, r * sin(a));
+  place.y += r * (1 - cos(a));
+  back.copy(way).multiplyScalar(-sin(a)).setY(cos(a));
+  member.loops = true;
 }
 
 const last = new Vector3();
@@ -232,7 +263,8 @@ function pose(member, dt, through) {
   member.sounding = max(0, member.sounding - dt);
   body.voice = min(1, member.sounding * 2);
   if (member.gesture > 0) {
-    member.gesture -= dt * 0.3;
+    // a loop has not begun before it swims it
+    member.gesture -= dt / (group.social.gesture !== 'loop' ? ANSWERS.usual : member.loops ? ANSWERS.loop : Infinity);
     if (member.gesture <= 0) member.halves = 0;
   }
   // everybody beats its tail at a pace of its own, a while a little quicker, a while a little slower
