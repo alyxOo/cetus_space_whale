@@ -1,8 +1,8 @@
 // What plants, crystals and lanterns answer when a song runs over them: bells of glass, wooden bars, bowls and chimes. They play notes of the chord that sounds
 // just then, on the beat of the music, softer and duller the farther away they are, so it is like an echo that comes back from the hills.
-import { clamp, exp, min, round } from '../../core/math.js';
+import { clamp, exp, min } from '../../core/math.js';
 import { FLIGHT } from '../../config.js';
-import { hertz } from '../music/notation.js';
+import { closest, hertz } from '../music/notation.js';
 import { BRIGHT, tone } from '../synth.js';
 import { createSeats } from '../voices/seats.js';
 
@@ -96,17 +96,6 @@ export function createChimes(engine, painted, currentMusic) {
   const { context, light, gain, filter, panner, play, out } = engine;
   const takeSeat = createSeats(context, light ? 12 : 26);
 
-  /** the note of the chord that sounds at a time, in any octave, that is closest to a pitch */
-  function fitting(wanted, at) {
-    let best = wanted;
-    let least = Infinity;
-    for (const note of currentMusic().chord(at)) {
-      const lifted = note + 12 * round((wanted - note) / 12);
-      if (Math.abs(lifted - wanted) < least) [best, least] = [lifted, Math.abs(lifted - wanted)];
-    }
-    return best;
-  }
-
   /** @param {Answer} answer */
   function ring({ rings, wait, size, distance, pan, strength }) {
     const body = BODIES[rings];
@@ -114,7 +103,7 @@ export function createChimes(engine, painted, currentMusic) {
     if (loud < FAINTEST) return;
     const at = currentMusic().onBeat(context.currentTime + wait + distance / FLIGHT.soundSpeed);
     const [low, high] = body.range;
-    const note = fitting(high - (high - low) * clamp(size), at);
+    const note = closest(currentMusic().chord(at), high - (high - low) * clamp(size));
     const until = at + body.seconds;
     let stop = null;
     if (!takeSeat({ loud, until, stop: () => stop() })) return;

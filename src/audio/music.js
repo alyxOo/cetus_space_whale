@@ -7,6 +7,7 @@ import { createForm } from './music/form.js';
 import { createInstruments } from './music/instruments.js';
 import { createMixer } from './music/mixer.js';
 import { MOODS } from './music/moods.js';
+import { closest } from './music/notation.js';
 import { MOTIFS, PIECES } from './music/pieces.js';
 
 /** @typedef {ReturnType<typeof createMusic>} Music */
@@ -43,6 +44,8 @@ export function createMusic(engine, pieceId, { seed = 1 } = {}) {
     return piece.tonic + form.shift + scale[((k % size) + size) % size] + 12 * floor(k / size);
   };
   const degree = (k) => noteOf(piece.scale, k);
+  /** all notes of the five-note scale, in one octave */
+  const five = () => piece.sweet.map((_, k) => noteOf(piece.sweet, k));
   const tune = (index, at) => {
     for (const { degree: k, length, step: start } of MOTIFS[index % MOTIFS.length])
       band.bell(at + start * sixteenth, sixteenth * length * 2, degree(k), 1.1);
@@ -91,6 +94,8 @@ export function createMusic(engine, pieceId, { seed = 1 } = {}) {
     degree,
     /** a note that always fits: step k of the five-note scale */
     sweet: (k) => noteOf(piece.sweet, k),
+    /** the one of these that is closest to another note, for what would like to ring at a certain height */
+    tuned: (note) => closest(five(), note),
     /** the first sixteenth from a time on, for whatever wants to sound in time with it */
     onBeat: (at) => next - floor((next - at) / sixteenth) * sixteenth,
     /**
@@ -99,7 +104,7 @@ export function createMusic(engine, pieceId, { seed = 1 } = {}) {
      */
     chord(at = next - sixteenth) {
       const k = ((step + STEPS - 1) % STEPS) + floor((at - next) / sixteenth + 1.001);
-      if (k >= STEPS) return piece.sweet.map((_, i) => noteOf(piece.sweet, i));
+      if (k >= STEPS) return five();
       return passage?.chords[max(0, k) >> 4].notes ?? A_MINOR;
     },
     stop: (seconds = 1.5) => mixer.close(seconds),

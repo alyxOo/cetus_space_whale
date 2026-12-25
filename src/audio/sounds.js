@@ -23,10 +23,10 @@ export function createSounds(engine, currentMusic) {
     ...createEating(engine, tones, painted),
     ...createBreathing(engine),
     ...createFanfares(engine, tones, currentMusic),
-    ...createPlaces(engine, tones, painted),
+    ...createPlaces(engine, tones, painted, currentMusic),
     ...createGround(engine, tones, painted, currentMusic),
     ...createChimes(engine, painted, currentMusic),
-    ...createVentSounds(engine, tones),
+    ...createVentSounds(engine, tones, currentMusic),
     ...createWater(engine, tones, painted),
   };
 }

@@ -122,6 +122,26 @@ test('the fanfare of a gate fits the music, however many gates come in a row', (
   }
 });
 
+test('a fountain of light and a pulsar ring in notes that fit the music, in every sky', () => {
+  for (const [id, seed] of [['cetus', 1], ['solar', 1], ...[1, 2, 3, 4, 5, 6, 7].map((number) => ['endless', number])]) {
+    const card = createSoundCard();
+    const engine = createEngine(card);
+    const music = createMusic(engine, id, { seed });
+    const sounds = createSounds(engine, () => music);
+    const fits = [0, 1, 2, 3, 4].map(music.sweet).map(nameOf);
+    for (const ring of [() => sounds.near('sparks', 1, 0), () => sounds.near('pulsar', 1, 0), () => sounds.eruption('sparks', 1, 0)]) {
+      card.sources.length = 0;
+      ring();
+      const notes = card.sources
+        .map(({ frequency }) => frequency?.goal)
+        .filter((pitch) => pitch > 300)
+        .map(noteOf); // the others only swell, or thud
+      assert.ok(notes.length >= 3 && notes.every((note) => note > 68 && note < 106));
+      for (const note of notes) assert.ok(fits.includes(nameOf(note)), `${id} ${seed}: ${nameOf(note)} beside ${fits}`);
+    }
+  }
+});
+
 test('the chord that others ask for is the one that sounds, up to the last sixteenth of a part', () => {
   const card = createSoundCard();
   const music = createMusic(createEngine(card), 'cetus');

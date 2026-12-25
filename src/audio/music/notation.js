@@ -1,4 +1,6 @@
 // Reads music that is written down as text, see pieces.js. Notes become numbers: 69 is the A at 440 Hz, every half tone is one more.
+import { abs, round } from '../../core/math.js';
+
 const LETTERS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 /**
@@ -8,6 +10,12 @@ const LETTERS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 /** the pitch of a note in Hz */
 export const hertz = (note) => 440 * 2 ** ((note - 69) / 12);
+
+/** the one of these notes, in any octave, that is closest to a pitch @param {number[]} notes */
+export const closest = (notes, wanted) =>
+  notes
+    .map((note) => note + 12 * round((wanted - note) / 12))
+    .reduce((best, note) => (abs(note - wanted) < abs(best - wanted) ? note : best));
 
 /** 'A4' is 69 */
 export const readNote = (name) => {

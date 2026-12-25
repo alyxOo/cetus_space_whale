@@ -1,5 +1,6 @@
 // What strange places sound like. Black holes, giants, ice, stars, pulsars and everything that blows out of a ground hum while you are near, comets pass, pulsars tick.
 import { clamp, exp, floor, min } from '../../core/math.js';
+import { hertz } from '../music/notation.js';
 import { clicks, DEEP, rush, tone } from '../synth.js';
 
 /** @typedef {import('../engine.js').Engine} Engine */
@@ -47,9 +48,23 @@ function paintTick(strip) {
   );
 }
 
+/** @typedef {{ note: number, pitch: AudioParam }} Ringing a tone that goes on for ever, and about which note it should be */
+
 /**
- * The places that hum. level: how loud it is when you are right there. build: puts the sound together and sends it to a node, `painted` is the shelf
- * @type {Record<string, { level: number, build: (engine: Engine, to: AudioNode, painted: ReturnType<typeof import('./shelf.js').createShelf>) => void }>}
+ * thin tones that swell and fade, each of them in its own time. tones: [note, how many times a second]
+ * @returns {Ringing[]}
+ */
+const ringing = ({ gain, swing }, to, loud, tones) =>
+  tones.map(([note, beat]) => {
+    const level = gain(loud, to);
+    swing(beat, gain(loud * 0.92, level.gain));
+    return { note, pitch: swing(hertz(note), level).frequency };
+  });
+
+/**
+ * The places that hum. level: how loud it is when you are right there. build: puts the sound together and sends it to a node, `painted` is the shelf. What rings
+ * in it is given back, and near() keeps that in tune with the music
+ * @type {Record<string, { level: number, build: (engine: Engine, to: AudioNode, painted: ReturnType<typeof import('./shelf.js').createShelf>) => void | Ringing[] }>}
  */
 const HUMS = {
   /** the lowest, slowest sound of all, with a voice in it that is none */
@@ -139,33 +154,23 @@ const HUMS = {
   /** light that rings like glass */
   sparks: {
     level: 0.16,
-    build({ gain, swing }, to) {
-      for (const [pitch, beat] of [
-        [587, 5.3],
-        [880, 7.1],
-        [1175, 8.9],
-        [1760, 11.3],
-      ]) {
-        const level = gain(0.13, to);
-        swing(beat, gain(0.12, level.gain));
-        swing(pitch, level);
-      }
-    },
+    build: (engine, to) =>
+      ringing(engine, to, 0.13, [
+        [74, 5.3],
+        [81, 7.1],
+        [86, 8.9],
+        [93, 11.3],
+      ]),
   },
   /** the thin singing of a spinning magnet */
   pulsar: {
     level: 0.1,
-    build({ gain, swing }, to) {
-      for (const [pitch, beat] of [
-        [523, 0.71],
-        [784, 1.07],
-        [1046, 1.43],
-      ]) {
-        const level = gain(0.12, to);
-        swing(beat, gain(0.11, level.gain));
-        swing(pitch, level);
-      }
-    },
+    build: (engine, to) =>
+      ringing(engine, to, 0.12, [
+        [72, 0.71],
+        [79, 1.07],
+        [84, 1.43],
+      ]),
   },
 };
 
@@ -173,16 +178,17 @@ const HUMS = {
  * @param {Engine} engine
  * @param {ReturnType<typeof import('./tones.js').createTones>} tones
  * @param {ReturnType<typeof import('./shelf.js').createShelf>} painted
+ * @param {() => import('../music.js').Music} currentMusic
  */
-export function createPlaces(engine, { ping }, painted) {
+export function createPlaces(engine, { ping }, painted, currentMusic) {
   const { context, random, gain, panner, play, hiss, out } = engine;
   // each is built when you first come near and runs quietly from then on
   const places = new Map();
   const build = (kind) => {
     const side = panner(0, gain(1, out.effects.water, gain(0.3, out.effects.reverb)));
     const level = gain(0, side);
-    HUMS[kind].build(engine, level, painted);
-    return { level: level.gain, pan: side.pan, goal: 0, heard: 0 };
+    const rings = HUMS[kind].build(engine, level, painted) || [];
+    return { level: level.gain, pan: side.pan, rings, goal: 0, heard: 0 };
   };
 
   return {
@@ -197,6 +203,7 @@ export function createPlaces(engine, { ping }, painted) {
       place.goal = clamp(closeness) ** 1.6 * HUMS[kind].level;
       place.heard = context.currentTime;
       place.pan.setTargetAtTime(clamp(pan, -0.8, 0.8), context.currentTime, 0.2);
+      for (const { note, pitch } of place.rings) pitch.setTargetAtTime(hertz(currentMusic().tuned(note)), context.currentTime, 0.2);
     },
     tick() {
       const now = context.currentTime;

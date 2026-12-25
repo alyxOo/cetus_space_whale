@@ -9,14 +9,14 @@ const BLASTS = {
   sparks: { body: [130, 60], hiss: [2400, 7800], loud: [0.16, 0.1], seconds: 1.5 },
   whirl: { body: [70, 40], hiss: [240, 760], loud: [0.1, 0.16], seconds: 2.4 },
 };
-const GLASS = [0, 7, 12, 16, 19, 24, 28]; // half tones above the first note, in which a fountain of light rings
-const FIRST = 74;
+const GLASS = [74, 81, 86, 90, 93, 98, 102]; // about these notes ring in a fountain of light
 
 /**
  * @param {import('../engine.js').Engine} engine
  * @param {ReturnType<typeof import('./tones.js').createTones>} tones
+ * @param {() => import('../music.js').Music} currentMusic
  */
-export function createVentSounds({ context, random, gain, panner, hiss, thud, out }, { ping }) {
+export function createVentSounds({ context, random, gain, panner, hiss, thud, out }, { ping }, currentMusic) {
   /** the way to the ear. closeness: 0..1, what is far away is quiet and comes more out of the deep water */
   const from = (closeness, pan) => {
     const near = clamp(closeness);
@@ -65,7 +65,7 @@ export function createVentSounds({ context, random, gain, panner, hiss, thud, ou
       for (let i = 0; i < 16; i++)
         ping({
           at: at + 0.05 + i * 0.09 * random.span(0.7, 1.3),
-          note: FIRST + random.pick(GLASS),
+          note: currentMusic().tuned(random.pick(GLASS)),
           seconds: random.span(0.4, 1.1),
           level: 0.05 * random.span(0.4, 1),
           to: [to],
