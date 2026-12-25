@@ -42,6 +42,7 @@ for (const size of sizes.split(',')) {
   if (!fresh) await page.evaluate(() => ['diphda', 'tauCeti', 'etaCeti'].forEach((id) => ui.state.awake.add(id)));
   for (const scene of scenes.split(',')) {
     await page.evaluate((name) => ui.scene(name), scene);
+    if (scene === 'mark') await page.mouse.move(400, 300); // or its name would be hidden together with the mouse
     await page.waitForTimeout(scene === 'arrival' || scene === 'news' || scene === 'talk' || scene === 'steer' ? 1500 : 700);
     // what sticks out of the screen, and words that are too small
     const flaws = await page.evaluate(() => {

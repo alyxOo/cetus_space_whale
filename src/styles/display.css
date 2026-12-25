@@ -531,6 +531,10 @@
   margin-left: -10px;
   translate: -100% 0;
 }
+/* a mouse that rests is hidden after a while (#view.still), and its words go with it */
+#hud:not(.stirred) #hover {
+  opacity: 0;
+}
 
 /* a ring around the finger, wide enough to be seen beside it, and one that spreads from a tap or a click. Moved by play/input/fingers.js */
 #finger {
