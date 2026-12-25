@@ -119,10 +119,11 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
       listen(dt);
     },
     draw() {
-      const { world, flight } = trip();
+      const { world, phenomena, flight } = trip();
       const isRushing = state.mode === 'play' && !prefs.calm;
       drawPicture({
         clouds: world.clouds,
+        blackHole: phenomena.blackHole,
         rush: isRushing ? clamp(flight.fast * 0.5 + flight.boost * 0.5) : 0,
         crisp: crispness(),
       });

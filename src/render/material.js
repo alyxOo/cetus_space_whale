@@ -14,7 +14,7 @@ export const createMaterial = ({ vs = '', fs = '', uniforms = {}, paint = false,
     fragmentShader: SOLID + COMMON + (paint ? PAINT : '') + fs,
   });
 
-// The alpha channel stores distance, so see-through things must leave it alone.
+// The alpha channel stores distance, so see-through things must leave it alone. What nobody can see through has to write it, or gas behind it is drawn before it.
 const KEEP_DISTANCE = {
   blending: THREE.CustomBlending,
   blendEquation: THREE.AddEquation,

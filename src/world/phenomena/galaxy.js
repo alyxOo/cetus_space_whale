@@ -92,15 +92,15 @@ export function galaxy({ position, scale, turn: [x, y, z] = [0.36, 0.2, 0.3] }, 
     colour: 'vec3 grain(float h){return h<.5?vec3(.55,.75,1.):h<.8?vec3(1.,.72,.42):vec3(1.,.20,.45);}',
   });
 
-  // two jets
+  // two jets. One of them comes toward you, the other one begins behind the hole
   const jet = (way) =>
     createBeam({
       axis: axis.clone().multiplyScalar(way),
       length: 6200,
       wide: [30, 420],
       parent: group,
-      shade: `vec4 shade(float x,float t){float n=VOL(vec3(x*.35,t*2.4-uT*.05,.3)).r*.6+VOL(vec3(x*1.1,t*9.-uT*.16,.7)).g*.4,w=exp(-x*x*5.);
-        vec3 c=mix(vec3(.55,.80,1.),vec3(.85,.10,.75),smoothstep(0.,.7,t));return vec4(c*(w*smoothstep(.36,.70,n)*1.1+exp(-x*x*90.)*.7*(1.-t)),smoothstep(.045,.14,t)*pow(max(1.-t,1e-4),1.7)*.8);}`,
+      shade: `uniform vec3 uAxis;uniform float uLong;${FADE}vec4 shade(float x,float t){float n=VOL(vec3(x*.35,t*2.4-uT*.05,.3)).r*.6+VOL(vec3(x*1.1,t*9.-uT*.16,.7)).g*.4,w=exp(-x*x*5.);
+        vec3 c=mix(vec3(.55,.80,1.),vec3(.85,.10,.75),smoothstep(0.,.7,t));return vec4(c*(w*smoothstep(.36,.70,n)*1.1+exp(-x*x*90.)*.7*(1.-t)),smoothstep(.045,.14,t)*pow(max(1.-t,1e-4),1.7)*.8*left(uAxis*uLong*t));}`,
     });
   jet(1);
   jet(-1);
@@ -121,6 +121,7 @@ export function galaxy({ position, scale, turn: [x, y, z] = [0.36, 0.2, 0.3] }, 
       current(eye, drift.set(0, 0, 0)).multiplyScalar(0.6);
     },
     current,
+    hides: INNER,
     room: (p) => max(560, abs(p.length() - INNER * 0.6)),
     dispose: () => disposeGroup(group),
   };
