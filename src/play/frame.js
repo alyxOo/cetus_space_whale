@@ -24,8 +24,9 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
   /** on the title the animal hangs before the sun and swims on the spot */
   function hang(dt) {
     const t = now();
-    const { flight, world, view } = trip();
+    const { flight, feeding, world, view } = trip();
     const animal = player();
+    feeding.rest(dt, animal);
     flight.speed = damp(flight.speed, 30 * flight.brisk, 1, dt);
     flight.yaw = cos(t * 0.13) * 0.03;
     flight.lift = flight.fast = flight.effort = 0;
@@ -39,8 +40,9 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     animal.voice = damp(animal.voice, t % 12 > 9 ? 1 : 0, 2, dt);
   }
   function leaveTheStage(dt) {
-    const { flight, constellation, view } = trip();
+    const { flight, feeding, constellation, view } = trip();
     flight.step(dt, { x: -0.1, y: 0, fast: false });
+    feeding.rest(dt, player());
     constellation?.finale(view.finaleSeconds);
   }
   /** what the animal does. Paused it stays where it is, while everything around it finds its place */

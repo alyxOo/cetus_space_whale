@@ -18,7 +18,7 @@ const PATIENCE = 260; // seconds. No goal is worth more
 const LOW = 26; // units above the ground, for a humpback. Lower than that it pulls up, whatever it is doing
 
 export function createPilot({ world, swarms, gates, phenomena, life, flight, ways }) {
-  const taps = []; // call, spin, rollLeft, rollRight: read and emptied by main.js
+  const taps = []; // call, spin, rollLeft, rollRight: read and emptied by helm.js
   const plans = createPlans({ world, phenomena, life, flight });
   const meals = createMeals({ swarms, flight, ways });
   const errand = createErrand({ world, gates, flight, plans, meals });

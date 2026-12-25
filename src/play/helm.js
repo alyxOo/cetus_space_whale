@@ -22,10 +22,12 @@ export function createHelm({ trip, player, input, hud, roll }) {
   function setAuto(on, quiet = false) {
     if (state.auto === on && !state.helm && !quiet) return;
     const { pilot, pointing, view, rules } = trip();
-    state.auto = on;
-    state.helm = false;
     if (on) pilot.start();
     else pilot.stop();
+    obey(); // if it lies on its back, it turns upright for you
+    state.auto = on;
+    state.helm = false;
+    turnIn = 0;
     pointing.stop();
     if (!quiet) {
       view.glide(2);
@@ -122,14 +124,19 @@ export function createHelm({ trip, player, input, hud, roll }) {
     if (!pointing.busy) pilot.resume(pointing.ahead());
     return stick;
   }
-  function byPilot(dt) {
+  /** the calls and rolls that the autopilot wants */
+  function obey() {
     const { pilot, rules } = trip();
-    const stick = pilot.step(dt);
     for (const tap of pilot.taps.splice(0)) {
       if (tap === 'call') rules.call();
       else if (tap === 'spin') roll(2, chance() < 0.5 ? 1 : -1);
       else roll(1, tap === 'rollRight' ? 1 : -1);
     }
+  }
+  function byPilot(dt) {
+    const { pilot, rules } = trip();
+    const stick = pilot.step(dt);
+    obey();
     // it has something else in mind by now
     if (rules.marked && pilot.goal && pilot.goal.thing !== rules.marked.thing) rules.mark(null);
     return stick;
@@ -147,8 +154,8 @@ export function createHelm({ trip, player, input, hud, roll }) {
     toggle: () => (state.helm ? giveBack() : setAuto(!state.auto)),
     /** a voyage begins: it turns toward its first goal until you steer */
     begin(auto) {
-      turnIn = FIRST_TURN;
       setAuto(auto, true);
+      if (!auto) turnIn = FIRST_TURN;
     },
     /** the stick for this frame, with `sing`. Singing, hurrying and rolling work at any time, also on top of the autopilot */
     step(dt) {

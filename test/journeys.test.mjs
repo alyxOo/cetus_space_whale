@@ -1,7 +1,7 @@
 // Whole journeys: what a player goes through between the title and the finale, with the real rules, animals and landmarks but without a page
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { events, game, hands, hideTab, menus, run, saved, sound } from './whole.mjs';
+import { events, game, hands, hideTab, locks, menus, placeOf, putOver, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
 
@@ -84,5 +84,122 @@ test('a cloud ends where you leave the voyage', async () => {
   dive();
   await game.start({ voyage: 'solar' });
   assert.equal(sound.isMuffled, false, 'nor in another voyage');
+  game.leave();
+});
+
+test('nobody hangs before the sun with an open mouth', async () => {
+  for (const species of ['humpback', 'whaleshark']) {
+    logbook.animals[species] = 9;
+    await game.start({ voyage: 'cetus', species, auto: true });
+    putOver(placeOf('diphda'), 200);
+    const isFilter = species === 'whaleshark';
+    run(60, () => game.player.gape > 0.9 && (!isFilter || sound.rush > 0));
+    assert.ok(game.player.gape > 0.9, `${species} eats`);
+    game.pause(true);
+    if (isFilter) {
+      // the water stops running when somebody else takes over
+      game.swimAs('humpback');
+      assert.equal(sound.rush, 0);
+      game.swimAs(species);
+      sound.rush = 1;
+    }
+    game.leave();
+    run(1);
+    assert.deepEqual([game.player.gape, sound.rush], [0, 0], `${species} on the title`);
+  }
+});
+
+test('a finale that was missed comes the next time', async () => {
+  await game.start({ voyage: 'cetus', fresh: true });
+  const { main } = game.parts.world.voyage;
+  for (const id of main) game.parts.rules.wakeUp(placeOf(id));
+  run(4);
+  game.pause(true);
+  game.leave();
+  // the page is closed here, and this voyage has to be read again
+  await game.start({ voyage: 'solar' });
+  game.leave();
+  await game.start({ voyage: 'cetus' });
+  assert.equal(state.finished, false);
+  run(20, () => state.mode === 'finale');
+  assert.equal(state.mode, 'finale');
+  run(9);
+  assert.equal(menus.open, 'finale');
+  menus.handlers.resume();
+  run(20);
+  assert.deepEqual([state.mode, state.finished], ['play', true], 'and only once');
+  game.leave();
+});
+
+test('it turns upright when you switch the autopilot off, and only then', async () => {
+  logbook.animals.narwhal = 9;
+  await game.start({ voyage: 'cetus', species: 'narwhal', auto: true });
+  const { flight } = game.parts;
+  const swimOnItsBack = () => run(200, () => flight.onBack);
+  swimOnItsBack();
+  assert.ok(flight.onBack, 'narwhals do that all the time');
+  game.setAuto(false);
+  assert.equal(flight.onBack, false);
+  run(2);
+  game.setAuto(true);
+  run(1);
+  assert.equal(flight.onBack, false, 'nothing is left over for later');
+  game.leave();
+});
+
+test('a new start does not take over how you lay and where you had put the camera', async () => {
+  await game.start({ voyage: 'cetus', auto: true });
+  run(1);
+  hands.look = { x: 0.8, y: 0.2, zoom: 1.5, held: true };
+  hands.taps.push('rollRight');
+  run(2);
+  assert.ok(game.parts.view.isYours && game.parts.flight.onBack);
+  game.pause(true);
+  game.leave();
+  run(1);
+  assert.ok(Math.cos(game.player.turned) > 0.99, 'upright before the sun');
+  await game.start({ auto: true });
+  run(1);
+  assert.equal(game.parts.view.isYours, false, 'the film can begin');
+  game.leave();
+});
+
+test('the screen stays on while the animal swims by itself, and only then', async () => {
+  const settle = () => new Promise((go) => setTimeout(go, 1));
+  await game.start({ voyage: 'cetus', auto: true });
+  await settle();
+  assert.equal(locks.size, 1);
+  // somebody looks something up in another tab
+  hideTab(true);
+  hideTab(false);
+  assert.equal(state.mode, 'paused');
+  menus.handlers.resume();
+  await settle();
+  assert.deepEqual([state.alone, locks.size], [true, 1], 'and comes back');
+  game.pause(true);
+  assert.equal(locks.size, 0, 'a pause may last');
+  game.leave();
+  await settle();
+  assert.equal(locks.size, 0, 'the title too');
+});
+
+test('it turns to its first goal at the beginning, and never when you have just taken the helm', async () => {
+  /** degrees by which it turns within seconds while nobody touches anything */
+  const turnedAfter = (seconds) => {
+    const before = game.player.forward.clone();
+    run(seconds);
+    return (before.angleTo(game.player.forward) * 180) / Math.PI;
+  };
+  await game.start({ voyage: 'cetus', fresh: true });
+  assert.ok(turnedAfter(3) > 40, 'toward the first world');
+  game.leave();
+  await game.start({ auto: true });
+  run(1);
+  const { flight, rules } = game.parts;
+  const { position } = game.player;
+  const away = position.clone().multiplyScalar(2).sub(rules.target.position);
+  flight.put(position.clone(), away);
+  game.setAuto(false);
+  assert.ok(turnedAfter(3) < 10, 'you steer');
   game.leave();
 });

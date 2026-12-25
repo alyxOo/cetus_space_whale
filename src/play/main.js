@@ -184,6 +184,7 @@ function begin(auto) {
 function pause(on) {
   if (lost || (state.mode !== 'play' && state.mode !== 'paused')) return;
   state.mode = on ? 'paused' : 'play';
+  keepAwake(!on && state.auto); // a browser takes this away whenever the tab is hidden
   g.rules.silence();
   if (on) {
     audio.sleep();
@@ -203,10 +204,10 @@ function leave() {
   hud.show(false);
   audio.start();
   state.mode = 'title';
-  state.auto = state.helm = false;
-  g.pointing.stop();
-  g.pilot.stop();
   g.flight.put(g.world.start.position, g.world.start.lookAt);
+  g.feeding.take(player);
+  helm.setAuto(false, true);
+  g.view.giveBack();
   g.view.jump();
   menus.show('title');
 }
@@ -221,6 +222,7 @@ function finale() {
 }
 function goOn() {
   state.mode = 'play';
+  keepAwake(state.auto);
   g.view.glide(3.5);
   hud.show(true);
   menus.hide();

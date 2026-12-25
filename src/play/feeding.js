@@ -29,6 +29,7 @@ const WAYS = {
 const MOUTH_BELOW = ['spermwhale', 'hammerhead']; // whose mouth lies under the head
 const BALL = 7.8; // units before the mouth of a humpback, where the ball of a singer gathers
 const STAYS = 1.6; // seconds for which it still hangs there after the song
+const EMPTIES = 2.6; // how quickly the throat gets slim again when nobody eats, as a rate per second
 
 /** a place in the world, counted from the mouth of an animal: left, up, ahead */
 function countFromMouth(place, { mouth, right, up, forward }) {
@@ -110,6 +111,13 @@ export function createFeeding({ swarms, effects, audio, onFill }) {
       hunter.point.set(0, 0, BALL * view);
       Object.assign(mouth, { state: 'closed', portions: 0 });
       lunge.reset();
+      audio.filterRush(0);
+    },
+    /** nobody eats on the title and in the finale: the mouth closes, and no water runs through it any more */
+    rest(dt, animal) {
+      animal.gape = 0;
+      animal.pouch = damp(animal.pouch, 0, EMPTIES, dt);
+      audio.filterRush(0);
     },
 
     /** Once a frame, before the swarms. Nothing in here may ever stop the player from steering, singing or rolling */
