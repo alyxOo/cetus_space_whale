@@ -65,7 +65,7 @@ export const MANNERS = {
   strange: { closer: true, distance: 3, answers: 0.9, joins: 0, stays: 0 },
   wary: { closer: false, distance: 5, answers: 0.8, joins: 0, stays: 0 },
   drive: { closer: true, distance: 2.4, answers: 1, joins: 0, stays: 0 },
-  guard: { closer: false, distance: 6, answers: 0.5, joins: 0, stays: 0 },
+  guard: { closer: false, distance: 6, answers: 0, joins: 0, stays: 0 }, // whoever closes ranks says nothing
   hunt: { closer: true, distance: 3.4, answers: 0, joins: 0, stays: 0 }, // hunters keep silent
   flee: { closer: false, distance: 12, answers: 0, joins: 0, stays: 0 },
 };
