@@ -174,6 +174,21 @@ test('a file can be dropped on the title, and a wrong one changes nothing', { sk
   assert.equal(await page.evaluate(() => localStorage.getItem('cetus2-voyage-solar')), null);
 });
 
+test('what was learned on another device is not taught again', { skip }, async () => {
+  const page = await visit();
+  const lesson = async () => {
+    await scene(page, 'steer');
+    await page.waitForTimeout(700);
+    return page.evaluate(() => !document.getElementById('lesson').classList.contains('away'));
+  };
+  assert.equal(await lesson(), true);
+  await page.evaluate(() => ui.hud.show(false));
+  await scene(page, 'title');
+  await drop(page, pack(PROGRESS));
+  await page.waitForFunction(() => document.getElementById('start').textContent === 'Keep swimming');
+  assert.equal(await lesson(), false);
+});
+
 test('the game hears of a loaded save at once, and then everything goes on as usual', { skip }, async () => {
   const page = await visit();
   const events = () => page.evaluate(() => ui.events.splice(0).map(([name]) => name));
