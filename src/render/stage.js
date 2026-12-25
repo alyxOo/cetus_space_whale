@@ -47,6 +47,7 @@ export const shared = {
   uSunlight: { value: new Vector3(3.4, 1.52, 1.58) }, // its light
   uLife: { value: 0 }, // 0..1, how much of the world is awake
   uBeat: { value: 0 }, // jumps to 1 on every kick drum
+  uStill: { value: 0 }, // 1 if no bright light may flash, for those who have chosen calm motion
   uHaze: { value: 0.000003 }, // how fast far things sink into the sky
   uTint: { value: new Vector3(1, 1, 1) }, // colour of the empty sky, 1 1 1 is the outrun violet
   uVol: { value: null }, // the block of tileable noise

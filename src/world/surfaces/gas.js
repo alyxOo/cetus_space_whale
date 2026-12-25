@@ -21,7 +21,7 @@ vec2 look(vec3 p,float h){
   alb=mix(alb,uInk[4],smoothstep(.58,.68,v)*(1.-smoothstep(.68,.80,v))*smoothstep(.45,.70,VOL(P*.9).r)*uMix.z*1.5);
   alb=mix(alb,uInk[5],m.a*.62);rough=.7;gloss=.2;
   float where=VOL(vec3(floor(uT*1.6)*.37,P.x*.4,P.z*.4)).r;
-  glow+=vec3(.55,.75,1.)*smoothstep(.60,.74,VOL(P*2.2+floor(uT*3.)*.31).r)*step(.62,where)*(1.-m.a)*night*fract(-uT*3.)*2.4*uMix.w;`,
+  glow+=vec3(.55,.75,1.)*smoothstep(.60,.74,VOL(P*2.2+floor(uT*3.)*.31).r)*step(.62,where)*(1.-m.a)*night*fract(-uT*3.)*(1.-uStill)*2.4*uMix.w;`,
   },
 
   // bands, jets and one storm that never ends

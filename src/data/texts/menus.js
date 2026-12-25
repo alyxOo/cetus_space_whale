@@ -87,7 +87,7 @@ export const menus = {
     fullscreen: 'Full screen',
     saveFile: 'Save file',
     // a word below some of them
-    about: { calm: 'The camera does not shake or lean, and the display does not flash.' },
+    about: { calm: 'The camera does not shake or lean, and no bright light flashes.' },
   },
 
   volume: {

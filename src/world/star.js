@@ -1,7 +1,8 @@
 // Real stars that you can swim to: a churning ground of light, a corona around it, and stars that breathe or flare.
 import * as THREE from 'three';
-import { exp, linear, max, PI, sin, UP, v3 } from '../core/math.js';
+import { damp, exp, linear, max, PI, sin, UP, v3 } from '../core/math.js';
 import { add, createMaterial, GLOW } from '../render/material.js';
+import { shared } from '../render/stage.js';
 import { createRecord } from './bodies/record.js';
 import { standOf } from './bodies/spin.js';
 import { createWaking } from './bodies/waking.js';
@@ -9,6 +10,7 @@ import { createWaking } from './bodies/waking.js';
 const TURNING = 2.2; // units a second at the equator
 const STAND = { tilt: 7, lean: 0 }; // degrees, for all stars but our own, whose axis is known
 const BREATH = 0.012; // how much a pulsing star swells
+const SWELLS = 0.7; // how quickly its flares rise in calm motion, as a rate per second. Otherwise they are there at once
 
 const GROUND = {
   vs: 'varying vec3 vP,vW;void main(){vP=position;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -113,7 +115,7 @@ export function createStar(spec, { parent, awake }) {
       holder.updateMatrixWorld();
       waking.update(holder.quaternion);
       if (pulse) holder.scale.setScalar(1 + BREATH * sin((time * 2 * PI) / pulse));
-      if (flares) flare.value = flareAt(time, flares);
+      if (flares) flare.value = shared.uStill.value ? damp(flare.value, flareAt(time, flares), SWELLS, dt) : flareAt(time, flares);
     },
     dispose() {
       for (const mesh of [ball, corona]) {

@@ -11,7 +11,7 @@ const STANDINS = {
     export const renderer = new Proxy({ debug: {} }, { get: (known, name) => known[name] ?? (() => null) });
     export const device = { phone: false, chip: '', tier: 'mid', anisotropy: 1 };
     export const byTier = (low, mid, high) => ({ low, mid, high })[device.tier];
-    export const shared = Object.fromEntries(['uLife', 'uBeat', 'uHaze', 'uVol', 'uSky'].map((name) => [name, { value: 0 }]));
+    export const shared = Object.fromEntries(['uLife', 'uBeat', 'uStill', 'uHaze', 'uVol', 'uSky'].map((name) => [name, { value: 0 }]));
     for (const name of ['uSunP', 'uSunlight', 'uTint']) shared[name] = { value: new Vector3(1, 1, 1) };
     Object.assign(shared, { uT: time, uOnce: { value: 1 }, uSize: { value: 1 } });`,
   '/src/render/quality.js': `import { graphicsNow } from './graphics.js';
@@ -22,7 +22,7 @@ const STANDINS = {
       camera.updateProjectionMatrix();
       view.onResize?.(view.height);
     }
-    export const crispness = () => 0, isDue = () => true, frameDrawn = () => {}, keepPace = () => {}, resetPace = () => {};
+    export const crispness = () => 0, isDue = () => true, keepPace = () => {}, resetPace = () => {}, watch = { start() {}, stop() {} };
     export const wantsRebuild = () => graphicsNow().detail !== device.tier, takeDetail = () => (device.tier = graphicsNow().detail);`,
   '/src/render/post.js': 'export const pictureMaterials = [], drawPicture = () => {}, rehearse = () => {};',
   '/src/render/bake.js': 'export const compilePasses = async () => {};',
@@ -46,7 +46,7 @@ const STANDINS = {
       return {
         ...{ voyage, bodies, clouds, group: standins.group(), first: [], sky: { size: { value: 1 } } },
         ...{ sun: voyage.sun, start: { position: v3().copy(start.position), lookAt: v3().copy(start.lookAt) } },
-        ...{ ...createSurvey(bodies, clouds), openNext: async () => false, dive: () => null, echo: () => [], update() {}, dispose() {} },
+        ...{ ...createSurvey(bodies, clouds), openNext: async () => false, prepare: async () => {}, dive: () => null, echo: () => [], update() {}, dispose() {} },
         ...{ waves: { send() {} }, marks: { add() {}, shade() {} } },
         vents: { list: [], clouds: () => [], on() {}, current: (p, push) => push, celebrate() {} },
       };

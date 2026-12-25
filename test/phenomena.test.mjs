@@ -1,7 +1,7 @@
 // The landmarks between the worlds without a picture: how they carry a swimmer, how they turn, and that what belongs to them is there where they are.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CustomBlending, Group, ZeroFactor } from 'three';
+import { CustomBlending, Group, Vector4, ZeroFactor } from 'three';
 import { advanceClock } from './bodies.mjs'; // brings a stand-in for the graphics card
 import { v3 } from '../src/core/math.js';
 import { createRandom } from '../src/core/random.js';
@@ -20,6 +20,8 @@ const { createConstellation } = await import('../src/world/constellation.js');
 const { createPhenomena } = await import('../src/world/phenomena.js');
 const { createPath } = await import('../src/world/phenomena/comet/path.js');
 const { meteors } = await import('../src/world/phenomena/meteors.js');
+const { createLightning } = await import('../src/world/bodies/lightning.js');
+const { pulsar } = await import('../src/world/phenomena/pulsar.js');
 const { createStar } = await import('../src/world/star.js');
 const { createSurvey } = await import('../src/world/survey.js');
 const { scene, shared } = await import('../src/render/stage.js');
@@ -297,6 +299,53 @@ test('shooting stars fall toward the ground, also below a world and wherever you
       assert.ok(fallen > 10, `only ${fallen}`);
       thing.dispose();
     }
+});
+
+test('in calm motion no bright light flashes, and the storm goes on all the same', () => {
+  /** the largest step of each light from one picture to the next, and how many strikes there were */
+  const watch = (seconds, eye) => {
+    const flash = new Vector4();
+    const lightning = createLightning(flash, 1);
+    const parent = new Group();
+    const star = createStar({ ...VOYAGES.cetus.bodies.find((body) => body.flares) }, { parent, awake: true });
+    const { uFlare } = parent.children[0].children[0].material.uniforms;
+    const lights = { lightning: () => flash.w, pulsar: () => glow.value, flares: () => uFlare.value };
+    const before = {};
+    const steps = { lightning: 0, pulsar: 0, flares: 0 };
+    for (let t = 0; t < seconds; t += DT) {
+      advanceClock(DT);
+      lightning.update(DT, eye);
+      beacon.update(DT, eye, null, () => {});
+      star.update(DT, eye, t);
+      for (const [name, read] of Object.entries(lights)) {
+        steps[name] = Math.max(steps[name], Math.abs(read() - (before[name] ?? read())));
+        before[name] = read();
+      }
+    }
+    return { ...steps, strikes: lightning.count };
+  };
+  const beacon = pulsar({ scale: 1 }, { random: createRandom(3) });
+  const glow = beacon.group.children.map(({ material }) => material?.uniforms?.uFlash).find(Boolean);
+  /** a place that one of its beams passes over, or they would not be seen to flash */
+  const inTheBeam = () => {
+    const random = createRandom(8);
+    for (let tries = 0; tries < 400; tries++) {
+      const eye = random.ball(v3()).setLength(300);
+      for (let t = 0; t < 3.4; t += DT) {
+        beacon.update(DT, eye, null, () => {});
+        if (glow.value > 0.9) return eye;
+      }
+    }
+    return assert.fail('its beams reach nobody');
+  };
+  const eye = inTheBeam();
+  const usual = watch(60, eye);
+  assert.ok(usual.lightning > 0.4 && usual.pulsar > 0.05 && usual.flares > 0.05, JSON.stringify(usual));
+  shared.uStill.value = 1;
+  const calm = watch(60, eye);
+  shared.uStill.value = 0;
+  assert.ok(calm.lightning === 0 && calm.pulsar === 0 && calm.flares < 0.03, JSON.stringify(calm));
+  assert.ok(calm.strikes > 3, 'its thunder is still to be heard');
 });
 
 test('the whale of the finale is drawn to its end, also if you swim on at once', () => {

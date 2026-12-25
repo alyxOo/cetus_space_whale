@@ -9,7 +9,7 @@ import { SINK } from './water.js';
 // sunk(c, w)      the same in a sea or in the clouds of a giant, see water.js. SOLID() does it for everybody
 // VOL(p)          tileable noise, .r coarse, .g fine, both around 0.5
 export const COMMON = `precision highp sampler3D;
-uniform float uT,uLife,uBeat,uHaze,uSize,uUnder; uniform vec3 uSunP,uSunlight,uTint; uniform sampler3D uVol;
+uniform float uT,uLife,uBeat,uStill,uHaze,uSize,uUnder; uniform vec3 uSunP,uSunlight,uTint; uniform sampler3D uVol;
 #define SUNLIGHT uSunlight
 #define VOL(p) textureLod(uVol,p,0.)
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}

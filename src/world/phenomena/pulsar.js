@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { abs, acos, clamp, cos, exp, max, PI, sin, smoothstep, TAU, v3 } from '../../core/math.js';
 import { attribute, GLOW } from '../../render/material.js';
-import { byTier } from '../../render/stage.js';
+import { byTier, shared } from '../../render/stage.js';
 import { createBeam } from './parts/beam.js';
 import { createGlow } from './parts/glow.js';
 import { createGrains } from './parts/grains.js';
@@ -164,7 +164,7 @@ export function pulsar({ position, scale }, { random }) {
       field.quaternion.setFromUnitVectors(NORTH, beam);
       const { d, angle } = angleTo(eye);
       drift.copy(q).multiplyScalar(60);
-      flash.value = exp(-((angle / 0.11) ** 2));
+      flash.value = shared.uStill.value ? 0 : exp(-((angle / 0.11) ** 2));
       const over = angle < 0.16 && d < REACH;
       if (over && !lit) tell?.('sweep', { strength: 1 - smoothstep(600, REACH, d) });
       lit = over;

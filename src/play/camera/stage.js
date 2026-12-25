@@ -1,6 +1,7 @@
 // The two views that nobody steers: the animal before the sun on the title, and the farewell at the end of a voyage.
 import { now } from '../../core/clock.js';
 import { atan2, cos, max, PI, sin, tan, UP, v3 } from '../../core/math.js';
+import { prefs } from '../../core/store.js';
 import { SPREAD } from '../../data/scale.js';
 
 const ROUND = 0.12; // radians a second, how fast it turns round the animal at the end
@@ -37,9 +38,9 @@ export function createStage(rig) {
     camera.fov = rig.lens;
   }
   return {
-    /** the camera sways beside the animal */
+    /** the camera sways beside the animal, unless you want it calm */
     title() {
-      const t = now();
+      const t = prefs.calm ? 0 : now();
       const { size } = rig;
       const { tall } = screen;
       sun.subVectors(world.sun.position, flight.animal.position).setY(0).normalize();

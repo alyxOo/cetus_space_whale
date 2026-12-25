@@ -112,6 +112,7 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
       shared.uBeat.value = prefs.calm ? 0 : 1;
     }
     shared.uBeat.value *= exp(-dt * 6);
+    shared.uStill.value = prefs.calm ? 1 : 0;
     audio.speed(state.mode === 'title' ? 0 : trip().flight.speed);
     trip().ambience.update(dt, state.mode);
   }
