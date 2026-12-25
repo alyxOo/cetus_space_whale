@@ -114,7 +114,8 @@ function react(group, scene) {
   for (const member of members) member.lookFor = 0; // everybody looks up
   if (tells === 'flee' || tells === 'guard') return begin(group, tells, random.span(...LASTS[tells]));
   if (tells === 'wary' && group.far < 400) begin(group, 'wary', random.span(...LASTS.wary));
-  if (sings && !isNews(group, scene)) return;
+  // whoever has been chosen to answer the song does so, news or not
+  if (sings && !isNews(group, scene) && !heard.answers) return;
   if (heard.answers ?? random() < answers) planReply(group, scene, heard.late);
   if (group.mood === 'follow') group.until = max(group.until, scene.time + CALLED);
   else if (closer && group.far < 900 && scene.carrier.speed < TOO_FAST) {
