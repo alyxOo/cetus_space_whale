@@ -44,7 +44,7 @@ vec2 look(vec3 p,float h){float c=land(p);return vec2(HIGH(c<0.?c*2.:h*8.6),weat
     sea: true,
     still: true,
     clouds: 'mask',
-    mix: [0.66, 1, 0, 0], // how wide the eye is open, cracks
+    mix: [0.66, 1, 0, 0], // how wide the eye is open, the others do nothing
     paint: `
 float open(vec3 p){return acos(clamp(dot(p,uEye),-1.,1.))+.13*fb(p*2.6+3.,5)+.05*fb(p*9.,4)-uMix.x;}
 float crack(vec3 p){vec3 w=p+.14*vec3(gn(p*2.),gn(p*2.+7.),gn(p*2.+15.));return pow(max(0.,1.-abs(gn(w*2.3+3.))),60.)+.7*pow(max(0.,1.-abs(gn(w*5.6+11.))),40.);}

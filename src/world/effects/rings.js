@@ -13,7 +13,7 @@ export function createRings() {
       vC=vec4(aColour.rgb*aAxis.w,aColour.a);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(aPlace.xyz+(a*vQ.x+b*vQ.y)*max(aPlace.w,0.),1.);}`,
     fs: `varying vec2 vQ;varying vec4 vC;
-      void main(){float r=length(vQ),n=VOL(vec3(vQ*.35,uT*.05)).g,k=exp(-pow((r-1.)/vC.a,2.))+.30*exp(-pow((r-.90)/(vC.a*1.6),2.));
+      void main(){float r=length(vQ),n=VOL(vec3(vQ*.35,uT*.05)).g,k=exp(-pow(abs(r-1.)/vC.a,2.))+.30*exp(-pow(abs(r-.90)/(vC.a*1.6),2.));
       gl_FragColor=vec4(vC.rgb*k*(.55+.9*n),1.);}`,
   });
   const { aPlace, aAxis, aColour } = pool.slots;

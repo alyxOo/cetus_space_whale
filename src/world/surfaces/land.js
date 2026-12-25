@@ -72,7 +72,7 @@ vec2 look(vec3 p,float h){
   craters: {
     lift: 0.02,
     clouds: false,
-    mix: [0.55, 1, 0.5, 0], // share of cells with a crater, size, bright rays, dark seas (lower is more)
+    mix: [0.55, 1, 0.5, 0], // share of cells with a crater, size, bright rays, dark seas (higher is more, below -0.4 there are none)
     paint: `${CRATER}
 float mare(vec3 p){return smoothstep(-.10+uMix.w,.12+uMix.w,fb(p*1.25+7.,5));}
 float rise(vec3 p){
