@@ -1,7 +1,7 @@
 // The shell of ice over a hidden sea, and the holes in it. Whoever rams it hard enough breaks through, three weaker blows at the same place do it as well, and
 // after a while the water wells up and freezes over from the rim. How a hole looks stands in ice/.
 import { Vector4 } from 'three';
-import { linear, lerp, max, min, smoothstep, v3 } from '../../core/math.js';
+import { abs, linear, lerp, max, min, smoothstep, v3 } from '../../core/math.js';
 import { createRandom } from '../../core/random.js';
 import { createFloes } from './ice/floes.js';
 import { axesOf, HOLES, insideOf, OUTLINE, REACH } from './ice/outline.js';
@@ -128,13 +128,19 @@ export function createIce({ radius, level, roof, heightAt, isAwake, inward }) {
         if (wide > 0 && farFrom(at) < wide * 3) most = max(most, insideOf(d.dot(side) * radius, d.dot(over) * radius, wide, turn));
       return most;
     },
-    /** how high the water stands there, in units above the radius. In a hole in a valley it is lower than anywhere else, or it would stand above the ice */
+    /**
+     * How high the water stands there, in units above the radius. In a hole in a valley it is lower than anywhere else, or it would stand above the ice, and in one
+     * that is about to freeze over it is higher
+     */
     levelAt(out) {
-      let low = level;
+      let off = 0; // from where it usually is
       toOwn(out);
-      for (const hole of holes)
-        if (hole.wide > 0) low = min(low, lerp(hole.level, level, smoothstep(hole.full * 1.2, hole.full * 4, farFrom(hole.at))));
-      return low;
+      for (const hole of holes) {
+        if (hole.wide <= 0) continue;
+        const here = (hole.level - level) * (1 - smoothstep(hole.full * 1.2, hole.full * 4, farFrom(hole.at)));
+        if (abs(here) > abs(off)) off = here;
+      }
+      return level + off;
     },
     /**
      * Somebody breaks through. out: the way from the middle of the world to the place, wide: radius of the hole in units, lift: how fast the ice is thrown up,

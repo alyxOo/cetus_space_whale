@@ -135,6 +135,30 @@ test('in a valley the water stands below the ice, and far from the hole where it
   }
 });
 
+test('the water in a hole stands as high as it is drawn, also when it wells up, and whoever is in there is as deep as it looks', async () => {
+  const place = at(0, 100);
+  for (const floor of [-90, -110, -170]) {
+    const { body: shell, world } = await openWorld('ice', () => floor);
+    shell.ice.open(place, 18);
+    const index = shell.ice.holes.findIndex(({ wide }) => wide > 0);
+    const drawn = () => shell.uniforms.uHoleOf.value[index].w;
+    let [last, highest] = [drawn(), -Infinity];
+    for (let t = 0; t < 120; t += 0.1) {
+      assert.ok(Math.abs(shell.ice.levelAt(place) - drawn()) < 1e-6, `after ${t.toFixed(0)} s it stands at ${drawn().toFixed(1)}`);
+      const { x, y, z } = place;
+      const under = new Vector3(x, y, z).setLength(place.length() + drawn() - 4);
+      assert.ok(Math.abs(world.sunk(under, shell) - 4) < 0.01, `${world.sunk(under, shell).toFixed(1)} units deep`);
+      assert.ok(Math.abs(drawn() - last) < 0.6, 'softly');
+      last = drawn();
+      highest = Math.max(highest, last);
+      shell.ice.update(0.1);
+    }
+    const top = shell.ice.holes[index].rim;
+    between(top - highest, 0, 2, 'units from the water to the rim, right before the hole is closed');
+    assert.equal(shell.ice.levelAt(at(0, 400)), shell.level);
+  }
+});
+
 test('a second blow in the same hole does not make another one, and there is room for the newest', () => {
   ice.open(at(0, 100), 18);
   ice.open(at(4, 106), 18);
