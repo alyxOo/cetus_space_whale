@@ -1,4 +1,5 @@
-// The voice of the bottlenose dolphin, a little lower than in nature: the whistle that is its name, squawks, and clicks.
+// The voice of the bottlenose dolphin: the whistle that is its name, a little lower than in nature, squawks, and clicks, which nobody could hear at their
+// real 120 kHz.
 import { min, sqrt } from '../../core/math.js';
 import { createRandom } from '../../core/random.js';
 import { BRIGHT, createStrip, pulses, tone, wander } from '../synth.js';

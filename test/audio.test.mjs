@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { mock, test } from 'node:test';
 import { paintSound } from '../src/audio/calls.js';
-import { whistleOf } from '../src/audio/calls/dolphin.js';
 import { createEngine } from '../src/audio/engine.js';
 import { createMusic } from '../src/audio/music.js';
 import { MOODS } from '../src/audio/music/moods.js';
@@ -27,73 +26,7 @@ mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); // nothing here tak
 const KINDS = ['call', 'answer', 'song', 'click', 'buzz', 'whisper'];
 const PLACES = ['blackhole', 'wind', 'ice', 'star', 'pulsar'];
 
-/** the strongest pitch of a sound between low and high, from a slow but simple Fourier sum */
-function strongest({ samples, rate }, low, high, step) {
-  let best = 0;
-  let where = 0;
-  for (let f = low; f <= high; f += step) {
-    let re = 0;
-    let im = 0;
-    for (let i = 0; i < samples.length; i++) {
-      re += samples[i] * Math.cos((2 * Math.PI * f * i) / rate);
-      im += samples[i] * Math.sin((2 * Math.PI * f * i) / rate);
-    }
-    const power = re * re + im * im;
-    if (power > best) [best, where] = [power, f];
-  }
-  return where;
-}
 const between = (value, low, high, what) => assert.ok(value >= low && value <= high, `${what}: ${value}, expected ${low} to ${high}`);
-
-test('every call of every animal is clean, the same each time, and no two animals sound alike', () => {
-  for (const species of SPECIES_IDS)
-    for (const kind of KINDS) {
-      const name = `${species} ${kind}`;
-      const adults = [1, 2, 3].map((seed) => paintSound(species, kind, { seed, turn: seed }));
-      for (const { samples, seconds } of [...adults, paintSound(species, kind, { seed: 9, calf: true })]) {
-        const sum = samples.reduce((a, b) => a + b);
-        const peak = samples.reduce((a, b) => Math.max(a, Math.abs(b)));
-        assert.ok(Number.isFinite(sum), `${name}: broken numbers`);
-        between(peak, 0.02, 0.981, `${name}, peak`);
-        between(sum / samples.length, -0.01, 0.01, `${name}, offset`);
-        between(seconds, 0.2, 7, `${name}, seconds`);
-      }
-      const [first, second] = adults.map((sound) => sound.samples);
-      assert.deepEqual(paintSound(species, kind, { seed: 1, turn: 1 }).samples, first, `${name}: another sound the second time`);
-      assert.ok(
-        second.some((x, i) => Math.abs(x - (first[i] ?? 0)) > 0.01),
-        `${name}: two animals sound the same`,
-      );
-    }
-});
-
-test('the calls are what studies of the real animals measured', () => {
-  const wop = paintSound('humpback', 'call', { seed: 4 });
-  between(strongest(wop, 40, 900, 4), 80, 170, 'wop, strongest pitch');
-  between(wop.seconds, 0.9, 1.3, 'wop, seconds');
-  for (const seed of [1, 5, 9]) between(whistleOf(seed).pitch(0.5), 3500, 13500, 'signature whistle');
-});
-
-/** when the clicks of a coda come, as shares of its length */
-function rhythmOf({ samples, rate }) {
-  const times = [];
-  samples.forEach((x, i) => Math.abs(x) > 0.3 && i / rate - (times.at(-1) ?? -1) > 0.06 && times.push(i / rate));
-  return times.map((t) => (t - times[0]) / (times.at(-1) - times[0]));
-}
-test('a family of sperm whales shares one coda, and whoever answers repeats that of the other', () => {
-  const isAlike = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 0.04);
-  const callOf = (seed, pod, turn = 0) => rhythmOf(paintSound('spermwhale', 'call', { seed, pod, turn }));
-  const codas = Array.from({ length: 7 }, (_, pod) => callOf(1, pod));
-  codas.forEach((coda, pod) => {
-    for (const seed of [2, 30, 171, 4000])
-      assert.ok(isAlike(callOf(seed, pod, seed % 5), coda), `family ${pod}: ${seed} has a coda of its own`);
-  });
-  assert.ok(new Set(codas.map((coda) => coda.map((x) => x.toFixed(1)).join())).size > 1, 'all families have the same one');
-  const [me, stranger] = [171, 30];
-  const other = codas.findIndex((coda) => !isAlike(coda, callOf(me)));
-  const answer = rhythmOf(paintSound('spermwhale', 'answer', { seed: stranger, pod: other, to: me }));
-  assert.ok(isAlike(answer, callOf(me)) && !isAlike(answer, codas[other]), 'it answers with something else');
-});
 
 test('an hour of every piece: the kicks come in order, and never more notes at once than a phone can take', () => {
   for (const id of Object.keys(PIECES)) {
@@ -368,6 +301,24 @@ test('the player can sing as everybody, and falls silent again', () => {
     wait(2);
     assert.equal(sounding(), 0, `the ${species} sings on`);
   }
+});
+
+test('a song that goes on where it stopped is heard at once', () => {
+  const { card, voices, wait } = createDesk();
+  for (const species of SPECIES_IDS)
+    for (let again = 0; again < 4; again++) {
+      const before = card.sources.length;
+      voices.singStart(species, 4);
+      const begins = Math.min(...card.sources.slice(before).map((source) => source.from));
+      between(begins - card.currentTime, 0, 0.02, `${species}, seconds until it is heard`);
+      for (let t = 0; t < 1; t += 0.04) {
+        voices.singMove(0, 0);
+        wait(0.04);
+      }
+      voices.singStop();
+      wait(2);
+      card.sounding(); // counts out what is over
+    }
 });
 
 /** everything the game asks audio.js for, once. Whatever is new in audio.js needs a line here */

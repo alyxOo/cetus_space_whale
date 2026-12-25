@@ -44,7 +44,8 @@ export function createSinging(engine, painted) {
     const next = () => {
       const now = context.currentTime;
       const sound = painted(species, 'song', { seed, turn, calf: false });
-      const at = now + max(0.012, left / speed + (turn > 0 ? min(0.28, sound.pause * 0.4) : 0));
+      const pause = sources.length ? min(0.28, sound.pause * 0.4) : 0; // it begins at once, also in the middle of its song
+      const at = now + max(0.012, left / speed + pause);
       turn++;
       const source = play(sound.buffer, { at, to, speed });
       sources = sources.filter((s) => s.until > now);

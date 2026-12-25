@@ -104,7 +104,7 @@ export const orca = {
   phrase: { parts: 3, each: 1.8 },
   kinds: {
     call: (who, turn) => podCall(who, turn, who.seed + turn),
-    // it answers another orca with the same call that it has just heard, in its own voice
+    // it answers another orca with the same call that it has just heard, in its own voice (Miller et al. 2004)
     answer: (who, turn, { to, heard = turn }) =>
       to === undefined ? podCall(who, turn + 1, who.seed + turn) : podCall({ ...who, pod: familyOf(to) }, turn + 1, to + heard),
     song: (who, turn) => (turn % 4 === 3 ? whistle(who, turn) : podCall(who, turn, who.seed + (turn >> 1))),

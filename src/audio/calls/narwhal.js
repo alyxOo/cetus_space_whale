@@ -57,7 +57,7 @@ function knocks(who, turn) {
 export const narwhal = {
   level: 0.085,
   carry: 1,
-  phrase: { parts: 3, each: 1.8 },
+  phrase: { parts: 3, each: 2.3 },
   kinds: {
     call: creak,
     answer: (who, turn) => (who.random(turn + 900)() < 0.5 ? knocks(who, turn) : creak(who, turn)),

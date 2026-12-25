@@ -6,6 +6,8 @@ const TOMS = [235, 235, 190, 190, 145, 145]; // Hz, they fall into the next part
 /** near a world the drums play half as much and leave twice the space, the kick has one rhythm for even and one for odd bars */
 const HALF_TIME = { kick: ['x...............', 'x.........x.....'], snare: '........x.......' };
 const MOST_KICKS = 40; // older ones are forgotten when nobody takes them out
+/** how long the others make room for a kick: seconds, but never longer than two sixteenths, when the next one may come */
+const DIP = { seconds: 0.3, sixteenths: 1.9 };
 
 /**
  * @typedef {object} Moment one sixteenth of a piece
@@ -69,7 +71,7 @@ export function createArrangement(band, { plays, dip }, sixteenth) {
     const rhythm = mood === 'near' ? HALF_TIME.kick[bar % 2] : passage.kick;
     if (!plays('kick') || rhythm[beat] !== 'x') return;
     band.drums.kick(at, beat % 4 ? 0.85 : 1);
-    dip(at, min(0.3, sixteenth * 3));
+    dip(at, min(DIP.seconds, sixteenth * DIP.sixteenths));
     kicks.push(at);
     if (kicks.length > MOST_KICKS) kicks.shift();
   }

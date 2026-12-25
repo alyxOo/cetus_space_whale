@@ -1,5 +1,5 @@
 // Writes every call of every animal as a wav file, to listen to: three adults and a calf after each other.
-// usage: node test/audio-voices.mjs [folder], without one they go to shots/voices. The checks stand in test/audio.test.mjs
+// usage: node test/audio-voices.mjs [folder], without one they go to shots/voices. The checks stand in test/calls.test.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { wav } from '../lab/audio-kit.js';

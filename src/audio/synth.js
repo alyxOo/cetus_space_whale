@@ -1,5 +1,5 @@
 // Paints sound sample by sample, for what oscillators and filters alone cannot do: folds that creak, clicks that bounce inside a head.
-// Needs no browser, so test/audio.test.mjs can check every call.
+// Needs no browser, so test/calls.test.mjs can check every call.
 import { abs, ceil, cos, exp, floor, max, min, PI, sin, sqrt, TAU, tan } from '../core/math.js';
 
 /**

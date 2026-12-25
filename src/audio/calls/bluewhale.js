@@ -1,4 +1,4 @@
-// The voice of the blue whale, played one to two octaves higher than in nature, so that people and small speakers can hear it.
+// The voice of the blue whale, played half an octave to one and a half octaves higher than in nature, so that people and small speakers can hear it.
 import { sin, TAU } from '../../core/math.js';
 import { createStrip, DEEP, pulses, resonate, rush, tone, wander } from '../synth.js';
 import { glide, steady, swell } from './curves.js';
@@ -31,7 +31,7 @@ function pulsedCall(who, turn) {
   });
   return { strip, pause: 1.6 };
 }
-/** the B call: one long tone that sinks very slowly. In nature 15 to 20 s at 17 Hz with a strong third overtone at 48 Hz */
+/** the B call: one long tone that sinks very slowly. In nature 15 to 20 s at 16 Hz with a strong third harmonic at 48 Hz */
 function longTone(who, turn) {
   const random = who.random(turn);
   const seconds = 5.8 / who.haste;
@@ -50,7 +50,7 @@ function longTone(who, turn) {
   resonate(strip, hall(who.size), 0.45);
   return { strip, pause: 2.4 };
 }
-/** D calls: short sweeps down, 80 to 30 Hz in nature, exchanged by animals that feed */
+/** D calls: short sweeps down, 90 to 25 Hz in nature, exchanged by animals that feed */
 function sweepsDown(who, turn, count) {
   const random = who.random(turn);
   const strip = createStrip(count * 1.75 + 0.3, DEEP);

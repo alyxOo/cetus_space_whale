@@ -82,7 +82,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
     step(dt, wanted) {
       const { animal } = flight;
       const isReady = animal.spec.voice !== 'larynx' || animal.gape < CLOSED.gape || feeding.hunter.open < CLOSED.open;
-      setSong(wanted && isReady);
+      setSong(!!wanted && isReady);
       animal.voice = damp(animal.voice, sounds ? 1 : 0, sounds ? 9 : 4, dt);
       findListener(dt);
       if (!sounds) return;
@@ -90,7 +90,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
       const isWaking = !!hearing && state.song > 0;
       if (isWaking) give(dt);
       else if (hearing && !state.alone) remind(dt);
-      audio.singMove(animal.forward.y, isWaking ? 1 : 0);
+      audio.singMove(animal.forward.dot(flight.up), isWaking ? 1 : 0); // it rises as you climb, on every side of a world
       if ((ringIn -= dt) <= 0) {
         ringIn = RINGS;
         sendRing(isWaking);
@@ -103,6 +103,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
     silence() {
       if (sounds) audio.singStop();
       sounds = false;
+      flight.animal.voice = 0; // nobody asks step() during the finale, and the animal would shine as if it sang on
     },
     /** one call: a click that shows what lies ahead for those who hear with it, two rings for all others */
     call() {

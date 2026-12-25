@@ -1,5 +1,5 @@
 // The voice of the sperm whale: nothing but clicks. Each one bounces between two sacs of air in its head, so it comes as a row of pulses.
-import { floor, sin } from '../../core/math.js';
+import { floor, max, sin } from '../../core/math.js';
 import { createRandom } from '../../core/random.js';
 import { familyOf } from '../../data/species.js';
 import { BRIGHT, clicks, createStrip } from '../synth.js';
@@ -34,7 +34,7 @@ function coda(who, turn, beat, tempo = 1) {
   const random = who.random(turn);
   const stretch = tempo * random.span(0.94, 1.07) * (who.calf ? random.span(0.85, 1.2) : 1); // they play with the time, like musicians
   const list = beat.map((at, i) => ({
-    at: 0.004 + at * stretch + random.span(-0.004, 0.004) * (who.calf ? 5 : 1),
+    at: 0.004 + max(0, at * stretch + random.span(-0.004, 0.004) * (who.calf ? 5 : 1)), // nothing comes before the first one
     level: 0.8 + 0.2 * sin(i * 1.7 + 1),
   }));
   const strip = createStrip(list.at(-1).at + 0.09, BRIGHT);
@@ -60,7 +60,7 @@ function buzz(who, turn) {
 export const spermwhale = {
   level: 0.17,
   carry: 1.4,
-  phrase: { parts: 3, each: 1.8 },
+  phrase: { parts: 3, each: 3 },
   kinds: {
     call: (who, turn) => coda(who, turn, codaOf(who.pod)),
     // it repeats the coda of the other one
