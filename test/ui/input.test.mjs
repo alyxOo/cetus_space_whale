@@ -123,6 +123,18 @@ test('the mouse never steers: a click marks a place, dragging turns the camera, 
   assert.ok((await read(page)).look.zoom < 0.8, 'and closer');
 });
 
+test('two mouse buttons at once do not leave the camera hanging on the mouse', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  await page.mouse.move(500, 300);
+  for (const button of ['left', 'right']) await page.mouse.down({ button });
+  for (const button of ['left', 'right']) await page.mouse.up({ button });
+  assert.equal((await read(page)).click, null, 'that is no click');
+  await page.mouse.move(700, 300, { steps: 4 });
+  const { look } = await read(page);
+  assert.deepEqual([look.x, look.held], [0, false]);
+});
+
 test('keys keep steering while the mouse turns the camera', { skip }, async () => {
   const { page } = desk;
   await swim(page);
@@ -157,6 +169,34 @@ test('losing the window lets go of everything', { skip }, async () => {
   const now = await read(page);
   assert.deepEqual([now.y, now.sing, now.fast], [0, false, false]);
   for (const key of ['KeyW', 'Space', 'ShiftLeft']) await page.keyboard.up(key);
+});
+
+test('a key that is still down steers again after a finger has tapped', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  await page.keyboard.down('KeyW');
+  await page.evaluate(() => {
+    const touch = { pointerId: 7, pointerType: 'touch', clientX: 300, clientY: 300, bubbles: true };
+    for (const type of ['pointerdown', 'pointerup']) document.getElementById('view').dispatchEvent(new PointerEvent(type, touch));
+  });
+  const now = await read(page);
+  assert.deepEqual([now.finger, now.lead], [[300, 300], 'touch']);
+  assert.equal(now.y, -1);
+  await page.keyboard.up('KeyW');
+  assert.equal((await read(page)).y, 0);
+});
+
+test('a place that steers or rolls does so on every layout, wherever the letters M and F stand', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  const press = (code, key) => page.evaluate((what) => dispatchEvent(new KeyboardEvent('keydown', what)), { code, key });
+  const letGo = (code) => page.evaluate((code) => dispatchEvent(new KeyboardEvent('keyup', { code })), code);
+  await press('KeyE', 'f'); // Colemak
+  await press('KeyY', 'f'); // Dvorak
+  await press('Semicolon', 'm'); // French
+  await wait(page, 60);
+  assert.deepEqual((await read(page)).taps, ['rollRight', 'fullscreen', 'mute']);
+  await letGo('KeyE');
 });
 
 test('a button on the display does not catch the space bar afterwards', { skip }, async () => {
@@ -200,6 +240,52 @@ test('menus work with keys alone, and Escape does not pause again', { skip }, as
   await page.evaluate(() => ui.scene('pause'));
   for (let i = 0; i < 40; i++) await page.keyboard.press('Tab');
   assert.ok(await page.evaluate(() => !!document.activeElement.closest('#pause')));
+});
+
+test('a key that is held goes back one step, not all the way', { skip }, async () => {
+  const { page } = desk;
+  await swim(page);
+  await page.evaluate(() => (ui.scene('pause'), ui.menus.show('logbook')));
+  for (let i = 0; i < 4; i++) await page.keyboard.down('Escape'); // the first press and what the keyboard repeats
+  assert.equal(await page.evaluate(() => ui.menus.open), 'pause');
+  await page.keyboard.up('Escape');
+  for (let i = 0; i < 4; i++) await page.keyboard.down('KeyP');
+  assert.equal(await page.evaluate(() => ui.menus.open), null);
+  await page.keyboard.up('KeyP');
+});
+
+test('the volumes can be changed with keys and with a gamepad, and M works there too', { skip }, async () => {
+  const { page } = desk;
+  await page.evaluate(() => (ui.scene('volume'), (ui.state.mode = 'paused')));
+  const fader = page.getByRole('slider', { name: 'Music' });
+  await fader.focus();
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await fader.inputValue(), '95');
+  const push = (x) =>
+    page.evaluate((x) => {
+      const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+      navigator.getGamepads = () => [{ connected: true, axes: [x, 0, 0, 0], buttons }];
+      dispatchEvent(new Event('gamepadconnected'));
+    }, x);
+  await push(0);
+  await wait(page, 100);
+  await push(-1);
+  await wait(page, 100);
+  await push(0);
+  assert.equal(await fader.inputValue(), '90');
+  assert.deepEqual(await page.evaluate(() => [ui.prefs.volumes.music, document.activeElement.dataset.id]), [0.9, 'music']);
+  await page.evaluate(() => ((navigator.getGamepads = () => []), (ui.taps.length = 0)));
+  await page.keyboard.press('KeyM');
+  await wait(page, 60);
+  assert.deepEqual((await read(page)).taps, ['mute']);
+  for (const [sound, starts] of [
+    [false, true],
+    [true, false],
+  ]) {
+    await page.evaluate((sound) => ((ui.prefs.sound = sound), ui.menus.refresh()), sound); // as main.js does it
+    assert.equal((await page.textContent('#volumeRows')).startsWith('The sound is off'), starts);
+  }
+  await page.evaluate(() => ui.scene('title'));
 });
 
 test('a number leads to an endless sky', { skip }, async () => {
@@ -341,6 +427,18 @@ test('touch: a finger takes over from the autopilot, buttons do not', { skip }, 
   await page.tap('[data-tap="pause"]');
   await wait(page, 60);
   assert.deepEqual((await read(page)).taps, ['call', 'pause']);
+});
+
+test('phone: the logbook of another voyage begins with its list', { skip }, async () => {
+  const { page } = phone;
+  const isSeen = () => page.evaluate(() => ['entries', 'entry'].map((id) => !!document.getElementById(id).offsetParent));
+  await page.evaluate(() => ui.scene('known'));
+  assert.deepEqual(await isSeen(), [false, true]);
+  await page.evaluate(() => {
+    ui.menus.setVoyage({ id: 'cetus', bodies: [{ id: 'mira', name: 'Mira' }], homes: {}, main: [] }, []);
+    ui.menus.show('logbook');
+  });
+  assert.deepEqual(await isSeen(), [true, false]);
 });
 
 test('touch: losing the window lets go of the finger too', { skip }, async () => {
