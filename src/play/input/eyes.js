@@ -35,7 +35,7 @@ export function createEyes(hands, canvas) {
     const [dx, dy] = [e.clientX - mouse.x, e.clientY - mouse.y];
     Object.assign(mouse, { x: e.clientX, y: e.clientY, isOver: e.target === canvas });
     if (dx || dy) hands.touched();
-    if (mouse.button === null) return;
+    if (mouse.button === null || !hands.isPlaying()) return;
     mouse.way += hypot(dx, dy);
     if (mouse.way < CLICK) return;
     look.held = true;
@@ -44,8 +44,9 @@ export function createEyes(hands, canvas) {
     show();
   });
   addEventListener('pointerup', (e) => {
-    if (!isMouse(e) || e.button !== mouse.button) return;
-    if (mouse.way < CLICK && mouse.button === 0 && hands.isPlaying()) click = place(mouse);
+    // it only comes when the last button is up, and that may be another one than the first
+    if (!isMouse(e) || mouse.button === null) return;
+    if (mouse.way < CLICK && mouse.button === 0 && e.button === 0 && hands.isPlaying()) click = place(mouse);
     letGo();
   });
   addEventListener('pointercancel', (e) => isMouse(e) && letGo());

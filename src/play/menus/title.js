@@ -26,7 +26,7 @@ export function createTitle({ choice, progress, screens, start, change, news }) 
     draw() {
       const { voyage, seed, species } = choice;
       const saved = progress.saved(voyage, seed);
-      const isBegun = saved && !saved.finished && (saved.awake?.length || saved.visited?.length || saved.seconds > 20);
+      const isBegun = saved && (saved.awake?.length || saved.visited?.length || saved.seconds > 20); // after its finale it goes on as well
       const [first, line] = [at('start').firstElementChild, at('titleLine')];
       first.textContent = isBegun ? texts.title.keep : texts.title.start;
       line.textContent = news() || (isBegun ? progress.lineOf(voyage, seed) : texts.voyages[voyage].line);

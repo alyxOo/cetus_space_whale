@@ -11,10 +11,10 @@ const CALM = 0.7; // seconds that a note stays at least, even when the mouth is 
 
 function describe(view, { feeding, eats }) {
   const { hud: words } = texts;
-  if (view.singing) return view.hearing ? words.waking(view.hearing.name, round(view.hearing.wake * 100)) : words.singing;
+  // with nothing left to sing a world hears you, but it does not wake any further
+  if (view.singing) return view.hearing && view.song > 0 ? words.waking(view.hearing.name, round(view.hearing.wake * 100)) : words.singing;
   if (view.mouth !== 'closed') return words.mouth[feeding][view.mouth];
-  const world = view.hearing ?? view.target;
-  if (view.songNeeded && view.song >= view.songNeeded && world) return words.enough(world.name);
+  if (view.songNeeded && view.song >= view.songNeeded) return words.enough(view.sleeper);
   if (view.song >= 99.5) return words.full;
   return view.song < 1 ? words.empty(Object.keys(eats)) : '';
 }

@@ -144,7 +144,8 @@ export function createSaveFile({ show, restored, change }) {
       }
       if (prefs.saveFile && file.isInUse) return file.unlock(); // there is a file already
       const place = host.isHere ? undefined : await pickPlace();
-      if (place === null) news = words.noPlace;
+      // whoever only looked for a new place goes on with downloads
+      if (place === null) news = prefs.saveFile ? '' : words.noPlace;
       else if (place) {
         trouble = '';
         file.use(place);

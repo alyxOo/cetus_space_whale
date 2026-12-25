@@ -15,6 +15,7 @@ const HOLDS = { Space: 'sing', ShiftLeft: 'fast', ShiftRight: 'fast', KeyQ: 'rol
 const TAPS = { KeyT: 'auto', KeyC: 'camera' };
 /** these work everywhere, also by the letter on the key */
 const ALWAYS = { m: 'mute', f: 'fullscreen' };
+const TYPING = 'input:not([type="range"]), textarea'; // here every key belongs to the text. A fader only needs the arrows
 
 /** @param {import('./hands.js').Hands} hands */
 export function createKeyboard(hands) {
@@ -38,11 +39,13 @@ export function createKeyboard(hands) {
       if (!e.repeat) hands.press(HOLDS[e.code], e.code);
     }
   }
+  /** On some keyboards the letter F stands where E or Q is on others. While you swim that place rolls the animal */
+  const isTaken = ({ code }) => hands.isPlaying() && !!(MOVES[code] || HOLDS[code] || TAPS[code]);
   addEventListener('keydown', (/** @type {any} */ e) => {
     if (e.metaKey) return hands.letGo(); // the system swallows the matching keyup
-    if (e.ctrlKey || e.altKey || e.defaultPrevented || e.target.matches?.('input, textarea')) return;
+    if (e.ctrlKey || e.altKey || e.defaultPrevented || e.target.matches?.(TYPING)) return;
     hands.touched();
-    const everywhere = ALWAYS[e.key.toLowerCase()] ?? ALWAYS[e.code.slice(3).toLowerCase()];
+    const everywhere = ALWAYS[e.code.slice(3).toLowerCase()] ?? (isTaken(e) ? undefined : ALWAYS[e.key.toLowerCase()]);
     if (everywhere && !e.repeat) hands.tap(everywhere);
     else if (hands.isPlaying()) whilePlaying(e);
   });

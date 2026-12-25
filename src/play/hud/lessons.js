@@ -1,5 +1,5 @@
 // Lessons, one at a time, and each only until it is learned.
-import { store } from '../../core/store.js';
+import { prefs, store } from '../../core/store.js';
 import { texts } from '../../data/texts.js';
 import { at, writeWithKeys } from '../page/elements.js';
 import { state } from '../state.js';
@@ -16,14 +16,17 @@ export function createLessons({ announce, isBusy }) {
   const known = new Set(store.get('lessons') ?? []);
   const queue = [];
   const resting = {}; // id -> when it may come again
-  const current = { id: null, about: null, left: 0, done: false, device: '' };
+  const current = { id: null, about: null, left: 0, done: false, hands: '' };
   let time = 0;
+  /** what the words depend on: the device, and whether up and down are flipped */
+  const readHands = () => `${document.body.dataset.device} ${prefs.invert}`;
 
   function write() {
     const { id, about } = current;
     const lines = texts.lessons[id];
-    current.device = document.body.dataset.device;
-    writeWithKeys(lesson, about ? lines[about.way](about.food) : (lines.any ?? lines[current.device] ?? lines.keys));
+    const line = about ? lines[about.way](about.food) : (lines.any ?? lines[document.body.dataset.device] ?? lines.keys);
+    writeWithKeys(lesson, typeof line === 'function' ? line(prefs.invert) : line);
+    current.hands = readHands();
   }
   function stepBack() {
     if (!current.done) resting[current.id] = time + RESTS;
@@ -60,9 +63,15 @@ export function createLessons({ announce, isBusy }) {
       Object.assign(current, { done: true, left: GLAD });
       lesson.classList.add('done');
     },
+    /** the moments that they were about are over */
+    forget() {
+      queue.length = 0;
+      Object.assign(current, { id: null, left: 0 });
+      lesson.classList.add('away');
+    },
     update(dt) {
       time += dt;
-      if (current.id && current.device !== document.body.dataset.device && !current.done) write();
+      if (current.id && current.hands !== readHands() && !current.done) write();
       current.left -= dt;
       if (current.id) {
         if (current.left <= 0 || state.alone) stepBack();

@@ -21,6 +21,10 @@ export function createArrival(announce) {
       left = ARRIVAL_SHOWS;
       announce(line ? `${title}. ${line}` : title);
     },
+    forget() {
+      left = 0;
+      arrival.classList.add('away');
+    },
     update(dt) {
       if (left > 0 && (left -= dt) <= 0) arrival.classList.add('away');
     },
@@ -37,6 +41,10 @@ export function createNews(announce) {
       if (waiting.some((n) => n.text === text) || (left > 0 && news.textContent === text)) return;
       waiting.push({ text, seconds });
       if (waiting.length > MOST_WAITING) waiting.shift();
+    },
+    forget() {
+      waiting.length = left = 0;
+      news.classList.add('away');
     },
     update(dt) {
       left -= dt;

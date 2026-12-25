@@ -69,10 +69,10 @@ export const swimming = {
     ],
   },
 
-  /** shown one after another at the right moment, until they are done. any: the same on every device */
+  /** shown one after another at the right moment, until they are done. any: the same on every device. flipped: see the setting "invert" */
   lessons: {
     steer: {
-      keys: '[W] dives, [S] climbs, [A] and [D] turn',
+      keys: (flipped) => (flipped ? '[W] climbs, [S] dives, [A] and [D] turn' : '[W] dives, [S] climbs, [A] and [D] turn'),
       touch: 'Tap where you want to swim',
       gamepad: 'Steer with the left stick',
     },

@@ -118,6 +118,8 @@ export function createDiskFile({ show, onWritten, onLost, onFound }) {
       if (error.name !== 'NotFoundError') throw error;
     }
     if (file !== handle) return;
+    // another computer may already have a newer game, and this one cannot read what that has written
+    if (save.problem === 'newer') throw new Error('a save of a newer version');
     const { entries, date } = save;
     if (entries) {
       written = JSON.stringify(entries);

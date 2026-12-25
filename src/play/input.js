@@ -25,8 +25,8 @@ export function createInput() {
   document.addEventListener('visibilitychange', () => document.hidden && hands.letGo());
 
   function readSteer() {
-    // a finger points at places, see play/pointing.js
-    const { x, y } = hands.lead === 'gamepad' ? gamepad.stick : hands.lead === 'keys' ? keyboard.stick : { x: 0, y: 0 };
+    // A finger is no stick, it points at places, see play/pointing.js. A key that is still down counts again as soon as nothing else steers
+    const { x, y } = hands.lead === 'gamepad' && (gamepad.isSteering || !keyboard.isDown) ? gamepad.stick : keyboard.stick;
     const far = hypot(x, y);
     const strength = far > 0 ? pow(clamp((min(far, 1) - DEAD_ZONE) / (1 - DEAD_ZONE)), 1.25) / far : 0;
     return { x: x * strength, y: y * strength * (prefs.invert ? -1 : 1) };

@@ -182,6 +182,26 @@ test('who closes the dialog without a place keeps it switched off', async () => 
   assert.deepEqual(page.downloads, []);
 });
 
+test('who looks for a new place and closes the dialog again keeps the downloads, and is not told that it stays off', async () => {
+  const file = createFile();
+  let place = file;
+  const { saving } = openPage({
+    picker() {
+      if (!place) throw problem('AbortError');
+      return place;
+    },
+  });
+  await saving.turn(true);
+  await wait(0);
+  file.error = problem('NotFoundError');
+  wake();
+  await wait(0);
+  assert.equal(saving.note, words.lost);
+  place = null;
+  await saving.turn(true);
+  assert.deepEqual([saving.isOn, saving.note], [true, words.inDownloads]);
+});
+
 test('where the dialog is forbidden it goes on with downloads', async () => {
   const { page, saving } = openPage({
     picker() {
@@ -362,6 +382,25 @@ test('a file that cannot be read right now is not overwritten unread', async () 
   await wait(0);
   assert.deepEqual(lastFile(file)['voyage-cetus'].awake, ['mira', 'menkar']);
   file.getFile = getFile;
+});
+
+test('a file that a newer version of the game has written is left alone', async () => {
+  const file = createFile();
+  const { page, saving } = openPage({ picker: () => file });
+  await saving.turn(true);
+  await wait(0);
+  file.permission = 'prompt';
+  wake();
+  await wait(0);
+  const newer = pack(elsewhere()).replace('"version": 1', '"version": 2');
+  assert.equal(unpack(newer).problem, 'newer');
+  file.texts.push(newer);
+  await saving.started();
+  await wait(60);
+  assert.equal(file.texts.at(-1), newer);
+  assert.equal(saving.note, words.lost);
+  saving.moment();
+  assert.equal(page.downloads.length, 1, 'what was done here lands in the downloads');
 });
 
 test('switched off while the browser still asks, the answer does not matter any more', async () => {

@@ -14,12 +14,13 @@ import { createAmbience } from './ambience.js';
 import { createFrame } from './frame.js';
 import { createHappenings } from './happenings.js';
 import { createHelm } from './helm.js';
-import { onBack } from './host.js';
+import { keepAwake, onBack } from './host.js';
 import { createHud } from './hud.js';
 import { createRate } from './hud/rate.js';
 import { createInput } from './input.js';
 import { listening } from './listening.js';
 import { createMenus } from './menus.js';
+import { toggleFullscreen } from './page/fullscreen.js';
 import { createRules } from './rules.js';
 import { calves, isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
 import { isWorld } from './story.js';
@@ -58,7 +59,7 @@ const menus = createMenus({
     swimAs(species);
     saveVoyage();
   },
-  fullscreen,
+  fullscreen: toggleFullscreen,
   ...listening,
   setAuto: helm.setAuto,
   voyages: VOYAGES,
@@ -92,6 +93,7 @@ async function load(id, seed) {
   await breathe();
   g?.dispose();
   g = null;
+  hud.forget();
   takeDetail();
   loadVoyage(id, seed);
   resize();
@@ -180,7 +182,7 @@ function begin(auto) {
 }
 
 function pause(on) {
-  if (state.mode !== 'play' && state.mode !== 'paused') return;
+  if (lost || (state.mode !== 'play' && state.mode !== 'paused')) return;
   state.mode = on ? 'paused' : 'play';
   g.rules.silence();
   if (on) {
@@ -257,15 +259,8 @@ async function rebuild() {
     g.view.jump();
     settle();
     menus.show('pause');
-  } else menus.show('title');
+  } else for (const name of ['title', 'settings']) menus.show(name); // so that the way back is the same as before
   menus.show('graphics');
-}
-function fullscreen() {
-  if (!document.fullscreenEnabled) return;
-  const turned = document.fullscreenElement
-    ? document.exitFullscreen()
-    : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-  turned.catch(() => {}); // some browsers do not like it, and nobody has to know
 }
 
 // ---------- every frame ----------
@@ -273,7 +268,7 @@ function fullscreen() {
 function taps() {
   for (const tap of input.takeTaps()) {
     if (tap === 'mute') change('sound', !prefs.sound);
-    else if (tap === 'fullscreen') fullscreen();
+    else if (tap === 'fullscreen') toggleFullscreen();
     else if (tap === 'pause') {
       if (state.mode === 'play') pause(true);
       else if (state.mode === 'paused' && menus.open === 'pause') pause(false);
@@ -298,6 +293,7 @@ onBack(() => {
 let last = 0; // when the last picture was drawn
 function frame(time) {
   requestAnimationFrame(frame);
+  keepAwake(state.mode === 'play' && state.auto && !lost);
   if (!isDue(time)) return;
   const ms = time - last;
   last = time;
@@ -322,11 +318,12 @@ addEventListener('resize', () => {
   }, 90);
 });
 document.addEventListener('visibilitychange', () => {
+  if (lost) return;
   if (document.hidden) {
     if (state.mode === 'play') pause(true);
     else audio.sleep();
     // a voyage may have begun while nobody looked, and in a pause there is something to hear while the volumes are on the screen
-  } else if (!lost && state.mode !== 'loading' && (state.mode !== 'paused' || menus.open === 'volume')) audio.start();
+  } else if (state.mode !== 'loading' && (state.mode !== 'paused' || menus.open === 'volume')) audio.start();
 });
 addEventListener('pagehide', () => state.mode === 'play' && saveVoyage());
 canvas.addEventListener('webglcontextlost', (event) => {

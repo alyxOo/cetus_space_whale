@@ -1,16 +1,28 @@
 // A gamepad with the standard layout, asked once per frame. The left stick steers, the right one turns the camera.
-import { clamp, hypot } from '../../core/math.js';
+import { clamp, hypot, min } from '../../core/math.js';
 
 const HOLDS = { 0: 'sing', 4: 'rollLeft', 5: 'rollRight', 7: 'fast' };
 const TAPS = { 3: 'auto', 9: 'pause', 11: 'camera' };
 const AWAKE = 0.3; // how far the stick has to go before it counts as steering
 const LOOSE = 0.18; // sticks never rest quite in the middle
-const TURN = 0.042; // radians a frame
+const TURN = 2.5; // radians a second
+const LONGEST = 0.1; // seconds. More than that never counts at once, however long a frame has taken
+
+/** The first gamepad that is connected. A page around this one can forbid to ask for them, and then the browser throws */
+export function findPad() {
+  try {
+    return [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected && p.axes.length > 1) ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /** @param {import('./hands.js').Hands} hands @param {{ turn: (x: number, y: number) => void }} eyes */
 export function createGamepad(hands, eyes) {
   const stick = { x: 0, y: 0 };
   let before = [];
+  let wasPlaying = false; // when it was asked the last time. A press that has closed a menu since then is used up, see menus/focus.js
+  let last = 0; // when that was, in milliseconds
   const isSteering = () => hypot(stick.x, stick.y) > AWAKE;
 
   function readButtons(down) {
@@ -18,16 +30,19 @@ export function createGamepad(hands, eyes) {
       if (isDown === (before[i] ?? false)) return;
       hands.touched();
       hands.setDevice('gamepad');
-      if (HOLDS[i]) (isDown ? hands.press : hands.release)(HOLDS[i], 'pad' + i);
-      if (TAPS[i] && isDown && hands.isPlaying()) hands.tap(TAPS[i]);
+      if (HOLDS[i] && !isDown) hands.release(HOLDS[i], 'pad' + i);
+      if (!isDown || !wasPlaying) return;
+      if (HOLDS[i]) hands.press(HOLDS[i], 'pad' + i);
+      if (TAPS[i] && hands.isPlaying()) hands.tap(TAPS[i]);
     });
     before = down;
+    wasPlaying = hands.isPlaying();
   }
-  function readCamera({ axes }) {
+  function readCamera({ axes }, seconds) {
     const [x, y] = [axes[2] ?? 0, axes[3] ?? 0];
-    if (hypot(x, y) < LOOSE) return;
+    if (!hands.isPlaying() || hypot(x, y) < LOOSE) return;
     hands.touched();
-    eyes.turn(x * TURN, y * TURN);
+    eyes.turn(x * TURN * seconds, y * TURN * seconds);
   }
   return {
     stick,
@@ -35,8 +50,14 @@ export function createGamepad(hands, eyes) {
       return isSteering();
     },
     read() {
-      const device = [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected && p.axes.length > 1);
-      if (!device) return void Object.assign(stick, { x: 0, y: 0 });
+      const now = performance.now();
+      const seconds = min((now - last) / 1000, LONGEST);
+      last = now;
+      const device = findPad();
+      if (!device) {
+        Object.assign(stick, { x: 0, y: 0 });
+        return readButtons(before.map(() => false)); // its battery may be empty while something is held
+      }
       const down = device.buttons.map((b) => b.pressed || b.value > 0.35);
       const side = (minus, plus) => Number(down[plus] ?? false) - Number(down[minus] ?? false);
       // forward is negative on a pad and dives, like W
@@ -45,7 +66,7 @@ export function createGamepad(hands, eyes) {
         hands.touched();
         if (hands.lead !== 'gamepad' || hands.isAlone()) hands.takeOver('gamepad');
       }
-      readCamera(device);
+      readCamera(device, seconds);
       readButtons(down);
     },
   };

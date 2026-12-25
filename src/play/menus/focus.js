@@ -1,5 +1,6 @@
 // Walking through the menus with arrow keys and with a gamepad, which borrows the focus of the keyboard.
 import { max, min } from '../../core/math.js';
+import { findPad } from '../input/gamepad.js';
 import { allOf, at } from '../page/elements.js';
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -52,7 +53,7 @@ export function createFocus({ screens, back }) {
       const isTyping = e.target.matches?.('input, textarea');
       if (e.code === 'Escape' || (e.code === 'KeyP' && screens.open === 'pause' && !isTyping)) {
         e.preventDefault(); // tells play/input.js that this key is used up
-        back();
+        if (!e.repeat) back(); // one step for one press, however long it takes
       } else if (ARROWS[e.code] && !(isTyping && ARROWS[e.code][0])) {
         e.preventDefault();
         const [dx, dy] = ARROWS[e.code];
@@ -74,17 +75,27 @@ export function createFocus({ screens, back }) {
   function readPad(now) {
     requestAnimationFrame(readPad);
     if (isIdle()) return void (before = { busy: true });
-    const pad = [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected);
+    const pad = findPad();
     if (!pad) return;
     const state = readButtons(pad);
     if (before.busy) before = { ...state, busy: !!(state.x || state.y || state.press || state.back) };
     else follow(state, now);
   }
+  /** a fader that has the focus takes a step sideways, as it does by itself with the arrow keys. Returns whether there is one */
+  function slide(dx) {
+    const fader = /** @type {HTMLInputElement} */ (document.activeElement);
+    if (fader?.type !== 'range') return false;
+    if (dx > 0) fader.stepUp();
+    else fader.stepDown();
+    for (const type of ['input', 'change']) fader.dispatchEvent(new Event(type));
+    return true;
+  }
   function follow(state, now) {
     const isMoving = !!(state.x || state.y);
     const wasMoving = !!(before.x || before.y);
     if (isMoving && (!wasMoving || now > repeatAt)) {
-      move(state.x, state.x ? 0 : state.y);
+      if (!state.x) move(0, state.y);
+      else if (!slide(state.x)) move(state.x, 0);
       repeatAt = now + (wasMoving ? REPEAT.next : REPEAT.first);
     }
     if (state.press && !before.press) /** @type {HTMLElement} */ (document.activeElement)?.click?.();

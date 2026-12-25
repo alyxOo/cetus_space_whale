@@ -104,7 +104,7 @@ export function createMenus(handlers) {
   const title = createTitle({ choice, progress, screens, start, change, news: () => saving.news });
   const voyages = createVoyages({ choice, progress, screens, ask: question.ask, start });
   const animals = createAnimals({ choice, screens, swimAs: handlers.swimAs, isPlaying: () => screens.cameFrom('pause') });
-  const logbook = createLogbook({ screens, setCourse: handlers.setCourse, resume });
+  const logbook = createLogbook({ screens, setCourse: handlers.setCourse && setCourse, resume });
   const saveTools = createSaveTools({ saving, screens, ask: question.ask });
   const settings = createSettings({ handlers, screens, saveRow: saveTools.row, refresh });
   const volume = createVolume(handlers);
@@ -118,6 +118,11 @@ export function createMenus(handlers) {
   function resume() {
     handlers.resume();
     saving.started();
+  }
+  /** the logbook tells of the voyage that is loaded. On the title another one may be chosen, but the way to this place begins in its own */
+  function setCourse(id) {
+    Object.assign(choice, { voyage: state.voyage, seed: state.seed });
+    handlers.setCourse(id);
   }
   function back() {
     if (screens.open === 'question') question.close();
@@ -140,7 +145,7 @@ export function createMenus(handlers) {
   function refresh() {
     document.body.classList.toggle('calm', prefs.calm);
     title.drawSound();
-    if (['title', 'settings', 'graphics', 'pause'].includes(screens.open)) screens.redraw();
+    if (['title', 'settings', 'volume', 'graphics', 'pause'].includes(screens.open)) screens.redraw();
   }
 
   const actions = {

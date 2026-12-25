@@ -45,6 +45,10 @@ function keepPlace(win) {
   writeFileSync(memory, JSON.stringify(place));
 }
 
+/** The page itself fills the screen, as with the key F in the game, so that the window, the key and the setting always say the same */
+const TURN = 'document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()';
+const turnFullScreen = (win) => win.webContents.executeJavaScript(TURN, true).catch(() => {});
+
 function openWindow() {
   const { bounds, isMaximized, isFullScreen } = readPlace();
   const win = new BrowserWindow({
@@ -62,6 +66,8 @@ function openWindow() {
     },
   });
   if (isMaximized) win.maximize();
+  if (isFullScreen) win.webContents.once('did-finish-load', () => turnFullScreen(win));
+  win.on('leave-html-full-screen', () => win.setFullScreen(false)); // it would stay, if it was opened that way
   win.once('ready-to-show', () => win.show());
   win.on('close', () => keepPlace(win));
   // links lead to the browser, and the window never shows anything but the game
@@ -71,7 +77,7 @@ function openWindow() {
   });
   win.webContents.on('will-navigate', (event, url) => url.startsWith(HOME) || event.preventDefault());
   win.webContents.on('before-input-event', (event, input) => {
-    if (input.type === 'keyDown' && input.key === 'F11') win.setFullScreen(!win.isFullScreen());
+    if (input.type === 'keyDown' && input.key === 'F11' && !input.isAutoRepeat) turnFullScreen(win);
   });
   win.loadURL(HOME);
 }
@@ -79,8 +85,9 @@ function openWindow() {
 function start() {
   protocol.handle('cetus', answer);
   session.defaultSession.setPermissionRequestHandler((contents, permission, decide) => decide(ALLOWED.has(permission)));
-  // only a Mac has a menu outside of the window, and there it is needed for Cmd+Q
-  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'windowMenu' }]) : null);
+  // only a Mac has a menu outside of the window, and there it is needed for Cmd+Q, and for Cmd+C and Cmd+V with the number of a sky
+  const menu = ['appMenu', 'editMenu', 'windowMenu'].map((role) => ({ role }));
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate(menu) : null);
   openWindow();
 }
 if (!app.requestSingleInstanceLock()) app.quit();
