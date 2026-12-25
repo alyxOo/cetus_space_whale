@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, Matrix3, PerspectiveCamera, Vector3 } from 'three';
-import './bodies.mjs';
+import { at, openWorld } from './card.mjs';
 import { createRandom } from '../src/core/random.js';
 import { VOYAGES } from '../src/data/voyages.js';
 
+const { createWaves } = await import('../src/world/bodies/waves.js');
+const { createGrowth } = await import('../src/world/growth.js');
 const { createBeds, NUMBERS, PLACES, shareOf } = await import('../src/world/growth/beds.js');
 const { aimAt } = await import('../src/world/growth/gap.js');
 const { createGrid } = await import('../src/world/growth/grid.js');
@@ -281,6 +283,22 @@ test('far above the ground nothing has to be there, and only a few beds are sown
   // the closest ones come first
   const close = beds.list.map(({ at }) => at.angleTo(up) * R);
   assert.ok(Math.max(...close) < 160, `${Math.max(...close).toFixed(0)} units away`);
+});
+
+test('whoever swims along finds as many beds and as many kinds with a few pictures a second as with many', async () => {
+  const { body } = await openWorld('ocean', (x) => (x > 0 ? 12 : -30), { sleeps: true });
+  const sown = [];
+  for (const rate of [20, 60, 144]) {
+    const growth = createGrowth({ bodies: [body], waves: createWaves(), parent: new Group() });
+    while (await growth.openNext());
+    for (let i = 1; i <= rate; i++) growth.update(1 / rate, at((100 * i) / rate, 20, 30));
+    const { list } = growth.beds;
+    sown.push({ rate, beds: list.length, kinds: new Set(list.map(({ crop }) => crop)).size });
+    growth.dispose();
+  }
+  const [{ beds: least, kinds }, , { beds: most }] = sown.toSorted((a, b) => a.beds - b.beds);
+  assert.ok(least > 300 && least > 0.95 * most, `after a second: ${sown.map(({ rate, beds }) => `${beds} beds at ${rate}`)}`);
+  for (const { rate, kinds: there } of sown) assert.equal(there, kinds, `${there} kinds at ${rate}`);
 });
 
 test('whatever is in the picture is drawn, also while a menu has moved the picture aside, and hardly anything behind you is', () => {

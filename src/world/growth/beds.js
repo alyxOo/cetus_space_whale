@@ -64,6 +64,15 @@ function densityAt({ many, grove }, d, radius) {
 
 /** how far away something is, 1 at the edge of sight. closeness: see grid.js, angle: how far its crop reaches */
 const farOf = (closeness, angle) => acos(min(1, closeness)) / angle;
+/** whose turn it is to be sown: that of the crop whose next one is the closest. null if nobody waits */
+function findNext(crops) {
+  let [next, near] = [null, Infinity];
+  for (const crop of crops) {
+    const far = crop.waiting.length ? farOf(crop.waiting.at(-1).closeness, crop.angle) : Infinity;
+    if (far < near) [next, near] = [crop, far];
+  }
+  return next;
+}
 /** the number in the list of the bed that is farthest away, or -1 if none is farther than that */
 function findFarthest(list, crops, eye, than) {
   let found = -1;
@@ -151,12 +160,12 @@ export function createBeds(most) {
     list.pop();
     free.push(Object.assign(bed, { cell: -1, count: 0 }));
   }
-  /** Is there a bed for the next one that waits? If none is free, the one that is farthest away is given back for it. The others wait again after the next look */
+  /** Is there a bed for the next one that waits? If none is free, the one that is farthest away is given back for it */
   function hasRoom({ waiting, angle }) {
-    const i = free.length ? -1 : findFarthest(list, crops, eye, farOf(waiting.at(-1).closeness, angle) + CLOSER);
+    if (free.length) return true;
+    const i = findFarthest(list, crops, eye, farOf(waiting.at(-1).closeness, angle) + CLOSER);
     if (i >= 0) giveBack(i);
-    if (!free.length) waiting.length = 0;
-    return free.length > 0;
+    return i >= 0;
   }
   /** sows the next one that waits. Where nothing grows no bed is needed, and at a coast that is half of the cells and more */
   function dig(crop, time) {
@@ -244,14 +253,10 @@ export function createBeds(most) {
         const isElsewhere = height === Infinity ? crop.lastHeight < Infinity : abs(height - crop.lastHeight) > 0.05 * crop.kind.reach;
         if (isElsewhere || (isWanted && moved > AGAIN * wide)) look(crop, height);
       }
-      for (let left = count, isBusy = true; isBusy && left > 0;) {
-        isBusy = false;
-        for (const crop of crops) {
-          if (!crop.waiting.length || left <= 0 || !hasRoom(crop)) continue;
-          left--;
-          dig(crop, time);
-          isBusy = true;
-        }
+      for (let left = count; left > 0; left--) {
+        const crop = findNext(crops);
+        if (!crop || !hasRoom(crop)) return;
+        dig(crop, time);
       }
     },
     /** everything at once and full grown, for tests and pictures */

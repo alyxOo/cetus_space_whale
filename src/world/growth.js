@@ -2,7 +2,7 @@
 // is close enough and puts together what stands in growth/.
 import { Group, Quaternion } from 'three';
 import { now } from '../core/clock.js';
-import { max, smoothstep, v3 } from '../core/math.js';
+import { ceil, max, smoothstep, v3 } from '../core/math.js';
 import { appear, hideAway } from '../render/appear.js';
 import { byTier, camera, shared } from '../render/stage.js';
 import { answersTo } from './growth/answers.js';
@@ -16,7 +16,7 @@ import { createSight } from './growth/sight.js';
 import { createSpores } from './growth/spores.js';
 
 const NEAR = 700; // units above the highest peak. Farther away from every world nothing is drawn
-const SOWS = 12; // beds in one frame
+const SOWS = 720; // beds in a second
 
 /**
  * Where the animal is that you are, for whatever bends before it
@@ -114,7 +114,7 @@ export function createGrowth({ bodies, waves, parent }) {
       if (!body) return void (spores.mesh.visible = false);
       look(eye, swimmer);
       gap.update(dt, eye, swimmer);
-      beds.tend(here, now(), SOWS);
+      beds.tend(here, now(), ceil(dt * SOWS));
       roots.update(dt, { group: ground, here, sun, animal: swimmer ? animal : null, vents });
       shade.draw(here, hidden);
       sight.choose({ body, crops, hidden, here });
