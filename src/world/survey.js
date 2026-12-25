@@ -20,14 +20,18 @@ export function createSurvey(bodies, clouds) {
   /** for whoever asks for one place only. Beside a steep wall it is counted from the top of the wall, so that nobody swims into it */
   const altitude = (p, body) => heightOver(p, body, body.ground);
 
-  /** Is p in something that lets you in, or right above it? A world that sleeps is hard, and a shell of ice lets you in only where it is broken */
+  /**
+   * Is p in something that lets you in, or right above it? A world that sleeps is hard, and a shell of ice lets you in only where it is broken. Whoever is lower
+   * than the middle of the shell has come from below, and in the wall of a hole the way back into the hole is shorter than the one up
+   */
   function isLetIn(p, body, ground) {
     const { deep, wake, ice, roof } = body;
     if (!deep || wake < 1) return false;
     const height = heightOf(p, body);
     if (height > body.radius * (HILLS - 1)) return false;
-    // whoever is lower than the middle of the shell has come from below
-    return !ice || height < (ground(p) + roof) / 2 || body.isOpen(p);
+    if (!ice) return true;
+    const top = ground(p);
+    return height < (top + roof) / 2 || ice.openAt(from.subVectors(p, body.position)) > min(0, height - top);
   }
   /** units between p and what stops a body below it. floor and ground: which reading of them */
   const roomOver = (p, body, floor, ground) => (isLetIn(p, body, ground) ? heightOf(p, body) - floor(p) : heightOver(p, body, ground));
@@ -46,13 +50,16 @@ export function createSurvey(bodies, clouds) {
     /** units between p and the ice above it. Below 0 it is inside. Everywhere else, and under a hole, there is nothing above you */
     headroom(p, body) {
       if (!body.ice || !isLetIn(p, body, body.exactGround) || body.isOpen(p)) return Infinity;
-      return body.roof - heightOf(p, body);
+      return body.ceiling(p) - heightOf(p, body);
     },
     /**
      * How deep p is in what one can dive into, an open sea, the clouds of a giant or the sea under a shell of ice, in units below the surface. Below 0 it is
      * so far above it, and where nobody gets in it is -Infinity
      */
-    sunk: (p, body) => (isLetIn(p, body, body.exactGround) ? body.level - heightOf(p, body) : -Infinity),
+    sunk(p, body) {
+      if (!isLetIn(p, body, body.exactGround)) return -Infinity;
+      return (body.ice ? body.ice.levelAt(from.subVectors(p, body.position)) : body.level) - heightOf(p, body);
+    },
     /** the world whose ground is closest */
     nearest(p) {
       let best = bodies[0];

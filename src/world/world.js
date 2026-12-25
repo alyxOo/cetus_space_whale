@@ -5,6 +5,7 @@ import { appear, hideAway } from '../render/appear.js';
 import { forgetCubes, prepareCube } from '../render/bake.js';
 import { opensFor, WISPS } from '../render/fog.js';
 import { scene, shared } from '../render/stage.js';
+import { SHAFTS } from '../render/water.js';
 import '../render/noise.js';
 import { createBody, fetchLooks, prepareWeather } from './bodies.js';
 import { createMarks } from './bodies/marks.js';
@@ -89,6 +90,21 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
   const light = { position: sun.position, radius: sun.radius, ink: sun.ink?.map(linear) };
   const up = v3();
   const inward = new THREE.Matrix3();
+  const holes = Array.from({ length: SHAFTS }, () => new THREE.Vector4());
+  const hole = v3();
+  /** the holes in the ice of a world, seen from the eye, and their radius */
+  function holesFrom(eye, { ice, own, position, radius }) {
+    holes.forEach((seen, i) => {
+      const { at, wide, level } = ice.holes[i];
+      const { x, y, z } = own
+        .outward(hole.copy(at))
+        .setLength(radius + level)
+        .add(position)
+        .sub(eye);
+      seen.set(x, y, z, wide);
+    });
+    return holes;
+  }
   return {
     voyage,
     group,
@@ -114,7 +130,7 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
       for (const one of bodies) one.dive?.(one === body && height < opens);
       if (!medium || height > (fog ? WISPS : 0)) return null;
       up.subVectors(eye, position).normalize();
-      if (!fog) return { water: { medium, deep: -height, up, middle: position, sun: light } };
+      if (!fog) return { water: { medium, deep: -height, up, middle: position, sun: light, holes: body.ice && holesFrom(eye, body) } };
       const { uniforms, own, air } = body;
       const turn = inward.setFromMatrix4(own.group.matrixWorld).transpose();
       const tones = uniforms.uSharp.value;

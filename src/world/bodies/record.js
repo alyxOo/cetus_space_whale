@@ -28,6 +28,7 @@ import { v3 } from '../../core/math.js';
  * @property {ReturnType<typeof import('./lightning.js').createLightning> | null} lightning in the clouds of a stormy giant
  * @property {ReturnType<typeof import('./ice.js').createIce> | null} ice the shell over its hidden sea, if it has one
  * @property {number} roof how high the underside of that shell is, in units above the radius, so it is below 0
+ * @property {(p: Vector3) => number} ceiling how high the underside of that ice is over a place, just as it is drawn, in units above the radius. Infinity without ice
  * @property {(p: Vector3) => boolean} isOpen whether one gets through its surface under p: into a sea or into clouds, once it is awake, and through a hole in the ice.
  *   A world that sleeps is frozen hard, its clouds as well
  * @property {{ inner: number, outer: number, axis: Vector3 } | null} ring in units
@@ -78,6 +79,7 @@ export const createRecord = (spec, { air, awake }) => ({
   lightning: null,
   ice: null,
   roof: 0,
+  ceiling: () => Infinity,
   isOpen: () => false,
   ring: null,
   spec,

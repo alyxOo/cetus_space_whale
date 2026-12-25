@@ -2,6 +2,7 @@
 //   voyage=cetus|solar|3  only=diphda  views=ahead,up,down,floor,edge (which way the eye looks)  sink=0.2 (how deep the eye is, as a share of the depth there)
 //   sun=0.8 (sine of how high it stands, below 0 it is night)  me=humpback|dolphin|none  time=40  far=22 (units behind the animal, for a humpback)
 //   shallow=1 (near a coast)  sharp=0 (without the fine ground)  name=... (of the pictures)
+//   hole=30 (under a shell of ice: units ahead of the animal to a hole in it, for a humpback)  wide=20 (its radius in units)
 import { camera, canvas, done, look, options, scene, shared, THREE } from './kit.js';
 import { v3 } from '../src/core/math.js';
 import { createRandom } from '../src/core/random.js';
@@ -89,8 +90,13 @@ const VIEWS = {
   floor: [-7, 5, -far, 0, -8, 10],
   edge: [-7, 3, -far, 0, 3, 30],
   sun: [2, -3, far, 0, 3, -10],
+  hole: [-10, -16, -far * 0.6, 0, 26, 24],
   above: [-7, 5, -far, 3, 0, 20], // with a sink below 0
 };
+if (options.hole && body.ice) {
+  body.ice.open(place(0, 0, 0, Number(options.hole)).sub(body.position), Number(options.wide ?? 20));
+  for (let i = 0; i < 100; i++) body.ice.update(0.03);
+}
 for (const view of views.split(',')) {
   const [x, y, z, ax, ay, az] = VIEWS[view];
   eye.copy(place(Number(sink) * depth, x, y, z));

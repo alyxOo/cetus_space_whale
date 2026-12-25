@@ -111,6 +111,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   /** in units above the radius. at: which reading of the heights */
   const solidOf = (at, p) => at(spin.inward(toEye.copy(p).sub(position))) * radius;
   const heightOf = (at, p) => (recipe.sea ? Math.max(0, solidOf(at, p)) : solidOf(at, p));
+  const holeAt = (p) => ice.openAt(toEye.copy(p).sub(position));
   return Object.assign(record, {
     weather: clouds.source,
     axis: spin.axis,
@@ -118,7 +119,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     stuff: spec.stuff ?? recipe.stuff,
     ...sea.facts,
     ice,
-    isOpen: (p) => sea.share > 0 && record.wake >= 1 && (!ice || ice.openAt(toEye.copy(p).sub(position)) > 0),
+    isOpen: (p) => sea.share > 0 && record.wake >= 1 && (!ice || holeAt(p) > 0),
     ring: rings && { inner: rings.inner, outer: rings.outer, axis: spin.axis },
     uniforms,
     ground: (p) => heightOf(relief.at, p),
@@ -133,6 +134,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     },
     floor: sea.floorFrom((p) => solidOf(relief.floorAt, p)),
     exactFloor: sea.floorFrom((p) => solidOf(relief.exactFloorAt, p)),
+    ceiling: sea.ceilingFrom((p) => spin.inward(toEye.copy(p).sub(position)).normalize(), holeAt),
     dive: sea.show,
     paint: relief.paint,
     stream: relief.stream,

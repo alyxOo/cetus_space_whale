@@ -1,6 +1,8 @@
 // What one can dive into on a world: an open sea, the clouds of a giant or a sea under a shell of ice. How deep it is, what it is like in there, and what is
 // drawn of its surface for an eye in there.
 import { min } from '../../core/math.js';
+import { createCeiling } from './ice/ceiling.js';
+import { createVault } from './ice/vault.js';
 import { createLightning } from './lightning.js';
 import { createCloudMedium, createMedium } from './medium.js';
 import { createUnderside } from './underside.js';
@@ -23,6 +25,8 @@ export function createSea(spec, recipe, radius) {
   const deep = share * radius;
   const medium = !deep ? null : recipe.gas ? createCloudMedium(spec) : createMedium(spec, deep);
   const clouds = medium && 'clouds' in medium ? medium.clouds : null;
+  const roof = -UNDERSIDE * deep;
+  const vault = shell && deep ? createVault({ radius, deep, roof }) : null;
   const lightning = clouds && spec.surface === 'storms' ? createLightning(clouds.flash, (spec.mix ?? recipe.mix)[STORMS]) : null;
   let ground = null; // the mesh
   let underside = null;
@@ -31,26 +35,34 @@ export function createSea(spec, recipe, radius) {
     /** as a share of the radius */
     share,
     shell,
-    uniforms: medium && 'uniforms' in medium ? medium.uniforms : {},
+    uniforms: { ...(medium && 'uniforms' in medium && medium.uniforms), ...vault?.uniforms },
     /** what everybody may know, see record.js */
-    facts: { deep, medium, lightning, level: shell ? -WATERLINE * deep : 0, roof: shell ? -UNDERSIDE * deep : 0 },
+    facts: { deep, medium, lightning, level: vault ? -WATERLINE * deep : 0, roof: vault ? roof : 0 },
     /** how high the floor is, from a reading of the solid ground. In clouds there is none */
     floorFrom: (solid) => (recipe.gas ? () => BOTTOMLESS * deep : solid),
+    /** How high the underside of the ice is over a place, if there is any. ownOf(p): its direction in the space of the world, openAt(p): how far inside a hole it is */
+    ceilingFrom(ownOf, openAt) {
+      if (!vault) return () => Infinity;
+      return (p) => {
+        const open = openAt(p); // first, for both may use the same vector
+        return vault.at(ownOf(p), open);
+      };
+    },
     /** mesh: that of the ground. look: { uniforms, defines, geometry, parent } of it */
     draw(mesh, look) {
       ground = mesh;
-      if (medium && !clouds) underside = createUnderside(look);
+      if (medium && !clouds) underside = vault ? createCeiling(look) : createUnderside(look);
     },
     /** eye: where the camera is, wake: how far the wave of colour has come */
     update(dt, { eye, wake }) {
-      if (underside) underside.mesh.geometry = ground.geometry;
+      underside?.update(ground.geometry);
       if (clouds) clouds.grown = wake < 1 ? 0 : min(1, clouds.grown + dt / GROWS);
       if (isIn) lightning?.update(dt, eye);
     },
     /** The eye is in there, or not. Then a sea is seen from below, and of the clouds of a giant nothing painted is left */
     show(inside) {
       isIn = inside;
-      if (underside) underside.mesh.visible = inside;
+      underside?.show(inside);
       if (clouds) ground.visible = !inside;
     },
     dispose: () => underside?.dispose(),
