@@ -3,6 +3,7 @@ import { abs, cos, sign, TAU } from '../../core/math.js';
 
 const COPY_AFTER = [0.45, 0.85]; // seconds
 const WHOLE = TAU - 1e-6; // a whole turn, a little less because sums are never exact
+const UPRIGHT = 0.95; // the cosine of how far it lies turned. Below this it lies on its side or on its back
 
 /** @param {import('./pair.js').Pair} pair */
 export function createRolls(pair, random) {
@@ -15,9 +16,10 @@ export function createRolls(pair, random) {
     watch() {
       seen = pair.mother.turnedGoal;
     },
-    /** it lies as she does and owes nothing */
+    /** it lies as she does and owes nothing. If she is just rolling over, it goes on with her until the end of the roll */
     forget() {
-      pair.body.turned = pair.body.turnedGoal = pair.mother.turned;
+      const { turned, turnedGoal, turnedSpeed } = pair.mother;
+      Object.assign(pair.body, { turned, turnedGoal, turnedSpeed });
       owed = 0;
       rolls.watch();
     },
@@ -30,7 +32,7 @@ export function createRolls(pair, random) {
       }
       if (clock <= owedAt) return;
       owedAt = Infinity;
-      const isUpright = cos(pair.body.turnedGoal) > 0;
+      const isUpright = cos(pair.body.turnedGoal) > UPRIGHT;
       if (!isUpright || random() < temper.copies) {
         pair.body.turnedGoal += owed;
         owed = 0;
