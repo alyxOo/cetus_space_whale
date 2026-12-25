@@ -236,6 +236,16 @@ The game shows the reef manta. What only the giant manta does is marked.
 | Hammerhead  | sardines, squid            | Fish and squid ([Save Our Seas][saveourseas], stomachs of 232 young ones: [Torres-Rojas 2010][torres])                                                                                               |
 | Reef manta  | plankton                   | Copepods and other small animals of the plankton ([study of 2021][mantafood])                                                                                                                        |
 
+### How the food looks and swims
+
+The bodies stand in `src/world/prey.js`, their skins in `src/world/swarms/singles/picture.js`. Looked up in December 2026, all pages opened.
+
+- **Arctic cod.** Brown back with black spots, silvery sides and belly, a pale line from head to tail and a tail like a V ([Fisheries and Oceans Canada](https://www.dfo-mpo.gc.ca/species-especes/profiles-profils/arctic-cod-morue-polaire-eng.html)). Usually 25 cm long, at most 40 cm ([FishBase](https://www.fishbase.se/summary/Boreogadus-saida)).
+- **Salmon.** In the sea a Chinook salmon is blue-green on its back and silvery on its sides, with black spots on the upper half and on the tail. It turns red, brown or purplish only in fresh water ([NOAA Fisheries](https://www.fisheries.noaa.gov/species/chinook-salmon)).
+- **Greenland halibut.** Brown on both sides, a little paler on the left one. The left eye sits on the edge of the head and has not come all the way round. Whether it swims upright in open water is disputed ([Wikipedia](https://en.wikipedia.org/wiki/Greenland_halibut)), in the game it lies flat.
+- **Copepods.** One eye in the middle of the head, usually bright red, and a body of 1 to 2 mm ([Wikipedia](https://en.wikipedia.org/wiki/Copepod)). In the game they are about a hundred times as large, or nobody would see them.
+- **Krill.** Heavier than water: they have to beat their swimming legs to stay up, and pause at times when they are full ([Tarling and Thorpe](https://nora.nerc.ac.uk/518977/1/TarlingThorpe_Main%20text_final_response_resubmission.pdf)). A school in a laboratory made about 2 body lengths a second ([study of its structure](https://pmc.ncbi.nlm.nih.gov/articles/PMC6344640)). In the game it is 1.7 on average (measured).
+
 ## The 36 pairs
 
 Twelve pairs have a source. For the other 24 the opened pages say nothing. They hold a placeholder in `social.json`: "never" with the Arctic narwhal, "together" for whale shark and manta, where I rely on general knowledge alone, "ignores" for the rest.
