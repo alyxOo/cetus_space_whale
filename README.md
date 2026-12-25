@@ -9,12 +9,12 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 ## What there is to do
 
 - **Cetus**: 20 worlds at the real positions of the stars in the constellation of the Whale, and eight invented moons. Six of the worlds tell the story, the others are there to be found.
-- **Solar system**: the planets and moons where they really are today, painted from maps of space probes. Come back in a month, and they have moved on.
+- **Solar system**: the planets and moons where they really are today, most of them painted from photos taken by space probes. Come back in a month, and they have moved on.
 - **Endless sky**: a new sky from a number. The same number always leads to the same sky, so you can share it.
 - **Worlds that answer**: dive into their seas and into the clouds of giants, leap out again, rub on sand and snow, break through the ice and swim in the sea below it, let a geyser throw you up. Sing low over the ground, and woods, reefs and crystals light up and ring. A world that still sleeps is frozen hard, your song opens it.
 - **Nine animals** with their own bodies, skins, voices and habits: humpback whale, blue whale, sperm whale, orca, bottlenose dolphin, narwhal, whale shark, scalloped hammerhead and reef manta ray. No two of them wear the same pattern.
 - **What they eat** is what they eat in the sea: krill for the blue whale, squid for the sperm whale, salmon and herring for the orca, Arctic cod and halibut for the narwhal, plankton for the manta.
-- **Your calf** grows up beside you. At first it drinks and hardly leaves you, later it plays, learns to eat by itself, and in the end it goes its own way or stays with the family, whatever its kind does. Then another one is born.
+- **Your calf** grows up beside you when you are a whale or a dolphin. At first it drinks and hardly leaves you, later it plays, learns to eat by itself, and in the end it goes its own way or stays with the family, whatever its kind does. Then another one is born.
 - **Autopilot**: the animal swims by itself. It plans its way, eats in time, wakes worlds, makes friends and does what its kind does in the sea. Meanwhile you can look around and tell it where to go.
 
 ![A whale and her calf between a sea world and the sun](docs/swimming.jpg)
@@ -37,7 +37,7 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 | Autopilot                 | T                                  | Auto                             | Y                     |
 | Pause, sound, full screen | P, M, F                            | pause button                     | Start                 |
 
-A finger or a click catches on to what is close to it: animals, food, gates, landmarks and worlds. You can steer at any time while the autopilot is on. It steps aside and goes on four seconds after you let go.
+A finger or a click catches on to what is close to it: animals, food, gates, phenomena and worlds. You can steer at any time while the autopilot is on. It steps aside and goes on four seconds after you let go.
 
 The settings have four pages. **Controls** shows every key, **Graphics** has ready mixes from weak to strong machines and, under fine tuning, sharpness, detail, clouds, edges, glow and more. **Sound** has a volume each for music, animals and effects, and **Save file** keeps your progress. On its own the game takes what runs smoothly. You see the game beside every page, so you see at once what you change.
 
@@ -61,7 +61,7 @@ npm run check    # style, types and common mistakes
 npm run format   # tidies up the code
 ```
 
-`src/` holds the sources. `npm run build` turns them into `index.html`, `sw.js` and uses the pictures in `maps/` and `icons/`. GitHub Pages shows the `main` branch, so a change is online about a minute after
+`src/` holds the sources. `npm run build` turns them into `index.html` and `sw.js`, which use the pictures in `maps/` and `icons/`. GitHub Pages shows the `main` branch, so a change is online about a minute after
 
 ```bash
 npm run build
