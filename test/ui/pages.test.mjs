@@ -79,3 +79,35 @@ test('no name of an animal lies over the dots below it', { skip }, () =>
     }),
   ),
 );
+
+test('headings are not cut off, and tabs do not run into each other', { skip }, () =>
+  onEverySize((page) =>
+    page.evaluate(() => {
+      const flaws = [];
+      const boxOf = (e) => {
+        const words = document.createRange();
+        words.selectNodeContents(e);
+        return words.getBoundingClientRect();
+      };
+      // as many worlds and landmarks as in Cetus
+      const places = (n, letter) =>
+        Array.from({ length: n }, (_, i) => ({ id: letter + i, name: letter + i, position: { x: i * 900, y: 0, z: 0 }, radius: 9 }));
+      ui.menus.setVoyage({ id: 'cetus', bodies: places(28, 'w'), homes: {}, main: [] }, places(12, 's'));
+      for (let i = 0; i < 12; i++) ui.state.awake.add('w' + i);
+      for (const name of ['voyages', 'animals', 'settings', 'logbook', 'credits', 'pause']) {
+        ui.menus.show(name);
+        const heading = document.querySelector(`#${name} h2`);
+        const cut = boxOf(heading).right - heading.getBoundingClientRect().right;
+        if (cut > 1) flaws.push(`${heading.textContent} is cut off by ${cut.toFixed(0)} pixels`);
+        const buttons = [...document.querySelectorAll(`#${name} [role="tab"], #${name} .ways button`)].filter((e) => e.offsetParent);
+        const boxes = buttons.map(boxOf);
+        boxes.forEach((box, i) => {
+          const next = boxes[i + 1];
+          const isBeside = next && next.top < box.bottom && next.left > box.left;
+          if (isBeside && next.left - box.right < 9) flaws.push(`${buttons[i].textContent} touches ${buttons[i + 1].textContent}`);
+        });
+      }
+      return flaws;
+    }),
+  ),
+);

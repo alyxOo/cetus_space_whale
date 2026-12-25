@@ -296,6 +296,26 @@
     padding-right: calc(var(--right) + 40px);
   }
 }
+/* the smaller ones of them: there is no room for a heading and all the tabs in one line */
+@media (max-height: 560px) and (orientation: landscape) and (min-width: 641px) and (max-width: 840px) {
+  #settings header {
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  #settingsTabs {
+    flex: 1 0 100%;
+  }
+  #logbookTabs small {
+    display: block;
+    margin: 0;
+  }
+  #pause .ways {
+    grid-template-columns: 6fr 5fr; /* 'Start this voyage over' is the longest */
+  }
+  #pause .ways button {
+    padding: 0 16px;
+  }
+}
 /* a phone on its side: everything in one row again */
 @media (max-height: 560px) and (min-width: 640px) and (max-width: 900px) {
   .deck {
