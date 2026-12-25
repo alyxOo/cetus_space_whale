@@ -9,6 +9,7 @@ const root = path.resolve(import.meta.dirname, '..');
 /** a file may only use what stands in its own layer or in one before it */
 const LAYERS = ['core', 'data', 'render', 'world', 'life', 'audio', 'play'];
 const LAYER_OF = { 'config.js': 'data' }; // files that stand directly in src/
+const WIDEST = 170; // characters in a line
 
 const listFiles = (folder) =>
   fs
@@ -105,6 +106,18 @@ test('what depends on how strong the machine is, is asked for when it is needed'
 test('every module says in its first line what it is for', () => {
   const silent = sources.filter((file) => !/^(\/\/ .{20}|\/\*\*?[\s*]+.{20})/.test(codeOf.get(file)));
   assert.deepEqual(silent, []);
+});
+
+test('no line is so long that nobody can read it, in shaders as well', () => {
+  const styles = fs.readdirSync(path.join(root, 'src/styles')).filter((name) => name !== 'fonts.css');
+  const files = [...sources, ...styles.map((name) => `src/styles/${name}`)].filter((file) => !file.startsWith('src/data/texts/'));
+  const long = files.flatMap((file) =>
+    fs
+      .readFileSync(path.join(root, file), 'utf8')
+      .split('\n')
+      .flatMap((line, i) => (line.length > WIDEST ? [`${file}:${i + 1}, ${line.length} characters`] : [])),
+  );
+  assert.deepEqual(long, [], `at most ${WIDEST}. In a shader write one statement a line, as in src/world/growth/skins.js`);
 });
 
 test('what the documents name exists', () => {

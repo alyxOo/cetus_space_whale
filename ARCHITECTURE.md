@@ -16,7 +16,7 @@ This page explains the plan of the whole. What a single module is for stands in 
 - Build a thing in a `create...()` function that returns an object with `update(dt, ...)` and `dispose()`. Nothing heavy at import time.
 - Everything random comes from `core/random.js`, with a seed.
 
-`npm run check` and `npm test` watch over most of this: at most 400 lines a file and 150 a function (`eslint.config.js`), types in comments (`jsconfig.json`), formatting, and in `test/architecture.test.mjs`
+`npm run check` and `npm test` watch over most of this: at most 400 lines a file, 150 a function (`eslint.config.js`) and 170 characters a line, in shaders as well, types in comments (`jsconfig.json`), formatting, and in `test/architecture.test.mjs`
 the layers below, circles between modules, exports that nobody uses, and whether every module says in its first line what it is for. `test/texts.test.mjs` reads every text on screen: no semicolon, no long dash, British spelling.
 
 ## Layers
@@ -144,8 +144,9 @@ One screen is open at a time (`menus/screens.js`), and the trail remembers the w
 
 ## How to add something
 
-- **A world**: one entry in its voyage in `data/voyages/`. `surface` picks a recipe from `world/surfaces/`, `seed` and `ink` (six colours) make it its own
-- **A kind of ground**: a recipe in `world/surfaces/`: `paint` gives height, slopes and a mask, `colour` turns them into a surface, `stuff` says what one touches. What grows there is a line in `world/growth/grounds.js`
+- **A world**: one entry in its voyage in `data/voyages/`. `surface` picks a recipe from `world/surfaces/`, `seed` and `ink` (six colours) make it its own. Only real places have `facts`. The README counts the worlds by hand. Look at it with `node test/lab.mjs lab/worlds-voyage.js only=<id>`
+- **A kind of ground**: a recipe in `world/surfaces/`: `paint` gives height, slopes and a mask, `colour` turns them into a surface, `stuff` says what one touches. What grows there is a line in `world/growth/grounds.js`.
+  It also wants colours for what flies up from it in `play/happenings/grounds/tones.js`, a palette in `lab/worlds-samples.js`, and with a sea or as a giant its light in `world/bodies/medium.js`. Leave `data/voyages/endless/grounds.js` alone, or every endless sky changes
 - **Something new to touch**: a name in `Stuff` in `world/surfaces.js`, how it holds a body in `play/flight/contact.js`, what flies up in `play/happenings/grounds/plumes.js`, how a furrow looks in `world/bodies/marks.js`, its sound in `audio/sounds/ground.js`
 - **A plant**: an entry in `world/growth/kinds.js`, a shape in `world/growth/shapes/`, and a line for every ground on which it grows
 - **A geyser or a volcano**: an entry in `data/vents.js`
@@ -156,9 +157,12 @@ One screen is open at a time (`menus/screens.js`), and the trail remembers the w
   `audio/calls/` (voice), `audio/sounds/eating.js` and `audio/sounds/breathing.js` (size of its mouth and its breath), `play/autopilot/temper.js` (habits) and `data/texts/animals.js`
 - **A kind of food**: its habits in `world/swarms/habits.js`, its body in `world/prey.js`, its movement and skin in `world/swarms/singles/picture.js`, its name in `data/texts/swimming.js`, and somebody who `eats` it
 - **A shape, a mood or a whim of a group**: an entry in `life/groups/shapes.js` (`feeding.js` when they eat), `moods.js` or `whims.js`, and its name in `life/social.js`. A test tells you if one is missing
+- **A setting**: what it usually is in `usual` in `core/store.js`, a row on its page in `play/menus/` (the page Sound is `volume.js`), its words in `data/texts/menus.js`, and in `play/savefile/check.js` whether it travels with the save file (`CHECKS.prefs`) or stays on the device (`STAYS_HERE`)
 - **A page of the settings**: a file in `play/menus/` that gives its rows, an entry in `settings.js`, its words in `data/texts/menus.js`
 - **A graphics option**: an entry in `data/graphics.js`, its words in `data/texts/menus.js`, and whoever draws asks `graphicsNow()`
 - **How it feels**: the numbers in `src/config.js`
+
+A mistake in a shader is found by no test that runs without a browser: they read the code of a shader but cannot build it. So look at every change of one with `node test/lab.mjs`, which says so when a card refuses it.
 
 ## Trying things out
 
