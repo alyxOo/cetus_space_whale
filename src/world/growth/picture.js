@@ -126,17 +126,19 @@ export function createPicture({ roots, parent, most }) {
   return {
     /** The shaders are built while nobody is close to a world, and they need the numbers of one, no matter which */
     takeFrom,
-    /** builds the shapes of a kind, which are hidden until somebody draws them. Returns what has to get ready */
-    build(kind) {
+    /** builds the shapes of a kind, which are hidden until somebody draws them. Resolves to what has to get ready. The game goes on in between */
+    async build(kind) {
       const group = new THREE.Group();
-      const list = Object.values(FINE).map((fine) => {
+      const list = [];
+      for (const fine of Object.values(FINE)) {
         const shape = createShape(fine);
         kind.build(shape);
         const mesh = new THREE.Mesh(shape.finish(most), material);
         mesh.visible = false;
         // plants stand in front of the ground, so they are drawn before it, the closest ones first. What they hide costs nothing then
-        return add(mesh, -1 - fine, group);
-      });
+        list.push(add(mesh, -1 - fine, group));
+        await new Promise((go) => setTimeout(go, 0));
+      }
       parent.add(group);
       meshes.set(kind, list);
       return group;

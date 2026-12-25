@@ -281,6 +281,7 @@ export function fir(/** @type {Shape} */ s) {
         droop: 0.75,
         wide: 0.046 * (1.1 - 0.4 * k),
         pairs: 13,
+        pieces: 0.45,
         fold: 0.55,
         sweep: 0.7,
         phase: k,

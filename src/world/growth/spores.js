@@ -23,7 +23,8 @@ const times = (many) => floor(many + chance());
 
 /** @param {import('three').Group} parent */
 export function createSpores(parent) {
-  const pool = createPool(byTier(140, 300, 460), ['aPlace', 'aSpeed', 'aColour'], {
+  const most = byTier(140, 300, 460);
+  const pool = createPool(most, ['aPlace', 'aSpeed', 'aColour'], {
     vs: `attribute vec4 aPlace,aSpeed,aColour;varying vec2 vQ;varying vec4 vC;
       void main(){
         float t=uT-aPlace.w,k=clamp(t/max(aSpeed.w,.01),0.,1.),on=step(0.,t)*smoothstep(0.,.08,k)*(1.-smoothstep(.6,1.,k)),own=fract(aSpeed.w*7.13);
@@ -40,14 +41,20 @@ export function createSpores(parent) {
   parent.add(pool.mesh);
   pool.mesh.visible = false;
   const { aSpeed, aColour } = pool.slots;
+  /** the beds around the eye @type {import('./beds.js').Bed[]} */
+  const near = [];
   let isNew = false;
   let idle = 0;
+  let left = 0; // so many may start now. Never so many that one of them would have to go out early to make room
 
   /** One of them starts from the crown of a plant. i: where its numbers begin, see beds.js. way: where somebody swims who takes it along, in space */
-  function letGo({ body, crops, beds, night }, i, way = null) {
-    const [x, y, z, tall, , , number] = beds.plants.subarray(i, i + 8);
+  function letGo({ body, crops, beds: { plants }, night }, i, way = null) {
+    if (left < 1) return;
+    left--;
+    const tall = plants[i + 3];
+    const number = plants[i + 6];
     const { kind, tones, glows = 1 } = crops[floor(number)];
-    body.own.outward(out.set(x, y, z));
+    body.own.outward(out.fromArray(plants, i));
     place.copy(out).multiplyScalar(body.radius).add(body.position);
     const height = kind.wet ? body.exactFloor(place) : body.exactGround(place);
     place.addScaledVector(out, height + tall * chance.span(0.45, 0.95)).add(chance.ball(speed).multiplyScalar(tall * kind.wide));
@@ -63,8 +70,8 @@ export function createSpores(parent) {
   }
 
   const taken = v3(); // the way of the animal, in space
-  /** Whoever swims through leaves takes some of their light along. near: the beds around the eye */
-  function brush(scene, near, dt) {
+  /** Whoever swims through leaves takes some of their light along */
+  function brush(scene, dt) {
     const { body, crops, beds, animal } = scene;
     const { at, velocity, size } = animal;
     const high = at.length();
@@ -97,15 +104,14 @@ export function createSpores(parent) {
       const { body, beds, hidden, here, sun, animal, waves } = around;
       pool.mesh.visible = true;
       const distance = here.length();
-      const isClose = ({ at, count, crop, height }) =>
-        count > 0 &&
-        !hidden[crop] &&
-        place
-          .copy(at)
-          .multiplyScalar(body.radius + height)
-          .distanceTo(here) < CLOSE;
-      const near = beds.list.filter(isClose);
+      near.length = 0;
+      for (const bed of beds.list) {
+        if (!bed.count || hidden[bed.crop]) continue;
+        place.copy(bed.at).multiplyScalar(body.radius + bed.height);
+        if (place.distanceTo(here) < CLOSE) near.push(bed);
+      }
       if (!near.length) return;
+      left = min(most * 0.1, left + (dt * most) / LASTS[1]);
       const night = 1 - smoothstep(-0.12, 0.16, here.dot(sun) / distance);
       const scene = { ...around, night };
       const anybody = () => {
@@ -120,7 +126,7 @@ export function createSpores(parent) {
           body.own.outward(place.fromArray(beds.plants, i)).multiplyScalar(body.radius).add(body.position);
           for (let n = times(waves.at(place) * SUNG.each * dt); n > 0; n--) letGo(scene, i);
         }
-      if (animal) brush(scene, near, dt);
+      if (animal) brush(scene, dt);
       if (isNew) pool.changed();
       isNew = false;
     },

@@ -94,20 +94,23 @@ export function createGrowth({ bodies, waves, parent }) {
       const kind = waiting.shift();
       if (!kind) return false;
       picture.takeFrom(body ?? bodies.find((one) => whatGrows(one).length));
-      const shapes = picture.build(kind);
+      const shapes = await picture.build(kind);
       hideAway(shapes);
       await appear(shapes);
       return true;
     },
-    /** @param {number} dt @param {import('three').Vector3} eye @param {Swimmer} [swimmer] */
-    update(dt, eye, swimmer) {
+    /**
+     * vents: the geysers of the world that is close, see vents.js. Nothing grows in their mouths
+     * @param {number} dt @param {import('three').Vector3} eye @param {Swimmer} [swimmer] @param {import('./vents/vent.js').Vent[]} [vents]
+     */
+    update(dt, eye, swimmer, vents = []) {
       if (!isReady) return;
       const next = findBody(eye);
       if (next !== body) settle(next);
       if (!body) return void (spores.mesh.visible = false);
       look(eye, swimmer);
       beds.tend(here, now(), SOWS);
-      roots.update(dt, { group: ground, here, sun, animal: swimmer ? animal : null });
+      roots.update(dt, { group: ground, here, sun, animal: swimmer ? animal : null, vents });
       shade.draw(here, hidden);
       sight.choose({ body, crops, hidden, here });
       spores.update(dt, { body, crops, hidden, beds, here, sun, animal: swimmer ? animal : null, waves });

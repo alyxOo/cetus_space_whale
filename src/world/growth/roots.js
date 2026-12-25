@@ -2,7 +2,7 @@
 // They say how high its ground is, exactly as that is drawn, how it leans, what light and what air there is, and which song has just passed it. So all of this
 // is worked out once for each plant and not for each of its corners.
 import * as THREE from 'three';
-import { ceil, max, TAU, v3 } from '../../core/math.js';
+import { ceil, max, min, TAU, v3 } from '../../core/math.js';
 import { compilePasses, drawPass, FLAT } from '../../render/bake.js';
 import { AIR } from '../../render/glsl.js';
 import { createMaterial } from '../../render/material.js';
@@ -23,6 +23,9 @@ const BOW = 3.6; // units. So wide is the way that a humpback pushes free
 const NOSE = 5.5; // units from its middle to its nose
 const BOW_WAVE = 0.08; // seconds. So long before the nose arrives the water does
 
+const BARE = 12; // places on a world where nothing grows, the mouths of geysers and volcanoes
+const OPENS = 9; // units a second. When a world wakes up its mouths open, and what stood there makes room
+
 /** For the vertex shader of the plants. plantAt(id) is their pixel, uPlants holds what beds.js knows about them */
 export const ROOTS = `uniform highp sampler2D uPlants,uStand,uLean,uAirs,uSong;
 ivec2 plantAt(float id){int i=int(id+.5);return ivec2(i%${WIDE},i/${WIDE});}`;
@@ -34,7 +37,7 @@ uniform mat3 uPole,uDrift;uniform float uPow,uGap,uSectors,uR,uFine,uHasSea,uWea
 uniform samplerCube uWeather;uniform sampler2D uExtra;
 uniform sampler2D uMap;uniform float uDim;
 uniform vec4 uPlace[${CROPS}],uMask[${CROPS}],uNorth[${CROPS}],uHabit[${CROPS}],uSway[${CROPS}];
-uniform vec4 uPath[${PATH}],uWay[${PATH}];uniform float uPaths;
+uniform vec4 uPath[${PATH}],uWay[${PATH}],uBare[${BARE}];uniform float uPaths;
 ${RELIEF}${CHART}${AIR}${WAVES}
 const float HALF=3.14159265;
 /** how high the ground is there, as a share of the radius. wet: that of the floor of a sea, else open water is flat */
@@ -117,8 +120,9 @@ void main(){
   fits*=smoothstep(mask.x-mask.z,mask.x+mask.z,m.a)*(1.-smoothstep(mask.y-mask.z,mask.y+mask.z,m.a));
   vec4 north=uNorth[crop];fits*=smoothstep(north.x-.03,north.x+.03,abs(P.y)+.001)*(1.-smoothstep(north.y-.04,north.y,abs(P.y)));
   if(north.z>.5){vec2 green=seen(P);fits*=north.z<1.5?green.x:green.y;}
+  for(int i=0;i<${BARE};i++)if(uBare[i].w>0.)fits*=smoothstep(.75,1.25,distance(P,uBare[i].xyz)*uR/uBare[i].w);
   if(fits<.1)return;
-  size*=mix(.5,1.,smoothstep(.1,.8,fits));
+  size*=smoothstep(.1,.3,fits)*mix(.5,1.,smoothstep(.1,.8,fits));
   if(wet)size=min(size,-height*.9); // nothing stands out of the water
   // light and air, once for the whole plant
   vec3 w=(uSpace*vec4(root+P*size*.5,1.)).xyz;float gl=dot(P,uSunHere);
@@ -189,6 +193,7 @@ export function createRoots(beds, most, waves) {
     uPath: { value: fours(PATH) }, // where the animal was, and how many seconds ago
     uWay: { value: fours(PATH) }, // which way it went there, and how wide a way it needs
     uPaths: { value: 0 },
+    uBare: { value: fours(BARE) }, // the direction of each of them, and how wide it is in units
   };
   const program = (defines) =>
     createMaterial({
@@ -221,6 +226,16 @@ export function createRoots(beds, most, waves) {
     ways[0].set(way.x, way.y, way.z, BOW * size);
   }
 
+  /** nothing grows in the mouth of a geyser. vents: those of this world, see world/vents.js */
+  function clear(dt, vents) {
+    uniforms.uBare.value.forEach((place, i) => {
+      const vent = vents[i];
+      if (!vent || vent.kind === 'whirl') return void (place.w = 0);
+      const { direction, wide } = vent;
+      place.set(direction.x, direction.y, direction.z, min(wide * 1.5 + 4, place.w + dt * OPENS));
+    });
+  }
+
   return {
     /** resolves when it can be drawn without a hitch */
     ready: compilePasses([open, shelled]),
@@ -251,12 +266,13 @@ export function createRoots(beds, most, waves) {
         uniforms.uSway.value[i].set(kind.sway.far, kind.sway.slow, kind.nod.far, TAU / kind.nod.slow);
       });
       for (const place of uniforms.uPath.value) place.set(0, 0, 0, REMEMBER * 9);
+      for (const place of uniforms.uBare.value) place.w = 0;
     },
     /**
-     * Once in every frame, when the world has moved. here: the eye, sun: the direction of the sun, both in the space of the world. animal: { at, way, size }, or
-     * null while it is far away
+     * Once in every frame, when the world has moved. here: the eye, sun: the direction of the sun, both in the space of the world. animal: { at, way, velocity,
+     * size } in the same space, or null while it is far away. vents: those of this world
      */
-    update(dt, { group, here, sun, animal }) {
+    update(dt, { group, here, sun, animal, vents }) {
       for (const { first } of beds.fresh) plants.addUpdateRange(first * NUMBERS, PLACES * NUMBERS);
       if (beds.fresh.length) plants.needsUpdate = true;
       beds.fresh.length = 0;
@@ -265,6 +281,7 @@ export function createRoots(beds, most, waves) {
       uniforms.uSunHere.value.copy(sun);
       uniforms.uPaths.value = animal ? 1 : 0;
       if (animal) follow(dt, animal);
+      clear(dt, vents);
       let last = 0;
       for (const { first } of beds.list) last = max(last, first);
       target.viewport.set(0, 0, WIDE, ceil((last + PLACES) / WIDE));

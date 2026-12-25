@@ -60,7 +60,9 @@ export function createSight({ beds, picture, camera, fineness }) {
             const x = plants[i] * ground - here.x;
             const y = plants[i + 1] * ground - here.y;
             const z = plants[i + 2] * ground - here.z;
-            const fine = fineAt(((x * x + y * y + z * z) * finely) / plants[i + 3] ** 2);
+            // each of them changes its shape a little sooner or later than its neighbours, so that no line runs over the land when you come closer
+            const own = 0.7 + 0.6 * (plants[i + 6] % 1);
+            const fine = fineAt(((x * x + y * y + z * z) * finely * own) / plants[i + 3] ** 2);
             ids[fine][counts[fine]++] = id;
           }
         }

@@ -153,10 +153,15 @@ export function createShape(fine) {
     },
     /** A stem along a way, see wayThrough(). thick(u, v): its radius. pieces: along it and around it */
     tube(way, thick, pieces, look) {
+      const rings = new Map(); // a whole ring asks for the same place on the way again and again
+      const ringAt = (u) => {
+        if (!rings.has(u)) rings.set(u, { middle: way(u), ...frameAt(way, u) });
+        return rings.get(u);
+      };
       const at = (u, v) => {
-        const { side, over } = frameAt(way, u);
+        const { middle, side, over } = ringAt(u);
         const r = thick(u, v);
-        return add3(add3(way(u), side, cos(v * TAU) * r), over, sin(v * TAU) * r);
+        return add3(add3(middle, side, cos(v * TAU) * r), over, sin(v * TAU) * r);
       };
       shape.sheet(at, pieces, look, true);
     },

@@ -52,14 +52,15 @@ const outline = (u) => 0.1 + 0.9 * sin(Math.PI * min(1, 0.08 + 0.88 * max(0, u) 
  * @param {number} [leaf.shade]  how much of the sky it sees
  * @param {number} [leaf.part]  what it is made of, else it is a leaf
  * @param {boolean} [leaf.hard]  it does not bend at all
+ * @param {number} [leaf.pieces]  into how many pieces it is cut along its length, compared with a large leaf
  */
 export function frond(s, leaf) {
   const { root, turn, long, rise, droop, wide, phase, pairs = 0, fold = 0.45, sweep = 0.4 } = leaf;
-  const { stiff = 0, shade = 1, part = pairs ? PART.feather : PART.frond, hard = false } = leaf;
+  const { stiff = 0, shade = 1, part = pairs ? PART.feather : PART.frond, hard = false, pieces = 1 } = leaf;
   const away = /** @type {Point} */ ([cos(turn), 0, sin(turn)]);
   const side = /** @type {Point} */ ([-sin(turn), 0, cos(turn)]);
   const isFeather = pairs > 0 && s.fine > 0;
-  const steps = isFeather ? s.pick(11, 8, 5, 0) : s.pick(9, 6, 3, 2);
+  const steps = max(2, Math.round(pieces * (isFeather ? s.pick(11, 8, 5, 0) : s.pick(9, 6, 3, 2))));
   const across = isFeather && s.fine > 2 ? [-1, -0.5, 0, 0.5, 1] : [-1, 0, 1];
   // whole pairs, and behind the point how far the leaflets are swept, as a share of the length of the leaf
   const lamp = isFeather ? pairs + min(0.9, (sweep * wide) / long) : pairs ? 0 : 1;
