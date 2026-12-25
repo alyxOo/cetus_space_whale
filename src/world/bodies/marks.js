@@ -330,7 +330,9 @@ export function createMarks() {
       const { value: view } = shared.uSize;
       shadow.animal = animal;
       shadow.strength = body.own ? 1 - smoothstep(THROWN * 0.5 * view, THROWN * view, height) : 0;
-      if (shadow.strength > 0 && shared.uT.value > until) worn = body;
+      if (shadow.strength <= 0 || worn === body) return;
+      worn = body; // it has come from another world. The marks there are kept, in case it goes back
+      isNew = true;
     },
     /** @param {number} dt @param {import('three').Vector3} eye */
     update(dt, eye) {

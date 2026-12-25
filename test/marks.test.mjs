@@ -1,0 +1,75 @@
+// What stays behind on a ground, and the shadow of the animal that you are: they belong to the world below you, also when you have come from another one a moment ago.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Group, Vector3 } from 'three';
+import { advanceClock, createAnimal } from './bodies.mjs';
+import { SPECIES } from '../src/data/species.js';
+
+const { renderer } = await import('../src/render/stage.js');
+const { createMarks } = await import('../src/world/bodies/marks.js');
+
+const DT = 1 / 30;
+const R = 3000;
+/** a world that does not turn */
+const worldAt = (index, x, stuff = 'sand') => ({
+  ...{ index, stuff, radius: R, position: new Vector3(x, 0, 0) },
+  own: { inward: (v) => v, outward: (v) => v },
+});
+
+/** marks, an animal and the number of the world whose marks were drawn last. swim(seconds, body, height) lets it be so high over a world */
+function stage() {
+  const marks = createMarks();
+  const drawn = { body: null };
+  Object.assign(renderer, {
+    getClearAlpha: () => 1,
+    setClearAlpha() {},
+    clear() {},
+    render: ({ children: [mesh] }) => (drawn.body = mesh.material.uniforms.uBody.value),
+  });
+  const animal = createAnimal('humpback', { seed: SPECIES.humpback.seed, detail: 'low', parent: new Group() });
+  const eye = new Vector3();
+  const swim = (seconds, body, height) => {
+    animal.position.copy(body.position).add(new Vector3(0, R + height, 0));
+    animal.place();
+    for (let t = 0; t < seconds; t += DT) {
+      advanceClock(DT);
+      marks.shade(animal, body, height);
+      marks.update(DT, eye.copy(animal.position).add(new Vector3(0, 6, -22)));
+    }
+  };
+  const { uMarkCtr, uMarkFar, uShade, uLimb } = marks.uniforms;
+  return {
+    marks,
+    drawn,
+    swim,
+    /** does the shader of this world draw a shadow right below the animal, so high above the ground? */
+    isShaded: ({ position }, height) =>
+      uShade.value > 0 &&
+      uMarkCtr.value.distanceTo(position) < 1 &&
+      Math.abs(uLimb.value[0].z - height) < 3 &&
+      uLimb.value[0].length() < 30,
+    hasMarks: ({ position }) => uMarkFar.value > 0 && uMarkCtr.value.distanceTo(position) < 1,
+  };
+}
+
+test('whoever comes to another world has a shadow there at once, although the furrows on the last one are still fresh', () => {
+  const [one, other] = [worldAt(0, 0), worldAt(1, 40000)];
+  const { marks, swim, drawn, isShaded, hasMarks } = stage();
+  swim(1, one, 5);
+  assert.ok(isShaded(one, 5));
+  marks.add(one, new Vector3(0, R, 0), { kind: 'furrow', wide: 2 });
+  swim(1, one, 5);
+  assert.ok(isShaded(one, 5) && hasMarks(one) && drawn.body === 0);
+  swim(20, other, 4000); // on the way
+  swim(0.1, other, 5);
+  assert.ok(isShaded(other, 5), 'there is no shadow on the second world');
+  marks.add(other, new Vector3(40000, R, 0), { kind: 'furrow', wide: 2 });
+  swim(1, other, 5);
+  assert.ok(isShaded(other, 5) && hasMarks(other) && drawn.body === 1);
+  // and back again, before anything has faded
+  swim(20, one, 4000);
+  swim(0.1, one, 5);
+  assert.ok(isShaded(one, 5) && hasMarks(one), 'nor when it has come back to the first one');
+  assert.equal(drawn.body, 0, 'and there the old furrow is still seen');
+  marks.dispose();
+});
