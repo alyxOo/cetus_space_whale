@@ -3,6 +3,7 @@ import { exp, min, sqrt, TAU, v3 } from '../math.js';
 
 const GRIP = 6; // how briskly a swimming body turns toward where it wants to go
 const STEEPEST = 0.8; // nobody swims straight up or down
+export const JET = 1.9; // whoever swims in jets shoots ahead so many times as fast as it wants to be, and only glides in between
 /** how far inside a ring a body has to aim to stay on it, at this speed and distance from the middle */
 export const leanIn = (speed, radius) => speed / (radius * GRIP);
 
@@ -87,7 +88,7 @@ export function swimOn(crowd, habit, dt) {
     let gy = wy[i] + sy[i] * 0.8; // small fish rather turn aside than up or down
     let gz = wz[i] + sz[i];
     // a jet: for a third of the beat it shoots ahead, then it only glides
-    let goal = want[i] * pace[i] * (pulses ? (beat[i] > 1.6 && beat[i] < 3.9 ? 1.9 : 0.35) : push[i]);
+    let goal = want[i] * pace[i] * (pulses ? (beat[i] > 1.6 && beat[i] < 3.9 ? JET : 0.35) : push[i]);
     const f = fear[i];
     if (f > 0.02) {
       gx += fx[i];

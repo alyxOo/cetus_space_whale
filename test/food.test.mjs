@@ -4,14 +4,15 @@ import { test } from 'node:test';
 import { Group, Vector3 } from 'three';
 import { advanceClock, createAnimal } from './bodies.mjs';
 import { FEEDING, SONG } from '../src/config.js';
-import { between } from '../src/core/crowd.js';
+import { between, createCrowd, look, part, swimOn } from '../src/core/crowd.js';
+import { createRandom } from '../src/core/random.js';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 
 const { createSwarms } = await import('../src/world/swarms.js');
 const { createFeeding } = await import('../src/play/feeding.js');
 const { createBites } = await import('../src/play/feeding/bites.js');
-const { FOODS } = await import('../src/world/swarms/habits.js');
+const { FOODS, habitOf } = await import('../src/world/swarms/habits.js');
 const { findPlace } = await import('../src/world/swarms/places.js');
 
 const silent = new Proxy({}, { get: () => () => 0 });
@@ -259,6 +260,54 @@ test('nobody touches out in the water, nor in the ball before the nose', () => {
     assert.ok(free <= n * 0.002, `${free} overlaps in the water`);
     assert.ok(round <= ball.crowd.n * 0.004, `${round} overlaps in the ball`);
     s.swarms.dispose();
+  }
+});
+
+test('whoever rushes home after its portion sees the others in time and finds its way between them', () => {
+  const STEP = 1 / 30; // as in swarms/singles.js, and everybody looks around in every second one
+  const RUSHES = 10; // so many are on their way at once
+  const random = createRandom(4);
+  const from = new Vector3();
+  const way = new Vector3();
+  for (const [kind, wide, speed] of [
+    ['squid', 4, 17],
+    ['krill', 3, 9],
+  ]) {
+    const habit = habitOf(kind, 0.7);
+    const crowd = createCrowd(400);
+    const { n, x, y, z, hx, hy, hz, wx, wy, wz, mx, my, mz, size } = crowd;
+    for (let i = 0; i < n; i++) {
+      [x[i], y[i], z[i]] = random.ball(from).multiplyScalar(wide);
+      const turn = random() * 7;
+      [hx[i], hz[i]] = [Math.cos(turn), Math.sin(turn)];
+      size[i] = habit.size;
+      crowd.pace[i] = crowd.push[i] = 1;
+      crowd.beat[i] = random() * 6; // a squid shoots ahead in jets, and the next one may begin at any time
+    }
+    /** it begins outside of the cloud and swims through it, each on its own way */
+    const send = (i) => {
+      [x[i], y[i], z[i]] = random.ball(from).setLength(wide * 1.5);
+      random.ball(way).multiplyScalar(wide * 0.6);
+      [hx[i], hy[i], hz[i]] = [wx[i], wy[i], wz[i]] = way.sub(from).normalize();
+      [mx[i], my[i], mz[i]] = way.multiplyScalar(speed);
+      crowd.speed[i] = speed;
+      crowd.want[i] = speed / (habit.pulses ? 1.9 : 1);
+    };
+    let inside = 0;
+    for (let step = 0; step < 1200; step++) {
+      if (step % 4 === 0) send((step / 4) % RUSHES);
+      if (step % 2 === 0) look(crowd, habit, 2 * STEP);
+      swimOn(crowd, habit, STEP);
+      part(crowd, habit, STEP);
+      if (step < 40) continue; // the others are still making room for each other
+      for (let i = 0; i < RUSHES; i++)
+        for (let j = i + 1; j < n; j++)
+          if (Math.hypot(x[i] - x[j], y[i] - y[j], z[i] - z[j]) < 1.2 * habit.size && between(crowd, habit, i, j) < -0.02 * habit.size)
+            inside++;
+    }
+    console.log(`  300 rushes of ${kind}, ${inside} times inside somebody`);
+    // more than a hundred if they only look as far as they see. Squeezed in between several others it can still happen, once in thousands of rushes
+    assert.ok(inside <= 2, `${kind}: ${inside} times inside another one`);
   }
 });
 
