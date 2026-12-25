@@ -34,7 +34,7 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 
 A finger or a click catches on to what is close to it: animals, food, gates, landmarks and worlds. You can steer at any time while the autopilot is on. It steps aside and goes on four seconds after you let go.
 
-The settings hold a volume each for music, animals and sounds, and everything about the picture: ready mixes from weak to strong machines, or your own mix of sharpness, detail, clouds, edges, glow and more. On its own the game takes what runs smoothly.
+The settings have four pages. **Controls** shows every key, **Graphics** has ready mixes from weak to strong machines and, under fine tuning, sharpness, detail, clouds, edges, glow and more. **Sound** has a volume each for music, animals and effects, and **Save file** keeps your progress. On its own the game takes what runs smoothly. You see the game beside every page, so you see at once what you change.
 
 ## Your progress
 

@@ -121,6 +121,8 @@ Around the eye it is read back from the sharp map, a few tiles at a time. Where 
 
 Only `play/hud/`, `play/menus/`, `play/page/` and `play/input/` touch the page. Texts stand in `data/texts/` (`[Space]` in a text becomes a key cap), the elements in `src/index.html`, the look in `src/styles/`. The display gets one plain object in every frame and never asks the game.
 
+One screen is open at a time (`menus/screens.js`), and the trail remembers the way back. Those of the class `sheet` are pages on one leaning panel: `styles/panel.css` says how it looks and what all pages share, `styles/sizes.css` how it stands on a phone, where it comes from below. `menus/panel.js` measures what the panel leaves free, and `play/camera/room.js` moves the picture there, so that the animal swims beside every page. A few things look the same everywhere: `menus/tabs.js` for tabs, `menus/options.js` for switches, choices and faders, `.ways` for a list of things to do, where the focus lies on a plate of the sunset. `menus/sun.js` draws the sun of the pause, with one stripe for every world.
+
 ## How to add something
 
 - **A world**: one entry in its voyage in `data/voyages/`. `surface` picks a recipe from `world/surfaces/`, `seed` and `ink` (six colours) make it its own
@@ -131,6 +133,7 @@ Only `play/hud/`, `play/menus/`, `play/page/` and `play/input/` touch the page. 
   `audio/calls/` (voice), `audio/sounds/eating.js` and `audio/sounds/breathing.js` (size of its mouth and its breath), `play/autopilot/temper.js` (habits) and `data/texts/animals.js`
 - **A kind of food**: its habits in `world/swarms/habits.js`, its body in `world/prey.js`, its movement and skin in `world/swarms/singles/picture.js`, its name in `data/texts/swimming.js`, and somebody who `eats` it
 - **A shape, a mood or a whim of a group**: an entry in `life/groups/shapes.js` (`feeding.js` when they eat), `moods.js` or `whims.js`, and its name in `life/social.js`. A test tells you if one is missing
+- **A page of the settings**: a file in `play/menus/` that gives its rows, an entry in `settings.js`, its words in `data/texts/menus.js`
 - **A graphics option**: an entry in `data/graphics.js`, its words in `data/texts/menus.js`, and whoever draws asks `graphicsNow()`
 - **How it feels**: the numbers in `src/config.js`
 
@@ -144,7 +147,7 @@ What runs without a browser needs nothing but `npm install`. The others need Pla
 - `node test/audio-voices.mjs [folder]` writes the voices as sound files, `lab/audio-*.js` the music and sounds
 - `node test/swim.mjs orca 15` lets the autopilot swim through a sky of stand-ins for 15 minutes and tells what it did
 - `node build.mjs --test`, then `node test/game.mjs test/plays/<name>.mjs [width height] [key=value]` plays the whole game with its clock in our hands: `keys` real keys and the mouse, `touch` a finger (`390 844 touch=1`), `graphics` every option, `places` the solar system in pictures,
-  `save` the save file, `flow` menus, voyages and finale, `away` what happens while nobody looks: hidden tabs, dark screens and a lost picture, `film` and `tour` the autopilot, `pilot` what it decides and why, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs
+  `save` the save file, `menus` every page of the menus over the real picture, `flow` voyages and finale, `away` what happens while nobody looks: hidden tabs, dark screens and a lost picture, `film` and `tour` the autopilot, `pilot` what it decides and why, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs
 - **Did I change anything?** `node test/game.mjs test/plays/same.mjs steady=1` writes down what the game does in numbers, second by second. Do it before and after tidying up: if both say the same, it still is the same game. `test/plays/same.mjs` tells how
 - `node test/release.mjs` opens the finished page the way a visitor does
 - **Firefox and Safari.** With `BROWSER=firefox` or `BROWSER=webkit`, the engine of Safari, in front of them the plays, the tests of the pages and `test/release.mjs` run there. On GitHub **Actions**, **browsers**, **Run workflow** does all of it in both, or only the plays that you name, in Chrome too (`.github/workflows/browsers.yml`). At the end of its log stand the pictures

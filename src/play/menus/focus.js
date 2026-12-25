@@ -8,17 +8,27 @@ const REPEAT = { first: 420, next: 160 }; // milliseconds until a held stick goe
 
 const isVisible = (e) => !e.disabled && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden';
 const middleOf = (box) => [box.left + box.width / 2, box.top + box.height / 2];
-/** how far it is from one box to another in a direction, Infinity if it lies elsewhere. Things that overlap the way count as straight ahead */
-function costOf(from, box, dx, dy) {
-  const [fx, fy] = middleOf(from);
-  const [x, y] = middleOf(box);
-  const along = (x - fx) * dx + (y - fy) * dy;
-  if (along < 6) return Infinity;
-  // up and down the next line counts most, even if what stands there begins farther to the side
-  if (dy) return along + max(0, from.left - box.right, box.left - from.right);
-  // sideways it stays in its own line as long as there is something
-  const isInLine = min(from.bottom, box.bottom) - max(from.top, box.top) > 8;
-  return along + max(0, from.top - box.bottom, box.top - from.bottom) * 4 + (isInLine ? 0 : 300);
+/** how much of their height two boxes share, and how far they are apart sideways or up and down. 0 if they overlap */
+const shared = (a, b) => min(a.bottom, b.bottom) - max(a.top, b.top);
+const beside = (a, b) => max(0, a.left - b.right, b.left - a.right);
+const above = (a, b) => max(0, a.top - b.bottom, b.top - a.bottom);
+const STEP = 6; // pixels that something has to lie farther in a direction, to count as lying there
+const SAME = 8; // and those that two boxes share, to stand in one line
+
+const least = (list, costOf) => list.reduce((best, one) => (costOf(one) < costOf(best) ? one : best), list[0]);
+/** what comes next to the left or right. It stays in its own line as long as there is something */
+function nextAside(from, boxes, dx) {
+  const far = (box) => (middleOf(box)[0] - middleOf(from)[0]) * dx;
+  const there = boxes.filter((box) => far(box) >= STEP);
+  return least(there, (box) => far(box) + above(from, box) * 4 + (shared(from, box) > SAME ? 0 : 300));
+}
+/** what comes next above or below: the closest line, and in it whatever lies closest to the column */
+function nextLine(from, boxes, dy) {
+  const far = (box) => (middleOf(box)[1] - middleOf(from)[1]) * dy;
+  const there = boxes.filter((box) => far(box) >= STEP);
+  const closest = least(there, far);
+  const line = there.filter((box) => box === closest || shared(closest, box) > SAME);
+  return least(line, (box) => beside(from, box) * 100 + far(box));
 }
 
 /** back(): what Escape and the B button do */
@@ -31,11 +41,10 @@ export function createFocus({ screens, back }) {
     const active = document.activeElement;
     const list = reachable();
     if (!active?.closest?.('.screen')) return list[0]?.focus();
+    const boxes = list.filter((e) => e !== active).map((e) => Object.assign(e.getBoundingClientRect(), { e }));
     const from = active.getBoundingClientRect();
-    const costs = list.map((e) => (e === active ? Infinity : costOf(from, e.getBoundingClientRect(), dx, dy)));
-    const least = min(...costs);
-    if (!Number.isFinite(least)) return;
-    const best = list[costs.indexOf(least)];
+    const best = (dx ? nextAside(from, boxes, dx) : nextLine(from, boxes, dy))?.e;
+    if (!best) return;
     best.focus();
     best.scrollIntoView({ block: 'nearest' });
   }
