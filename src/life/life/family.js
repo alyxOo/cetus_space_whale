@@ -3,13 +3,14 @@
 import { CHILDHOOD } from '../../config.js';
 import { min } from '../../core/math.js';
 import { createRandom } from '../../core/random.js';
+import { SPECIES } from '../../data/species.js';
 import { byTier } from '../../render/stage.js';
 import { createAnimal } from '../animal.js';
 import { createCalf } from '../calf.js';
 import { bodyAt, shareAt, YOUTH, youthAt } from '../calf/growing.js';
 import { TOO_FAST } from '../groups.js';
 import { BELOW, SOCIAL } from '../social.js';
-import { copyPose, createGhost } from '../steering.js';
+import { copyPose, createGhost, isBull, usualLength } from '../steering.js';
 import { createKin } from './kin.js';
 import { isHidden } from './sight.js';
 
@@ -36,7 +37,12 @@ export function createFamily({ scene, groups, parent, voices, chance, emit }) {
   const seedOf = (number) => scene.player.seed * 13 + 5 + (number - 1) * APART;
   const yearsOf = ({ seed }) => childhood.number + childhood.age - 1 - (seed - seedOf(1)) / APART;
   const isSon = (number) => createRandom(seedOf(number) * 31 + 5)() < 0.5;
-  const kin = createKin({ scene, groups, voices, yearsOf });
+  /** How long one of those who are grown is by now, in units. A son of an orca grows on until he is as long as a bull */
+  function lengthOf({ species, seed }) {
+    const { length } = SPECIES[species];
+    return shareAt(species, yearsOf({ seed }), usualLength(species, isBull(species, seed)) / length) * length;
+  }
+  const kin = createKin({ scene, groups, voices, lengthOf });
 
   /** does it stay with you when it is grown? */
   function stays(number) {
@@ -69,7 +75,7 @@ export function createFamily({ scene, groups, parent, voices, chance, emit }) {
   function ghostOf(number, k) {
     const { species, position, heading, forward, right, length } = scene.player;
     const seed = seedOf(number);
-    const ghost = createGhost(species, { seed, scale: shareAt(species, yearsOf({ seed })) });
+    const ghost = createGhost(species, { seed, scale: lengthOf({ species, seed }) / usualLength(species, isBull(species, seed)) });
     ghost.position.copy(position).addScaledVector(forward, -length);
     ghost.position.addScaledVector(right, (k % 2 ? 1 : -1) * (1 + (k >> 1)) * length);
     ghost.heading.copy(heading);

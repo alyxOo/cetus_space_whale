@@ -372,13 +372,15 @@ test('nobody is born and no body changes where you can see it', async () => {
 });
 
 test('your calf is as old as it was when you come back, and so are those who stayed', async () => {
-  const s = await swim('orca', { age: 0.37, number: 4 });
+  // the third one, a son, comes of age beside you, and the fourth is born
+  const s = await swim('orca', { age: 0.9995, number: 3 });
+  s.run(20);
+  s.run(16, { haste: 100 });
   const { length } = s.player;
   const family = () => {
     const mine = s.life.with().filter(({ species, seed }) => species === 'orca' && seed !== s.player.seed);
     return mine.map((body) => +(body.length / length).toFixed(3));
   };
-  s.run(2);
   const before = family();
   assert.equal(before.length, 3, `${before}`);
   assert.ok(before[0] > before[1] && before[1] > before[2] && before[2] > SPECIES.orca.grown, `${before}`);
@@ -391,7 +393,8 @@ test('your calf is as old as it was when you come back, and so are those who sta
   s.life.setPlayer(s.player, kept);
   assert.ok(Math.abs(s.life.calf.length / calf - 1) < 1e-6);
   s.run(2);
-  assert.deepEqual(family(), before);
+  const after = family();
+  assert.ok(after.length === 3 && after.every((share, i) => Math.abs(share / before[i] - 1) < 0.015), `${before} became ${after}`);
 });
 
 test('those who stay come along when you jump, and are never told to leave', async () => {

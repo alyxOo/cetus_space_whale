@@ -1,10 +1,9 @@
 // Those of your young who are grown. They become a group like all the others, so they swim, talk and touch as their kind does. Whoever goes its own way
-// calls a last time and joins the wild ones. Whoever stays is at your side for good, also after a jump, and slowly becomes as large as you are.
+// calls a last time and joins the wild ones. Whoever stays is at your side for good, also after a jump, and slowly becomes as large as others are.
 import { later } from '../../core/clock.js';
 import { abs, min, PI, round, TAU, v3 } from '../../core/math.js';
-import { growTo, shareAt } from '../calf/growing.js';
+import { growTo } from '../calf/growing.js';
 import { attend, createGroup, measure, merge } from '../groups.js';
-import { usualLength } from '../steering.js';
 import { waysOf } from './herds.js';
 import { turnHeads } from './reactions.js';
 
@@ -21,9 +20,9 @@ const halvesOf = ({ turnedGoal }) => turnedGoal / PI - 2 * round(turnedGoal / TA
 
 /**
  * scene: the one that all groups share. groups: the grown ones join them. voices: see voices.js.
- * yearsOf(body): how long ago it was born, in childhoods
+ * lengthOf(body): how long it is by now, in units
  */
-export function createKin({ scene, groups, voices, yearsOf }) {
+export function createKin({ scene, groups, voices, lengthOf }) {
   let staying = null; // the group of those who stay
   let lookIn = 0;
 
@@ -92,7 +91,7 @@ export function createKin({ scene, groups, voices, yearsOf }) {
     let hasGrown = false;
     for (const member of staying.members) {
       const { body } = member;
-      const length = shareAt(body.species, yearsOf(body)) * usualLength(body.species, body.bull);
+      const length = lengthOf(body);
       if (abs(length / body.length - 1) < GREW) continue;
       growTo(body, length);
       member.outline = null; // the others look again how large it is

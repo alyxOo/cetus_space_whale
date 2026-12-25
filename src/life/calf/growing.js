@@ -49,10 +49,13 @@ export function temperAt(age, out = /** @type {Temper} */ ({})) {
 }
 
 const FULL = 1.5; // childhoods later it has made up for two thirds of what it still lacked when it was grown
-/** How long it is, as a share of an adult. It grows fastest right after its birth, and slowly goes on when its childhood is over, at ages above 1 */
-export function shareAt(species, age) {
+/**
+ * How long it is, as a share of an adult. It grows fastest right after its birth, and slowly goes on when its childhood is over, at ages above 1.
+ * most: how long it will be in the end. Bulls of some kinds grow longer than their mother
+ */
+export function shareAt(species, age, most = 1) {
   const { young, grown } = SPECIES[species];
-  return age > 1 ? lerp(1, grown, exp((1 - age) / FULL)) : lerp(young, grown, 1 - (1 - max(0, age)) ** 1.4);
+  return age > 1 ? lerp(most, grown, exp((1 - age) / FULL)) : lerp(young, grown, 1 - (1 - max(0, age)) ** 1.4);
 }
 /** Its proportions and its skin follow in a few stages, because each of them needs a new body: 1 is a newborn .. 0 is built like its mother */
 export const YOUTH = [1, 0.5, 0];
