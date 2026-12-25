@@ -139,7 +139,8 @@ export function resizePictures({ width, height, samples, gasScale, outWidth, out
   gasSmooth = gasRaw.clone();
   finished = new THREE.WebGLRenderTarget(outWidth, outHeight, { ...options, type: THREE.UnsignedByteType });
   glow = [];
-  for (let i = 0, w = width, h = height; i < 7 && min(w, h) > 10; i++) {
+  // half as large each time, down to a few pixels. The first one is always there, however small the window is
+  for (let i = 0, w = width, h = height; i < 7 && (!i || min(w, h) > 10); i++) {
     w = max(2, w >> 1);
     h = max(2, h >> 1);
     glow.push(new THREE.WebGLRenderTarget(w, h, options));
