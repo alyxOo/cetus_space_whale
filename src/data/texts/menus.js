@@ -8,7 +8,6 @@ const SLEEPS_AGAIN = 'Start this voyage over? Its worlds fall asleep again. Your
 export const menus = {
   common: {
     back: 'Back',
-    close: 'Close',
     on: 'On',
     off: 'Off',
     yes: 'Yes, start over',

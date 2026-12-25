@@ -5,7 +5,6 @@ const often = (n) => ['never', 'once', 'twice'][n] ?? `${n} times`;
 export const animals = {
   animals: {
     heading: 'Swim as',
-    line: 'Animals that trust you let you swim as one of them.',
     you: 'This is you',
     choose: 'Swim as one',
     unknown: 'Not met yet',
