@@ -154,7 +154,7 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
       },
     },
     /** no water runs off it any more */
-    forget: () => void Object.assign(left, { off: 0, bubbles: 0 }),
+    forget: () => void (dryAt = left.bubbles = 0),
     /** @param {number} dt */
     update(dt) {
       const { flight } = trip();

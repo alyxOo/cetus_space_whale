@@ -27,6 +27,7 @@ import { createRules } from './rules.js';
 import { calves, isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
 import { isWorld } from './story.js';
 import { breathe, buildVoyage, finishLoading, raiseCurtain } from './voyage.js';
+import { openWorkbench } from './workbench.js';
 
 const CYAN = v3(0.05, 0.62, 1.05);
 const PINK = v3(1.2, 0.05, 0.26);
@@ -362,41 +363,11 @@ canvas.addEventListener('webglcontextlost', (event) => {
 if (!__TEST__ && self === top && document.querySelector('link[rel=manifest]')) navigator.serviceWorker?.register('sw.js').catch(() => {});
 
 if (__TEST__)
-  Object.assign(globalThis, {
-    game: {
-      get parts() {
-        return g;
-      },
-      get player() {
-        return player;
-      },
-      /** resolves when everything that gets ready behind the title is there */
-      get complete() {
-        return backstage;
-      },
-      state,
-      logbook,
-      input,
-      hud,
-      menus,
-      effects,
-      audio,
-      camera,
-      room,
-      renderer,
-      shared,
-      tick,
-      draw,
-      start,
-      setAuto: helm.setAuto,
-      swimAs,
-      change,
-      pause,
-      finale,
-      goOn,
-      leave,
-      hold(on) {
-        busy = on;
-      },
+  openWorkbench(
+    // complete resolves when everything that gets ready behind the title is there
+    { parts: () => g, player: () => player, complete: () => backstage },
+    {
+      ...{ state, logbook, input, hud, menus, effects, audio, camera, room, renderer, shared },
+      ...{ tick, draw, start, swimAs, change, pause, finale, goOn, leave, setAuto: helm.setAuto, hold: (on) => (busy = on) },
     },
-  });
+  );
