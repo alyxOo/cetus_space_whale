@@ -131,15 +131,17 @@ function createDesk({ light = false } = {}) {
   };
 }
 
+/** does a sound find its way to the loudspeaker? closed: the nodes that let nothing through */
+function isHeard(card, node, closed, seen = new Set()) {
+  if (node === card.destination) return true;
+  if (seen.has(node) || closed.has(node)) return false;
+  seen.add(node);
+  return node.targets.some((target) => isHeard(card, target, closed, seen));
+}
+
 test('music, animals and all other sounds have a fader each, and no sound finds a way round it', () => {
   const card = createSoundCard();
   const engine = createEngine(card);
-  const isHeard = (node, closed, seen = new Set()) => {
-    if (node === card.destination) return true;
-    if (seen.has(node) || closed.has(node)) return false;
-    seen.add(node);
-    return node.targets.some((target) => isHeard(target, closed, seen));
-  };
   /** the nodes that let nothing through */
   const closedOnes = () => new Set(card.gains.filter((node) => node.gain.goal === 0));
   const played = {};
@@ -172,12 +174,45 @@ test('music, animals and all other sounds have a fader each, and no sound finds 
     engine.setVolume(off, 0);
     const closed = closedOnes().difference(before);
     for (const [part, list] of Object.entries(played)) {
-      const heard = list.filter((source) => isHeard(source, closed)).length;
+      const heard = list.filter((source) => isHeard(card, source, closed)).length;
       if (off === part || off === 'all') assert.equal(heard, 0, `${part} is heard although ${off} is silent`);
       else assert.ok(heard > 0, `${part} falls silent together with ${off}`);
     }
     engine.setVolume(off, 1);
   }
+});
+
+test('inside a cloud of gas everything sounds dull, only what you do yourself stays clear', () => {
+  const card = createSoundCard();
+  const engine = createEngine(card);
+  const open = card.filters.map((node) => node.frequency.goal);
+  engine.muffle(true);
+  const dull = new Set(card.filters.filter((node, i) => node.frequency.goal !== open[i]));
+  assert.equal(dull.size, 1);
+  const music = createMusic(engine, 'cetus');
+  const sounds = createSounds(engine, () => music);
+  const voices = createVoices(engine);
+  const isClear = (play) => {
+    const before = card.sources.length;
+    play();
+    // some waves are not heard themselves, they only make others tremble
+    const played = card.sources.slice(before).filter((source) => isHeard(card, source, new Set()));
+    assert.ok(played.length > 0, String(play));
+    return played.every((source) => isHeard(card, source, dull));
+  };
+  for (const species of SPECIES_IDS) {
+    assert.ok(
+      isClear(() => voices.voice(species, 'call')),
+      `the call of the ${species} that you are`,
+    );
+    assert.ok(
+      isClear(() => voices.singStart(species, 1)),
+      `your song as ${species}`,
+    );
+    assert.ok(!isClear(() => voices.voice(species, 'call', { distance: 60 })), `the call of another ${species}`);
+  }
+  assert.ok(isClear(() => sounds.blow('orca')));
+  assert.ok(!isClear(() => sounds.blow('orca', { distance: 60 })));
 });
 
 test('every sound ends by itself', () => {

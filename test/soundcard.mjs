@@ -110,6 +110,7 @@ class Source extends Node {
 export function createSoundCard({ sampleRate = 3000 } = {}) {
   const sources = [];
   const gains = [];
+  const filters = [];
   const card = {
     currentTime: 0,
     sampleRate,
@@ -121,7 +122,10 @@ export function createSoundCard({ sampleRate = 3000 } = {}) {
     },
     createStereoPanner: () => new Node({ pan: 0 }),
     createDelay: (longest = 1) => Object.assign(new Node(), { delayTime: new Param(0, longest) }),
-    createBiquadFilter: () => new Node({ frequency: 350, Q: 1, gain: 0 }, ['lowpass', 'highpass', 'bandpass', 'notch', 'peaking']),
+    createBiquadFilter() {
+      filters.push(new Node({ frequency: 350, Q: 1, gain: 0 }, ['lowpass', 'highpass', 'bandpass', 'notch', 'peaking']));
+      return filters.at(-1);
+    },
     createDynamicsCompressor: () => new Node({ threshold: -24, knee: 30, ratio: 12, attack: 0.003, release: 0.25 }),
     createConvolver: () => Object.assign(new Node(), { buffer: null }),
     createOscillator: () => new Source(card, sources, { frequency: 440, detune: 0 }, ['sine', 'square', 'sawtooth', 'triangle']),
@@ -137,6 +141,7 @@ export function createSoundCard({ sampleRate = 3000 } = {}) {
     /** everything that was started and has not been counted out by sounding() */
     sources,
     gains,
+    filters,
     /** how many sounds are heard now or planned already */
     sounding() {
       const left = sources.filter((source) => source.until > card.currentTime);
