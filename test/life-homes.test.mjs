@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceClock } from './bodies.mjs';
 import { v3 } from '../src/core/math.js';
+import { createRandom } from '../src/core/random.js';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
 import { worldOf } from './standins.mjs';
 
 const { attend } = await import('../src/life/groups.js');
+const { pickMood } = await import('../src/life/groups/moods.js');
 const { createLife } = await import('../src/life/life.js');
 const { homesIn, suits } = await import('../src/life/homes.js');
 const { SOCIAL } = await import('../src/life/social.js');
@@ -88,6 +90,24 @@ test('nomads travel from world to world, residents stay at home', () => {
     else if (g.own?.body) assert.deepEqual([...worlds], [g.own.body.id], g.id);
   }
   assert.ok(open > 50, 'nobody was ever under way in open space');
+});
+
+test('they spend their time the way their day says, and never do the same twice in a row', () => {
+  for (const species of SPECIES_IDS) {
+    const social = SOCIAL[species];
+    const group = { social, random: createRandom(5), home: {}, members: [1, 2], mood: '' };
+    const spent = Object.fromEntries(Object.keys(social.day).map((mood) => [mood, 0]));
+    let all = 0;
+    for (let i = 0; i < 4000; i++) {
+      const mood = pickMood(/** @type {any} */ (group));
+      assert.notEqual(mood, group.mood);
+      const seconds = group.random.span(...social.spell[mood]);
+      spent[mood] += seconds;
+      all += seconds;
+      group.mood = mood;
+    }
+    for (const mood in spent) assert.ok(Math.abs(spent[mood] / all - social.day[mood]) < 0.03, `${species}: ${mood} ${spent[mood] / all}`);
+  }
 });
 
 test('it is quiet out there: conversations are rare, and one of them at a time', () => {

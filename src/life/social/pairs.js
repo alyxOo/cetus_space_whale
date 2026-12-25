@@ -55,17 +55,17 @@ export const feeling = (a, b) => (a === b ? 'kin' : (FEELINGS[a]?.[b] ?? 'calm')
 /**
  * What a feeling leads to when you call.
  * closer    they come and look        distance  how close, as a multiple of `near`
- * answers   chance of an answer       joins     how many exchanges until they swim along, 0 never
+ * answers   they say something        joins     how many exchanges until they swim along, 0 never
  * stays     how long compared with `together`
  */
 export const MANNERS = {
-  kin: { closer: true, distance: 0.7, answers: 1, joins: 2, stays: 1.4 },
-  friend: { closer: true, distance: 1, answers: 1, joins: 2, stays: 1.1 },
-  calm: { closer: true, distance: 1.8, answers: 0.95, joins: 3, stays: 0.7 },
-  strange: { closer: true, distance: 3, answers: 0.9, joins: 0, stays: 0 },
-  wary: { closer: false, distance: 5, answers: 0.8, joins: 0, stays: 0 },
-  drive: { closer: true, distance: 2.4, answers: 1, joins: 0, stays: 0 },
-  guard: { closer: false, distance: 6, answers: 0, joins: 0, stays: 0 }, // whoever closes ranks says nothing
-  hunt: { closer: true, distance: 3.4, answers: 0, joins: 0, stays: 0 }, // hunters keep silent
-  flee: { closer: false, distance: 12, answers: 0, joins: 0, stays: 0 },
+  kin: { closer: true, distance: 0.7, answers: true, joins: 2, stays: 1.4 },
+  friend: { closer: true, distance: 1, answers: true, joins: 2, stays: 1.1 },
+  calm: { closer: true, distance: 1.8, answers: true, joins: 3, stays: 0.7 },
+  strange: { closer: true, distance: 3, answers: true, joins: 0, stays: 0 },
+  wary: { closer: false, distance: 5, answers: true, joins: 0, stays: 0 },
+  drive: { closer: true, distance: 2.4, answers: true, joins: 0, stays: 0 },
+  guard: { closer: false, distance: 6, answers: false, joins: 0, stays: 0 }, // whoever closes ranks says nothing
+  hunt: { closer: true, distance: 3.4, answers: false, joins: 0, stays: 0 }, // hunters keep silent
+  flee: { closer: false, distance: 12, answers: false, joins: 0, stays: 0 },
 };

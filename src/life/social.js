@@ -10,13 +10,13 @@ export const ABOVE = PI / 2;
 
 /**
  * cast      how many swim together in the game, smallest and largest group
- * largest   a group that grows beyond this splits up again
+ * largest   two groups that meet swim on as one if they are not more than this together
  * together  seconds a group stays with you before it goes its own way
  * gap       free water between two flanks, in body lengths
  * touch     share of the quiet and social spells in which two of them close the gap to zero
  * showsBellyTo   it rolls over for this species while it swims with you
  * shape     formation in each mood, see life/groups/shapes.js. For moods that are not here, such as flee, see life/groups/moods.js
- * day       share of the time spent on each mood
+ * day       share of the time spent on each mood. Lone males also sing, and nomads travel
  * spell     seconds a mood lasts
  * cruise, dash   calm and hurried speed in body lengths a second
  * height    how far above the ground they like to be, lowest and highest, in units

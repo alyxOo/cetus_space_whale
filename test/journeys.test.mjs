@@ -261,7 +261,7 @@ test('a mark is gone as soon as you have been there, whatever it was', async () 
   game.leave();
 });
 
-test('a whale holds its breath while it sings', async () => {
+test('a whale holds its breath while it sings, and while it lies on its back', async () => {
   await game.start({ voyage: 'cetus', species: 'humpback' });
   putOver(placeOf('diphda'), 5000);
   /** its own blows, the wild ones around are none of our business */
@@ -275,6 +275,16 @@ test('a whale holds its breath while it sings', async () => {
   hands.sing = false;
   run(60, () => blows() > 3);
   assert.ok(blows() > 3, 'and then it breathes again');
+  run(8);
+  game.player.turnOver(1, 1);
+  run(3);
+  events.length = 0;
+  run(70);
+  assert.ok(game.parts.flight.onBack, 'still on its back');
+  assert.equal(blows(), 0, 'nobody blows through its own belly');
+  game.player.turnOver(1, 1);
+  run(20, () => blows() > 0);
+  assert.equal(blows(), 1);
   game.leave();
 });
 

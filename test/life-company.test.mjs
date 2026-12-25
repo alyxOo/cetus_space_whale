@@ -65,7 +65,7 @@ test('whoever is shown as somebody to talk to does answer', () => {
     for (const other of SPECIES_IDS) {
       if (me === other) continue;
       const [first] = repliers([createGroup({ species: other, count: 1, home, seed: 3 })], home.position, me);
-      assert.equal(!!first, MANNERS[feeling(other, me)].answers > 0, `${other} and a call of a ${me}`);
+      assert.equal(!!first, MANNERS[feeling(other, me)].answers, `${other} and a call of a ${me}`);
     }
   logbook.animals = {};
   assert.equal(partnerAmong('orca', [groupOf('spermwhale', 200)]), null, 'sperm whales close ranks before an orca and say nothing');
@@ -114,7 +114,24 @@ test('two groups of a kind that have met part again as they came: a male that tr
       mingle(groups, scene);
       assert.deepEqual(groups.map(who), [before[0], before[2], before[1]], species);
       assert.ok(family.members[0].calf, 'the calf stays with its mother');
+      // they are still side by side, and are not one again a moment later
+      groups[2].centre.copy(family.centre);
+      family.mood = groups[2].mood = 'travel';
+      for (let i = 0; i < 30; i++) {
+        scene.time += 1;
+        mingle(groups, scene);
+        assert.equal(groups.length, 3, `${species}: ${i + 1} seconds after they have parted`);
+      }
     }
+  // two that would be too many together stay two
+  const { cast, largest } = SOCIAL.dolphin;
+  const [a, b] = [1, 2].map((seed) => createGroup({ species: 'dolphin', count: cast[1], home, seed }));
+  assert.ok(2 * cast[1] > largest);
+  for (const group of [a, b]) Object.assign(group, { far: 0, dressed: true, mood: 'travel' });
+  b.centre.copy(a.centre);
+  const both = [a, b];
+  mingle(both, { time: 1 });
+  assert.ok(both[0] === a && both[1] === b && !a.aloneUntil, 'not even for a moment');
 });
 
 test('your calf keeps still beside you while you take a nap', () => {

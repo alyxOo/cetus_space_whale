@@ -31,7 +31,7 @@ export function createDisplay({ world, flight, feeding, life, hud, view, pointin
   function talkPartner() {
     const { animal } = flight;
     const isStrange = (species) => species !== animal.species && !isFriend(species);
-    const answers = (species) => MANNERS[feeling(species, animal.species)].answers > 0; // hunters keep silent
+    const answers = (species) => MANNERS[feeling(species, animal.species)].answers; // hunters keep silent
     const other = life.nearest(animal.position, TALKS, (species) => isStrange(species) && answers(species));
     if (!other) return null;
     const { x, y, behind } = onScreen(top.copy(other.position).addScaledVector(camera.up, other.depth * 1.6));

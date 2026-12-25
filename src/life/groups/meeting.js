@@ -1,5 +1,4 @@
-// What happens when two wild groups meet: kin join, hunters are chased off, whoever is hunted flees. And how a group that has grown too large goes
-// two ways.
+// What happens when two wild groups meet: kin join, hunters are chased off, whoever is hunted flees. And how those who have joined go two ways again.
 import { floor, max } from '../../core/math.js';
 import { feeling } from '../social.js';
 import { centreOn } from './frame.js';
@@ -32,7 +31,7 @@ export function meet(a, b, scene) {
   treat(b, a, far, scene);
   return '';
 }
-const canMerge = (a, b) => a.mood === 'travel' && b.mood === 'travel' && a.members.length + b.members.length <= a.social.largest * 1.5;
+const canMerge = (a, b) => a.mood === 'travel' && b.mood === 'travel' && a.members.length + b.members.length <= a.social.largest;
 
 /** what the first group does when it meets the other one */
 function treat(group, other, far, scene) {
@@ -78,7 +77,7 @@ export function merge(a, b) {
 }
 
 /**
- * A group that has grown too large, or has been together long enough, goes two ways. Returns those who leave
+ * A group that has been together long enough goes two ways. Returns those who leave
  * @param {Group} group
  * @param {number} [count]  how many that are: the last ones who have come. Half of them if nobody says it
  */

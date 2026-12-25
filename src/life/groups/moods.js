@@ -48,21 +48,31 @@ export const moodOf = (group) => MOODS[group.mood];
  */
 export const isBound = (group) => !!moodOf(group).withYou;
 
+const sum = (numbers) => numbers.reduce((all, n) => all + n, 0);
+/** the same numbers, so large that they make one whole */
+const shared = (numbers) => numbers.map((n) => n / sum(numbers));
+/**
+ * How often each mood has to begin so that they spend their time the way their day says: short ones more often than long ones, and usual ones more
+ * often still, because none comes twice in a row. If it begins with the chance c, and another one was there with 1 - c, it takes c * (1 - c) of the turns
+ */
+function chancesOf({ social, home }) {
+  const moods = Object.keys(social.day);
+  const share = (mood) => social.day[mood] * (mood === 'feed' && home.cold === false ? EATS_IN_THE_WARMTH : 1);
+  const turns = shared(moods.map((mood) => share(mood) / sum(social.spell[mood])));
+  let chances = turns;
+  for (let i = 0; i < 30; i++) chances = shared(turns.map((turn, k) => turn / (1 - chances[k])));
+  return new Map(moods.map((mood, k) => [mood, chances[k]]));
+}
+
 /** @param {Group} group */
 export function pickMood(group) {
   const { random, home, social, mood: last } = group;
   if (group.underway) return 'travel';
   if (social.shape.sing && group.members.length === 1 && !home.cold && random() < SINGS && last !== 'sing') return 'sing';
-  // never the same one twice
-  const shareOf = (mood) => (mood === last ? 0 : social.day[mood] * (mood === 'feed' && home.cold === false ? EATS_IN_THE_WARMTH : 1));
-  let total = 0;
-  for (const mood in social.day) total += shareOf(mood);
-  let k = random() * total;
-  for (const mood in social.day) {
-    if (mood === last) continue;
-    k -= shareOf(mood);
-    if (k <= 0) return mood;
-  }
+  const chances = chancesOf(group);
+  chances.delete(last);
+  let k = random() * sum([...chances.values()]);
+  for (const [mood, chance] of chances) if ((k -= chance) <= 0) return mood;
   return 'travel';
 }
 

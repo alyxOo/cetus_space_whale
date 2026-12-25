@@ -131,6 +131,7 @@ import { createTrack } from './track.js';
  * @property {boolean} [dressed]  they have drawn bodies
  * @property {number} together  since when two groups swim as one
  * @property {any} guests       how many the second of them are, and where they belong
+ * @property {number} aloneUntil  they have just parted from others and join nobody before this moment
  * @property {number} buzzAt    until then nobody hears them catch anything
  */
 
@@ -242,6 +243,7 @@ function createEmpty(species, home, seed) {
     dressed: undefined,
     together: 0,
     guests: null,
+    aloneUntil: 0,
     buzzAt: 0,
   };
   return group;

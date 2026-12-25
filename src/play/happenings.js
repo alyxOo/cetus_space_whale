@@ -1,6 +1,6 @@
 // What happens to the animal on its way, as you see and hear it: bumps, gates, clouds, rolls and breath.
 import { later } from '../core/clock.js';
-import { min, v3 } from '../core/math.js';
+import { cos, min, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { texts } from '../data/texts.js';
 
@@ -12,8 +12,8 @@ const BREATH = { first: 16, between: [26, 48], wait: 1.5, after: 0.9 }; // secon
 /** trip(): the voyage that is loaded. player(): the animal that you are */
 export function createHappenings({ trip, player, effects, trails, audio, hud }) {
   let breathIn = BREATH.first;
-  /** no whale breathes out in the middle of a song, inside a cloud or with an open mouth */
-  const holdsBreath = () => trip().rules.voice || trip().flight.under || player().gape > 0.2;
+  /** no whale breathes out in the middle of a song, inside a cloud, with an open mouth or on its back */
+  const holdsBreath = () => trip().rules.voice || trip().flight.under || player().gape > 0.2 || cos(player().turned) < 0.5;
 
   function puff(count, push) {
     const { position, forward, spec } = player();
