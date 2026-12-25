@@ -24,7 +24,8 @@ export function createSettings({ handlers, screens, saveRow, refresh }) {
     fullscreen: {
       now: () => !!document.fullscreenElement,
       set: (on) => on !== !!document.fullscreenElement && handlers.fullscreen(),
-      isOffered: () => document.fullscreenEnabled,
+      // installed on a phone the game fills the screen anyway (manifest.webmanifest), and no page can leave that
+      isOffered: () => document.fullscreenEnabled && (!!document.fullscreenElement || !matchMedia('(display-mode: fullscreen)').matches),
     },
   };
   function switchRow(key, box) {
