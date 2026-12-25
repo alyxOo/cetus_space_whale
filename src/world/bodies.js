@@ -86,7 +86,8 @@ export function createBody({ spec, maps }, { sunAt, parent, awake }) {
   const ground = add(new THREE.Mesh(dome.geometry, createGroundMaterial(recipe, { uniforms, defines })), 0, spin.group);
   clouds.addShell({ uniforms, defines, geometry: dome.geometry, parent: spin.group });
   air.addShell(uniforms, radius, spin.group);
-  const rings = spec.ring ? createRings(spec.ring, { radius, position, stand: spin.stand, uniforms, parent }) : null;
+  const { stand, sense } = spin;
+  const rings = spec.ring ? createRings(spec.ring, { radius, position, stand, sense, uniforms, parent }) : null;
 
   const toEye = v3();
   return Object.assign(record, {

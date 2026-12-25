@@ -119,11 +119,14 @@ function createDisc({ inner, outer }, uniforms) {
   return new THREE.Mesh(flat, createMaterial({ ...VEIL, uniforms, side: THREE.DoubleSide, ...DUST }));
 }
 
-const BOULDERS = `${TURN}uniform vec4 uPatch;uniform float uR;uniform vec2 uRingSize;uniform sampler2D uRing;
+const ORBIT = 1.6; // units a second, how fast the boulders circle
+const BOULDERS = `${TURN}uniform vec4 uPatch;uniform float uR,uOrbit;uniform vec2 uRingSize;uniform sampler2D uRing;
 attribute vec4 aA,aS;centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;
 void main(){
   // uPatch: radius and angle of the camera in the ring, width of the belt in units, angle of the belt
-  float wide=uPatch.z,r=uPatch.x+(mod(aA.x-uPatch.x/(2.*wide),1.)-.5)*2.*wide,a=uPatch.y+(mod(aA.y+uT*1.6/uPatch.x/uPatch.w-uPatch.y/uPatch.w,1.)-.5)*uPatch.w;
+  float wide=uPatch.z,r=uPatch.x+(mod(aA.x-uPatch.x/(2.*wide),1.)-.5)*2.*wide;
+  // how far each has come follows from its own radius, not from that of the camera, or all of them would slide aside when you swim outward
+  float a=uPatch.y+(mod(aA.y+uT*uOrbit/r/uPatch.w-uPatch.y/uPatch.w,1.)-.5)*uPatch.w;
   float k=(r/uR-uRingSize.x)/(uRingSize.y-uRingSize.x),there=k>0.&&k<1.?step(.12+.75*fract(aS.x*7.31),textureLod(uRing,vec2(k,.5),0.).r*1.15):0.;
   vec4 at=vec4(cos(a)*r,aA.z,sin(a)*r,1.),seen=modelViewMatrix*at;
   float show=there*(1.-smoothstep(wide*.72,wide*.98,length(seen.xyz)));
@@ -155,13 +158,18 @@ function createBoulders(seed, uniforms, patch) {
 }
 
 /**
- * radius, position, stand: those of the planet. uniforms: all those of the planet, with ringUniforms() among them
+ * radius, position, stand, sense: those of the planet, see bodies/spin.js. A ring circles the way its planet turns. uniforms: all those of the planet, with
+ * ringUniforms() among them
  * @param {Ring} ring
  */
-export function createRings(ring, { radius, position, stand, uniforms, parent }) {
+export function createRings(ring, { radius, position, stand, sense, uniforms, parent }) {
   const inner = ring.inner * radius;
   const outer = ring.outer * radius;
-  const own = { ...uniforms, uTones: { value: (ring.ink ?? ['#cf7c93', '#ffd9b4', '#bbaae6']).map(linear) } };
+  const own = {
+    ...uniforms,
+    uTones: { value: (ring.ink ?? ['#cf7c93', '#ffd9b4', '#bbaae6']).map(linear) },
+    uOrbit: { value: -ORBIT * sense }, // from x to z is the way of those that turn backwards
+  };
   const patch = new THREE.Vector4();
   const disc = add(createDisc(ring, own), 4, parent);
   disc.scale.setScalar(radius);
