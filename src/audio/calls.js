@@ -3,7 +3,8 @@
 //
 // Baleen whales sound with the larynx, whose U-shaped folds press on a cushion of fat: a creaking source in a large hollow throat.
 // Toothed whales click with fat lips below the blowhole. Fish have no voice, their sounds are those of a body moving water.
-// Blue whales are played one to two octaves higher and dolphins a little lower than in nature, so that people and small speakers can hear them.
+// Blue whales are played half an octave to one and a half octaves higher and dolphins whistle a little lower than in nature, so that people and small
+// speakers can hear them. The clicks of dolphins and narwhals lie far above what we hear, so they are several octaves lower here.
 import { bluewhale } from './calls/bluewhale.js';
 import { dolphin } from './calls/dolphin.js';
 import { hammerhead, manta, whaleshark } from './calls/fish.js';

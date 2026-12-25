@@ -1,6 +1,6 @@
 # How the nine animals really live
 
-Research for the game, as of 24 December 2026. Groups, closeness, young, neighbours, the day, voices, eyes and skin, then jellyfish, schools of small fish and a check of the facts on screen.
+Research for the game, as of 24 December 2026, the sources about voices as of 25 December. Groups, closeness, young, neighbours, the day, voices, eyes and skin, then jellyfish, schools of small fish and a check of the facts on screen.
 
 How to read it:
 
@@ -58,6 +58,7 @@ What this means for a calf in the game:
 - **Calf, drinking.** Newborns are in drinking position 20.7 percent of the time (12 to 33 percent, eight calves). Such a dive takes 2.1 min on average and reaches 19 m at most ([Videsen 2017][videsen]). After six months it is only 0.52 times an hour for 23 s. The mother then keeps swimming at about 1.4 m/s and beats her tail less, the calf beats more, often within 12 min of her last meal ([Tackaberry 2020][tackaberry]).
 - **Calf, goodbye.** Most pairs part in the first year, after the feeding season. A few stay for a second one ([Tackaberry 2020][tackaberry]).
 - **Calf, whispering.** Two kinds of sound: grunts around 500 Hz and tonal calls around 910 Hz. They are about 40 dB weaker than a singing male and carry about 30 m, surely less than 100 m. A swimming dive holds four times as many calls as a drinking dive. The likely reason is that neither orcas nor males should hear them ([Videsen 2017][videsen]).
+- **Calls.** Wops last 1.1 s and are strongest near 110 Hz. Grunts last 0.27 s, are strongest near 376 Hz and come in rows of about four, 1.8 of them a second ([Stimpert 2011][stimpertcalls]).
 - **Escort.** Males sometimes join a mother and calf. Those pairs were more active ([Videsen 2017][videsen]). Care by other females, colour of the calf, how it plays: not found.
 - **Orcas.** Humpbacks fight, they do not flee. They started 57 percent of 72 meetings, sometimes from 3 km away. 93 percent of the orcas they swam to were mammal hunters, and at least 87 percent of those were attacking or eating at that moment, often sea lions. Humpbacks slash with the tail (36 percent of meetings), bellow (26), chase (21) and slap with the flippers (14). There are two of them as a rule, at most 16, and it can go on for almost 7 h. Orcas usually leave when adults without a calf come close. When orcas came to humpbacks, they attacked in 85 percent of cases and mostly went for calves. One pair of adults lifted a calf partly out of the water with their flippers ([Pitman et al.][pitman]).
 - **Orcas in peace.** In Norway humpbacks lunge into the herring that orcas have herded together ([Syme 2021][syme]).
@@ -81,7 +82,7 @@ What this means for a calf in the game:
 - **Speed.** 2.20 m/s with 0.18 tail beats a second on the way, 3.06 m/s with 0.24 in a lunge. Lunges of its family start at 3.5 to 5 m/s ([Gough 2021][gough]). Top speed in flight: not found.
 - **Orcas.** Blue and fin whales flee and outswim them instead of fighting ([Pitman et al.][pitman]).
 - **Dolphins.** They come close, but blue, fin and right whales mostly rested or swam on without a clear answer ([Discover Animals 2025][dolphinplay]).
-- **Voice.** 155 to 188 dB, at 25 to 100 Hz, with one kind of call used while feeding ([Wikipedia][whalesong], which cites Richardson 1995 and Melcón 2012). A and B calls: not found.
+- **Voice.** 155 to 188 dB, at 25 to 100 Hz, with one kind of call used while feeding ([Wikipedia][whalesong], which cites Richardson 1995 and Melcón 2012). An A call is a row of 19 to 23 pulses near 90 Hz, a B call a long tone at 16 Hz with harmonics, the third of them near 50 Hz. Each of them takes 15 to 20 s ([McDonald 2001][mcdonald], [Oleson 2007][oleson]). D calls sweep from 90 down to 25 Hz in 1 to 4 s and come from animals that feed ([Oleson 2007][oleson]).
 - **Skin.** Bluish grey and lighter below. The head is evenly blue, back and sides are mottled. A film of algae can give it a yellow tint ([FAO guide][fao]).
 - **Not found.** Sleep, eyes, company of fin whales.
 
@@ -100,7 +101,7 @@ What this means for a calf in the game:
 - **Blow.** Bushy, up to 5 m high, leaning forward and to the left, because the blowhole sits at the front of the head and off centre ([FAO guide][fao]). So it is higher than the blow of a humpback.
 - **Orcas.** The group forms a wheel, heads in and tails out ([Jefferson 1991][jefferson]), with the calves in the middle ([Sperm whale chapter 2023][spermchapter]). Off California up to 35 orcas attacked nine sperm whales and killed at least one ([Washington report][wdfw]).
 - **Dolphins.** Bottlenose dolphins keep them company, and the review files this under social reasons ([Syme 2021][syme]).
-- **Codas.** Three to twelve clicks in a rhythm ([Wikipedia][whalesong]). A coda follows another one within 2 s more often than chance would have it, codas overlap, and whales repeat the pattern of the other, mostly one favourite per unit. Such exchanges between two whales run on like a duet. They do not seem to depend on kinship, work near and far, and probably strengthen bonds ([Schulz 2008][schulz]).
+- **Codas.** Three to twelve clicks in a rhythm ([Wikipedia][whalesong]). A coda follows another one within 2 s more often than chance would have it, codas overlap, and whales repeat the pattern of the other, mostly one favourite per unit. Such exchanges between two whales run on like a duet. They do not seem to depend on kinship, work near and far, and probably strengthen bonds ([Schulz 2008][schulz]). In the eastern Caribbean 33 percent of all codas have the rhythm 1+1+3 and 22 percent are five regular clicks, and the units of a clan share what they use ([Gero 2016][gero]).
 - **Clicks.** They have several pulses and carry about 60 km. Males on the breeding grounds give a slow click every 6 to 8 s for about 75 percent of the time ([Sperm whale chapter 2023][spermchapter]). Four kinds: searching clicks, creaks, codas and slow clicks ([Wikipedia][whalesong], which cites Whitehead 2003).
 - **Skin.** Black to brownish grey, white around the mouth and often on the belly, wrinkled behind the head, with ridges on the tail stalk ([FAO guide][fao]). Males carry parallel tooth scars, more of them the larger they are, and grow up to 40 percent longer than females ([Sperm whale chapter 2023][spermchapter]).
 - **Not found.** Speed, tail beat, eyes, share of the day for hunting and company.
@@ -117,7 +118,7 @@ What this means for a calf in the game:
 - **Dives and blow.** Fish eaters: two or three short dives, then one of 1 to 3 min. Mammal hunters: three to five dives of 10 to 35 s, then one of 4 to 7 min. The blow is low and bushy, 1.5 to 2 m high ([Washington report][wdfw]).
 - **Speed.** 5 to 10 km/h, at most 40 km/h ([Washington report][wdfw]). Tail beats: not found.
 - **Play.** Breaching, spyhopping, tail and fin slaps belong to socialising, mostly by the young ([Washington report][wdfw]). Northern fish eaters rub their bodies on smooth pebble beaches ([COSEWIC 2008][cosewicorca]).
-- **Voice.** Clicks mostly at 4 to 18 kHz, 2 to 50 a second and up to 300, in trains of 2 to 8 s. Whistles around 8.3 kHz for 1.8 s. Pulsed calls at 1 to 6 kHz, usually under 2 s. A pod of fish eaters has 7 to 17 kinds of call ([Washington report][wdfw]). They learn them from the mother and close relatives. Mammal hunters keep quiet until after the kill ([COSEWIC 2008][cosewicorca]). Calls for long range carry 10 to 16 km, those for short range 5 to 9 km ([Wikipedia][whalesong], which cites Miller 2006).
+- **Voice.** Clicks mostly at 4 to 18 kHz, 2 to 50 a second and up to 300, in trains of 2 to 8 s. Whistles around 8.3 kHz for 1.8 s. Pulsed calls at 1 to 6 kHz, usually under 2 s. A pod of fish eaters has 7 to 17 kinds of call ([Washington report][wdfw]). They learn them from the mother and close relatives. Mammal hunters keep quiet until after the kill ([COSEWIC 2008][cosewicorca]). Within a mother line one call follows another within 5 s four times as often as chance would have it, and more often than that it is the same kind of call ([Miller 2004][millercalls]). Calls for long range carry 10 to 16 km, those for short range 5 to 9 km ([Wikipedia][whalesong], which cites Miller 2006).
 - **Marks.** Every eye patch has its own shape. The grey saddle often differs between left and right ([Washington report][wdfw]). People tell orcas apart by fin, saddle and scars ([COSEWIC 2008][cosewicorca]).
 - **Not found.** Where they look, which side a calf prefers, who leads the family.
 
@@ -126,6 +127,7 @@ What this means for a calf in the game:
 - **Group.** Usually fewer than 20, herds of several hundred far from the coast. Partners change from day to day, mother and calf stay close ([FAO guide][fao]). Off Scotland groups had 12 to 13 on average and 2 to 25 at the extremes ([King and Janik 2013][king]). How many minutes a group lasts: not found.
 - **Touch and synchrony among adults.** Not found, including flipper rubbing.
 - **Whistle as a name.** Each dolphin forms its own whistle early in life, partly from sounds it hears. In wild groups 38 to 70 percent of all whistles are such names. When a copy of its own whistle came from a loudspeaker, a dolphin answered with that whistle in 8 of 12 trials, probably the owner, 3.8 s later on average. The whistle of a dolphin it knew drew a matching answer in 2 of 12 trials, that of a stranger in none of 10 ([King and Janik 2013][king]).
+- **Clicks.** Strongest at 110 to 130 kHz in open water, far above what we can hear. The whistles of dolphins in general lie between 5 and 25 kHz ([Au and Lammers][aulammers]).
 - **Sleep.** One half of the brain at a time, for 42 min on average (3.5 to 131), two to twelve times a day. Six captive adults slept 34 percent of the day, mostly at night and in the afternoon, swimming slowly or floating at the surface, rarely on the bottom and never longer than 4 min there. The eye opposite to the sleeping half is shut, the other one stays open. Breathing needs one half awake. Mothers and newborns swim on for months without floating or lying down ([Lyamin et al.][lyamin]).
 - **Calf, size.** 1 to 1.3 m at birth, adults 1.9 to 3.8 m ([FAO guide][fao]), 80 percent of adult length after two years ([Edwards 2002][edwards]).
 - **Skin.** Light grey to almost black, a white or pinkish belly, sometimes with spots, and a dark stripe from the eye to the flipper ([FAO guide][fao]). Pale birth folds of calves and rake marks: not found.
@@ -159,7 +161,7 @@ More on calves, all from [Edwards 2002][edwards], a NOAA report that collects st
 - **Depths.** 30 percent of the time at the surface, 58 in mid water, 12 at the bottom, in four animals with cameras ([Dietz 2007][dietz]).
 - **Speed.** 5.0 km/h on migration ([COSEWIC 2024][cosewicnarwhal]).
 - **Food.** Halibut, Arctic cod, squid and shrimp. They may suck in squid, and sometimes drive cod into shallow water ([COSEWIC 2024][cosewicnarwhal]).
-- **Voice.** Whistles, pulsed calls and clicks. The click is a narrow beam of up to 222 dB, and a buzz marks the last moment of a catch ([COSEWIC 2024][cosewicnarwhal]). Knocks and frequencies: not found.
+- **Voice.** Whistles, pulsed calls and clicks. The click is a narrow beam of up to 222 dB, and a buzz marks the last moment of a catch ([COSEWIC 2024][cosewicnarwhal]). On the way there are 80 to 250 ms between two clicks, in a buzz 2 to 8 ms ([Blackwell 2018][blackwell]). Knocks and frequencies: not found.
 - **Orcas.** Narwhals flee into pack ice or shallow water, breathe softly and fall silent almost at once. In Admiralty Inlet they moved toward the shore while orcas were up to about 100 km away, for all ten days of the visit ([COSEWIC 2024][cosewicnarwhal]).
 - **Company.** Belugas, harp seals and sea birds feed on the same shoals of Arctic cod ([COSEWIC 2024][cosewicnarwhal]).
 - **Not found.** Touch, sleep, breathing, blow, tail beats, eyes.
@@ -398,6 +400,13 @@ Opened and used:
 35. [Jet propulsion in marine invertebrates, Journal of Experimental Biology 2021][jets]
 36. [Jellyfish and Comb Jellies, Smithsonian Ocean][smithsonian]
 37. [Bartashevich et al. 2024, how sardines escape marlins, Communications Biology][fountain]
+38. [Stimpert et al. 2011, calls of humpbacks where they feed, Journal of the Acoustical Society of America][stimpertcalls]
+39. [McDonald et al. 2001, calls of blue whales off California, Journal of the Acoustical Society of America][mcdonald]
+40. [Oleson et al. 2007, when blue whales make which calls, Animal Behaviour][oleson]
+41. [Gero et al. 2016, codas of individuals, units and clans, Royal Society Open Science][gero]
+42. [Miller et al. 2004, orcas that answer with the same call, Animal Behaviour][millercalls], abstract
+43. [Au and Lammers, chapter on the acoustics of whales and dolphins in a handbook][aulammers], first three quarters
+44. [Blackwell et al. 2018, clicks, buzzes and calls of narwhals, PLoS ONE][blackwell]
 
 Found by search and read in excerpts only, for the table of food and the tusks:
 
@@ -452,6 +461,13 @@ Found by search and read in excerpts only, for the table of food and the tusks:
 [jets]: https://cob.silverchair.com/jeb/article-split/224/12/jeb222083/269180/Cool-your-jets-biological-jet-propulsion-in-marine
 [smithsonian]: https://ocean.si.edu/node/109805
 [fountain]: https://pmc.ncbi.nlm.nih.gov/articles/PMC11603345/
+[stimpertcalls]: https://core.ac.uk/download/4168891.pdf
+[mcdonald]: https://www.cetus.ucsd.edu/docs/publications/McDonaldJASA2001.pdf
+[oleson]: https://www.cetus.ucsd.edu/docs/publications/OlesonAB2007.pdf
+[gero]: https://pmc.ncbi.nlm.nih.gov/articles/PMC4929901
+[millercalls]: https://research-portal.st-andrews.ac.uk/en/publications/call-type-matching-in-vocal-exchanges-of-free-ranging-resident-ki/
+[aulammers]: https://math.ucdavis.edu/~saito/data/auditory/au-lammers_cetacean-acoustics.pdf
+[blackwell]: https://pmc.ncbi.nlm.nih.gov/articles/PMC5999075
 [nhm]: https://www.nhm.ac.uk/discover/what-do-whales-eat-for-dinner.html
 [seaworld]: https://seaworld.org/animals/all-about/killer-whale/diet/
 [finley]: https://doi.org/10.1139/z82-424
