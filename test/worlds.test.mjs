@@ -1,11 +1,12 @@
-// The worlds as far as they can be tried without a picture: how they turn, and their rings.
+// The worlds and the gates between them, as far as they can be tried without a picture: how worlds turn, their rings, and where the gates stand.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, Vector3 } from 'three';
 import './bodies.mjs';
 import { FLIGHT } from '../src/config.js';
-import { VOYAGES } from '../src/data/voyages.js';
+import { createEndless, VOYAGES } from '../src/data/voyages.js';
 
+const { createGates } = await import('../src/world/gates.js');
 const { createRings, ringUniforms } = await import('../src/world/rings.js');
 const { createSpin } = await import('../src/world/bodies/spin.js');
 
@@ -66,4 +67,23 @@ test('the rings of Saturn and Uranus are where they really are', () => {
   const threads = [41838, 42234, 42571, 44718, 45661, 47176, 47627, 48300, 50024, 51149];
   for (const km of threads) assert.ok(uranus(km, 15) > 0.08, `there is no ring at ${km}: ${uranus(km, 15).toFixed(2)}`);
   for (const km of [43500, 45200, 46400, 49100, 50600]) assert.ok(uranus(km, 15) < 0.03, `there is a ring at ${km} that nobody knows`);
+});
+
+test('the gates of two worlds meet in the middle and never stand in each other', () => {
+  for (const voyage of [VOYAGES.cetus, ...Array.from({ length: 20 }, (_, i) => createEndless(i * 37 + 1))]) {
+    const bodies = voyage.bodies.map(({ id, at, radius, kind, ring }) => ({
+      ...{ id, radius, kind, position: at },
+      ring: ring && { outer: ring.outer * radius },
+    }));
+    const { list } = createGates({ voyage, bodies }, new Group());
+    assert.ok(list.length > 50, `only ${list.length} gates`);
+    for (const { from, to, position, radius } of list) {
+      const free = from.position.distanceTo(to.position) - from.radius - to.radius;
+      const share = (position.distanceTo(from.position) - from.radius) / free;
+      assert.ok(share <= 0.5, `${from.id} to ${to.id}: a gate at ${(share * 100).toFixed(0)} % of the way`);
+      for (const other of list)
+        if (other.from === to && other.to === from)
+          assert.ok(other.position.distanceTo(position) > radius + other.radius, `two gates in one between ${from.id} and ${to.id}`);
+    }
+  }
 });

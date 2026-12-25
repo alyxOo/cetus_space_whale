@@ -69,8 +69,9 @@ function gatesBetween(from, to, bodies) {
   let distance = from.radius * 1.12 + (from.ring ? from.ring.outer * 0.35 : 0);
   let step = GATES.first;
   let radius = GATES.radius;
-  for (let i = 0; i < GATES.count && distance - from.radius < free * 0.42; i++) {
+  for (let i = 0; i < GATES.count; i++) {
     distance += step;
+    if (distance - from.radius > free / 2) break;
     const position = from.position.clone().addScaledVector(way, distance);
     if (bodies.every((o) => o.position.distanceTo(position) > o.radius * 1.08))
       gates.push({ position, direction: way.clone(), radius, hit: -99, from, to, step: i });
