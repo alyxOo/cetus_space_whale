@@ -378,6 +378,31 @@ test('phone: the news does not lie over the name of a world', { skip }, async ()
   await page.evaluate(() => ui.hud.forget());
 });
 
+test('an arrow at the top edge stands below a lesson, not under it', { skip }, async () => {
+  // on a small window and on a phone. A large screen has room for both
+  await desk.page.setViewportSize({ width: 960, height: 540 });
+  for (const { page } of [desk, phone]) {
+    await swim(page);
+    const boxOf = (selector) => page.evaluate((selector) => document.querySelector(selector).getBoundingClientRect().toJSON(), selector);
+    await page.evaluate(() => {
+      ui.hud.forget();
+      Object.assign(ui.view.target, { x: 0, y: 1.4, behind: false });
+    });
+    await wait(page, 700);
+    const alone = await boxOf('#target .arrow');
+    await page.evaluate(() => ui.hud.teach('dive'));
+    await wait(page, 1600);
+    const [lesson, arrow] = [await boxOf('#lesson'), await boxOf('#target .arrow')];
+    assert.ok(alone.top < lesson.bottom, `they would touch: ${JSON.stringify([alone, lesson])}`);
+    assert.ok(arrow.top >= lesson.bottom, `it lies over the arrow: ${JSON.stringify([arrow, lesson])}`);
+    await page.evaluate(() => {
+      ui.hud.forget();
+      Object.assign(ui.view.target, { x: 0, y: 0 });
+    });
+  }
+  await desk.page.setViewportSize({ width: 1200, height: 700 });
+});
+
 test('touch: losing the window lets go of the finger too', { skip: oneFinger }, async () => {
   const { page } = phone;
   await swim(page);

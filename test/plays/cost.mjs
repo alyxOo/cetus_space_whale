@@ -18,7 +18,13 @@ export default async ({ game, log, options }) => {
       const { game } = window;
       const { renderer, draw, tick } = game;
       const gl = renderer.getContext();
-      const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // until it is really drawn
+      /** until it is really drawn. The heights of the ground may be on their way back through the same door */
+      const wait = () => {
+        const door = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, door);
+      };
       renderer.info.autoReset = false;
       draw();
       wait();

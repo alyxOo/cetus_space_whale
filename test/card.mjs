@@ -23,13 +23,16 @@ const SIDES = [
   (u, v) => [u, -v, 1],
   (u, v) => [-u, -v, -1],
 ];
-const card = { paint: () => 0.5, isBusy: false };
+const card = { paint: () => 0.5, isBusy: false, target: null };
 Object.assign(renderer, {
-  setRenderTarget() {},
+  setRenderTarget(target) {
+    card.target = target;
+  },
   render() {},
   compileAsync: async () => {},
   async readRenderTargetPixelsAsync({ width: size }, x, y, w, h, pixels, side) {
     card.isBusy = true;
+    if (card.target?.isWebGLCubeRenderTarget) throw new TypeError('three.js cannot go back to a cube map after it has read something');
     const d = new Vector3();
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {

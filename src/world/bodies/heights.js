@@ -25,13 +25,20 @@ function widen(heights, size, step) {
   return wide;
 }
 
+/** the four numbers of every pixel in a part of one side of a cube map, 0..255 */
+async function readPixels(target, { side, x = 0, y = 0, width, height }) {
+  const pixels = new Uint8Array(width * height * 4);
+  renderer.setRenderTarget(null); // three.js cannot go back to a cube map that is just being painted
+  await renderer.readRenderTargetPixelsAsync(target, x, y, width, height, pixels, side);
+  return pixels;
+}
 /**
  * The heights in a part of one side of a cube map, 0..255. isFine: below the sea the second channel says what is lost in the first one, see paintCode() in
  * surfaces.js, so here they count in steps of 1 / FINE
  */
-async function readRed(target, { side, x = 0, y = 0, width, height }, isFine) {
-  const pixels = new Uint8Array(width * height * 4);
-  await renderer.readRenderTargetPixelsAsync(target, x, y, width, height, pixels, side);
+async function readRed(target, part, isFine) {
+  const { width, height } = part;
+  const pixels = await readPixels(target, part);
   const red = isFine ? new Uint16Array(width * height) : new Uint8Array(width * height);
   for (let i = 0; i < red.length; i++) {
     const high = pixels[i * 4];
@@ -112,8 +119,7 @@ export async function readHeights(target, size, isFine = false) {
 export async function readMask(target, size) {
   const sides = await Promise.all(
     [0, 1, 2, 3, 4, 5].map(async (side) => {
-      const pixels = new Uint8Array(size * size * 4);
-      await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size, pixels, side);
+      const pixels = await readPixels(target, { side, width: size, height: size });
       return pixels.filter((_, i) => i % 4 === 3);
     }),
   );
@@ -141,7 +147,6 @@ export function createCloseUp(target, size, isFine = false) {
   async function fetch(side, column, row) {
     const number = numberOf(side, column, row);
     tiles.set(number, null);
-    renderer.setRenderTarget(null); // three.js cannot go back to a cube map that is just being painted
     const part = { side, x: column * pixels, y: row * pixels, width: wide(column), height: wide(row) };
     const red = await readRed(target, part, isFine).catch(() => null);
     if (!tiles.has(number)) return; // too late, the eye is somewhere else
