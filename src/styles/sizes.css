@@ -271,7 +271,7 @@
     margin-top: 0;
   }
   .beast {
-    grid-template-rows: 42px 22px 13px;
+    grid-template-rows: 42px minmax(22px, auto) 13px;
     padding: 8px 10px 7px;
   }
   .beast svg {
