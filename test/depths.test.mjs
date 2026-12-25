@@ -189,3 +189,26 @@ test('a click marks a place in the sea right before the floor, or one above the 
     );
   }
 });
+
+/** a place so many units away over the ground, at an angle to the right of the way ahead, seen from (0, 0) */
+const beside = (far, degrees, height = 0) =>
+  at(far * Math.sin((degrees * Math.PI) / 180), far * Math.cos((degrees * Math.PI) / 180), height);
+
+test('a click behind its back counts as well, for the film may look at it from the front', async () => {
+  const land = await openWorld('eyeball', (x, y) => 14 + hills(x, y));
+  const sea = await openWorld('eyeball', () => -DEEP);
+  for (const [pond, what] of [
+    [land, 'land'],
+    [sea, 'sea'],
+  ])
+    for (const species of ['humpback', 'bluewhale', 'dolphin'])
+      for (const degrees of [150, 180]) {
+        const one = diver(pond, species, at(0, 0, 80), at(0, 200, 80));
+        one.look(beside(350, degrees));
+        const goal = one.pointing.mark(0, 0);
+        let closest = Infinity;
+        await one.swim(60, () => (closest = Math.min(closest, goal.position.distanceTo(one.animal.position))));
+        const reach = 40 * one.flight.brisk + one.animal.length;
+        assert.ok(closest < reach, `${species}, ${what}, ${degrees} degrees: ${closest.toFixed(0)} units away`);
+      }
+});

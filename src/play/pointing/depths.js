@@ -70,7 +70,9 @@ export function createDepths({ world, flight, ways }) {
       const left = a.length();
       const isThere = deep ? sunk > deep * 0.8 : touch?.strength > 0.5;
       if (isThere && !isHeld) return null;
-      if (left < animal.length || (age > 1 && left < thing.radius * 0.8 && a.dot(animal.forward) < 0)) {
+      const isAhead = a.dot(animal.forward) > 0;
+      goal.wasAhead ||= isAhead;
+      if (left < animal.length || (goal.wasAhead && !isAhead && left < thing.radius * 0.8)) {
         // it has come by. On a ground only the last bit is missing
         goal.passedAt ??= age;
         const isOver = deep || altitude > DOWN.low * 4 * brisk || age - goal.passedAt > DOWN.tries;

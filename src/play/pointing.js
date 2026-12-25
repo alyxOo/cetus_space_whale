@@ -38,6 +38,7 @@ const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
  * @property {number} [age]  seconds since it was picked
  * @property {boolean} [close]  a world: not the whole of it is meant, but the ground right there
  * @property {import('three').Vector3} [spot]  a world: from its middle to the ground that was meant
+ * @property {boolean} [wasAhead]  a world: that place has been ahead of it. Whoever still has to turn round to it has not come by
  * @property {number} [deep]  a close world: so many units below the surface of its sea or of its clouds. 0: on the ground
  * @property {boolean} [isStraight]  a close world: it goes straight down to that place by now
  * @property {number} [passedAt]  a close world: the age at which it had come by
@@ -109,7 +110,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
   /** Each gives the stick that leads there, or null when it has arrived @type {Record<string, (goal: any) => object | null>} */
   const steer = {
     world(place) {
-      const { thing, spot, close, age } = place;
+      const { thing, spot, close } = place;
       if (close && thing.kind !== 'star') return depths.goDown(place, isHeld);
       const { animal, near, altitude } = flight;
       const height = thing.radius * (thing.kind === 'star' ? 0.15 : 0.08) + 22;
@@ -117,7 +118,9 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       const left = a.distanceTo(animal.position);
       if (near !== thing || altitude > thing.radius * 0.5 + height) return { ...ways.head(a, thing), fast: left > 700 };
       // from here on it follows the ground, until the place lies behind it
-      const passed = age > 1 && left < thing.radius * 0.8 && b.subVectors(a, animal.position).dot(animal.forward) < 0;
+      const isAhead = b.subVectors(a, animal.position).dot(animal.forward) > 0;
+      place.wasAhead ||= isAhead;
+      const passed = place.wasAhead && !isAhead && left < thing.radius * 0.8;
       return passed || left < 70 ? null : ways.along(thing, height, a);
     },
     sight({ position, radius }) {
@@ -167,7 +170,10 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       goal = find(view.eye, ray, CATCH.finger * view.pixel);
       if (goal?.kind === 'world') depths.narrow(goal, view.eye, ray);
       const isSame = !!goal && goal.thing === before?.thing;
-      if (goal) Object.assign(goal, isSame ? { age: before.age, isStraight: before.isStraight } : { age: 0 });
+      if (goal) {
+        const { age, isStraight, wasAhead } = isSame ? before : { age: 0 };
+        Object.assign(goal, { age, isStraight, wasAhead });
+      }
       free = goal ? null : (free ?? v3()).copy(ray);
       return !!goal && !isSame;
     },
