@@ -43,7 +43,9 @@ What the logbook says about planets, stars and phenomena (`src/data/voyages/`, `
 | Oxygen, calcium and iron in the clouds of supernovae                                                                     | [NASA, Chandra][casa]                                                                                                                     |
 | Most shooting stars are specks between a grain of sand and a small pebble                                                | [American Meteor Society][ams]                                                                                                            |
 | Max Wolf found IC 1613 in Heidelberg                                                                                     | [Deep Sky Corner][wolf]                                                                                                                   |
-| Where geysers and volcanoes stand on Earth and Io                                                                        | Their pages on Wikipedia, for Io [the list][iolist]. Marduk and Masubi are up to five degrees off                                         |
+| Where geysers and volcanoes stand on Earth and Io                                                                        | Their pages on Wikipedia, for Io [the list][iolist]. Masubi is up to five degrees off                                                     |
+| Where Marduk stands on Io: 29.3 degrees south, 150.3 east                                                                | [USGS][marduk]                                                                                                                            |
+| Where Hili stands on Triton: 57 degrees south, 35 east                                                                   | [USGS][hili]                                                                                                                              |
 | Whirls of dust run over Mars                                                                                             | [Wikipedia][dustdevil]                                                                                                                    |
 
 [jupiter]: https://en.wikipedia.org/wiki/Moons_of_Jupiter
@@ -77,6 +79,8 @@ What the logbook says about planets, stars and phenomena (`src/data/voyages/`, `
 [tigerstripes]: https://en.wikipedia.org/wiki/Tiger_stripes_(Enceladus)
 [triton]: https://en.wikipedia.org/wiki/Triton_(moon)
 [strokkur]: https://en.wikipedia.org/wiki/Strokkur
+[marduk]: https://planetarynames.wr.usgs.gov/Feature/3661
+[hili]: https://planetarynames.wr.usgs.gov/Feature/2504
 [stromboli]: https://en.wikipedia.org/wiki/Stromboli
 [zeta]: https://en.wikipedia.org/wiki/Zeta_Ceti
 [allen]: https://penelope.uchicago.edu/Thayer/E/Gazetteer/Topics/astronomy/_Texts/secondary/ALLSTA/Cetus*.html

@@ -34,7 +34,7 @@ export const REAL_VENTS = /** @type {Record<string, VentSpec[]>} */ ({
     { kind: 'volcano', at: [13, 51.2], high: 0.08 }, // Loki, the largest lake of lava
     { kind: 'volcano', at: [-1.5, -153.9], high: 0.05, always: true }, // Prometheus
     { kind: 'volcano', at: [62.8, -123.5], high: 0.2 }, // Tvashtar
-    { kind: 'volcano', at: [-27.1, 152.5], high: 0.06 }, // Marduk
+    { kind: 'volcano', at: [-29.3, 150.3], high: 0.06 }, // Marduk
     { kind: 'volcano', at: [24.5, -114.7], high: 0.05, always: true }, // Amirani
     { kind: 'volcano', at: [-45, -57], high: 0.05 }, // Masubi
   ],
@@ -49,7 +49,7 @@ export const REAL_VENTS = /** @type {Record<string, VentSpec[]>} */ ({
   ],
   // eight kilometres high in truth, which is next to nothing beside such a moon. Here you can see them
   triton: [
-    { kind: 'geyser', at: [-57, 28], high: 0.1, always: true, cloud: 'ash', ink: ['#3a3840', '#2c3440'] }, // Hili
+    { kind: 'geyser', at: [-57, 35], high: 0.1, always: true, cloud: 'ash', ink: ['#3a3840', '#2c3440'] }, // Hili
     { kind: 'geyser', at: [-50.5, 0], high: 0.1, always: true, cloud: 'ash', ink: ['#3a3840', '#2c3440'] }, // Mahilani
     { kind: 'geyser', at: [-62, 340], high: 0.08, cloud: 'ash', ink: ['#3a3840', '#2c3440'] },
   ],
