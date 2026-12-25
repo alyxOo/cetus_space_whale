@@ -213,6 +213,36 @@ test('a whole ball goes in with one gulp, at 20, 60 and 144 frames a second', ()
   }
 });
 
+test('nobody touches out in the water, nor in the ball before the nose', () => {
+  for (const food of FOODS) {
+    const species = food === 'krill' ? 'humpback' : SPECIES_IDS.find((id) => SPECIES[id].eats[food]);
+    const s = meet(species, { food });
+    const { wild, ball, habit } = s.singles;
+    let free = 0;
+    let round = 0;
+    s.swim(2, 0, { each: () => (free = Math.max(free, overlaps(wild, habit))) });
+    const { n } = wild.crowd;
+    if (food === 'krill') {
+      s.swim(4, 14, { singing: true });
+      // a few are always just arriving
+      const at = s.feeding.hunter.point;
+      const near = ball.crowd.n ** (1 / 3) * habit.size * 1.4 + 1;
+      for (let k = 0; k < 10; k++) {
+        s.swim(0.1, 14, { singing: true });
+        round = Math.max(
+          round,
+          overlaps(ball, habit, (i) => seat(ball, i).distanceTo(at) < near),
+        );
+      }
+      assert.ok(ball.crowd.n > 300, `only ${ball.crowd.n} in the ball`);
+    }
+    console.log(`  ${food} for ${species}: ${n} in the water with ${free} overlaps, ${ball.crowd.n} in the ball with ${round}`);
+    assert.ok(free <= n * 0.002, `${free} overlaps in the water`);
+    assert.ok(round <= ball.crowd.n * 0.004, `${round} overlaps in the ball`);
+    s.swarms.dispose();
+  }
+});
+
 test('whoever swims on with a song leaves its ball behind, and the next swarm still is more than lights', () => {
   const s = meet('humpback');
   s.swim(3, 14, { singing: true });
@@ -329,34 +359,4 @@ test('where there is too much krill to draw it all, the herring beside it are st
   );
   assert.ok(s.swarms.singlesOf('herring').wild.crowd.n > 100, 'the herring are only lights');
   s.swarms.dispose();
-});
-
-test('nobody touches out in the water, nor in the ball before the nose', () => {
-  for (const food of FOODS) {
-    const species = food === 'krill' ? 'humpback' : SPECIES_IDS.find((id) => SPECIES[id].eats[food]);
-    const s = meet(species, { food });
-    const { wild, ball, habit } = s.singles;
-    let free = 0;
-    let round = 0;
-    s.swim(2, 0, { each: () => (free = Math.max(free, overlaps(wild, habit))) });
-    const { n } = wild.crowd;
-    if (food === 'krill') {
-      s.swim(4, 14, { singing: true });
-      // a few are always just arriving
-      const at = s.feeding.hunter.point;
-      const near = ball.crowd.n ** (1 / 3) * habit.size * 1.4 + 1;
-      for (let k = 0; k < 10; k++) {
-        s.swim(0.1, 14, { singing: true });
-        round = Math.max(
-          round,
-          overlaps(ball, habit, (i) => seat(ball, i).distanceTo(at) < near),
-        );
-      }
-      assert.ok(ball.crowd.n > 300, `only ${ball.crowd.n} in the ball`);
-    }
-    console.log(`  ${food} for ${species}: ${n} in the water with ${free} overlaps, ${ball.crowd.n} in the ball with ${round}`);
-    assert.ok(free <= n * 0.002, `${free} overlaps in the water`);
-    assert.ok(round <= ball.crowd.n * 0.004, `${round} overlaps in the ball`);
-    s.swarms.dispose();
-  }
 });
