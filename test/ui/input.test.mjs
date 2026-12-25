@@ -441,6 +441,20 @@ test('phone: the logbook of another voyage begins with its list', { skip }, asyn
   assert.deepEqual(await isSeen(), [true, false]);
 });
 
+test('phone: the way back from an entry of the logbook leads to its list first', { skip }, async () => {
+  const { page } = phone;
+  const open = () => page.evaluate(() => [ui.menus.open, !!document.getElementById('entries').offsetParent]);
+  await page.evaluate(() => ui.scene('known'));
+  assert.deepEqual(await open(), ['logbook', false]);
+  assert.equal(await page.evaluate(() => ui.menus.goBack()), true); // as the back button of the app does it
+  assert.deepEqual(await open(), ['logbook', true]);
+  await page.evaluate(() => ui.menus.goBack());
+  assert.equal((await open())[0], 'pause');
+  await page.evaluate(() => ui.scene('known'));
+  await page.tap('#logbook [data-back]');
+  assert.equal((await open())[0], 'pause', 'the button at the top leaves the logbook');
+});
+
 test('touch: losing the window lets go of the finger too', { skip }, async () => {
   const { page } = phone;
   await swim(page);

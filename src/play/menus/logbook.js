@@ -145,6 +145,12 @@ export function createLogbook({ screens, setCourse, resume }) {
   }
   return {
     draw,
+    /** one step back: on a phone an open entry covers the list. Returns whether there was such a step */
+    goBack() {
+      const isCovered = at('book').classList.contains('reading') && !at('entries').offsetParent;
+      if (isCovered) closeEntry();
+      return isCovered;
+    },
     /** another voyage: no entry is open any more, so on a phone the list is there again */
     closeAll() {
       reading.id = null;
