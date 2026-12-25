@@ -277,6 +277,18 @@ test('what becomes of them: whoever leaves calls and swims off, whoever stays is
   }
 });
 
+test('whoever has rolled on its back beside you when it is grown gets up again by itself', async () => {
+  for (const id of ['orca', 'humpback']) {
+    const s = await swim(id, { age: 0.9995, number: 1 });
+    const animal = s.life.calf;
+    animal.turnOver(1, 1);
+    s.run(12);
+    assert.equal(s.told().length, 1, id);
+    assert.ok(Math.cos(animal.turned) > 0.9, `${id}: it still lies turned by ${animal.turned}`);
+    s.life.dispose();
+  }
+});
+
 /** the open makes you faster and faster. This is about as fast as you get between the outer planets */
 const FASTEST = 20000;
 const raceAt = (s, speed) => () => s.player.position.addScaledVector(s.player.forward, speed * DT);
