@@ -12,9 +12,12 @@ const FLOW = 480; // units a second
 const PUSH = 210; // what a swimmer gets of that
 const RIM = 1.1; // a stream thins out toward its rim and ends there, so many girths from its middle
 
-/** The way of the streams at distance r from the Sun, k is the number of a stream. start: where they leave the Sun. bearing: the angle around the Sun */
+/**
+ * The way of the streams at distance r from the Sun, k is the number of a stream. start: where they leave the Sun. bearing: the angle around the Sun, from x to z.
+ * The Sun turns the way its planets go, for whom this angle shrinks. So do the streams, and the farther out they are, the more they lag behind
+ */
 const spiralFrom = (start) =>
-  `float bearing(float r,float k){return k*${(TAU / STREAMS).toFixed(5)}-${WIND.toFixed(3)}*log(r/${start.toFixed(1)})+uT*${SPIN};}
+  `float bearing(float r,float k){return k*${(TAU / STREAMS).toFixed(5)}+${WIND.toFixed(3)}*log(r/${start.toFixed(1)})-uT*${SPIN};}
     float lift(float r,float k){return sin(k*2.4+r*.00016)*r*.075;}float girth(float r){return 420.+r*.045;}`;
 // the same for the processor
 const liftOf = (r, k) => sin(k * 2.4 + r * 0.00016) * r * 0.075;
@@ -65,7 +68,7 @@ export function solarWind({ reach, scale }, { random, world }) {
     const far = hypot(p.x, p.z);
     const r = min(reach, max(START, far));
     const b = atan2(p.z, p.x);
-    const turn = -WIND * log(r / START) + shared.uT.value * SPIN;
+    const turn = WIND * log(r / START) - shared.uT.value * SPIN;
     const k = round(((b - turn) / TAU) * STREAMS);
     const at = (k * TAU) / STREAMS + turn;
     const y = liftOf(r, ((k % STREAMS) + STREAMS) % STREAMS);

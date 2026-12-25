@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { advanceClock } from './bodies.mjs'; // brings a stand-in for the graphics card
 import { v3 } from '../src/core/math.js';
 import { VOYAGES } from '../src/data/voyages.js';
+import { placeOfPlanet } from '../src/data/voyages/solar/planets.js';
 import { SOLAR_LANDMARKS } from '../src/data/phenomena/solar.js';
 import { worldOf } from './standins.mjs';
 
@@ -62,4 +63,24 @@ test('the solar wind blows as far as it can be seen, and no farther', () => {
     }
     see(v3(), 15);
   }
+});
+
+test('the Sun winds up its wind the way it turns itself, which is the way of the planets', () => {
+  const { see, find } = visit('solar');
+  const wind = find('solarWind');
+  /** how far round the Sun it is from a to b, in radians, counted as the planets go */
+  const way = (a, b) => {
+    const turn = Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x);
+    return Math.atan2(Math.sin(turn), Math.cos(turn));
+  };
+  const [today, tomorrow] = [Date.UTC(2026, 11, 24), Date.UTC(2026, 11, 25)].map((time) => placeOfPlanet('earth', new Date(time)));
+  assert.ok(way(today, tomorrow) > 0);
+  const streamNear = (p) => {
+    see(p);
+    return wind.position.clone();
+  };
+  const here = streamNear(v3(100000, 0, 0));
+  see(here, 5);
+  assert.ok(way(here, streamNear(here)) > 0, 'the streams go round the wrong way');
+  assert.ok(way(here, streamNear(here.clone().setY(0).setLength(110000))) < 0, 'they run ahead of the Sun instead of lagging behind');
 });
