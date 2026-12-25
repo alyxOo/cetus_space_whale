@@ -47,6 +47,7 @@ function treat(group, other, far, scene) {
 }
 /** straight at them, until they turn away */
 function chase(group, other, far, scene) {
+  if (group.mood !== 'travel') begin(group, 'travel', CHASES); // whoever rests or eats hardly moves from its place
   group.goal.copy(other.centre);
   group.lasts = max(group.lasts, group.since + CHASES);
   if (far >= CLOSE) return;

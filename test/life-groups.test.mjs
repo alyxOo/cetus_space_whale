@@ -302,6 +302,30 @@ test('whoever is frightened by others swims away from them, and not from you far
   }
 });
 
+test('wild humpbacks chase orcas off, also when they were resting or eating', () => {
+  for (const mood of ['travel', 'rest', 'feed', 'social']) {
+    const s = stage('humpback');
+    const { group, scene } = s;
+    const { group: orcas } = stage('orca', 'humpback', { seed: 9 });
+    group.centre.set(-150, 1500, 0);
+    orcas.centre.set(0, 1500, 0);
+    for (const g of [group, orcas]) {
+      settle(g);
+      begin(g, g === group ? mood : 'travel', 1e9);
+    }
+    let flees = Infinity;
+    for (let second = 0; second < 40 && flees === Infinity; second++) {
+      meet(group, orcas, scene);
+      if (orcas.mood === 'wary') flees = second;
+      swim(s, 1, { speed: 0, steer: () => [0, 0], each: () => updateGroup(orcas, DT, scene) });
+    }
+    assert.ok(
+      flees < 20,
+      `from ${mood}: they did not get to the orcas, ${group.centre.distanceTo(orcas.centre).toFixed(0)} units are left`,
+    );
+  }
+});
+
 test('groups merge, and split when they are too large', () => {
   const { group: a, scene } = stage('orca', 'humpback', { count: 6 });
   const { group: b } = stage('orca', 'humpback', { count: 6, seed: 9 });
