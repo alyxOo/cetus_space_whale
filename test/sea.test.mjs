@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { shapeOf } from './bodies.mjs';
+import { advanceClock, shapeOf } from './bodies.mjs';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
 import { advanceClock } from '../src/core/clock.js';
 import { createCamera } from '../src/play/camera.js';
@@ -167,6 +167,29 @@ test('lightning strikes only around whoever is in the clouds, and no flash goes 
     live(1, false);
     assert.equal(flash.w, 0, 'it still shines after a second');
   }
+});
+
+test('thunder follows a flash, also in the clouds of the next giant, and nobody hears any without one', () => {
+  const heard = [];
+  const audio = new Proxy({}, { get: (known, name) => (value) => name === 'thunder' && heard.push(value) });
+  const giants = [1, 2].map(() => ({ lightning: { count: 0, far: 0 }, stuff: 'gas', medium: {}, isOpen: () => true }));
+  const flight = { near: null, sea: null };
+  const waters = createWaters({ trip: () => ({ flight }), player: () => ({ position: new Vector3() }), effects: {}, audio, blowSoon() {} });
+  const swimIn = (giant, seconds) => {
+    Object.assign(flight, { near: giant, sea: giant });
+    for (let t = 0; t < seconds; t += DT) {
+      advanceClock(DT);
+      waters.update(DT);
+    }
+  };
+  for (const giant of giants)
+    for (let i = 1; i < 4; i++) {
+      swimIn(giant, 3);
+      assert.equal(heard.length, 0, 'thunder without a flash');
+      Object.assign(giant.lightning, { count: i, far: 210 });
+      swimIn(giant, 3);
+      assert.deepEqual(heard.splice(0), [0.5]);
+    }
 });
 
 test('whoever is put somewhere else out of a sea is out of it without a splash', async () => {

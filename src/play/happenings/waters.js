@@ -22,7 +22,8 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
   const { up, down, spot, side, white, dropSize } = splash;
   const left = { off: 0, bubbles: 0, foam: 0, sigh: SIGHS[0] }; // seconds
   let strength = 0; // of the last dive or leap
-  let struck = 0; // how many flashes of lightning have been heard
+  let storm = null; // the lightning of the clouds that it was in last, and
+  let struck = 0; // how many flashes of it have been heard
   const push = v3();
   const torn = (slow) => push.copy(trip().flight.velocity).multiplyScalar(slow);
 
@@ -94,6 +95,7 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
   }
   /** thunder comes later than the light, and it is softer and darker the farther away it was */
   function listen({ lightning }) {
+    if (lightning !== storm) [storm, struck] = [lightning, lightning?.count ?? 0];
     if (!lightning || lightning.count === struck) return;
     struck = lightning.count;
     later(lightning.far / THUNDER.slow, () => audio.thunder(1 - lightning.far / THUNDER.far));
