@@ -1,7 +1,7 @@
 // Whole journeys: what a player goes through between the title and the finale, with the real rules, animals and landmarks but without a page
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { events, game, hands, hideTab, menus, placeOf, putOver, run, saved, sound } from './whole.mjs';
+import { events, game, hands, hideTab, locks, menus, placeOf, putOver, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
 
@@ -162,4 +162,23 @@ test('a new start does not take over how you lay and where you had put the camer
   run(1);
   assert.equal(game.parts.view.isYours, false, 'the film can begin');
   game.leave();
+});
+
+test('the screen stays on while the animal swims by itself, and only then', async () => {
+  const settle = () => new Promise((go) => setTimeout(go, 1));
+  await game.start({ voyage: 'cetus', auto: true });
+  await settle();
+  assert.equal(locks.size, 1);
+  // somebody looks something up in another tab
+  hideTab(true);
+  hideTab(false);
+  assert.equal(state.mode, 'paused');
+  menus.handlers.resume();
+  await settle();
+  assert.deepEqual([state.alone, locks.size], [true, 1], 'and comes back');
+  game.pause(true);
+  assert.equal(locks.size, 0, 'a pause may last');
+  game.leave();
+  await settle();
+  assert.equal(locks.size, 0, 'the title too');
 });
