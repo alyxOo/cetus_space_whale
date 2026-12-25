@@ -181,3 +181,17 @@ test('a finger can hit everything that can be pressed', { skip }, () =>
     return flaws;
   }, 'glass'),
 );
+
+test('whoever presses an animal that does not trust them yet sees how to win it, also on a low screen', { skip }, () =>
+  onEverySize((page) =>
+    page.evaluate(() => {
+      ui.scene('animals');
+      document.querySelector('.beast[data-id="bluewhale"]').click();
+      const { top, bottom } = document.querySelector('#animalCard p').getBoundingClientRect();
+      const page = document.querySelector('#animals .page').getBoundingClientRect();
+      return top < page.top || bottom > page.bottom - 34 + 1
+        ? [`the words stand at ${top.toFixed(0)}, the page ends at ${page.bottom}`]
+        : [];
+    }),
+  ),
+);

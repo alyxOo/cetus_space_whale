@@ -39,9 +39,12 @@ export function createAnimals({ choice, screens, swimAs, isPlaying }) {
       make('p', {}, line),
     );
   }
-  /** The first press makes you this animal, and you see it beside the panel. One more on the same leads back */
+  /** The first press makes you this animal, and you see it beside the panel. One more on the same leads back. The others tell how to win their trust */
   function pick(species) {
-    if (!isFriend(species)) return look(species);
+    if (!isFriend(species)) {
+      look(species);
+      return at('animalCard').scrollIntoView({ block: 'nearest' }); // on a low screen it stands below the end of the page
+    }
     if (isYou(species)) return void screens.back();
     choice.species = species;
     swimAs(species);
