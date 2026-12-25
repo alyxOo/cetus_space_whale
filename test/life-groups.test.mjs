@@ -25,7 +25,7 @@ import {
 import { createAnswers } from '../src/life/life/answers.js';
 import { PAIRS } from '../src/life/social/pairs.js';
 import { feeling, MANNERS, SOCIAL } from '../src/life/social.js';
-import { closeness, createGhost, createOutline, lookAhead, spinBody, trace } from '../src/life/steering.js';
+import { closeness, createGhost, createOutline, lookAhead, retrace, spinBody, trace } from '../src/life/steering.js';
 
 const DT = 1 / 60;
 const planet = { id: 'p', kind: 'planet', position: new Vector3(), radius: 1200 };
@@ -187,6 +187,18 @@ test('two touch side by side and not one above the other, wherever on a planet t
     };
     assert.ok(touches(left), `side by side, up is ${up.toArray()}`);
     assert.ok(!touches(up), `above each other, up is ${up.toArray()}`);
+  }
+});
+
+test('large and small ones that race side by side see each other stand still', () => {
+  for (const speed of [40, 6500, 16000]) {
+    const outlines = ['humpback', 'dolphin'].map((species) => {
+      const body = createGhost(species);
+      const before = retrace(null, body, DT);
+      body.position.z += speed * DT;
+      return retrace(before, body, DT);
+    });
+    for (const { vz } of outlines) assert.ok(Math.abs(vz - speed) < 1, `${vz.toFixed(0)} instead of ${speed} units a second`);
   }
 });
 

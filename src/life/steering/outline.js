@@ -65,6 +65,7 @@ const OUTLINE = {
 };
 /** numbers per part: how far to the right, up and ahead its middle lies, half its width, height and length */
 export const PART = 6;
+const JUMP = 60000; // units a second. Whoever swims with you is as fast as you are, up to 20 000 in the wide open. Only what is faster is a jump
 
 /**
  * @typedef {object} OutlineParts
@@ -139,6 +140,6 @@ export function retrace(outline, body, dt) {
   const y = body.position.y - outline.y;
   const z = body.position.z - outline.z;
   // a jump is no swimming
-  const rate = abs(x) + abs(y) + abs(z) > (60 * outline.L + 6200) * dt ? 0 : 1 / dt;
+  const rate = hypot(x, y, z) > JUMP * dt ? 0 : 1 / dt;
   return trace(outline, x * rate, y * rate, z * rate);
 }
