@@ -7,13 +7,22 @@ import { claimSlot } from './slots.mjs';
 const root = path.resolve(import.meta.dirname, '..');
 const server = spawn('node', [path.join(root, 'serve.mjs')], { stdio: 'ignore' });
 const release = await claimSlot();
-const browser = await launch({ real: true });
+const browser = await launch({ real: true, loud: false });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 const problems = [];
 const asked = [];
 page.on('console', (m) => m.type() !== 'log' && !isHarmless(m.text()) && problems.push(m.type() + ': ' + m.text().slice(0, 600)));
 page.on('pageerror', (e) => problems.push('PAGE ERROR ' + `${e.message}\n${e.stack}`.slice(0, 900)));
 page.on('request', (r) => asked.push(r.url()));
+await page.addInitScript(() => {
+  window.desks = []; // every sound desk of the page
+  window.AudioContext = class extends AudioContext {
+    constructor(...options) {
+      super(...options);
+      window.desks.push(this);
+    }
+  };
+});
 await page.goto('http://localhost:8080/' + (process.argv[2] ?? ''));
 async function title() {
   const began = Date.now();
@@ -27,6 +36,9 @@ await title();
 await page.locator('#start').click();
 await page.waitForTimeout(9000);
 await page.screenshot({ path: path.join(root, 'shots/release.jpg'), type: 'jpeg', quality: 60 });
+const sound = await page.evaluate(() => window.desks.map(({ state }) => state).join(' ') || 'none');
+console.log('sound after the click:', sound);
+if (sound !== 'running') problems.push('there is no sound');
 await page.keyboard.press('KeyP');
 await page.waitForFunction(() => !document.getElementById('pause').hidden, null, { timeout: 60000 });
 const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('cetus2-voyage-cetus') ?? 'null'));
