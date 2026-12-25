@@ -14,7 +14,7 @@ import { createAmbience } from './ambience.js';
 import { createFrame } from './frame.js';
 import { createHappenings } from './happenings.js';
 import { createHelm } from './helm.js';
-import { onBack } from './host.js';
+import { keepAwake, onBack } from './host.js';
 import { createHud } from './hud.js';
 import { createRate } from './hud/rate.js';
 import { createInput } from './input.js';
@@ -298,6 +298,7 @@ onBack(() => {
 let last = 0; // when the last picture was drawn
 function frame(time) {
   requestAnimationFrame(frame);
+  keepAwake(state.mode === 'play' && state.auto && !lost);
   if (!isDue(time)) return;
   const ms = time - last;
   last = time;

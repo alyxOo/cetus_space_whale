@@ -19,8 +19,14 @@ export const save = (name, text) => app().save?.(name, text) ?? false;
 export const onBack = (step) => Object.assign(globalThis, { goBack: step });
 
 let lock = null;
-/** keeps the screen on while the animal swims by itself */
+let isWanted = false;
+/**
+ * Keeps the screen on while the animal swims by itself. May be called in every frame. A browser lets go of the screen as soon as the page is hidden,
+ * but then the game pauses, and whoever goes on asks for it again
+ */
 export function keepAwake(on) {
+  if (on === isWanted) return;
+  isWanted = on;
   if (app().keepAwake) return void app().keepAwake(on);
   const release = () => {
     lock?.release();
@@ -31,6 +37,7 @@ export function keepAwake(on) {
     (next) => {
       release();
       lock = next;
+      if (!isWanted) release(); // nobody needs it any more by the time the answer comes
     },
     () => {},
   );

@@ -4,7 +4,6 @@ import { chance } from '../core/random.js';
 import { abs, hypot, v3 } from '../core/math.js';
 import { prefs } from '../core/store.js';
 import { texts } from '../data/texts.js';
-import { keepAwake } from './host.js';
 import { state } from './state.js';
 
 const HANDS_OFF = 4; // seconds without steering until the autopilot goes on
@@ -34,7 +33,6 @@ export function createHelm({ trip, player, input, hud, roll }) {
       if (!on || !rules.marked) hud.say(on ? texts.news.autoOn : texts.news.autoOff, 3);
     }
     if (on && rules.marked) setOut(rules.marked);
-    keepAwake(on);
   }
 
   /** you steer while the autopilot is on: it lets go, and goes on a few seconds after your hands are off */
