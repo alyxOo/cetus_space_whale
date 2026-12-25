@@ -28,6 +28,7 @@ const STEP = 1 / 60;
  */
 const SOFT = { raised: -0.12, swept: 0.12, dive: 1, back: 0.7, brake: 0.45, loose: 1 };
 const STIFF = { raised: 0.02, swept: 0, dive: 1 - 0.7, back: 0.12, brake: 0.15, loose: 0.4 };
+const LYING = { raised: 0.62, swept: 0.42, folded: -0.95 }; // and how they are held by whoever lies on a ground. folded: the one below, on its side
 /** the springs on which they hang */
 const SPRINGS = { raise: { tight: 62, damped: 12.4 }, sweep: { tight: 40, damped: 11 }, twist: { tight: 70, damped: 14 } };
 
@@ -39,13 +40,15 @@ const STILL = {
   noseUp: 0, // -1 to 1
   toss: 0, // rolls over, -1 to 1
   onBack: 0, // 0 to 1
+  onSide: 0, // -1 on its left side, 1 on its right
   fast: 0, // 0 to 1
   push: 0, // 0 to 1
   brake: 0, // 0 to 1
+  lying: 0, // 0 to 1, with how much of its weight it lies on a ground
 };
 
 /**
- * Drives the pose. Returns move(animal, dt, { yaw, lift, fast, effort })
+ * Drives the pose. Returns move(animal, dt, { yaw, lift, fast, effort, touch })
  * @param {Pose} pose
  * @param {Gait} gait
  * @param {number} grown  how large it is compared with an adult
@@ -85,7 +88,7 @@ function rollOver(animal, dt) {
 }
 
 /** @param {Wish} wish */
-function readWish(wish, animal, left, { yaw, lift, fast, effort }) {
+function readWish(wish, animal, left, { yaw, lift, fast, effort, touch }) {
   const lying = animal.lean + animal.turned;
   wish.fast = fast;
   wish.side = yaw * cos(lying) + lift * sin(lying);
@@ -94,8 +97,10 @@ function readWish(wish, animal, left, { yaw, lift, fast, effort }) {
   wish.noseUp = clamp(wish.arch / 1.1, -1, 1);
   wish.toss = clamp(left / 1.1, -1, 1);
   wish.onBack = 0.5 - 0.5 * cos(animal.turned);
+  wish.onSide = sin(animal.turned);
   wish.push = clamp(effort);
   wish.brake = clamp(-effort * 1.4 - 0.12);
+  wish.lying = touch?.strength ?? 0;
 }
 
 /**
@@ -172,8 +177,9 @@ function createSideFins(pose, gait, size, seed) {
   const fins = [0, 1].map(() => ({ raise: { at: -0.2, speed: 0 }, sweep: { at: 0.2, speed: 0 }, twist: { at: 0, speed: 0 } }));
   let rowing = (seed % 97) * 0.7;
   /** @param {Wish} wish */
-  return ({ fast, steer, noseUp, toss, onBack, push, brake }, dt) => {
+  return ({ fast, steer, noseUp, toss, onBack, onSide, push, brake, lying }, dt) => {
     const voice = pose.uVoice.value;
+    const spread = lying * (1 - onBack); // on its belly a ground pushes them up and back
     // without hurry they row in bouts as well
     const calm = ease(0.5 + 0.8 * sin(now() * 0.43 + seed * 9));
     const swing = lerp((0.1 + 0.4 * calm * (1 - fast)) * (1 - brake), 0.85, push) * (1 - 0.4 * voice) * gait.row;
@@ -191,9 +197,11 @@ function createSideFins(pose, gait, size, seed) {
         hand * (0.52 * steer + 0.95 * toss) +
         0.28 * noseUp;
       const back = hold.swept + hold.back * fast * (1 - push) - 0.2 * voice - hold.brake * brake + 0.24 * swing * sin(h + 0.5);
-      spring(raise, clamp(up, -1.15, 1.1), SPRINGS.raise, dt);
-      spring(sweep, back, SPRINGS.sweep, dt);
-      spring(twist, -swing * cos(h) - 0.62 * noseUp - 0.75 * brake - hand * 0.55 * toss, SPRINGS.twist, dt);
+      const turn = -swing * cos(h) - 0.62 * noseUp - 0.75 * brake - hand * 0.55 * toss;
+      const raised = lerp(lerp(up, LYING.raised, spread), LYING.folded, lying * max(0, -hand * onSide));
+      spring(raise, clamp(raised, -1.15, 1.1), SPRINGS.raise, dt);
+      spring(sweep, lerp(back, LYING.swept, spread), SPRINGS.sweep, dt);
+      spring(twist, turn * (1 - spread), SPRINGS.twist, dt);
       const f = pose.uFin.value;
       f[i * 4] = raise.at;
       f[i * 4 + 1] = sweep.at;

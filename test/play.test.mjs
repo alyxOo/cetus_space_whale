@@ -47,7 +47,12 @@ test('it never ends up inside a world, even at full speed straight down', () => 
         flight.step(1 / pictures, { x: 0, y: 0, fast: true });
         lowest = Math.min(lowest, world.altitude(flight.animal.position, body));
       }
-      assert.ok(lowest > 5 && lowest < 60, `${species} at ${pictures} pictures a second: ${lowest} units above the ground at its lowest`);
+      // it lies on the ground then, and its middle cannot come any lower than half of its height
+      const { girth } = flight.animal;
+      assert.ok(
+        lowest > girth * 0.95 && lowest < 60,
+        `${species} at ${pictures} pictures a second: ${lowest} units above the ground at its lowest`,
+      );
     }
 });
 
