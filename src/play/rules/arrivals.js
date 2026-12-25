@@ -16,10 +16,13 @@ export function createArrivals({ flight, phenomena, audio, hud, progress, course
   let here = null; // the place you are at
 
   const tellFact = (fact, seconds) => later(seconds, () => hud.say(fact, FACT.stays));
-  const placeAt = (p) =>
-    flight.near && flight.altitude < flight.near.radius * CLOSE.world
-      ? flight.near
-      : phenomena.list.find((place) => place.position.distanceTo(p) < place.radius * CLOSE.sight);
+  /** Some landmarks lie right above the ground of a world, such as the northern lights. So the smaller of the two is the place that you are at */
+  function placeAt(p) {
+    const { near, altitude } = flight;
+    const world = near && altitude < near.radius * CLOSE.world ? near : null;
+    const isAt = ({ position, radius }) => position.distanceTo(p) < radius * CLOSE.sight;
+    return phenomena.list.find((sight) => isAt(sight) && (!world || sight.radius < world.radius)) ?? world;
+  }
 
   function greet(place) {
     const isNew = isWorld(place) ? !state.visited.has(place.id) : notePhenomenon(place.id);
