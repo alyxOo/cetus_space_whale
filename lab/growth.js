@@ -2,12 +2,15 @@
 // views (separated by commas): low, wide or above, over the first crop or the one whose number stands behind it, or close for a portrait, and then -night, -dusk,
 // -asleep, -wake with how far the wave of colour has come, or -song with the seconds since it began, for example close2-night-song0.8. all: a portrait of each crop by day and by night.
 // sun (degrees above the horizon, else 35), h (units above the ground), turn (degrees round the spot), away (close: how many times its height), spot (another
-// place, a number), count=1 (what is drawn), hills=0.2 (gentle hills, so high above the shore, instead of the real ground), plain=1 (without glow)
+// place, a number), me=humpback (for the view you: that animal swims behind the crown of a plant, seen from behind, and with -beside from the side. -closed:
+// without the gap that lets you see it), count=1 (what is drawn), hills=0.2 (gentle hills, so high above the shore, instead of the real ground), plain=1 (without glow)
 import { camera, done, draw, look, marks, options, renderer, scene, shared, THREE, waves } from './kit.js';
 import { canvas } from '../src/render/stage.js';
 import { max, v3 } from '../src/core/math.js';
 import { createRandom } from '../src/core/random.js';
+import { SPECIES } from '../src/data/species.js';
 import { VOYAGES } from '../src/data/voyages.js';
+import { createAnimal } from '../src/life/animal.js';
 import { dressPicture, drawPicture, resizePictures } from '../src/render/post.js';
 import { createBody, fetchLooks } from '../src/world/bodies.js';
 import { createGrowth } from '../src/world/growth.js';
@@ -57,15 +60,22 @@ function sunkAt(p) {
   const height = out.length() - R;
   return height < surfaceOf(body, body.own.inward(out).normalize()) ? body.level - height : -1;
 }
-function moveTo(p) {
+/** swimmer: who swims there, or nobody. isClosed: whatever stands before it stays whole */
+function moveTo(p, swimmer, isClosed) {
   eye.copy(p);
   shared.uUnder.value = sunkAt(p) > 0 ? 1 : 0;
   for (let i = 0; i < 2; i++) {
     body.update(0.001, eye, shared.uT.value);
     waves.update(0);
     if (!i) growth.finish(eye);
-    growth.update(0.001, eye);
+    growth.update(0.001, eye, swimmer);
   }
+  if (isClosed)
+    scene.traverse(({ material }) => {
+      if (!material?.uniforms?.uToMe) return;
+      material.uniforms.uToMe.value.elements.fill(0);
+      material.uniforms.uLens.value = 0;
+    });
 }
 /** which plants really stand there: the graphics card has the last word. Returns them as { root, size, crop, up }, the closest one first */
 async function read(p) {
@@ -127,11 +137,11 @@ resizePictures({
   steps: 8,
 });
 dressPicture({ smooth: true, glow: 1, shafts: true, film: true, brightness: 1 });
-async function see(name, from, at, { up, fov = 56 }) {
+async function see(name, from, at, { up, fov = 56, swimmer, isClosed }) {
   look(from.toArray(), at.toArray(), fov, up.toArray());
   camera.near = 0.3;
   camera.updateProjectionMatrix();
-  moveTo(from);
+  moveTo(from, swimmer, isClosed);
   const deep = sunkAt(from);
   body.dive(deep > 0);
   const sun = { position: shared.uSunP.value, radius: 1.2e5 };
@@ -154,6 +164,14 @@ async function see(name, from, at, { up, fov = 56 }) {
     console.log(`${name}: ${shown.map(([n, corners]) => `${n} x ${corners}`).join(', ')}, ${all} corners`);
   }
   await window.saveShot(`${spec.id}-${name}`, canvas.toDataURL('image/jpeg', 0.92));
+}
+let animal = null;
+/** the animal that you are, in the view of that name */
+function you() {
+  const { me = 'humpback' } = options;
+  animal ??= createAnimal(me, { seed: SPECIES[me].seed, detail: 'high', skin: true, parent: scene });
+  animal.mesh.visible = true;
+  return animal;
 }
 const wanted = (options.views ?? 'low,wide,close0')
   .split(',')
@@ -195,6 +213,26 @@ for (const view of wanted) {
   if (name === 'wide') await see(view, ...over(has('h', wet ? 24 : 45), 260, 0), { up });
   if (name === 'low') await see(view, ...over(has('h', wet ? 6 : 14), 120, wet ? 3 : 12), { up });
   if (name === 'above') await see(view, ...over(has('h', 230), 150, 0), { up });
+  if (name === 'you') {
+    moveTo(standOn(spot, 20, wet));
+    const { root, size } = (await read(eye)).find((one) => one.crop === crop && one.far < 60);
+    const animal = you();
+    const scale = animal.spec.view;
+    const heading = how.includes('beside') ? side : ahead;
+    const crown = root.clone().addScaledVector(up, size * 0.78);
+    animal.position.copy(crown).addScaledVector(ahead, 11 * scale);
+    animal.heading.setFromRotationMatrix(new THREE.Matrix4().makeBasis(v3().crossVectors(up, heading).normalize(), up, heading));
+    animal.speed = 40;
+    animal.axes();
+    animal.place();
+    const swimmer = { position: animal.position, velocity: heading.clone().multiplyScalar(40), size: scale };
+    const from = crown
+      .clone()
+      .addScaledVector(ahead, -11 * scale)
+      .addScaledVector(up, 4 * scale);
+    await see(view, from, animal.position, { up, swimmer, isClosed: how.includes('closed') });
+    animal.mesh.visible = false;
+  }
   if (name === 'close') {
     moveTo(standOn(spot, 10, wet));
     const plant = (await read(eye)).find((one) => one.crop === crop);
