@@ -90,13 +90,13 @@ export async function openWorld(surface, solid = () => 0, { awake = true, ...mor
   return { body, world, update };
 }
 
-/** an animal in that world, and a list of what it goes through: { what, body, speed, at }. at: seconds */
-export function swimmer({ world }, species, from, ahead) {
+/** an animal in that world, and a list of what it goes through: { what, body, speed, at }. at: seconds. more: who else hears of it, see createFlight() */
+export function swimmer({ world }, species, from, ahead, more = {}) {
   const animal = createAnimal(species, { seed: SPECIES[species].seed, detail: 'low', parent: new Group() });
   const heard = [];
   const clock = { t: 0 };
   const note = (what) => (body, speed) => heard.push({ what, body, speed, at: clock.t });
-  const on = new Proxy({ plunge: note('plunge'), breach: note('breach') }, { get: (known, name) => known[name] ?? (() => {}) });
+  const on = new Proxy({ plunge: note('plunge'), breach: note('breach'), ...more }, { get: (known, name) => known[name] ?? (() => {}) });
   const flight = createFlight({ world, on });
   flight.take(animal);
   flight.put(from, ahead);

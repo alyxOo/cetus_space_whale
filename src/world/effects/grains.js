@@ -79,11 +79,16 @@ const fragment = `varying vec2 vQ;varying vec4 vC;varying vec4 vK;varying float 
       a=smoothstep(left,left+.10,n)*(1.-smoothstep(.35,1.,r))*.85*smoothstep(-.1,.7,vHigh);
       float ahead=pow(max(-L.z,0.),6.);c=vC.rgb*(sun*(.42+.55*n+ahead*.9)+air);
     }else if(${is('chip')}){
-      // a shard with two faces, each of them a mirror
-      vec2 e=abs(q);float edge=max(e.x*1.55+e.y*.72,e.y*1.02),side=step(0.,q.x+q.y*.25-.08);a=1.-smoothstep(.80,.90,edge);if(a<.01)discard;
-      vec3 n=normalize(vN);n=n.z<0.?-n:n;vec3 m=normalize(n+vec3(side*.7-.35,.18-side*.3,0.));
-      float flash=pow(max(dot(m,normalize(L+vec3(0.,0.,1.))),0.),42.),rim=smoothstep(.55,.85,edge);
-      c=vC.rgb*(sun*(.22+.55*abs(dot(m,L)))+air*1.3)+sun*flash*2.6+vC.rgb*(sun*.35+air)*rim;a*=.62+.38*max(rim,flash);
+      // a shard with five corners, none like the other. Its edges are cut, and each of its faces is a mirror
+      float edge=-1.;vec2 to=vec2(0.);
+      for(int i=0;i<5;i++){
+        float j=float(i),w=(j+.7*fract(own*(13.7+j*7.3)))*1.2566,e;vec2 d=vec2(cos(w),sin(w));
+        e=dot(q,d)/(.44+.50*fract(own*(5.1+j*11.9)));if(e>edge){edge=e;to=d;}
+      }
+      a=1.-smoothstep(.90,1.,edge);if(a<.01)discard;
+      vec3 n=normalize(vN);n=n.z<0.?-n:n;vec3 m=normalize(n+vec3(to,0.)*.85*smoothstep(.36,.42,edge));
+      float flash=pow(max(dot(m,normalize(L+vec3(0.,0.,1.))),0.),36.),through=pow(max(-L.z,0.),3.);
+      c=vC.rgb*(sun*(.10+.75*max(dot(m,L),0.)+.45*through)+air*(.8+.7*m.y))+sun*flash*3.;a*=.78+.22*flash;
     }else if(${is('leaf')}){
       float wide=.62*(1.-q.y*q.y)*(1.+.25*q.y);a=1.-smoothstep(wide-.06,wide+.02,abs(q.x));if(a<.01||abs(q.y)>1.)discard;
       vec3 n=normalize(vN);float face=dot(n,L)*(n.z<0.?-1.:1.),vein=1.-.35*exp(-abs(q.x)*22.);

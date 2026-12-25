@@ -78,7 +78,8 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     shell,
     photographs,
   });
-  const ice = shell ? createIce({ radius, inward: spin.inward }) : null;
+  const heightAt = (d) => relief.exactAt(d) * radius;
+  const ice = shell ? createIce({ radius, ...sea.facts, heightAt, isAwake: () => record.wake >= 1, inward: spin.inward }) : null;
   const uniforms = {
     ...relief.uniforms,
     ...sea.uniforms,
@@ -100,6 +101,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
 
   const ground = add(new THREE.Mesh(dome.geometry, createGroundMaterial(recipe, { uniforms, defines })), 0, spin.group);
   sea.draw(ground, { uniforms, defines, geometry: dome.geometry, parent: spin.group });
+  ice?.draw({ uniforms, defines, parent: spin.group }, { ink: (spec.fallback ?? spec).ink, air: spec.air ? air.colour : v3() });
   clouds.addShell({ uniforms, defines, geometry: dome.geometry, parent: spin.group });
   air.addShell(uniforms, radius, spin.group);
   const { stand, sense } = spin;
@@ -112,7 +114,6 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   return Object.assign(record, {
     weather: clouds.source,
     axis: spin.axis,
-    inward: spin.inward,
     highest: lift * radius,
     stuff: spec.stuff ?? recipe.stuff,
     ...sea.facts,
@@ -150,7 +151,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     },
     dispose() {
       ground.material.dispose();
-      for (const part of [relief, photographs, clouds, air, rings, sea]) part?.dispose();
+      for (const part of [relief, photographs, clouds, air, rings, sea, ice]) part?.dispose();
       parent.remove(spin.group);
     },
   });

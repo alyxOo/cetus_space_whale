@@ -14,8 +14,8 @@ const WISH = { down: -0.3, up: 0.15, steep: -0.38, comes: 3.4, goes: 5, stays: 1
 const KEEPS = { aside: 0.6, ends: 0.35 }; // the share of the air that there is below its fins and flanks, and how much less of it at the nose and at the tail
 /** how deep a body lies in what gives way, in units for a humpback. Everything else is hard */
 const SOFT = { sand: 0.2, snow: 0.28, dust: 0.18, ash: 0.18, leaves: 0.24, earth: 0.07, salt: 0.05 };
-const HARD = -0.05; // so far off the hard ground, for the pose is one picture old
-const FIN = 3; // a fin lies so many times as deep in the one, and keeps so many times as far off the other
+const HARD = -0.12; // so far off the hard ground, for the pose is one picture old
+const FIN = { soft: 3, hard: 2 }; // a fin lies so many times as deep in the one, and keeps so many times as far off the other
 const SLACK = 0.055; // lengths. Half as far stand the places apart that are asked for, and whoever is not level with the ground may be lower in between
 /** how strongly each ground holds back whoever lies on it with its whole weight, as a rate per second */
 const HOLDS = {
@@ -33,7 +33,8 @@ const LANDING = { free: 7, costs: 0.0065, most: 0.4, takes: 7 }; // units a seco
 const SLIPS = 7; // units a second to the side for a slope of 1. Whoever lies askew on a bank slides off it
 
 /** From its nose and its fins it also looks ahead: a wall lifts it before it is there and not all at once */
-const AHEAD = { least: 8, most: 14, seconds: 0.42 }; // so many places on each of these lines, and as far as it gets in that time
+const AHEAD = { least: 8, most: 14, seconds: 0.42, late: 1.2 }; // so many places on each of these lines, and as far as it gets in that time. What it does not
+// reach within the last of these seconds is not in its way: whoever goes straight down a hole is not lifted out of it by its walls
 const GRAIN = 0.0015; // radii from one to the next, about as far as the pixels of the sharp ground stand apart, so that no small island slips through
 const STEEP = { from: 0.5, full: 1, over: 2.4 }; // units up for each unit ahead. Gentle slopes do not lift it, what is as steep as the second does so in time, and
 // it passes over that with so many units to spare, for a humpback
@@ -52,7 +53,8 @@ const airOver = (body, { animal, brisk }) =>
   max(body.radius * FLIGHT.minAltitude * clamp(brisk, 0.5, 1), animal.girth * 1.6 + 2.5 * animal.spec.view) - animal.girth * 1.2;
 
 /**
- * What one touches at a place on the ground. The sea and the clouds of a world that sleeps are frozen hard, and in a hole in the ice there is water
+ * What one touches at a place on the ground. The sea and the clouds of a world that sleeps are frozen hard, in a hole in the ice there is water, and the floor of
+ * every sea is sand
  * @param {any} body @param {import('three').Vector3} p
  * @returns {import('../../world/surfaces.js').Stuff}
  */
@@ -60,11 +62,19 @@ function stuffAt(body, p) {
   const { stuff = 'dust', deep, ice, wake } = body;
   if (stuff === 'gas') return wake < 1 ? 'snow' : 'gas';
   if (!deep) return stuff;
-  if (ice) return ice.openAt(along.subVectors(p, body.position)) > 0 ? 'water' : stuff;
   const floor = body.exactFloor(p);
-  if (floor >= 0) return stuff;
-  const isAtTheBottom = p.distanceTo(body.position) - body.radius < floor * 0.5;
-  return isAtTheBottom ? 'sand' : wake < 1 ? 'ice' : 'water';
+  if (p.distanceTo(body.position) - body.radius < floor * 0.5) return 'sand';
+  if (ice) return ice.openAt(along.subVectors(p, body.position)) > 0 ? 'water' : stuff;
+  return floor >= 0 ? stuff : wake < 1 ? 'ice' : 'water';
+}
+
+/** turns the nose so that it climbs this much, units up for each unit ahead, and the back toward up */
+function bendNose({ animal }, climb, up, share) {
+  along.copy(animal.forward).addScaledVector(out, -animal.forward.dot(out));
+  if (along.lengthSq() < 1e-4) return; // straight down there is no way ahead
+  along.normalize().addScaledVector(out, climb).normalize();
+  animal.heading.slerp(facing(turned, along, up), min(1, share));
+  animal.axes();
 }
 
 /** How much it wants to get down, 0 to 1. The stick says so, or how steeply it comes. While it rolls about down there it stays */
@@ -111,7 +121,9 @@ export function createContact({ world, rocks, on }) {
     side.set(0, 0, 0);
     for (let i = 0; i < count; i++) {
       const { at, along: far, kind } = feet[i];
-      const skin = roomAt(place.copy(animal.position).add(at), near) + (kind === 'fin' ? hold.soft * FIN : hold.soft - slack);
+      const skin =
+        roomAt(place.copy(animal.position).add(at), near) +
+        (kind === 'fin' ? hold.soft * FIN[hold.soft > 0 ? 'soft' : 'hard'] : hold.soft - slack);
       left.room = min(left.room, skin - hold.air * (kind === 'belly' ? 1 - KEEPS.ends * abs(far) : KEEPS.aside));
       left.skin = min(left.skin, skin);
       if (kind !== 'belly') continue;
@@ -132,13 +144,20 @@ export function createContact({ world, rocks, on }) {
     along.normalize();
     const spare = STEEP.over * animal.spec.view;
     const places = clamp((fast * AHEAD.seconds) / (near.radius * GRAIN), AHEAD.least, AHEAD.most);
+    let hangs = 0; // so far below the way of its nose hangs its belly, which has to get over it as well
+    for (let i = 1; i < count; i++) {
+      side.subVectors(feet[0].at, feet[i].at);
+      if (feet[i].kind === 'belly') hangs = max(hangs, side.dot(out) - side.dot(animal.forward) * climb);
+    }
     let rise = 0;
     for (let i = 0; i < count; i++) {
-      const { at, along: where, kind } = feet[i];
-      if (i && (kind !== 'fin' || where < 0)) continue; // from its nose and from its side fins
+      const { at, leads } = feet[i];
+      if (!leads) continue;
       for (let k = 0; k < places; k++) {
         const far = near.radius * GRAIN * (k + 0.5);
-        const lacks = hold.air * KEEPS.aside - roomAt(place.copy(animal.position).add(at).addScaledVector(along, far), near);
+        if (far > fast * AHEAD.late) break;
+        const lacks =
+          hold.air * KEEPS.aside + (i ? 0 : hangs) - roomAt(place.copy(animal.position).add(at).addScaledVector(along, far), near);
         const steep = smoothstep(STEEP.from, STEEP.full, lacks / far);
         if (steep > 0) rise = max(rise, ((lacks + spare) * steep) / max(SOON, far / fast));
       }
@@ -161,15 +180,6 @@ export function createContact({ world, rocks, on }) {
     const leans = slopeAlong(flight, side, max(animal.girth, animal.length * 0.2));
     touch.up.copy(out).addScaledVector(along, -climbs).addScaledVector(side, -leans).normalize();
     return climbs;
-  }
-
-  /** turns the nose so that it climbs this much, units up for each unit ahead, and the back toward up */
-  function bendNose({ animal }, climb, up, share) {
-    along.copy(animal.forward).addScaledVector(out, -animal.forward.dot(out));
-    if (along.lengthSq() < 1e-4) return; // straight down there is no way ahead
-    along.normalize().addScaledVector(out, climb).normalize();
-    animal.heading.slerp(facing(turned, along, up), min(1, share));
-    animal.axes();
   }
 
   /** Writes down what is felt of the ground, and gives word that it was touched */

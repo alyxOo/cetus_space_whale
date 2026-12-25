@@ -5,9 +5,11 @@ import { abs, floor, hypot, max, min, sin, v3 } from '../../core/math.js';
 import { PART } from '../../life/anatomy/parts.js';
 import { bendPoint } from '../../life/motion.js';
 
-const RINGS = 9; // so many slices of a body are looked at
+const RINGS = 13; // so many slices of a body are looked at, or the top of a narrow rock would slip in between them
 const FLANKS = 2; // and every so many of them have a place on both sides too, for walls
-const EDGE = [0.35, 0.7, 0.97]; // places on the front edge of a side fin, from its root (0) to its tip (1). The lowest point of the tip is one more
+const EDGE = [0.2, 0.4, 0.6, 0.8, 0.97]; // places on the front edge of a side fin, from its root (0) to its tip (1). The lowest point of the tip is one more
+const LEADS = 2; // every so many of these come first when something steep lies ahead
+const REAR = [0.3, 0.55, 0.8]; // and on its rear edge
 const TAIL = 2; // where the tips of the tail begin in `tips`, see life/animal.js. A ray has the tips of its wings there first
 const WIDER = { belly: 1, flank: 1.15, fin: 1.1 }; // beside a steep wall every inch counts, so flanks and fins count as a little wider than they are
 const SKIN = [PART.body, PART.backFin, PART.tusk, PART.smallFin]; // all other parts lie inside of these, or are asked for by themselves
@@ -16,8 +18,9 @@ const Z = v3(0, 0, 1);
 /** @typedef {{ z: number, wide: number, middle: number, high: number }} Ring a slice of the body at rest: half its width, how high its middle lies, half its height */
 /** @typedef {{ rings: Ring[], edge: { at: import('three').Vector3, u: number }[] }} Outline the slices from front to rear, and the edge of the left side fin */
 /**
- * One of the places. at: seen from the middle of the animal, along the axes of space. along: 1 is the front end of the body, -1 its rear end
- * @typedef {{ at: import('three').Vector3, along: number, kind: 'belly' | 'flank' | 'fin' }} Foot
+ * One of the places. at: seen from the middle of the animal, along the axes of space. along: 1 is the front end of the body, -1 its rear end. leads: its nose and
+ * the edges of its fins, which come to a wall first
+ * @typedef {{ at: import('three').Vector3, along: number, kind: 'belly' | 'flank' | 'fin', leads: boolean }} Foot
  */
 
 const kept = new WeakMap();
@@ -58,17 +61,19 @@ function measure({ position, aI }) {
     const best = part.reduce((most, i) => (along(i) > along(most) ? i : most), part[0]);
     return { at: v3().fromBufferAttribute(position, best), u: aI.getZ(best) };
   };
-  const edge = EDGE.map((u) =>
-    farthest(
-      fin.filter((i) => abs(aI.getZ(i) - u) < 0.12),
-      (i) => position.getZ(i),
-    ),
-  );
+  /** the places on its front edge, or on its rear edge */
+  const along = (places, way) =>
+    places.map((u) =>
+      farthest(
+        fin.filter((i) => abs(aI.getZ(i) - u) < 0.12),
+        (i) => position.getZ(i) * way,
+      ),
+    );
   const tip = farthest(
     fin.filter((i) => aI.getZ(i) > 0.9),
     (i) => -position.getY(i),
   );
-  return { rings, edge: fin.length ? [...edge, tip] : [] };
+  return { rings, edge: fin.length ? [...along(EDGE, 1), tip, ...along(REAR, -1)] : [] };
 }
 /** for an animal without a mesh: slender at both ends @returns {Outline} */
 const plainOutline = ({ length, girth }) => ({
@@ -82,7 +87,9 @@ const plainOutline = ({ length, girth }) => ({
 /** Answers where the places of an animal are right now, in the pose that it had last. It keeps its list and fills it anew each time */
 export function createUnderside() {
   /** @type {Foot[]} */
-  const feet = Array.from({ length: 2 * (RINGS + 2) + 2 * (EDGE.length + 1) + 4 }, () => ({ at: v3(), along: 0, kind: 'belly' }));
+  const feet = Array.from({ length: 2 * (RINGS + 2) + 2 * (EDGE.length + 1 + REAR.length) + 4 }, () => ({
+    ...{ at: v3(), along: 0, kind: 'belly', leads: false },
+  }));
   const turn = new Quaternion();
   const roll = new Quaternion();
   const low = v3();
@@ -96,6 +103,7 @@ export function createUnderside() {
     foot.at.applyQuaternion(turn);
     foot.along = along;
     foot.kind = kind;
+    foot.leads = count === 1;
   }
   /** the place of a slice that lies farthest out in a direction, on an ellipse */
   function addRing(animal, { wide, middle, high, z }, [x, y], { kind, along }) {
@@ -121,20 +129,23 @@ export function createUnderside() {
       for (let i = 0; i < rings.length; i++) {
         const along = 1 - (2 * i) / (rings.length - 1);
         addRing(animal, rings[i], [x, y], { kind: 'belly', along });
-        if (i && i % FLANKS === 0) continue;
+        if (i && i % FLANKS !== 1) continue;
         addRing(animal, rings[i], [y, -x], { kind: 'flank', along });
         addRing(animal, rings[i], [-y, x], { kind: 'flank', along });
       }
-      for (const { at, u } of edge)
+      for (let i = 0; i < edge.length; i++)
         for (const way of [1, -1]) {
+          const { at, u } = edge[i];
           low.set(at.x * way * WIDER.fin, at.y, at.z);
           add(animal, 'fin', 0, 'fin', u);
+          feet[count - 1].leads = (i % LEADS === 0 && i < EDGE.length) || i === EDGE.length;
         }
       for (let i = edge.length ? TAIL : 0; mesh && i < tips.length; i++) {
         const foot = feet[count++];
         foot.at.copy(tips[i]).sub(mesh.position).applyQuaternion(roll.copy(mesh.quaternion).invert()).applyQuaternion(turn); // it may have turned since
         foot.along = -1;
         foot.kind = 'fin';
+        foot.leads = false;
       }
       return { feet, count };
     },

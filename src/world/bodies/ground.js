@@ -60,6 +60,7 @@ ${SHELL ? ICE.code : ''}
   ${SEABED.code}
 #endif
 #ifdef SOLID_GROUND
+  ${SHELL ? ICE.look : ''}
   ${MARKS.code}
   ${SHADE.code}
 #endif
