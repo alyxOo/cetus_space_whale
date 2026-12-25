@@ -125,6 +125,7 @@ export function startCube(size, code, { uniforms = {}, tiles = 1, faces = [0, 1,
     },
     dispose() {
       target.dispose();
+      material.dispose(); // it is still there if nobody waited until the last tile was painted
     },
   };
   return job;

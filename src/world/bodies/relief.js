@@ -100,7 +100,9 @@ export function createRelief(code, { ingredients, lift, photographs }) {
         if (photographs && !photographs.large) photographs.enlarge();
         else sharp = startSharp();
       }
-      if (!wanted && sharp && altitude > LET_GO) dropSharp();
+      if (wanted || altitude <= LET_GO) return;
+      if (sharp) dropSharp();
+      else photographs?.shrink(); // they came when it was too late for a sharp surface
     },
     /** distance: radii from the middle */
     update(dt, distance) {
