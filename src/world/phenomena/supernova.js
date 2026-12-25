@@ -7,10 +7,11 @@ import { repeat } from '../repeat.js';
 import { createBeam } from './parts/beam.js';
 import { createGlow } from './parts/glow.js';
 import { createGrains } from './parts/grains.js';
-import { addPart, createGroup, disposeGroup } from './parts/space.js';
+import { addPart, createGroup, disposeGroup, keepOut } from './parts/space.js';
 
 const SIZE = 1750;
 const COARSE_FROM = SIZE * 9; // units from the middle. Farther away the shells need fewer corners
+const STAR = 26; // radius of the star that was left
 
 /** torn shells of gas, one inside the other. Returns the part, and its shape for near and far */
 function addShells(petals, parent) {
@@ -53,7 +54,7 @@ function addShells(petals, parent) {
 /** the star that was left: small, hot, with two thin jets */
 function addStar(parent) {
   addPart(
-    new THREE.SphereGeometry(26, 48, 32),
+    new THREE.SphereGeometry(STAR, 48, 32),
     {
       vs: 'varying vec3 vN,vW;void main(){vN=normal;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fs: 'varying vec3 vN,vW;void main(){vec3 n=normalize(vN);SOLID(mix(vec3(.5,.8,1.),vec3(1.),VOL(n*1.3+uT*.05).g)*4.5);}',
@@ -96,6 +97,7 @@ export function supernova({ position, scale }, { random }) {
     update(dt, eye) {
       blossom.geometry = eye.length() > COARSE_FROM ? far : near;
     },
+    current: (p, out) => keepOut(p, { radius: 90, speed: 60, solid: STAR }, out),
     room: (p) => 540 + max(0, p.length() - SIZE),
     dispose() {
       near.dispose();

@@ -73,10 +73,9 @@ export function createWaking({ world, flight, effects, audio, life, hud, view, c
     restore() {
       for (const id of state.awake) {
         const body = world.bodies.find((o) => o.id === id);
-        if (!body) continue;
-        setAwake(body, true);
-        shared.uLife.value = progress.share();
+        if (body) setAwake(body, true);
       }
+      shared.uLife.value = progress.share(); // also when nothing is awake: the voyage before may have left a bright sky behind
       if (state.finished) constellation?.finale(Infinity);
       audio.layers(progress.count(), true);
     },

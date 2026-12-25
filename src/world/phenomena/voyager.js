@@ -6,7 +6,7 @@ import { attribute } from '../../render/material.js';
 import { createGlow } from './parts/glow.js';
 import { addPart, createGroup, disposeGroup } from './parts/space.js';
 
-const SIZE = 5; // half as wide as the dish. The real one is 3.7 metres wide, two units. Next to a whale it should still be seen
+const SIZE = 5; // half as wide as the dish. The real one is 3.7 metres wide, 3.4 units, but next to a whale it should still be seen
 
 // what a part is made of, for the shader
 const METAL = 0;

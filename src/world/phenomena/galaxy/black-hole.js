@@ -12,10 +12,11 @@ const SPHERE = INNER / HORIZON;
 
 /**
  * The light around the hole is traced on its own, in a sphere that hides what is behind it. Toward the rim of the sphere the two pictures fade into each other.
- * GLSL: traced(miss, ahead) how much of the traced one there is, for a ray that passes the middle at `miss`, `ahead` units away from the eye.
+ * GLSL: traced(miss, ahead) how much of the traced one there is, for a ray that passes the middle at `miss`, `ahead` units away from the eye. Below 0 the middle
+ * lies behind you, and nothing of it is in the way.
  * left(p) what is left of the ordinary one at p
  */
-export const FADE = `float traced(float miss,float ahead){return (1.-smoothstep(${(INNER * 0.42).toFixed(1)},${(INNER * 0.97).toFixed(1)},miss))*(length(uEye)<${INNER.toFixed(1)}?smoothstep(${(HORIZON * -0.5).toFixed(1)},${(HORIZON * 3.5).toFixed(1)},ahead):1.);}
+export const FADE = `float traced(float miss,float ahead){return (1.-smoothstep(${(INNER * 0.42).toFixed(1)},${(INNER * 0.97).toFixed(1)},miss))*(length(uEye)<${INNER.toFixed(1)}?smoothstep(${(HORIZON * -0.5).toFixed(1)},${(HORIZON * 3.5).toFixed(1)},ahead):step(0.,ahead));}
   float left(vec3 p){vec3 e=p-uEye;float l=length(e),ahead=-dot(uEye,e)/l;return 1.-smoothstep(-100.,100.,l-ahead)*traced(sqrt(max(0.,dot(uEye,uEye)-ahead*ahead)),ahead);}`;
 
 const HOLE = {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './bodies.mjs'; // brings a stand-in for the graphics card
 
-const { canvas, renderer } = await import('../src/render/stage.js');
+const { canvas, renderer, shared } = await import('../src/render/stage.js');
 const card = { isBusy: false, SIGNALED: 1, getSyncParameter: () => (card.isBusy ? 0 : 1), fenceSync: () => ({}), deleteSync() {} };
 Object.assign(renderer, {
   setRenderTarget() {},
@@ -17,6 +17,8 @@ Object.assign(globalThis, { innerWidth: 1920, innerHeight: 1080, devicePixelRati
 const { startCube } = await import('../src/render/bake.js');
 const { drawPicture, dressPicture, resizePictures } = await import('../src/render/post.js');
 const { crispness, frameDrawn, keepPace, resetPace, resize, view } = await import('../src/render/quality.js');
+const { createWaking } = await import('../src/play/rules/waking.js');
+const { state } = await import('../src/play/state.js');
 
 test('a window may be as small as it likes', () => {
   // some browsers say 0 before the page has its place, and that must not end in "something went wrong"
@@ -73,4 +75,18 @@ test('the picture shrinks until a slow machine keeps up, and is sharpened whenev
   resize();
   assert.ok(view.share < 0.7);
   assert.ok(crispness() > 0);
+});
+
+test('the sky of a voyage is as light as its worlds are awake, whatever the voyage before was like', () => {
+  const silent = new Proxy({}, { get: () => () => {} });
+  const bodies = ['a', 'b'].map((id) => ({ id, awake: false, wake: 0 }));
+  const progress = { count: () => bodies.filter((body) => body.awake).length, share: () => progress.count() / bodies.length };
+  const waking = createWaking({ world: { bodies }, audio: silent, constellation: null, progress });
+  shared.uLife.value = 1; // everything was awake there
+  waking.restore();
+  assert.equal(shared.uLife.value, 0);
+  state.awake.add('b');
+  waking.restore();
+  assert.equal(shared.uLife.value, 0.5);
+  state.awake.clear();
 });

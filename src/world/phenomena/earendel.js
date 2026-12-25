@@ -6,10 +6,12 @@ import { createGlow } from './parts/glow.js';
 import { createGrains } from './parts/grains.js';
 import { addPart, createGroup, disposeGroup, keepOut } from './parts/space.js';
 
+const STAR = 64; // its radius
+
 export function earendel({ position, scale }, { random }) {
   const group = createGroup(position, scale);
   addPart(
-    new THREE.SphereGeometry(64, 64, 40),
+    new THREE.SphereGeometry(STAR, 64, 40),
     {
       vs: 'varying vec3 vN,vE,vW;void main(){vN=normal;vE=position-uEye;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fs: 'varying vec3 vN,vE,vW;void main(){vec3 n=normalize(vN);float w=VOL(n*.9+vec3(0.,uT*.005,0.)).r,g=w*.5+VOL(n*3.1-uT*.008).g*.32+VOL(n*9.7+w*.3+uT*.012).g*.18,v=clamp(-dot(n,normalize(vE)),0.,1.);SOLID(mix(vec3(.90,.17,.03),vec3(1.,.66,.30),smoothstep(.30,.70,g))*(.30+.70*sqrt(v))*1.8);}',
@@ -46,7 +48,7 @@ export function earendel({ position, scale }, { random }) {
     update(dt, eye) {
       drift.copy(eye).normalize().multiplyScalar(5);
     },
-    current: (p, out) => keepOut(p, 150, 190, out),
+    current: (p, out) => keepOut(p, { radius: 150, speed: 190, solid: STAR }, out),
     room: (p) => 450 + max(0, p.length() - 500),
     dispose: () => disposeGroup(group),
   };

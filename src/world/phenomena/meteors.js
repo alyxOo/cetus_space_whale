@@ -87,7 +87,7 @@ export function meteors({ scale }) {
         start.needsUpdate = go.needsUpdate = true;
       }
     },
-    /** for tests and for the finale */
+    /** for tests */
     begin() {
       clock = 0;
     },

@@ -6,13 +6,13 @@ import { byTier, shared } from '../../render/stage.js';
 import { createStone, TURN } from '../stone.js';
 import { createBeam } from './parts/beam.js';
 import { createGlow } from './parts/glow.js';
-import { addPart, createGroup, disposeGroup } from './parts/space.js';
+import { addPart, createGroup, disposeGroup, keepOut } from './parts/space.js';
 import { STONE } from './parts/stones.js';
 import { createTail } from './parts/tail.js';
 
 const SPEED = 165; // units a second
 const CORE = 38;
-const KEEP_OUT = CORE * 2.2; // nobody swims closer to the middle than that
+const SOLID = { radius: CORE * 2.2, speed: 160, solid: CORE * 1.3 }; // how it keeps you out, with the highest lumps on it
 const GAS = 7200; // how long the tails are
 const DUST = 5200;
 const QUIET = 12; // seconds outside of the tails, before coming back into one counts as another ride
@@ -105,7 +105,6 @@ export function comet({ path, start = 0, scale }, { random }) {
   });
   const jets = addJets(group);
 
-  const middle = v3();
   const flow = v3();
   let share = start % 1;
   let since = 0;
@@ -145,9 +144,7 @@ export function comet({ path, start = 0, scale }, { random }) {
         out.addScaledVector(velocity, min(1, depth * 2)).addScaledVector(away, 28 * blue);
         if (pale.depth > blue) out.addScaledVector(dust.along(pale.t, flow), 24 * pale.depth);
       }
-      const d = p.length();
-      if (d < KEEP_OUT) out.addScaledVector(middle.copy(p).divideScalar(max(d, 1)), 160 * (1 - d / KEEP_OUT));
-      return out;
+      return keepOut(p, SOLID, out);
     },
     room: (p) => 570 + max(0, min(p.length() - 700, gas.at(p).distance, dust.at(p).distance)),
     dispose: () => disposeGroup(group),
