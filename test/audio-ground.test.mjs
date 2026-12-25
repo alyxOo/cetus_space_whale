@@ -49,6 +49,34 @@ test('whoever slides over a ground is heard as long as it slides, each ground in
   assert.equal(sounding(), built, 'a loop was built twice');
 });
 
+/** what is left of samples behind a band pass filter of the sound card, as the standard describes it */
+function throughBand(samples, rate, { frequency, Q }) {
+  const turn = (2 * Math.PI * frequency.goal) / rate;
+  const wide = Math.sin(turn) / (2 * Q.goal);
+  let [x1, x2, y1, y2] = [0, 0, 0, 0];
+  return samples.map((x) => {
+    const y = (wide * (x - x2) + 2 * Math.cos(turn) * y1 - (1 - wide) * y2) / (1 + wide);
+    [x2, x1, y2, y1] = [x1, x, y1, y];
+    return y;
+  });
+}
+test('no ground is much louder or softer than the others', () => {
+  for (const pace of [1, 2.5]) {
+    const loud = GROUNDS.map((stuff) => {
+      const { card, sounds } = createDesk();
+      const before = card.sources.length;
+      sounds.scrape(stuff, { strength: 1, pace });
+      const [{ buffer, playbackRate, targets }] = card.sources.slice(before);
+      const samples = buffer.getChannelData(0);
+      const heard = throughBand(samples, (samples.length / buffer.duration) * playbackRate.goal, targets[0]);
+      const [[, level]] = targets[0].targets[0].gain.plan;
+      return 10 * Math.log10((level ** 2 * heard.reduce((sum, x) => sum + x * x, 0)) / heard.length); // decibels
+    });
+    const usual = [...loud].sort((a, b) => a - b)[GROUNDS.length >> 1];
+    loud.forEach((x, i) => assert.ok(Math.abs(x - usual) < 3.5, `${GROUNDS[i]} at pace ${pace}: ${(x - usual).toFixed(1)} decibels`));
+  }
+});
+
 test('no loop falls silent for a moment where it begins anew', () => {
   const { card, sounds } = createDesk();
   for (const stuff of ['sand', 'snow', 'ice', 'metal', 'leaves']) sounds.scrape(stuff, { strength: 1, rub: 1 });

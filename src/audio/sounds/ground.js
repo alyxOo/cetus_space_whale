@@ -124,7 +124,7 @@ const GROUNDS = {
   salt: { loop: 'crunch', pitch: 2700, loud: 0.34, body: 0.35, thump: 1900 },
   snow: { loop: 'crunch', pitch: 1150, loud: 0.42, body: 0.4, thump: 700 },
   leaves: { loop: 'rustle', pitch: 2900, loud: 0.34, body: 0.3, thump: 1500 },
-  ice: { loop: 'glide', pitch: 3400, loud: 0.36, body: 0.3, thump: 1700 },
+  ice: { loop: 'glide', pitch: 3400, loud: 0.22, body: 0.3, thump: 1700 },
   crystal: { loop: 'glide', pitch: 4300, loud: 0.26, body: 0.25, rings: 5, thump: 2600 },
   metal: { loop: 'grind', pitch: 1500, loud: 0.26, body: 0.35, thump: 1200 },
   water: { loop: 'rustle', pitch: 1300, loud: 0.3, body: 0.3, thump: 1400 },
