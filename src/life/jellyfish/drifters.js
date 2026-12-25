@@ -159,6 +159,7 @@ export function createDrifters(random, call, parent) {
         mesh.position.copy(eye);
         let n = 0;
         for (const jelly of shoal.list) {
+          jelly.home?.body?.own?.carry(jelly.position, dt); // its world turns, and it drifts along
           if (!jelly.home || jelly.position.distanceTo(eye) > SEEN) continue;
           swim(jelly, dt);
           for (const body of bodies) makeWay(jelly, body, dt);

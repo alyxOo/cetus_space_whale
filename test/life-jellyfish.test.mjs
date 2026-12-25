@@ -6,6 +6,7 @@ import './bodies.mjs'; // takes the place of the two modules that need a picture
 
 const { FLIGHT } = await import('../src/config.js');
 const { createJellyfish } = await import('../src/life/jellyfish.js');
+const { createSpin } = await import('../src/world/bodies/spin.js');
 
 const DT = 1 / 30;
 const SEEN = 2080; // units, up to here drifters are drawn. Siphonophores a little farther
@@ -64,6 +65,30 @@ test('near a world up is away from its ground, on every side of it', () => {
       assert.ok(axis.dot(position) > 0, `a ${name} swims toward the ground, you at ${x} ${y} ${z}`);
     }
   }
+});
+
+test('they live over the hills of a world and not in them, also while it turns', () => {
+  const radius = 2000;
+  const position = new Vector3();
+  const spin = createSpin({ radius }, { position, toSun: new Vector3(1, 0, 0) });
+  const p = new Vector3();
+  const ground = (at) => {
+    const { x, y, z } = spin.inward(p.copy(at)).setLength(radius);
+    return 140 * Math.sin(x / 170 + 1) * Math.cos(z / 190) * Math.cos(y / 210);
+  };
+  const s = dive({ bodies: [{ kind: 'planet', position, radius, ground, own: spin }], clouds: [] }, [0, 0, radius + 220]);
+  let looks = 0;
+  for (let t = 0; t < 150; t += DT) {
+    spin.turn(DT);
+    s.rest(DT);
+    if (t < 20 || Math.round(t / DT) % 60) continue;
+    for (const { name, position: at } of s.seen()) {
+      looks++;
+      const high = at.length() - radius - ground(at);
+      assert.ok(high > 0, `a ${name} is ${(-high).toFixed(0)} units deep in a hill after ${t.toFixed(0)} s`);
+    }
+  }
+  assert.ok(looks > 2000, `only ${looks} looks`);
 });
 
 test('a long song lights up those far away too, and nobody goes dark while it lasts', () => {

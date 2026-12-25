@@ -122,6 +122,7 @@ export function createSiphonophores(random, call, parent) {
     update(dt, eye, bodies) {
       for (const chain of chains) {
         const { mesh, uniforms, position } = chain;
+        chain.home?.body?.own?.carry(position, dt); // its world turns, and it drifts along
         mesh.visible = !!chain.home && position.distanceTo(eye) < SEEN;
         if (!mesh.visible) continue;
         position.addScaledVector(chain.along, SPEED * dt);

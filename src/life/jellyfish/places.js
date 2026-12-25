@@ -21,7 +21,8 @@ export function createSettler(world, places, random) {
     for (let i = 0; i < 10; i++) {
       if (place.body) {
         p.copy(eye).sub(place.position).normalize().add(random.ball(q).multiplyScalar(1.5)).normalize();
-        p.multiplyScalar(place.radius + random.span(low, high)).add(place.position);
+        const height = random.span(low, high) + (place.body.ground?.(q.copy(p).add(place.position)) ?? 0);
+        p.multiplyScalar(place.radius + height).add(place.position);
       } else random.ball(p).multiplyScalar(place.radius).add(place.position);
       const d = p.distanceTo(eye);
       if (d < SIGHT || d > FAR) continue;

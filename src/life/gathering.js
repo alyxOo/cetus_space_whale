@@ -5,7 +5,7 @@
  * @typedef {object} Place
  * @property {import('three').Vector3} position
  * @property {number} radius
- * @property {object} [body] the planet, if it is one
+ * @property {import('../world/bodies/record.js').Body} [body] the planet, if it is one
  *
  * @param {{ bodies: any[], clouds: Place[] }} world
  * @param {Place[]} landmarks
