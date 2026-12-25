@@ -34,6 +34,7 @@ const STANDINS = {
     import { createSurvey } from './survey.js';
     /** plain balls without hills, where the worlds of the voyage are */
     export async function createWorld(voyage, { awake }) {
+      if (standins.isBroken) throw new Error('no memory is left');
       const { start, clouds } = voyage;
       const bodies = voyage.bodies.map((spec, index) => {
         const { radius, ring } = spec;
@@ -88,6 +89,12 @@ export function hideTab(isHidden) {
   if (isHidden) locks.clear();
   for (const handler of listeners.visibilitychange) handler();
 }
+/** the graphics card takes the picture away */
+export function losePicture() {
+  for (const handler of listeners.webglcontextlost) handler({ preventDefault() {} });
+}
+/** the next voyage cannot be built */
+export const breakWorlds = () => (globalThis.standins.isBroken = true);
 async function lockScreen() {
   const lock = { release: () => locks.delete(lock) };
   locks.add(lock);

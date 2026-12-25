@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { texts } from '../src/data/texts.js';
-import { drawNext, events, game, hands, hideTab, locks, menus, placeOf, putOver, run, saved, sound } from './whole.mjs';
+import { breakWorlds, drawNext, events, game, hands, hideTab, locks, menus, placeOf, putOver, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
 
@@ -498,4 +498,14 @@ test('a voyage that was begun anew on another device begins anew here', async ()
   await game.start({ voyage: 'cetus', fresh: true });
   assert.equal(state.again, again + 2);
   game.leave();
+});
+
+// the last one, because nothing goes on after that
+test('a voyage that cannot be built ends with words about it, and not on the loading screen', async () => {
+  const { error } = console;
+  console.error = () => {}; // it is told there too
+  breakWorlds();
+  game.start({ voyage: 'solar' });
+  await shown('lost');
+  console.error = error;
 });

@@ -86,8 +86,19 @@ const rebuild = createRebuild({ ...seen, load, settle, helm, menus, audio });
 let voyages = 0; // how many were loaded so far
 let backstage = Promise.resolve(); // what still gets ready while the title is on the screen
 
-/** loads a voyage up to the title */
+/** loads a voyage up to the title. Without a picture nobody who waits for it goes on, and the words about that stay on the screen */
 async function load(id, seed) {
+  await build(id, seed).catch(giveUp);
+  if (lost) await new Promise(() => {});
+}
+/** the picture is lost, or a voyage could not be built */
+function giveUp(problem) {
+  if (problem) console.error(problem);
+  lost = true;
+  audio.sleep();
+  menus.show('lost');
+}
+async function build(id, seed) {
   busy = true;
   menus.show('loading');
   const began = performance.now();
@@ -327,28 +338,21 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', () => state.mode === 'play' && saveVoyage());
 canvas.addEventListener('webglcontextlost', (event) => {
   event.preventDefault();
-  lost = true;
   saveVoyage();
-  audio.sleep();
-  menus.show('lost');
+  giveUp();
 });
 
 (async () => {
-  try {
-    const before = lastVoyage();
-    state.species = before && isFriend(before.species) ? before.species : 'humpback';
-    await load(before?.voyage ?? 'cetus', before?.seed ?? 1);
-    menus.show('title');
-    canvas.classList.add('on');
-    rate.show(graphicsNow().rate);
-    requestAnimationFrame((time) => {
-      last = time;
-      frame(time);
-    });
-  } catch (error) {
-    console.error(error);
-    menus.show('lost');
-  }
+  const before = lastVoyage();
+  state.species = before && isFriend(before.species) ? before.species : 'humpback';
+  await load(before?.voyage ?? 'cetus', before?.seed ?? 1);
+  menus.show('title');
+  canvas.classList.add('on');
+  rate.show(graphicsNow().rate);
+  requestAnimationFrame((time) => {
+    last = time;
+    frame(time);
+  });
 })();
 
 // on its own page the game can be installed and played offline
