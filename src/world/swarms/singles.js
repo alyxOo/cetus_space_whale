@@ -134,8 +134,8 @@ export function createSingles(portions, parent, mark = 1) {
   function sortWild(eye, hunter) {
     for (let i = wild.crowd.n; i--;) {
       const k = wild.of[i];
-      // its portion is eaten, or only a light again
-      const isGone = k === NOBODY ? isOutOfSight(i, eye) : dressed[k] !== mark;
+      // its portion is eaten, or only a light again, or it has shrunk to nothing to make room
+      const isGone = k === NOBODY ? isOutOfSight(i, eye) : dressed[k] !== mark || (wild.shrinking.has(k) && wild.crowd.extra[i] <= 0);
       if (isGone) wild.leave(i);
       else if (mood[k] === HERDED) call(i);
       else if (mood[k] === DRAWN) drawIn(wild, i, hunter);
@@ -162,6 +162,7 @@ export function createSingles(portions, parent, mark = 1) {
   }
 
   const singles = {
+    mark,
     wild,
     ball,
     stream,
@@ -178,6 +179,7 @@ export function createSingles(portions, parent, mark = 1) {
     },
     clear() {
       for (const group of groups) group.crowd.n = 0;
+      wild.shrinking.clear();
       for (const picture of pictures) picture.clear();
     },
     /** From now on portion k is seen as animals. Returns false if there is no room for them out in the water */
@@ -190,10 +192,8 @@ export function createSingles(portions, parent, mark = 1) {
       dressed[k] = mark;
       return true;
     },
-    /** The animals of this swarm go and only its lights stay. Those in the ball or on their way into a mouth go on */
-    undress({ first, end }) {
-      for (let k = first; k < end; k++) if (mood[k] === FREE) dressed[k] = 0;
-    },
+    /** the portions whose animals shrink until only their light is left, because others need their room */
+    shrinking: wild.shrinking,
     shift: wild.shift,
     /** hunter: null if nobody is there */
     update(dt, eye, hunter) {
@@ -212,6 +212,8 @@ export function createSingles(portions, parent, mark = 1) {
       }
       if (hunter) stream.flow(habit, hunter, dt);
       findPortions();
+      // whoever is called or drawn in meanwhile grows again, whatever others need
+      for (const k of wild.shrinking) if (dressed[k] !== mark || mood[k] !== FREE) wild.shrinking.delete(k);
 
       owner = hunter;
       wildPicture.glide(late - STEP);

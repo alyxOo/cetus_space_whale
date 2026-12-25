@@ -24,6 +24,8 @@ export function createWild(most, portions) {
   const { x, y, z, hx, hy, hz, mx, my, mz, wx, wy, wz, fx, fy, fz, ax, ay, az } = crowd;
   const { want, speed, size, seed, pace, push, left, beat, stroke, extra, fear } = crowd;
   const { base, home, at } = portions;
+  /** the portions whose animals make room for others @type {Set<number>} */
+  const shrinking = new Set();
   const a = v3();
   let isLooking = false;
 
@@ -47,7 +49,7 @@ export function createWild(most, portions) {
     const growth = dt * APPEARS;
     for (let i = 0; i < crowd.n; i++) {
       const k = of[i];
-      extra[i] = min(1, extra[i] + growth);
+      extra[i] = clamp(extra[i] + (shrinking.has(k) ? -growth : growth));
       if ((left[i] -= dt) < 0) decide(i, habit);
       if (k === NOBODY) {
         // it got away. It belongs to nobody any more and swims off
@@ -122,6 +124,7 @@ export function createWild(most, portions) {
 
   return {
     ...group,
+    shrinking,
     /**
      * Puts the animals of a portion into the water around its place. They begin small and grow. Returns false if there is no room
      * @param {number} k  the portion
