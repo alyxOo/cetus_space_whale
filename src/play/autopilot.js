@@ -1,10 +1,11 @@
 // Swims by itself. It uses the same stick, the same song and the same calls as you do, and each species does what it does in the sea.
 // Here it decides who has the stick. For everything it can do there is a file in autopilot/: errand.js holds what it is up to and plans.js picks what
-// comes next, journey.js, worlds.js, landmarks.js and meetings.js carry it out. Fear and tricks come in between.
+// comes next, journey.js, worlds.js, landmarks.js and meetings.js carry it out. Fear, tricks and games with the ground and the sea come in between.
 import { clamp, cos, max, sin, TAU, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { createErrand } from './autopilot/errand.js';
 import { createEscape } from './autopilot/escape.js';
+import { createGames } from './autopilot/games.js';
 import { createJourney } from './autopilot/journey.js';
 import { createLandmarkVisit } from './autopilot/landmarks.js';
 import { createMeals } from './autopilot/meals.js';
@@ -24,12 +25,13 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
   const meals = createMeals({ swarms, phenomena, flight, ways });
   const errand = createErrand({ world, gates, flight, plans, meals });
   const tricks = createTricks({ flight, taps });
+  const games = createGames({ world, flight, ways, taps });
   const escape = createEscape({ flight, plans });
   const journey = createJourney({ world, phenomena, flight, ways, errand, meals });
   const meetings = createMeetings({ flight, ways, plans, errand, tricks, taps });
   /** what it does when it is there, for each kind of goal. Like the journey they have a step(dt, temper) that gives the stick */
   const visits = {
-    world: createWorldVisit({ world, flight, ways, plans, errand, meals }),
+    world: createWorldVisit({ world, flight, ways, plans, errand, meals, games }),
     sight: createLandmarkVisit({ phenomena, flight, ways, errand }),
     animal: meetings,
   };
@@ -62,6 +64,7 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
   /** round the rocks, and never too low */
   function takeCare(stick) {
     const safe = ways.past(stick);
+    if (games.current) return safe; // it knows what it is doing down there
     return flight.near && flight.altitude < LOW * flight.brisk && safe.y < 0.2 ? { ...safe, y: 0.35 } : safe;
   }
 
@@ -74,11 +77,13 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
     get scene() {
       if (tricks.current) return tricks.current === 'loop' ? 'go' : 'rest';
       if (errand.goal?.kind === 'animal') return 'meet';
+      if (games.current) return 'go';
       if (meals.swarm && !errand.isWaking && !escape.hunter) return 'eat';
       return errand.isThere ? 'look' : 'go';
     },
     start() {
       errand.goal = null;
+      games.stop();
       escape.calmDown();
       tricks.restart(chance.span(9, 16));
     },
@@ -88,6 +93,7 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
     /** you steer for a moment. It remembers what it was about to do */
     rest() {
       tricks.stop();
+      games.stop();
       escape.calmDown();
     },
     /** You let go again. thing: what you were heading for. Without it the old plan goes on, unless it lies behind you by now */
@@ -105,6 +111,7 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
     /** somebody picked a place in the logbook, or pointed at an animal */
     goTo(thing) {
       tricks.stop();
+      games.stop();
       if (thing.species) meetings.join(thing);
       else errand.goTo(thing, true);
     },
@@ -119,7 +126,10 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
       const temper = TEMPER[flight.animal.species];
       for (const clock of clocks) clock.tick(dt);
       if (!errand.goal || errand.goal.thing.gone || errand.goal.age > PATIENCE) errand.goOn();
-      if (escape.isAlarmed()) tricks.stop();
+      if (escape.isAlarmed()) {
+        tricks.stop();
+        games.stop();
+      }
       if (escape.hunter) return ways.past(escape.step(dt));
       meetings.greet(temper);
       if (tricks.current) return tricks.step(dt);
@@ -127,7 +137,7 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
       errand.check();
       const activity = errand.isThere ? visits[errand.goal.kind] : journey;
       const stick = activity.step(dt, temper);
-      if (tricks.nextIn <= 0 && !stick.sing && !(meals.swarm && flight.altitude < 60)) tricks.begin(temper, isBusy());
+      if (tricks.nextIn <= 0 && !games.current && !stick.sing && !(meals.swarm && flight.altitude < 60)) tricks.begin(temper, isBusy());
       return takeCare(weave(holdOn(stick), temper.weave, dt));
     },
   };

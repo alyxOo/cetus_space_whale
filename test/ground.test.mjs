@@ -68,7 +68,8 @@ const answers = () => new Promise((go) => setImmediate(go));
 /** a world with its sharp surface there. hill(x, y): the height of its ground in units, so many units to the right and above its north pole */
 async function openWorld(hill, how = 'usual') {
   Object.assign(card, { how, heights: (d) => redOf(d.z > 0 ? hill(d.x * R, d.y * R) : 0) });
-  const around = { sunAt: new Vector3(1e6, 0, 0), parent: new Group(), awake: true, marks: createMarks(), waves: createWaves() };
+  // it sleeps, so its water is frozen and as hard as its ground. Whoever dives into an open sea stands in sea.test.mjs
+  const around = { sunAt: new Vector3(1e6, 0, 0), parent: new Group(), awake: false, marks: createMarks(), waves: createWaves() };
   const body = createBody({ spec: SPEC, maps: null }, around);
   await body.paint();
   const world = { voyage: { edge: 1e9 }, bodies: [body], clouds: [], ...createSurvey([body], []) };

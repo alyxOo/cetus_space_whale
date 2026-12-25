@@ -63,5 +63,7 @@ export function createSpin(spec, { position, toSun, still = false }) {
     },
     /** takes a direction in space, or a way from the middle, into the space of the world */
     inward: (v) => v.applyQuaternion(back.copy(group.quaternion).invert()),
+    /** and out of it */
+    outward: (v) => v.applyQuaternion(group.quaternion),
   };
 }

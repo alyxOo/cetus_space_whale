@@ -9,8 +9,11 @@ import { camera } from '../render/stage.js';
 const VOICES = { galaxy: 'blackhole', pulsar: 'pulsar' };
 /** and worlds, by their kind or by their ground, see world/surfaces/ */
 const SOUNDS = { star: 'star', giant: 'wind', ice: 'ice', heart: 'ice' };
+const CARRIES = 4.5; // so many of its own heights away a geyser is still heard
+const LIFT = 0.8; // how much faster you are once it has thrown you up, see flight.boost
+const TREMBLES = 0.5; // and the ground shakes you from so close on, 1 is right at it
 
-export function createAmbience({ world, phenomena, flight, audio, hud }) {
+export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
   let mood = '';
   let calm = Infinity; // seconds since the mood last changed. A new voyage finds its own at once, or the finale of the last one would play on
   let recordAt = -1e9;
@@ -36,9 +39,35 @@ export function createAmbience({ world, phenomena, flight, audio, hud }) {
     }
   });
 
+  /** 0 to 1: how close a geyser or a volcano is, for the ear */
+  const closeTo = ({ place, high }) => clamp(1 - flight.animal.position.distanceTo(place) / (high * CARRIES));
+  world.vents?.on((event, vent) => {
+    const close = closeTo(vent);
+    if (event === 'ride') {
+      audio.lift();
+      hud.learned('ride');
+      view.shake(0.45);
+      flight.boost = Math.max(flight.boost, LIFT);
+    } else if (close > 0) {
+      if (event === 'rumble') audio.rumble(close, pan(vent.place));
+      else audio.eruption(vent.kind, close, pan(vent.place));
+      if (close > TREMBLES) view.shake((close - TREMBLES) * 0.7);
+    }
+  });
+  /** the roar of whatever blows, of each kind the loudest one */
+  function hearVents() {
+    const loudest = {};
+    for (const vent of world.vents?.list ?? []) {
+      const loud = closeTo(vent) * Math.sqrt(vent.power);
+      if (loud > (loudest[vent.kind]?.loud ?? 0.03)) loudest[vent.kind] = { loud, place: vent.place };
+    }
+    for (const [kind, { loud, place }] of Object.entries(loudest)) audio.near(kind, loud, pan(place));
+  }
+
   return {
     update(dt, mode) {
       const p = flight.animal.position;
+      hearVents();
       const { near, altitude } = flight;
       if (near && altitude < near.radius * 1.4) {
         const close = 1 - altitude / (near.radius * 1.4);

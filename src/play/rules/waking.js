@@ -11,6 +11,7 @@ import { pluralOf } from './names.js';
 const SPARKS = 150;
 const RINGS = 3;
 const FINALE = 9; // seconds until the finale if it was the last one
+const TELLS = { comers: 5, open: 11 }; // and until the news who comes to live there and what you can do there now
 
 /** onWake(world) is called after everybody has heard of it */
 export function createWaking({ world, flight, effects, audio, life, hud, view, constellation, progress, onWake }) {
@@ -50,7 +51,12 @@ export function createWaking({ world, flight, effects, audio, life, hud, view, c
     const comers = Object.entries(world.voyage.homes).filter(([, home]) => [home].flat().includes(id));
     const [species, home] = comers.find(([, only]) => only === id) ?? comers[0] ?? [];
     const tell = Array.isArray(home) ? news.stop : news.settle;
-    if (species) later(5, () => hud.say(tell(pluralOf(species), name)));
+    if (species) later(TELLS.comers, () => hud.say(tell(pluralOf(species), name)));
+  }
+
+  /** what you can do there now */
+  function tellWhatIsOpen({ deep, ice, stuff }) {
+    if (deep) later(TELLS.open, () => hud.say(news.thawed[ice ? 'ice' : stuff === 'gas' ? 'gas' : 'sea'], 5));
   }
 
   return {
@@ -65,7 +71,9 @@ export function createWaking({ world, flight, effects, audio, life, hud, view, c
       hud.flash('wake');
       hud.arrive(body.name, news.awake(body.name));
       tellWhoComes(body);
+      tellWhatIsOpen(body);
       life.homecoming(body);
+      world.vents?.celebrate(body, body.wakeFrom);
       onWake(body);
       saveVoyage();
       progress.check(FINALE);

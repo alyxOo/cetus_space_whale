@@ -1,4 +1,4 @@
-// Answers where the ground, the gas and the free space around a place are. Whoever swims asks this many times in every frame.
+// Answers where the ground, the water, the gas and the free space around a place are. Whoever swims asks this many times in every frame.
 import { abs, max, min, v3 } from '../core/math.js';
 import { SPREAD } from '../data/scale.js';
 import { gasAt } from '../render/gas.js';
@@ -11,25 +11,54 @@ const IN_CLOUD = 650 * SPREAD; // in a cloud: they slow you down, but they do no
 /** bodies: the worlds as bodies/record.js describes them, clouds: those of the voyage */
 export function createSurvey(bodies, clouds) {
   const from = v3();
+  const heightOf = (p, body) => p.distanceTo(body.position) - body.radius;
   /** units between p and the ground of a world. ground: which reading of it, see record.js */
   const heightOver = (p, body, ground) => {
-    const distance = p.distanceTo(body.position);
-    return distance - body.radius - (distance < body.radius * HILLS ? ground(p) : 0);
+    const height = heightOf(p, body);
+    return height - (height < body.radius * (HILLS - 1) ? ground(p) : 0);
   };
   /** for whoever asks for one place only. Beside a steep wall it is counted from the top of the wall, so that nobody swims into it */
   const altitude = (p, body) => heightOver(p, body, body.ground);
+
+  /** Is p in something that lets you in, or right above it? A world that sleeps is hard, and a shell of ice lets you in only where it is broken */
+  function isLetIn(p, body, ground) {
+    const { deep, wake, ice, roof } = body;
+    if (!deep || wake < 1) return false;
+    const height = heightOf(p, body);
+    if (height > body.radius * (HILLS - 1)) return false;
+    // whoever is lower than the middle of the shell has come from below
+    return !ice || height < (ground(p) + roof) / 2 || body.isOpen(p);
+  }
+  /** units between p and what stops a body below it. floor and ground: which reading of them */
+  const roomOver = (p, body, floor, ground) => (isLetIn(p, body, ground) ? heightOf(p, body) - floor(p) : heightOver(p, body, ground));
+
   return {
     altitude,
     /** just as you see it, for whoever swims so low that it touches the ground, and only around the eye. Elsewhere it is altitude() */
     exactAltitude: (p, body) => heightOver(p, body, body.exactGround),
-    /** units between p and what stops a body there, just as you see it. Below 0 it is inside */
-    exactRoom: (p, body) => heightOver(p, body, body.exactGround),
+    /**
+     * Units between p and what stops a body below it, just as you see it. Below 0 it is inside. The same as exactAltitude(), but in an open sea, in the clouds
+     * of a giant and under broken ice it is counted from the floor
+     */
+    exactRoom: (p, body) => roomOver(p, body, body.exactFloor, body.exactGround),
+    /** the same for whoever asks for one place only, as altitude() */
+    clearance: (p, body) => roomOver(p, body, body.floor, body.ground),
+    /** units between p and the ice above it. Below 0 it is inside. Everywhere else, and under a hole, there is nothing above you */
+    headroom(p, body) {
+      if (!body.ice || !isLetIn(p, body, body.exactGround) || body.isOpen(p)) return Infinity;
+      return body.roof - heightOf(p, body);
+    },
+    /**
+     * How deep p is in what one can dive into, an open sea, the clouds of a giant or the sea under a shell of ice, in units below the surface. Below 0 it is
+     * so far above it, and where nobody gets in it is -Infinity
+     */
+    sunk: (p, body) => (isLetIn(p, body, body.exactGround) ? body.level - heightOf(p, body) : -Infinity),
     /** the world whose ground is closest */
     nearest(p) {
       let best = bodies[0];
       let low = Infinity;
       for (const body of bodies) {
-        const height = p.distanceTo(body.position) - body.radius;
+        const height = heightOf(p, body);
         if (height < low) [low, best] = [height, body];
       }
       return best;

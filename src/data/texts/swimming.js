@@ -114,6 +114,23 @@ export const swimming = {
       gamepad: 'Press [Y] and it swims by itself',
     },
     talk: { any: 'This one is listening. Call it, then wait for its answer' },
+    /** what one can do with the ground, the sea and the ice of a world that is awake */
+    dive: {
+      keys: (flipped) => `This world lets you in. Dive with ${flipped ? '[S]' : '[W]'}`,
+      touch: 'This world lets you in. Tap down there to dive',
+      gamepad: 'This world lets you in. Dive with the left stick',
+    },
+    ram: { any: 'There is a sea under this ice. Dive at it as fast as you can, and it breaks' },
+    ride: {
+      keys: 'Hold [Space] close to a geyser. It answers, and it can throw you up',
+      touch: 'Hold Sing close to a geyser. It answers, and it can throw you up',
+      gamepad: 'Hold [A] close to a geyser. It answers, and it can throw you up',
+    },
+    rub: {
+      keys: 'Roll about down here with [Q] or [E]',
+      touch: 'Roll about down here with a curved arrow',
+      gamepad: 'Roll about down here with a shoulder button',
+    },
   },
 
   hud: {
@@ -162,6 +179,12 @@ export const swimming = {
     asleep: (world) => `${world} is asleep. Sing to it`,
     hungry: (world) => `${world} needs a fuller song. Eat something first`,
     awake: (world) => `${world} is awake`,
+    /** what has changed for you there: its sea, its clouds or its ice are frozen hard as long as it sleeps */
+    thawed: {
+      sea: 'The sea has thawed. You can dive in now',
+      gas: 'The clouds let you in now',
+      ice: 'The ice can be broken now, and there is a sea below',
+    },
     settle: (animals, world) => `${animals} are coming home to ${world}`,
     stop: (animals, world) => `${animals} rest at ${world} on their way`,
     visited: (world) => `${world} is in your logbook`,

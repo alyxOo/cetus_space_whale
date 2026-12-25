@@ -11,6 +11,7 @@ import { createIce } from './bodies/ice.js';
 import { createPhotographs } from './bodies/photographs.js';
 import { createRecord } from './bodies/record.js';
 import { createRelief } from './bodies/relief.js';
+import { createSea } from './bodies/sea.js';
 import { createSpin } from './bodies/spin.js';
 import { createWaking } from './bodies/waking.js';
 import { createRings, ringUniforms } from './rings.js';
@@ -51,10 +52,11 @@ const definesFor = (recipe, { clouds, air, ring, shell }) => ({
 export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves }) {
   const recipe = SURFACES[spec.surface];
   const lift = recipe.lift ?? 0;
-  const { deep = recipe.deep ?? 0, shell = recipe.shell ?? false } = spec;
   const air = createAir(spec.air);
   const record = createRecord(spec, { air: air.colour, awake });
   const { position, radius } = record;
+  const sea = createSea(spec, recipe, radius);
+  const { shell } = sea;
   const toSun = v3().copy(sunAt).sub(position).normalize();
   const spin = createSpin(spec, { position, toSun, still: recipe.still });
   parent.add(spin.group);
@@ -70,14 +72,16 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
       uEye: { value: spin.inward(toSun.clone()) }, // the side that always faces the star
       ...photographs?.uniforms,
     },
+    radius,
     lift,
-    deep: recipe.gas ? 0 : deep,
+    deep: recipe.gas ? 0 : sea.share,
     shell,
     photographs,
   });
   const ice = shell ? createIce({ radius, inward: spin.inward }) : null;
   const uniforms = {
     ...relief.uniforms,
+    ...sea.uniforms,
     ...ice?.uniforms,
     ...waking.uniforms,
     ...dome.uniforms,
@@ -95,6 +99,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   const defines = definesFor(recipe, { clouds: clouds.source, air: spec.air, ring: spec.ring, shell });
 
   const ground = add(new THREE.Mesh(dome.geometry, createGroundMaterial(recipe, { uniforms, defines })), 0, spin.group);
+  sea.draw({ uniforms, defines, geometry: dome.geometry, parent: spin.group });
   clouds.addShell({ uniforms, defines, geometry: dome.geometry, parent: spin.group });
   air.addShell(uniforms, radius, spin.group);
   const { stand, sense } = spin;
@@ -109,15 +114,25 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     inward: spin.inward,
     highest: lift * radius,
     stuff: spec.stuff ?? recipe.stuff,
-    deep: deep * radius,
+    ...sea.facts,
     ice,
-    isOpen: (p) => deep > 0 && record.wake >= 1 && (!ice || ice.openAt(toEye.copy(p).sub(position)) > 0),
+    isOpen: (p) => sea.share > 0 && record.wake >= 1 && (!ice || ice.openAt(toEye.copy(p).sub(position)) > 0),
     ring: rings && { inner: rings.inner, outer: rings.outer, axis: spin.axis },
     uniforms,
     ground: (p) => heightOf(relief.at, p),
     exactGround: (p) => heightOf(relief.exactAt, p),
-    floor: (p) => solidOf(relief.floorAt, p),
-    exactFloor: (p) => solidOf(relief.exactFloorAt, p),
+    own: {
+      group: spin.group,
+      inward: spin.inward,
+      outward: spin.outward,
+      height: (d) => relief.at(d) * radius,
+      isReady: relief.isReady,
+      readMask: relief.readMask,
+    },
+    floor: sea.floorFrom((p) => solidOf(relief.floorAt, p)),
+    exactFloor: sea.floorFrom((p) => solidOf(relief.exactFloorAt, p)),
+    /** the eye is in its sea, so the surface is seen from below */
+    dive: sea.show,
     paint: relief.paint,
     stream: relief.stream,
     finish: relief.finish,
@@ -127,6 +142,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
       spin.inward(toEye).normalize();
       waking.update(spin.group.quaternion);
       ground.geometry = dome.aim(toEye, distance);
+      sea.follow(ground.geometry);
       clouds.update(time, distance, ground.geometry, waking.uniforms.uWake.value > 0);
       relief.update(dt, distance / radius, toEye);
       ice?.update(dt);
@@ -134,7 +150,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
     },
     dispose() {
       ground.material.dispose();
-      for (const part of [relief, photographs, clouds, air, rings]) part?.dispose();
+      for (const part of [relief, photographs, clouds, air, rings, sea]) part?.dispose();
       parent.remove(spin.group);
     },
   });

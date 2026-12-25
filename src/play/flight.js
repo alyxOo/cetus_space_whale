@@ -58,7 +58,10 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
     effort: 0, // -1 braking .. 1 pushing off
     room: 400, // free space around it, in units
     near: null, // the closest world
-    altitude: Infinity, // above the ground of that world
+    altitude: Infinity, // above the ground of that world, or above its water
+    sunk: 0, // units below the surface of its sea or of its clouds
+    /** the world whose sea or whose clouds it is in, or null. It is in there as soon as half of it is @type {import('../world/bodies/record.js').Body | null} */
+    sea: null,
     level: 0, // 0 in open space, 1 close to the ground, where up means away from it
     up: UP.clone(),
     velocity: v3(),
@@ -77,9 +80,9 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
     get onBack() {
       return round(flight.animal.turnedGoal / PI) % 2 !== 0;
     },
-    /** inside a cloud */
+    /** inside a cloud, or in a sea */
     get under() {
-      return passages.under;
+      return passages.under || !!flight.sea;
     },
 
     /** it swims as this animal from now on, right where the last one was */
@@ -110,6 +113,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
       const near = world.nearest(p);
       flight.near = near;
       flight.altitude = near ? world.exactAltitude(p, near) : Infinity;
+      flight.sunk = near ? max(0, world.sunk(p, near)) : 0;
       flight.room = max(0, min(world.room(p), phenomena?.room(p) ?? Infinity, roomBeforeFood(p)));
       flight.level =
         near && near.kind !== 'star' ? 1 - smoothstep(near.radius * GROUND.near, near.radius * GROUND.far, flight.altitude) : 0;
@@ -194,9 +198,10 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
   /** forward, and with the currents. Over the ground straight on means round the world, so the nose follows the curve */
   function swimOn(dt) {
     const { animal, near, level, velocity } = flight;
-    velocity.copy(animal.forward).multiplyScalar(flight.speed);
-    const flow = phenomena?.current(animal.position, a.set(0, 0, 0));
-    if (flow?.lengthSq() > 0) velocity.add(flow);
+    a.set(0, 0, 0);
+    phenomena?.current(animal.position, a);
+    world.vents?.current(animal.position, a);
+    velocity.copy(animal.forward).multiplyScalar(flight.speed).add(a);
     animal.position.addScaledVector(velocity, dt);
     if (!near || level <= 0) return;
     a.subVectors(before, near.position).normalize();
