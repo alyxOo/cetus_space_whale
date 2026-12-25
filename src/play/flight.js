@@ -3,7 +3,7 @@
 import { Euler, Quaternion } from 'three';
 import { EDGE, FLIGHT } from '../config.js';
 import { abs, atan2, clamp, damp, exp, max, min, PI, round, smoothstep, TAU, UP, v3 } from '../core/math.js';
-import { buttRocks, slideAlongGround } from './flight/contact.js';
+import { createContact } from './flight/contact.js';
 import { facing } from './flight/facing.js';
 import { createPassages } from './flight/passages.js';
 
@@ -40,6 +40,7 @@ const b = v3();
  * Without phenomena, gates, rocks or swarms there is simply nothing of that kind in the sky
  */
 export function createFlight({ world, phenomena = null, gates = null, rocks = null, swarms = null, on }) {
+  const contact = createContact({ world, rocks, on });
   const passages = createPassages({ world, gates, phenomena, on });
   const { edge = EDGE } = world.voyage;
   const before = v3(); // where it was one step ago
@@ -66,10 +67,12 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
     velocity: v3(),
     cloud: 0, // how thick the gas around it is, 0..1
     /**
-     * the ground that it touches right now. strength: 0 not at all, 1 with its whole weight. place: where, on the ground, up: away from it
-     * @type {{ strength: number, place: import('three').Vector3, up: import('three').Vector3, body: import('../world/bodies/record.js').Body | null }}
+     * The ground that it touches right now. strength: 0 not at all, 1 with its whole weight. place: where, on the ground, up: away from it. stuff: what it is made
+     * of just there. hit: how fast it came down when it touched it last, in units a second. rub: 0 it slides on its belly, 1 it rolls about
+     * @type {{ strength: number, place: import('three').Vector3, up: import('three').Vector3, body: import('../world/bodies/record.js').Body | null,
+     *   stuff: import('../world/surfaces.js').Stuff, hit: number, rub: number }}
      */
-    touch: { strength: 0, place: v3(), up: v3(0, 1, 0), body: null },
+    touch: { strength: 0, place: v3(), up: v3(0, 1, 0), body: null, stuff: 'dust', hit: 0, rub: 0 },
     /** how fast it is close to things, 1 is a humpback. Small animals swim slower and are still the quicker ones for their size */
     brisk: 1,
     /** how far it is from the middle to the end of the sky */
@@ -100,6 +103,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
       animal.turned = animal.turnedGoal = round(animal.turnedGoal / TAU) * TAU;
       animal.axes();
       Object.assign(flight, { speed: START * flight.brisk, boost: 0, yaw: 0, lift: 0, rising: 0 });
+      Object.assign(flight.touch, { strength: 0, rub: 0 });
       passages.forget(flight);
       flight.look();
     },
@@ -138,8 +142,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
       speedUp(dt, stick);
       turnNose(dt, x, y, stick.fast);
       swimOn(dt);
-      slideAlongGround(flight, world, dt);
-      buttRocks(flight, rocks, on);
+      contact.step(dt, flight, stick);
       passages.step(dt, flight, before);
     },
   };

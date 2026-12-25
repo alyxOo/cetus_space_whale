@@ -133,6 +133,8 @@ export const audio = {
 
   /* ---------- where you are ---------- */
   inCloud: (inside) => engine?.muffle(inside),
+  inSea: (inside) => engine?.muffle(inside, true),
+  sea: sound('sea'),
   speed(v) {
     sounds?.speed(v);
     music?.drive(Math.log(Math.max(v, 60) / 60) / 4);
@@ -158,6 +160,8 @@ export const audio = {
   filterRush: sound('filterRush'),
   blow: once('blow'),
   splash: once('splash'),
+  plunge: once('plunge'),
+  breach: once('breach'),
   roll: once('roll'),
   bump: once('bump'),
   gate: once('gate'),

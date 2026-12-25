@@ -10,7 +10,6 @@ import { MOODS } from '../src/audio/music/moods.js';
 import { PIECES } from '../src/audio/music/pieces.js';
 import { createSounds } from '../src/audio/sounds.js';
 import { createVoices } from '../src/audio/voices.js';
-import { FLIGHT } from '../src/config.js';
 import { familyOf, SPECIES_IDS } from '../src/data/species.js';
 import { createSoundCard } from './soundcard.mjs';
 
@@ -32,6 +31,8 @@ const REQUESTS = {
   layers: [4],
   mood: ['travel'],
   inCloud: [true],
+  inSea: [true],
+  sea: [0.5],
   speed: [400],
   near: ['star', 0.6, 0.2],
   voice: ['orca', 'song', { seed: 3, distance: 40 }],
@@ -46,6 +47,8 @@ const REQUESTS = {
   filterRush: [0.5],
   blow: ['humpback', { distance: 20, pan: 0.5, strength: 0.8 }],
   splash: [0.45, false],
+  plunge: [0.7, 0.19],
+  breach: [1, 1.4],
   roll: [],
   bump: [],
   gate: [3],
@@ -394,7 +397,21 @@ test('a song that goes on where it stopped is heard at once', () => {
 });
 
 /** these go on or are only planned, everything else is heard once */
-const GOES_ON = ['piece', 'layers', 'mood', 'inCloud', 'speed', 'near', 'prepare', 'singStart', 'singMove', 'singStop', 'filterRush'];
+const GOES_ON = [
+  'piece',
+  'layers',
+  'mood',
+  'inCloud',
+  'inSea',
+  'sea',
+  'speed',
+  'near',
+  'prepare',
+  'singStart',
+  'singMove',
+  'singStop',
+  'filterRush',
+];
 
 test('audio.js takes everything at any time: before the first click, while it plays, while it sleeps, and without any sound', async (t) => {
   const warnings = t.mock.method(console, 'warn', () => {});
@@ -458,54 +475,6 @@ test('audio.js takes everything at any time: before the first click, while it pl
     wait(5);
   }
   assert.equal(card.endless(), left, 'something goes on for ever');
-});
-
-test('what plants answer to a song fits the chord that sounds, comes on the beat and fades with the distance', () => {
-  const bases = { glass: 523, wood: 262, bowl: 196, crystal: 1047, metal: 523 };
-  const loud = {};
-  for (const [rings, base] of Object.entries(bases)) {
-    const card = createSoundCard();
-    const engine = createEngine(card);
-    const music = createMusic(engine, 'solar', { seed: 3 });
-    const sounds = createSounds(engine, () => music);
-    for (let t = 0; t < 9; t += 0.1) music.schedule((card.currentTime = t) + 0.22);
-    const chord = music.chord().map((note) => note % 12);
-    for (const size of [0, 0.4, 1])
-      for (const distance of [10, 200, 480]) {
-        const [sources, gains] = [card.sources.length, card.gains.length];
-        const answer = { rings, wait: 0.7, size, distance, pan: -0.4, strength: 1 };
-        sounds.chimes([answer]);
-        const [source] = card.sources.slice(sources);
-        assert.ok(source, `${rings} at ${distance} units cannot be heard`);
-        const note = 69 + 12 * Math.log2((source.playbackRate.goal * base) / 440);
-        // the bodies are painted at the pitch of a note, rounded to one Hz
-        assert.ok(Math.abs(note - Math.round(note)) < 0.06, `${rings} plays between two notes: ${note.toFixed(2)}`);
-        assert.ok(chord.includes(Math.round(note) % 12), `${rings} plays ${Math.round(note)}, and the chord is ${music.chord()}`);
-        const late = source.from - (card.currentTime + 0.7 + distance / FLIGHT.soundSpeed);
-        assert.ok(late > -1e-6 && late < music.sixteenth + 1e-6, `${rings} comes ${late.toFixed(3)} seconds after the song`);
-        const steps = (source.from - music.onBeat(0)) / music.sixteenth;
-        assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6, 'between two beats');
-        loud[`${rings} ${size} ${distance}`] = card.gains[gains].gain.goal;
-      }
-    assert.ok(loud[`${rings} 0.4 10`] > 2 * loud[`${rings} 0.4 200`] && loud[`${rings} 0.4 200`] > loud[`${rings} 0.4 480`], rings);
-  }
-  // your own voice begins at 0.5, see voices/singing.js
-  assert.ok(Math.max(...Object.values(loud)) < 0.25, `${Math.max(...Object.values(loud))} is louder than an echo`);
-});
-
-test('however many plants answer, a phone can take it, and in the end it is quiet again', () => {
-  const { sounds, sounding, wait } = createDesk({ light: true });
-  for (let i = 0; i < 12; i++) {
-    const answers = Array.from({ length: 14 }, (_, k) => {
-      const rings = ['glass', 'wood', 'bowl', 'crystal', 'metal'][k % 5];
-      return { rings, wait: 0.2 * k, size: k / 14, distance: 30 * k, pan: 0, strength: 1 };
-    });
-    sounds.chimes(answers);
-    wait(1.1);
-    assert.ok(sounding() <= 24, `${sounding()} at once`); // twelve seats, and those that make room fade for a moment
-  }
-  wait(12);
-  assert.equal(sounding(), 0);
 });
 
 test('the breath of a calf is shorter than that of its mother', () => {

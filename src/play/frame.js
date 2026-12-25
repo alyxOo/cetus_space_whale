@@ -54,7 +54,7 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     const { flight } = trip();
     const animal = player();
     animal.speed = flight.speed;
-    animal.swim(dt, { yaw: flight.yaw, lift: flight.lift, fast: flight.fast, effort: flight.effort });
+    animal.swim(dt, { yaw: flight.yaw, lift: flight.lift, fast: flight.fast, effort: flight.effort, touch: flight.touch });
     animal.place();
   }
   function moveWorld(dt) {

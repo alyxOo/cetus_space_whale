@@ -35,6 +35,8 @@ jobs:
       - run: npm ci && npm install --no-save playwright
       - if: matrix.browser != 'chrome' # this one is there already
         run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: matrix.browser == 'firefox' # it is only heard where there is a sound card, so it gets one
+        run: sudo apt-get install -y pulseaudio && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink
       - run: npm run build -- --test
       - if: inputs.plays == ''
         run: $SCREEN node test/release.mjs
