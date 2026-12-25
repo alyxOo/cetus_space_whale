@@ -140,7 +140,7 @@ export function createMenus(handlers) {
   function refresh() {
     document.body.classList.toggle('calm', prefs.calm);
     title.drawSound();
-    if (['title', 'settings', 'graphics', 'pause'].includes(screens.open)) screens.redraw();
+    if (['title', 'settings', 'volume', 'graphics', 'pause'].includes(screens.open)) screens.redraw();
   }
 
   const actions = {
