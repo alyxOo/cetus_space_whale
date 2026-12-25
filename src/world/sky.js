@@ -25,15 +25,15 @@ vec4 paint(vec3 d){
   vec3 p=d*1.55+vec3(4.,1.,7.),s=normalize(uSunP+1e-4); // our own Sun stands right in the middle, and nothing has no direction
   vec3 q=vec3(fb(p+1.7,5),fb(p+9.2,5),fb(p+17.3,5)),r=vec3(fb(p*1.3+1.9*q+3.1,5),fb(p*1.3+1.9*q+8.4,5),fb(p*1.3+1.9*q+15.,5));
   float n=.5+.62*fb(p*1.15+2.3*r,7),f=pow(max(0.,1.-abs(fb(p*2.1+1.6*r+5.,6))),9.),sd=.5+.5*dot(d,s);
-  float off=dot(d,uBand),band=exp(-pow(off*2.3+.35*q.x,2.)),gas=smoothstep(.50,.98,n*(.70+.62*band));
+  float off=dot(d,uBand),band=exp(-pow(abs(off*2.3+.35*q.x),2.)),gas=smoothstep(.50,.98,n*(.70+.62*band));
   vec3 cool=mix(uCool[0],uCool[1],smoothstep(-.25,.35,r.y)),warm=mix(uWarm[0],uWarm[1],smoothstep(-.05,.45,r.z));
   vec3 c=mix(cool,warm,smoothstep(.30,.80,sd*.55+n*.55))*gas*(.55+.9*band);
   c+=warm*f*gas*.55;c+=vec3(.10,.07,.17)*band*(.20+.8*smoothstep(.35,.7,n))*.55;
   c*=1.-.86*smoothstep(.10,.46,fb(p*2.7+1.2*q+21.,6)+.10*band)*band; // dust lanes
   if(uNatural>0.){
     float core=max(dot(d,uCore),0.),bulge=pow(core,5.),wide=.16+.20*bulge,x=off+.05*q.x;
-    float light=exp(-x*x/(wide*wide))*(.30+.55*pow(.5+.5*dot(d,uCore),2.)+1.1*bulge),grains=.75+.5*fb(d*21.+3.,5)+.35*n;
-    float lane=smoothstep(-.02,.30,fb(d*vec3(3.1,3.1,3.1)+1.4*q+9.,8)+.30*exp(-pow((off+.012*r.x)/.055,2.))-.06)*exp(-pow(x/(wide*1.15),2.));
+    float light=exp(-x*x/(wide*wide))*(.30+.55*pow(abs(.5+.5*dot(d,uCore)),2.)+1.1*bulge),grains=.75+.5*fb(d*21.+3.,5)+.35*n;
+    float lane=smoothstep(-.02,.30,fb(d*vec3(3.1,3.1,3.1)+1.4*q+9.,8)+.30*exp(-pow(abs((off+.012*r.x)/.055),2.))-.06)*exp(-pow(abs(x/(wide*1.15)),2.));
     vec3 milk=mix(vec3(.30,.34,.46),vec3(.62,.50,.36),bulge*.9+.15)*light*grains*.40;
     milk=mix(milk,milk*vec3(.16,.10,.07),lane*.92);
     milk+=vec3(.55,.10,.13)*smoothstep(.30,.52,fb(d*6.3+30.,5))*light*.22;

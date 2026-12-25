@@ -75,7 +75,7 @@ export const narwhal = {
         h-=.030*exp(-r*r/.0008)*step(f,.3);
         h+=.010*exp(-r*r/.011)*step(f,.3);
         h+=lids(p)*.8;
-        h-=.012*exp(-pow((s-.145-.015*sin(f*5.))/.004,2.))*(1.-smoothstep(.55,.75,f));
+        h-=.012*exp(-pow(abs((s-.145-.015*sin(f*5.))/.004),2.))*(1.-smoothstep(.55,.75,f));
       }`,
     // uVar.x is its age: born grey, dark and spotted when grown, almost white when old
     colour: `

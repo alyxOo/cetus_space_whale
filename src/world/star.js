@@ -35,7 +35,7 @@ void main(){
   // asleep: embers under ash
   vec3 z=mix(vec3(.010,.008,.018),vec3(.085,.022,.040),smoothstep(.42,.72,h))+ambient(G,normalize(uSunP-vW))*.05+uAir*(.05+.20*uHum)*pow(1.-ndv,3.4);
   float n=VOL(P*.9+.2).r*.65+VOL(P*3.1).g*.35,d=acos(clamp(dot(P,uDir),-1.,1.))/3.14159+(n-.5)*.34,front=uWake*1.36-.18,on=1.-smoothstep(front-.030,front+.004,d);
-  c=mix(z,c,on)+exp(-pow((d-front)/.026,2.))*step(.002,uWake)*(1.-step(.999,uWake))*(uAir*1.8+vec3(.5,.25,.5));
+  c=mix(z,c,on)+exp(-pow(abs((d-front)/.026),2.))*step(.002,uWake)*(1.-step(.999,uWake))*(uAir*1.8+vec3(.5,.25,.5));
   SOLID(deep(c,vW));
 }`,
 };

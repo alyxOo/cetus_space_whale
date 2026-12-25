@@ -16,7 +16,7 @@ const LINES = {
   vs: `attribute vec3 aTo;attribute vec4 aKind;uniform float uLit[${NUMBERS}];varying vec4 vK;varying float vLong,vLit,vFar;void main(){vec3 p=mix(position,aTo,aKind.x);vLong=distance(position,aTo);float d=distance(p,cameraPosition),art=step(${FIGURE - 0.5},aKind.z);
           float w=max(7.,d*mix(.0017,.0021,art));vec3 s=normalize(cross(aTo-position,p-cameraPosition));vK=vec4(aKind.x,aKind.y,aKind.w,art);vLit=uLit[int(aKind.z+.5)];vFar=d;gl_Position=projectionMatrix*viewMatrix*vec4(p+s*aKind.y*w,1.);}`,
   fs: `varying vec4 vK;varying float vLong,vLit,vFar;void main(){if(vLit<.001)discard;float x=abs(vK.y),art=vK.w,head=step(vK.z,vLit);float f=pow(fract(vK.x*vLong/8400.-uT*.35),5.)*(1.-art);
-          vec3 c=mix(mix(vec3(.05,.62,1.),vec3(1.,.72,.42),f*.8),vec3(1.,.06,.34),art);float tip=exp(-pow((vK.z-vLit)*30.,2.))*(1.-step(.999,vLit));gl_FragColor=vec4(c*(exp(-x*x*7.)*(.40+f*1.6+art*.5)+tip*2.),head*(1.-x)*smoothstep(150.,1500.,vFar));}`,
+          vec3 c=mix(mix(vec3(.05,.62,1.),vec3(1.,.72,.42),f*.8),vec3(1.,.06,.34),art);float tip=exp(-pow(abs((vK.z-vLit)*30.),2.))*(1.-step(.999,vLit));gl_FragColor=vec4(c*(exp(-x*x*7.)*(.40+f*1.6+art*.5)+tip*2.),head*(1.-x)*smoothstep(150.,1500.,vFar));}`,
 };
 /** lit: how far each number has grown, 0..1 */
 function createLines(lit) {

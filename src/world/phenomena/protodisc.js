@@ -25,7 +25,7 @@ function dustWith(gaps) {
   const swept = gaps
     .map(
       ({ r, wide }) =>
-        `k*=1.-.94*exp(-pow((r-${r.toFixed(1)})/${wide.toFixed(1)},2.));k+=.35*exp(-pow((r-${(r + wide * 2).toFixed(1)})/${(wide * 0.5).toFixed(1)},2.));`,
+        `k*=1.-.94*exp(-pow(abs((r-${r.toFixed(1)})/${wide.toFixed(1)}),2.));k+=.35*exp(-pow(abs((r-${(r + wide * 2).toFixed(1)})/${(wide * 0.5).toFixed(1)}),2.));`,
     )
     .join('');
   // the inner dust goes round faster than the outer one, so every pattern winds up. Two of them take turns, and none is seen when it is wound up too far

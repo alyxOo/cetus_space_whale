@@ -21,8 +21,8 @@ Both carry the whole game inside, never go online and keep the progress on the d
 4. If you like them, give the version a tag:
 
    ```bash
-   git tag v2.2.0
-   git push origin v2.2.0
+   git tag v2.3.0
+   git push origin v2.3.0
    ```
 
    The same happens again, and at the end there is a draft under **Releases** with all files. Nobody else sees it.

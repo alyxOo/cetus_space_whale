@@ -13,7 +13,7 @@ const LIGHT = `uniform float uSing;vec4 curtain(vec3 k,float l){float sway=VOL(v
   if(near>0.)ray+=near*(VOL(vec3(k.x*.047+sway*3.,k.y*.06,uT*.04+k.z)).g-.5)*.7;if(far>0.)ray=mix(ray,.5+.6*(VOL(vec3(k.x*.0024+sway*.3,k.y*.05,uT*.011+k.z)).r-.5),far);float wide=VOL(vec3(k.x*.0011-uT*.006,k.z,uT*.009)).r,low=.05+.10*VOL(vec3(k.x*.004,k.z*2.,uT*.02)).g;
   float h=(k.y-low)/(1.-low),v=smoothstep(0.,.05,h)*pow(max(1.-h,1e-4),1.7+1.6*(1.-ray)),r=smoothstep(.34,.72,ray)*.85+.15;
   float run=pow(.5+.5*cos(k.x*.006-uT*3.2),6.)*uSing;vec3 c=mix(vec3(.05,1.,.42),vec3(.04,.55,.95),smoothstep(.10,.38,h));c=mix(c,vec3(.52,.10,1.),smoothstep(.32,.62,h));c=mix(c,vec3(1.,.06,.45),smoothstep(.58,.95,h));
-  return vec4(c*(v*r*smoothstep(.28,.62,wide)*(1.+uSing*.8+run*2.)+exp(-pow((h-.02)/.03,2.))*vec3(.3,1.,.6)*.5*smoothstep(.35,.6,wide)),1.);}`;
+  return vec4(c*(v*r*smoothstep(.28,.62,wide)*(1.+uSing*.8+run*2.)+exp(-pow(abs((h-.02)/.03),2.))*vec3(.3,1.,.6)*.5*smoothstep(.35,.6,wide)),1.);}`;
 /** near: 0..1, how close you are. player: its voice is what they answer, softly rising and falling */
 const flareUp = ({ uSing }, near, player, dt) => (uSing.value = damp(uSing.value, near * (player?.voice ?? 0), 2.2, dt));
 

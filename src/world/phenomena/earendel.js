@@ -31,7 +31,7 @@ export function earendel({ position, scale }, { random }) {
     radius: 5200,
     order: 5,
     parent: group,
-    fall: `exp(-pow((length(q-vec2(.62,-.50))-.80)/.012,2.))*smoothstep(.55,.0,abs(atan(q.y+.5,q.x-.62)-2.47))*vec3(1.,.13,.10)*(.10+.5*pow(VOL(vec3(q*4.,.2)).g,2.)+.8*exp(-pow((atan(q.y+.5,q.x-.62)-2.30)/.012,2.))+.8*exp(-pow((atan(q.y+.5,q.x-.62)-2.64)/.012,2.)))*smoothstep(900.,5000.,far)`,
+    fall: `exp(-pow(abs((length(q-vec2(.62,-.50))-.80)/.012),2.))*smoothstep(.55,.0,abs(atan(q.y+.5,q.x-.62)-2.47))*vec3(1.,.13,.10)*(.10+.5*pow(VOL(vec3(q*4.,.2)).g,2.)+.8*exp(-pow(abs((atan(q.y+.5,q.x-.62)-2.30)/.012),2.))+.8*exp(-pow(abs((atan(q.y+.5,q.x-.62)-2.64)/.012),2.)))*smoothstep(900.,5000.,far)`,
   });
   // dust that glows in its light and is blown outward, slowly
   const drift = v3();

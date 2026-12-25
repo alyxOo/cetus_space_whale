@@ -91,7 +91,7 @@ export const spermwhale = {
         h+=old*(1.-body)*.005*pow(max(0.,1.-abs(gn(p*vec3(5.,5.,1.4)))),3.);
         for(int i=0;i<4;i++){
           float k=float(i)-1.5;
-          h-=.020*exp(-pow((abs(p.x)-(.09+.10*abs(k))-.02*gn(p*3.))/.012,2.))*step(.8,f)*smoothstep(.285,.31,s)
+          h-=.020*exp(-pow(abs((abs(p.x)-(.09+.10*abs(k))-.02*gn(p*3.))/.012),2.))*step(.8,f)*smoothstep(.285,.31,s)
             *(1.-smoothstep(.36,.42,s+.02*k));
         } // short throat furrows
         // one blowhole, in front and on the left: a long S

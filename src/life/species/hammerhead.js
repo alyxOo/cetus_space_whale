@@ -129,7 +129,7 @@ export const hammerhead = {
         h-=.010*lips(s);
         h-=.040*slits(s,f,.30,.60);
         h+=.012*slits(s+.005,f,.30,.60);
-        h-=.0035*exp(-pow((f-.36)/.006,2.))*smoothstep(.26,.32,s);
+        h-=.0035*exp(-pow(abs((f-.36)/.006),2.))*smoothstep(.26,.32,s);
       }`,
     colour: `
       vec3 bronze=mix(vec3(.105,.088,.062),vec3(.165,.142,.105),smoothstep(-.4,.4,n1+.25*n2)),grey=vec3(.105,.108,.108),

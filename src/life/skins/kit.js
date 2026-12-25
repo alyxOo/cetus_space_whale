@@ -83,8 +83,8 @@ export const KIT = `
   float lids(vec3 p){
     float r=length((p.zy-uEyeAt.zy)*vec2(1.,1.35))/uEyeSize;
     r+=.14*gn(p*3.)+.05*gn(p*9.);
-    return (-.078*exp(-pow((r-1.42)/.13,2.))+.032*exp(-pow((r-1.85)/.13,2.))*smoothstep(-.1,.4,gn(p*2.2+5.))
-      -.03*exp(-pow((r-2.35)/.14,2.)))*uEyeSize*step(uEyeAt.x*.3,abs(p.x));
+    return (-.078*exp(-pow(abs((r-1.42)/.13),2.))+.032*exp(-pow(abs((r-1.85)/.13),2.))*smoothstep(-.1,.4,gn(p*2.2+5.))
+      -.03*exp(-pow(abs((r-2.35)/.14),2.)))*uEyeSize*step(uEyeAt.x*.3,abs(p.x));
   }
   // gill slits: x is where along the body, y how far they reach over the skin
   float slits(float s,float f,float top,float low){

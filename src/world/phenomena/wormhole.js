@@ -54,7 +54,7 @@ function createMouth(at, tunnel, random) {
   createGlow({
     radius: RADIUS * 3,
     parent: mouth,
-    fall: '(exp(-pow((r*3.-1.03)/.05,2.))*1.5+exp(-max(r*3.-1.,0.)*3.2)*.34*step(.333,r))*mix(vec3(.15,.70,1.),vec3(1.,.14,.60),.5+.5*sin(a*2.+uT*.35))*(.6+.8*VOL(vec3(cos(a)*.8,sin(a)*.8,r*2.-uT*.06)).g)',
+    fall: '(exp(-pow(abs((r*3.-1.03)/.05),2.))*1.5+exp(-max(r*3.-1.,0.)*3.2)*.34*step(.333,r))*mix(vec3(.15,.70,1.),vec3(1.,.14,.60),.5+.5*sin(a*2.+uT*.35))*(.6+.8*VOL(vec3(cos(a)*.8,sin(a)*.8,r*2.-uT*.06)).g)',
   });
   // light that spirals in
   createStream(byTier(160, 320, 520), random, {

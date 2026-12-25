@@ -85,10 +85,10 @@ export const dolphin = {
         float r=length(vec2(p.x*.62,p.z-uHole.y-.55*p.x*p.x*4.));
         h-=.026*exp(-r*r/.0007)*step(f,.3);
         h+=.009*exp(-r*r/.010)*step(f,.3);
-        h-=.020*exp(-pow((s-.0565-.010*(1.-f*2.))/.0030,2.))*(1.-smoothstep(.36,.46,f));
+        h-=.020*exp(-pow(abs((s-.0565-.010*(1.-f*2.))/.0030),2.))*(1.-smoothstep(.36,.46,f));
         h+=lids(p)*.8;
         h-=.0022*rake(p,1.4,.11,.45);
-        if(young>.5)for(int i=0;i<5;i++)h-=.010*exp(-pow((s-.30-.075*float(i)-.02*sin(f*4.))/.004,2.))*(1.-smoothstep(.6,.8,f));
+        if(young>.5)for(int i=0;i<5;i++)h-=.010*exp(-pow(abs((s-.30-.075*float(i)-.02*sin(f*4.))/.004),2.))*(1.-smoothstep(.6,.8,f));
       }`,
     // uVar: how dark, how strong the cape, tooth marks, how pink the belly
     colour: `
@@ -99,9 +99,9 @@ export const dolphin = {
       flank=mix(flank,vec3(.062,.069,.083),young);
       float t=.35;
       if(part<.5){
-        float edge=.17+.115*exp(-pow((s-.47)/.16,2.))+.05*exp(-pow((s-.10)/.07,2.));
+        float edge=.17+.115*exp(-pow(abs((s-.47)/.16),2.))+.05*exp(-pow(abs((s-.10)/.07),2.));
         float back=1.-smoothstep(edge-.05,edge+.07,f+.05*n1+.02*n2),
-          low=smoothstep(.62,.80,f+.05*n1+.12*smoothstep(.6,.85,s)*-1.+.06*exp(-pow((s-.25)/.08,2.)));
+          low=smoothstep(.62,.80,f+.05*n1+.12*smoothstep(.6,.85,s)*-1.+.06*exp(-pow(abs((s-.25)/.08),2.)));
         c=mix(flank,cape,back*mix(.55,1.,uVar.y));
         c=mix(c,pale,low*.92);
         c=mix(c,mix(cape*1.2,pale*.86,smoothstep(.50,.60,f)),1.-smoothstep(.056,.070,s)); // the upper beak is dark, the lower one pale
@@ -110,9 +110,9 @@ export const dolphin = {
         vec2 A=vec2(.062,.42),B=vec2(.126,.485),d=B-A;
         float k=clamp(dot(q-A,d)/dot(d,d),0.,1.);
         c=mix(c,cape*.8,(1.-smoothstep(.006,.022,length((q-A-d*k)*vec2(1.,.45))))*.55);
-        c=mix(c,flank*1.35,exp(-pow((f-.30-s*.6)/.05,2.))*smoothstep(.10,.16,s)*(1.-smoothstep(.22,.30,s))*.5);
+        c=mix(c,flank*1.35,exp(-pow(abs((f-.30-s*.6)/.05),2.))*smoothstep(.10,.16,s)*(1.-smoothstep(.22,.30,s))*.5);
         if(young>.5)for(int i=0;i<5;i++)c=mix(c,vec3(.17,.18,.20),
-          exp(-pow((s-.30-.075*float(i)-.02*sin(f*4.))/.0065,2.))*(1.-smoothstep(.6,.8,f))*.85);} // folds from lying curled up before birth
+          exp(-pow(abs((s-.30-.075*float(i)-.02*sin(f*4.))/.0065),2.))*(1.-smoothstep(.6,.8,f))*.85);} // folds from lying curled up before birth
       else c=mix(cape,flank,under*.7);
       float sc=rake(p,1.4,.11,.45*uVar.z+.08)+.5*rake(p+13.,2.2,.12,.35*uVar.z);
       c=mix(c,vec3(.22,.235,.26),clamp(sc,0.,1.)*(part<.5?.6:.25)*(1.-young));

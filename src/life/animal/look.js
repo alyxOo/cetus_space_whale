@@ -106,10 +106,10 @@ const SKIN = `
     float r=length(h),mouthing=mix(.30,1.,uBlow);
     float dark=1.-smoothstep(mouthing*.75,mouthing,r);
     c=mix(c,vec3(.012,.005,.008),dark*smoothstep(.0,.25,uBlow+.12));
-    N=normalize(N+(T*h.x+B*h.y)*.4*uBlow*exp(-pow((r-mouthing)*3.,2.)));
+    N=normalize(N+(T*h.x+B*h.y)*.4*uBlow*exp(-pow(abs((r-mouthing)*3.),2.)));
   }
   // the fold where a fin leaves the body. Behind, the two halves of the tail run into each other without one
-  if(part>.5&&part<3.5&&uKind<1.5)ao*=1.-.30*exp(-pow((vI.z-.07)/.05,2.))*smoothstep(0.,.05,vI.z)
+  if(part>.5&&part<3.5&&uKind<1.5)ao*=1.-.30*exp(-pow(abs((vI.z-.07)/.05),2.))*smoothstep(0.,.05,vI.z)
     *(part>1.5&&part<2.5?1.-smoothstep(.25,.6,vI.w):1.);`;
 
 const MOUTH = `
@@ -180,7 +180,7 @@ const GLOW = `
     vec3 g=mix(cy,vec3(1.,.55,.75),fract(z.z*13.))*on*up*(exp(-d*d/(r*r*.07))*1.1+exp(-d*d/(r*r*1.2))*.05)*smoothstep(.16,.30,part<.5?s:1.)
       *(.25+.35*(.5+.5*sin(uT*1.4+z.z*60.)))*(.5+1.5*uSing);
     float along=part>.5&&part<1.5?.34+vI.z*.30:part>1.5&&part<2.5?.95+vI.z*.12:s; // out into the side fins and the tail. All others are lit as it passes
-    g+=mix(cy,pk,clamp(s,0.,1.))*exp(-pow((along-uPulse)*11.,2.))*.30*(.25+pow(1.-nv,2.));
+    g+=mix(cy,pk,clamp(s,0.,1.))*exp(-pow(abs((along-uPulse)*11.),2.))*.30*(.25+pow(1.-nv,2.));
     o+=g*uLight*uGlow;
   }`;
 
