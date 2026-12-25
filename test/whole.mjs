@@ -47,7 +47,8 @@ const STANDINS = {
         ...{ voyage, bodies, clouds, group: standins.group(), first: [], sky: { size: { value: 1 } } },
         ...{ sun: voyage.sun, start: { position: v3().copy(start.position), lookAt: v3().copy(start.lookAt) } },
         ...{ ...createSurvey(bodies, clouds), openNext: async () => false, dive: () => null, echo: () => [], update() {}, dispose() {} },
-        ...{ waves: { send() {} }, marks: { add() {}, shade() {} }, vents: { list: [], clouds: () => [], on() {}, current() {}, celebrate() {} } },
+        ...{ waves: { send() {} }, marks: { add() {}, shade() {} } },
+        vents: { list: [], clouds: () => [], on() {}, current: (p, push) => push, celebrate() {} },
       };
     }`,
   '/src/world/effects.js': `const trails = () => ({ fill() {}, set() {}, step() {}, shift() {} });
@@ -142,7 +143,11 @@ function take(what) {
 }
 /** the menus: which one is open, and what they can ask the game for */
 export const menus = {
-  ...{ open: null, handlers: null, show: (name) => (menus.open = name), hide: () => (menus.open = null) },
+  ...{ open: null, tab: null, handlers: null, show: (name) => (menus.open = name), hide: () => (menus.open = null) },
+  showSettings: (tab) => Object.assign(menus, { open: 'settings', tab }),
+  get isListening() {
+    return menus.open === 'settings' && menus.tab === 'sound';
+  },
   ...{ progress() {}, refresh() {}, setVoyage() {} },
 };
 const silent = new Proxy(audio, { get: (known, name) => known[name] ?? (() => 0) });

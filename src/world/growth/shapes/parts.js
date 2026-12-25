@@ -13,26 +13,29 @@ export const dice = (n) => {
   return x - Math.floor(x);
 };
 
+const LARGE = 0.01; // shares of the height of a plant. Whatever is smaller is always drawn as a round light
+
 /**
  * A drop that shines, longer than it is wide. From farther away it is only a round light. r: its radius, long: how many times as high as wide
  * @param {Shape} s @param {Point} at
  * @param {{ r: number, long?: number, flex: number, phase: number, lamp?: number }} look
  */
 export function lampAt(s, [x, y, z], { r, long = 1.6, flex, phase, lamp = 1 }) {
-  if (s.fine < 3) return s.spark([x, y, z], r * (0.5 + 0.5 * long) * 1.15, { flex, phase, lamp });
+  if (s.fine < 3 || r < LARGE) return s.ball([x, y, z], r * (0.5 + 0.5 * long) * 1.15, { flex, phase, lamp });
   const outline = (u, v) => {
     const a = u * Math.PI;
     const wide = r * sin(a) * (0.62 + 0.38 * u); // pointed above, round below
     return /** @type {Point} */ ([x + cos(v * TAU) * wide, y + cos(a) * r * long, z + sin(v * TAU) * wide]);
   };
-  s.sheet(outline, [4, 7], (u) => ({ part: PART.lamp, flex, lamp, phase, shade: 0.6 + 0.4 * u }));
+  s.sheet(outline, [6, 9], (u) => ({ part: PART.lamp, flex, lamp, phase, shade: 0.6 + 0.4 * u }));
 }
 
 /** the outline of a long leaf along its length, 0 to 1: narrow at its root and pointed at its tip */
 const outline = (u) => 0.1 + 0.9 * sin(Math.PI * min(1, 0.08 + 0.88 * max(0, u) ** 0.75)) ** 0.85;
 
 /**
- * One long leaf that rises, arches over and hangs down at its end. If it is a feather it has leaflets on both sides, else it is one blade
+ * One long leaf that rises, arches over and hangs down at its end. If it is a feather it has leaflets on both sides, which the shader cuts out of it, see
+ * skins.js. Else it is one blade
  * @param {Shape} s
  * @param {object} leaf
  * @param {Point} leaf.root  where it begins
@@ -49,79 +52,55 @@ const outline = (u) => 0.1 + 0.9 * sin(Math.PI * min(1, 0.08 + 0.88 * max(0, u) 
  * @param {number} [leaf.shade]  how much of the sky it sees
  * @param {number} [leaf.part]  what it is made of, else it is a leaf
  * @param {boolean} [leaf.hard]  it does not bend at all
+ * @param {number} [leaf.pieces]  into how many pieces it is cut along its length, compared with a large leaf
  */
 export function frond(s, leaf) {
   const { root, turn, long, rise, droop, wide, phase, pairs = 0, fold = 0.45, sweep = 0.4 } = leaf;
-  const { stiff = 0, shade = 1, part = PART.frond, hard = false } = leaf;
+  const { stiff = 0, shade = 1, part = pairs ? PART.feather : PART.frond, hard = false, pieces = 1 } = leaf;
   const away = /** @type {Point} */ ([cos(turn), 0, sin(turn)]);
   const side = /** @type {Point} */ ([-sin(turn), 0, cos(turn)]);
-  const cuts = 24;
-  const line = [root]; // its middle, bent more and more
-  const angles = Array.from({ length: cuts }, (_, i) => rise - droop * ((i + 0.5) / cuts) ** 1.3);
-  for (const angle of angles) line.push(add3(add3(line.at(-1), away, (cos(angle) * long) / cuts), [0, 1, 0], (sin(angle) * long) / cuts));
-  const at = (u) => {
-    const x = max(0, min(1, u)) * cuts;
-    const i = min(cuts - 1, x | 0);
-    return add3(line[i], add3(line[i + 1], line[i], -1), x - i);
-  };
-  /** at a right angle to it, away from the ground */
-  const upAt = (u) => {
-    const angle = angles[min(cuts - 1, max(0, u * cuts) | 0)];
-    return add3([0, cos(angle), 0], away, -sin(angle));
-  };
-  const look = (u, more = 0) => ({
-    ...{ part, lamp: 1, phase },
-    flex: hard ? 0 : stiff + (1 - stiff) * 0.55 * u * u + more,
+  const isFeather = pairs > 0 && s.fine > 0;
+  const steps = max(2, Math.round(pieces * (isFeather ? s.pick(11, 8, 5, 0) : s.pick(9, 6, 3, 2))));
+  const across = isFeather && s.fine > 2 ? [-1, -0.5, 0, 0.5, 1] : [-1, 0, 1];
+  // whole pairs, and behind the point how far the leaflets are swept, as a share of the length of the leaf
+  const lamp = isFeather ? pairs + min(0.9, (sweep * wide) / long) : pairs ? 0 : 1;
+
+  /** its middle line, bent more and more, and the way it runs @type {{ place: Point, angle: number }[]} */
+  const line = [{ place: root, angle: rise }];
+  for (let i = 0; i < steps; i++) {
+    const angle = rise - droop * ((i + 0.5) / steps) ** 1.3;
+    const place = add3(add3(line[i].place, away, (cos(angle) * long) / steps), [0, 1, 0], (sin(angle) * long) / steps);
+    line.push({ place, angle: rise - droop * ((i + 1) / steps) ** 1.3 });
+  }
+  const look = (u) => ({
+    ...{ part, lamp, phase },
+    flex: hard ? 0 : stiff + (1 - stiff) * 0.55 * u * u,
     shade: shade * (0.45 + 0.55 * u),
   });
-  /** a point beside its middle. far: how far, way: -1 or 1, ahead: toward the tip */
-  const beside = (u, way, far, ahead = 0) => {
-    const angle = angles[min(cuts - 1, max(0, u * cuts) | 0)];
-    const place = add3(add3(at(u), side, way * far * cos(fold)), upAt(u), -far * sin(fold));
-    return add3(add3(place, away, cos(angle) * ahead), [0, 1, 0], sin(angle) * ahead);
-  };
-  const normalAt = (u, way) => unit3(add3(upAt(u), side, way * 0.45));
-
-  if (!pairs || !s.fine) return blade(s, { steps: s.pick(9, 6, 3, 2), at, upAt, beside, normalAt, look, wide });
-  // a ladder of leaflets: each one stands on a piece of the middle line, so there are no gaps between them
-  const count = Math.ceil(pairs * s.pick(1, 0.7, 0.36, 0));
-  const step = 0.93 / count;
-  let here = s.corner(at(0.07), upAt(0.07), 0.07, 0, look(0.07));
-  s.thread(
-    (u) => at(u * 0.96),
-    (u) => 0.011 * long * (1 - 0.85 * u),
-    s.pick(12, 7, 4, 2),
-    (u) => ({ ...look(u), lamp: 0.12 }),
-  );
-  for (let i = 0; i < count; i++) {
-    const [u, next] = [0.07 + i * step, 0.07 + (i + 1) * step];
-    const last = here;
-    here = s.corner(at(next), upAt(next), next, 0, look(next));
-    const far = wide * outline(u + step / 2);
-    for (const way of [-1, 1]) {
-      const tip = s.corner(beside(next, way, far, far * sweep), normalAt(u, way), u + step / 2, way, look(u, 0.02));
-      if (s.fine < 3) {
-        s.triangles(last, here, tip);
-        continue;
-      }
-      // close by they are rounder: wide in the middle and pointed at the end
-      const low = s.corner(beside(u - step * 0.12, way, far * 0.52, far * sweep * 0.45), normalAt(u, way), u, way * 0.5, look(u));
-      const high = s.corner(beside(next, way, far * 0.56, far * sweep * 0.5), normalAt(u, way), next, way * 0.5, look(u));
-      s.triangles(last, low, tip, last, tip, high, last, high, here);
-    }
-  }
-}
-
-/** a leaf without leaflets, three corners across: its middle is a fold */
-function blade(s, { steps, at, upAt, beside, normalAt, look, wide }) {
-  const first = s.corner(at(0), upAt(0), 0, 0, look(0));
-  for (let i = 1; i < steps; i++) {
+  line.forEach(({ place, angle }, i) => {
     const u = i / steps;
-    for (const way of [-1, 0, 1]) s.corner(way ? beside(u, way, wide * outline(u)) : at(u), normalAt(u, way), u, way, look(u));
-    const k = first + 1 + (i - 1) * 3;
-    if (i === 1) s.triangles(first, k, k + 1, first, k + 1, k + 2);
-    else s.triangles(k - 3, k, k + 1, k - 3, k + 1, k - 2, k - 2, k + 1, k + 2, k - 2, k + 2, k - 1);
+    const up = add3([0, cos(angle), 0], away, -sin(angle)); // at a right angle to it, away from the ground
+    const isEnd = i === 0 || i === steps;
+    for (const way of isEnd ? [0] : across) {
+      const far = wide * outline(u) * way;
+      const down = fold * (0.55 + 0.45 * Math.abs(way)); // the farther from the middle, the more it hangs
+      const at = add3(add3(place, side, far * cos(down)), up, -Math.abs(far) * sin(down));
+      s.corner(at, unit3(add3(up, side, way * (0.25 + 0.5 * fold))), u, way, look(u));
+    }
+  });
+  join(s, steps, across.length);
+}
+/** the triangles between the rows of a leaf that has just been drawn: one corner at each end, and so many in each row between them */
+function join(s, steps, wide) {
+  const tip = s.count() - 1;
+  const first = tip - 1 - (steps - 1) * wide;
+  const row = (i) => first + 1 + (i - 1) * wide;
+  for (let k = 0; k < wide - 1; k++) {
+    s.triangles(first, row(1) + k, row(1) + k + 1);
+    for (let i = 1; i < steps - 1; i++) {
+      const [a, b] = [row(i) + k, row(i + 1) + k];
+      s.triangles(a, b, b + 1, a, b + 1, a + 1);
+    }
+    s.triangles(row(steps - 1) + k, tip, row(steps - 1) + k + 1);
   }
-  const tip = s.corner(at(1), upAt(1), 1, 0, look(1));
-  s.triangles(tip - 3, tip, tip - 2, tip - 2, tip, tip - 1);
 }

@@ -15,6 +15,7 @@ const HEALED = CLOSED + LASTS.scar;
 const BLOWS = { least: 0.25, each: 0.34, forgets: 25, places: 4 };
 const RIM = 0.07; // the water stands at least so many thicknesses of the shell below the rim, and
 const WELLS_TO = 0.012; // so far below it at the end
+const LOOKS = 0.7; // seconds until it looks again how high the rim is. The heights around the eye may have come only now, and they are finer
 
 /** Shader code for bodies/ground.js. head: uniforms and functions. code: runs before the recipe. look: after it, and may change alb, rough, gloss, glow and fine */
 export const ICE = {
@@ -68,6 +69,7 @@ export function createIce({ radius, level, roof, heightAt, isAwake, inward }) {
     uOutline: { value: REACH },
     uHoles: { value: 0 }, // 0: there is none
   };
+  let looksIn = LOOKS;
   let parts = []; // what is drawn of them
   let floes = null;
   const d = v3();
@@ -196,13 +198,16 @@ export function createIce({ radius, level, roof, heightAt, isAwake, inward }) {
       for (const blow of blows) blow.age += dt;
       if (!uniforms.uHoles.value) return;
       let left = 0;
+      looksIn -= dt;
       holes.forEach((hole, i) => {
         if (hole.age > HEALED) return;
         hole.age += dt;
+        if (looksIn < 0 && hole.wide > 0) hole.rim = lowestRim(hole, hole.full);
         grow(hole, i);
         if (hole.age <= HEALED) left++;
       });
       uniforms.uHoles.value = left;
+      if (looksIn < 0) looksIn = LOOKS;
       for (const part of parts) part.update(dt, holes);
     },
     dispose() {

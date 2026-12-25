@@ -112,12 +112,6 @@ async function findSpot(crop) {
     if (own.length > 25) break;
   }
   const { up } = best;
-  // paint what is around it finely
-  const local = up.clone().applyQuaternion(body.own.group.quaternion.clone().invert());
-  const faces = [0, 1, 2].flatMap((axis) =>
-    Math.abs(local.getComponent(axis)) > 0.5 ? [axis * 2 + (local.getComponent(axis) < 0 ? 1 : 0)] : [],
-  );
-  if (options.sharp !== '0' && !spots.size) await body.finish(faces);
   spots.set(crop, up);
   console.log(`crop ${crop}: ${best.many} around the spot`);
   return up;
@@ -164,10 +158,22 @@ async function see(name, from, at, { up, fov = 56 }) {
 const wanted = (options.views ?? 'low,wide,close0')
   .split(',')
   .flatMap((view) => (view === 'all' ? crops.flatMap((_, i) => [`close${i}`, `close${i}-night`]) : [view]));
+/** the number of the crop that a view is about */
+const cropOf = (view) => Number(/^[a-z]+(\d*)/.exec(view)[1] || 0);
+// first all places are looked for, on the coarse ground, and then what is around them is painted finely
+const faces = new Set();
+for (const view of wanted) {
+  const local = body.own.inward((await findSpot(cropOf(view))).clone());
+  for (const axis of [0, 1, 2]) {
+    const part = local.getComponent(axis);
+    if (Math.abs(part) > 0.5) faces.add(axis * 2 + (part < 0 ? 1 : 0));
+  }
+}
+if (options.sharp !== '0') await body.finish([...faces]);
 for (const view of wanted) {
   const [what, ...how] = view.split('-');
-  const [, name, number = '0'] = /([a-z]+)(\d*)/.exec(what);
-  const crop = Number(number || 0);
+  const [name] = /^[a-z]+/.exec(what);
+  const crop = cropOf(view);
   const { wet } = crops[crop].kind;
   const song = how.find((word) => word.startsWith('song'));
   const up = await findSpot(crop);

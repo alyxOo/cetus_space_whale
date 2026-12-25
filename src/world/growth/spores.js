@@ -1,6 +1,6 @@
 // What plants let go of when somebody brushes past or a song runs over them: small lights that rise, drift with the wind and go out. By night a few of them are
 // always on their way.
-import { floor, max, min, smoothstep, sqrt, v3 } from '../../core/math.js';
+import { floor, max, min, sqrt, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 import { byTier, shared } from '../../render/stage.js';
 import { createPool } from '../effects/pool.js';
@@ -23,7 +23,8 @@ const times = (many) => floor(many + chance());
 
 /** @param {import('three').Group} parent */
 export function createSpores(parent) {
-  const pool = createPool(byTier(140, 300, 460), ['aPlace', 'aSpeed', 'aColour'], {
+  const most = byTier(140, 300, 460);
+  const pool = createPool(most, ['aPlace', 'aSpeed', 'aColour'], {
     vs: `attribute vec4 aPlace,aSpeed,aColour;varying vec2 vQ;varying vec4 vC;
       void main(){
         float t=uT-aPlace.w,k=clamp(t/max(aSpeed.w,.01),0.,1.),on=step(0.,t)*smoothstep(0.,.08,k)*(1.-smoothstep(.6,1.,k)),own=fract(aSpeed.w*7.13);
@@ -40,14 +41,20 @@ export function createSpores(parent) {
   parent.add(pool.mesh);
   pool.mesh.visible = false;
   const { aSpeed, aColour } = pool.slots;
+  /** the beds around the eye @type {import('./beds.js').Bed[]} */
+  const near = [];
   let isNew = false;
   let idle = 0;
+  let left = 0; // so many may start now. Never so many that one of them would have to go out early to make room
 
   /** One of them starts from the crown of a plant. i: where its numbers begin, see beds.js. way: where somebody swims who takes it along, in space */
-  function letGo({ body, crops, beds, night }, i, way = null) {
-    const [x, y, z, tall, , , number] = beds.plants.subarray(i, i + 8);
+  function letGo({ body, crops, beds: { plants }, night }, i, way = null) {
+    if (left < 1) return;
+    left--;
+    const tall = plants[i + 3];
+    const number = plants[i + 6];
     const { kind, tones, glows = 1 } = crops[floor(number)];
-    body.own.outward(out.set(x, y, z));
+    body.own.outward(out.fromArray(plants, i));
     place.copy(out).multiplyScalar(body.radius).add(body.position);
     const height = kind.wet ? body.exactFloor(place) : body.exactGround(place);
     place.addScaledVector(out, height + tall * chance.span(0.45, 0.95)).add(chance.ball(speed).multiplyScalar(tall * kind.wide));
@@ -63,9 +70,9 @@ export function createSpores(parent) {
   }
 
   const taken = v3(); // the way of the animal, in space
-  /** Whoever swims through leaves takes some of their light along. near: the beds around the eye */
-  function brush(scene, near, dt) {
-    const { body, crops, beds, animal } = scene;
+  /** Whoever swims through leaves takes some of their light along */
+  function brush(around, dt) {
+    const { body, crops, beds, animal } = around;
     const { at, velocity, size } = animal;
     const high = at.length();
     const reach = BRUSHED.reach * size;
@@ -80,7 +87,7 @@ export function createSpores(parent) {
       for (let i = first * NUMBERS; i < (first + count) * NUMBERS; i += NUMBERS) {
         const own = beds.plants[i + 3];
         if (above > own + reach || farFrom(place.fromArray(beds.plants, i)) > own * wide + reach) continue;
-        for (let n = times(passed * BRUSHED.each * max(1, own * 0.25)); n > 0; n--) letGo(scene, i, taken);
+        for (let n = times(passed * BRUSHED.each * max(1, own * 0.25)); n > 0; n--) letGo(around, i, taken);
       }
     }
   }
@@ -90,37 +97,34 @@ export function createSpores(parent) {
     /**
      * @param {number} dt
      * @param {{ body: import('../bodies/record.js').Body, crops: import('./grounds.js').Crop[], hidden: boolean[], beds: import('./beds.js').Beds,
-     *   here: import('three').Vector3, sun: import('three').Vector3, animal: { at: import('three').Vector3, velocity: import('three').Vector3, size: number } | null,
-     *   waves: ReturnType<typeof import('../bodies/waves.js').createWaves> }} around  here: the eye, sun: its direction. Both and the animal in the space of the world
+     *   here: import('three').Vector3, night: number, animal: { at: import('three').Vector3, velocity: import('three').Vector3, size: number } | null,
+     *   waves: ReturnType<typeof import('../bodies/waves.js').createWaves> }} around  here: the eye, and like the animal in the
+     *   space of the world. night: 1 if it is dark there
      */
     update(dt, around) {
-      const { body, beds, hidden, here, sun, animal, waves } = around;
+      const { body, beds, hidden, here, night, animal, waves } = around;
       pool.mesh.visible = true;
-      const distance = here.length();
-      const isClose = ({ at, count, crop, height }) =>
-        count > 0 &&
-        !hidden[crop] &&
-        place
-          .copy(at)
-          .multiplyScalar(body.radius + height)
-          .distanceTo(here) < CLOSE;
-      const near = beds.list.filter(isClose);
+      near.length = 0;
+      for (const bed of beds.list) {
+        if (!bed.count || hidden[bed.crop]) continue;
+        place.copy(bed.at).multiplyScalar(body.radius + bed.height);
+        if (place.distanceTo(here) < CLOSE) near.push(bed);
+      }
       if (!near.length) return;
-      const night = 1 - smoothstep(-0.12, 0.16, here.dot(sun) / distance);
-      const scene = { ...around, night };
+      left = min(most * 0.1, left + (dt * most) / LASTS[1]);
       const anybody = () => {
         const { first, count } = chance.pick(near);
         return (first + floor(chance() * count)) * NUMBERS;
       };
       idle += dt * IDLE * night;
-      for (; idle > 1; idle--) letGo(scene, anybody());
+      for (; idle > 1; idle--) letGo(around, anybody());
       if (waves.uniforms.uSongs.value)
         for (let k = 0; k < SUNG.plants; k++) {
           const i = anybody();
           body.own.outward(place.fromArray(beds.plants, i)).multiplyScalar(body.radius).add(body.position);
-          for (let n = times(waves.at(place) * SUNG.each * dt); n > 0; n--) letGo(scene, i);
+          for (let n = times(waves.at(place) * SUNG.each * dt); n > 0; n--) letGo(around, i);
         }
-      if (animal) brush(scene, near, dt);
+      if (animal) brush(around, dt);
       if (isNew) pool.changed();
       isNew = false;
     },

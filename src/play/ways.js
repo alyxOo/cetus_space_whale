@@ -1,7 +1,9 @@
 // Ways through the sky, for the autopilot and for a finger that points somewhere: straight there but round the worlds in between,
 // along the ground, into a swarm, beside another animal, past the rocks.
 import { FLIGHT } from '../config.js';
-import { clamp, lerp, max, min, sqrt, v3 } from '../core/math.js';
+import { abs, clamp, lerp, max, min, sqrt, v3 } from '../core/math.js';
+
+const SLOPE = 3; // units ahead for each one up or down, on the way into a sea and out of it
 
 const a = v3();
 const b = v3();
@@ -50,11 +52,19 @@ export function createWays({ world, flight, rocks, swarms }) {
       return flight.toward(a.normalize());
     },
 
-    /** toward something that may float close to the ground */
+    /** toward something that may float close to the ground, or in a sea */
     approach(position) {
+      const { animal, near, altitude, sea, brisk } = flight;
       const body = world.nearest(position);
-      const far = position.distanceTo(flight.animal.position);
-      const low = flight.near === body && body.kind !== 'star' && flight.altitude < 60 && far > flight.altitude * 2.4;
+      const far = position.distanceTo(animal.position);
+      const isDeep = near === body && world.sunk(position, body) > 0;
+      if (isDeep || (sea && near === body)) {
+        // nothing lies in the way in there. Into the water and out of it leads a slope that it can swim, and before that it stays low over it
+        const rise = world.altitude(position, body) - altitude;
+        if ((isDeep && sea) || far < abs(rise) * SLOPE + 40 * brisk)
+          return flight.toward(a.subVectors(position, animal.position).normalize());
+      }
+      const low = near === body && body.kind !== 'star' && altitude < 60 && far > altitude * 2.4;
       return low ? ways.along(body, max(40, world.altitude(position, body)), position) : ways.head(position, body);
     },
 

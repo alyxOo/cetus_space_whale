@@ -1,7 +1,7 @@
 // Finding, building and changing the elements of the page, and writing texts into them. Everything that touches the page uses these.
 import { pieces, texts } from '../../data/texts.js';
 
-const DRAWN = new Set(['svg', 'circle', 'line', 'path', 'use', 'g']); // these belong to SVG
+const DRAWN = new Set(['svg', 'circle', 'line', 'path', 'polygon', 'rect', 'title', 'use', 'g']); // these belong to SVG
 
 /**
  * the element with this id. Which kind it is stands in index.html

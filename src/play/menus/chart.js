@@ -1,4 +1,5 @@
 // The voyage from above: worlds, phenomena, you, and the entry of the logbook that is open. In the solar system also the orbits of the planets.
+// A mark can be clicked, and leads to its entry.
 import { atan2, clamp, max, min, PI } from '../../core/math.js';
 import { texts } from '../../data/texts.js';
 import { make } from '../page/elements.js';
@@ -7,13 +8,14 @@ import { drawLinks, fit, star } from './skies.js';
 
 const EDGE = 24; // pixels that stay free around everything
 const RIM = 9; // whatever lies farther out than the picture reaches stands this close to its rim
+const REACH = 15; // pixels around a mark that belong to it, so that a finger can hit it
 
 const isPlaced = (entry) => entry.position;
 const brightness = (entry) => (entry.bright ? 'bright' : entry.known ? 'known' : 'unknown');
 
-/** width in real pixels, so that the marks stay as large on a phone as on a desk */
-export function drawChart({ width, worlds, phenomena, open }) {
-  const size = { width: max(300, width), height: clamp(min(max(300, width) * 0.48, innerHeight * 0.42), 170, 330) };
+/** width in real pixels, so that the marks stay as large on a phone as on a desk. pick(entry) hears which mark was clicked */
+export function drawChart({ width, worlds, phenomena, open, pick }) {
+  const size = { width: max(300, width), height: clamp(min(max(300, width) * 0.5, innerHeight * 0.46), 170, 380) };
   const [bodies, things] = [worlds.filter(isPlaced), phenomena.filter(isPlaced)];
   const { ways = [] } = here.voyage;
   // among planets the picture reaches as far as they do. A probe beyond them all would make everything else tiny
@@ -47,6 +49,12 @@ export function drawChart({ width, worlds, phenomena, open }) {
     const [x, y] = place(here.position);
     const angle = (atan2(here.forward.z, here.forward.x) * 180) / PI;
     svg.append(make('path', { d: 'M11 0-7 7-3 0-7-7Z', class: 'me', transform: `translate(${x} ${y}) rotate(${angle})` }));
+  }
+  for (const entry of [...bodies, ...things]) {
+    const spot = star(place(entry.position), REACH, 'spot');
+    if (entry.known) spot.append(make('title', {}, entry.name));
+    spot.addEventListener('click', () => pick(entry));
+    svg.append(spot);
   }
   return svg;
 }

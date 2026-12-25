@@ -130,7 +130,7 @@ test('it gets where the finger points, as every species', () => {
   }
 });
 
-test('a place on the ground right below is reached low over the ground', () => {
+test('a place on the ground right below is reached, down to the ground', () => {
   const { pointing, body, flight, world, swim } = setUp({ away: 1.25 });
   // look along the ground, then point at it
   const up = new Vector3().subVectors(flight.animal.position, body.position).normalize();
@@ -141,8 +141,9 @@ test('a place on the ground right below is reached low over the ground', () => {
   assert.ok(pointing.goal.close, 'meant as a place, not as the whole world');
   const { position } = pointing.goal;
   const { closest, seconds } = swim(position);
-  assert.ok(closest < body.radius * 0.35, `came as close as ${closest}`);
-  assert.ok(world.altitude(flight.animal.position, body) > 5 && seconds < 60);
+  const height = world.altitude(flight.animal.position, body);
+  assert.ok(closest < body.radius * 0.05, `came as close as ${closest}`);
+  assert.ok(height > 0 && height < 30 && seconds < 60, `${height} units high after ${seconds} s`);
 });
 
 test('a click marks what lies there, and only that', () => {

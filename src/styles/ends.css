@@ -1,0 +1,70 @@
+/* The farewell at the end of a voyage, and the screen when the picture is gone */
+
+#finale {
+  display: grid;
+  align-items: end;
+  overflow: auto;
+  pointer-events: none;
+  background: linear-gradient(rgb(11 4 36 / 0) 38%, rgb(11 4 36 / 0.86) 78%);
+}
+#finale .foot {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: var(--top) var(--right) calc(var(--bottom) + 2vh) var(--left);
+  text-align: center;
+  text-shadow: var(--rim);
+  pointer-events: auto;
+}
+#finale h2 {
+  font:
+    400 clamp(46px, 7.5vw, 92px) / 1.15 'Mr Dafoe',
+    'Brush Script MT',
+    cursive;
+  color: #ffe9f6;
+  text-shadow:
+    0 0 3px #ff4fa6,
+    0 0 14px var(--magenta),
+    0 0 40px var(--magenta),
+    0 3px 0 #7c0f58;
+}
+#finale p {
+  max-width: 46ch;
+  text-wrap: balance;
+}
+#finaleStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 38px;
+  justify-content: center;
+}
+#finaleStats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+#finaleStats dt {
+  font-size: 15px;
+  color: var(--mist);
+}
+#finaleStats dd {
+  font-size: 25px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#finale .row {
+  justify-content: center;
+  margin-top: 6px;
+}
+
+#lost {
+  display: grid;
+  gap: 18px;
+  align-content: safe center;
+  justify-items: start;
+  overflow: auto;
+  padding: var(--top) max(var(--right), 50vw - 340px) var(--bottom) max(var(--left), 50vw - 340px);
+  background: #05020f radial-gradient(110vmax 60vmax at 50% 118%, #ff7a48 0, #c22c80 18%, #5a1470 38%, #170a3c 62%, #05020f 88%);
+}
+#lost .go {
+  margin-left: 6px;
+}

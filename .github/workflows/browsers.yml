@@ -43,7 +43,7 @@ jobs:
       - name: plays
         if: always()
         run: |
-          IFS=',' read -ra plays <<< "${PLAYS:-keys,touch 390 844 touch=1,flow,save,away,graphics quick=1,places at=earth+saturn+triton}"
+          IFS=',' read -ra plays <<< "${PLAYS:-keys,touch 390 844 touch=1,flow,menus 1280 720,save,away,graphics quick=1,places at=earth+saturn+triton,surface at=diphda do=dive+leap+ride every=2}"
           failed=0
           for play in "${plays[@]}"; do
             set -- ${play//+/,}

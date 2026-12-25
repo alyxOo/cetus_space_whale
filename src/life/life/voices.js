@@ -16,7 +16,8 @@ const CRUMBS = 3; // sparks that fly when a calf has caught something
 const SPLASHES = 420; // units, farther away nobody hears one
 const FAINT = { every: [70, 190], from: 900, to: 2600 }; // voices from far away: seconds between two of them, and how far away in units
 const SILENT = new Set(['rest', 'hunt']);
-const ECHOES = { within: 700, strength: 0.4, count: 4 }; // units from you. What the song of others does to the ground below them, compared with yours
+// units from you. What the song of others does to the ground below them, compared with yours. No geyser wakes from it, see HEARS in world/vents.js
+const ECHOES = { within: 700, strength: 0.2, count: 4 };
 
 const ear = v3();
 const from = v3();

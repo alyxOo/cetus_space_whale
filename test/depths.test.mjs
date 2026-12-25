@@ -1,0 +1,168 @@
+// A finger or a click on a world that is close: down to its ground, into its sea, about in there, and out again.
+// Real worlds, real animals and the real flight, only the graphics card is a stand-in.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Vector3 } from 'three';
+import { at, DT, openWorld, R, swimmer } from './card.mjs';
+import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
+
+const { createPointing } = await import('../src/play/pointing.js');
+const { createWays } = await import('../src/play/ways.js');
+
+const DEEP = 110;
+const hills = (x, y) => 10 * Math.sin(x / 70) * Math.cos(y / 90);
+const eye = new Vector3();
+
+/** an animal in this world that points at places. look(place): the finger is there. swim(most): until it is there, or for so many seconds */
+function diver(pond, species, from, ahead) {
+  const one = swimmer(pond, species, from, ahead);
+  const { flight, animal, heard } = one;
+  const direction = new Vector3();
+  const nothing = { list: [] };
+  const pointing = createPointing({
+    world: pond.world,
+    swarms: nothing,
+    gates: nothing,
+    phenomena: nothing,
+    life: { groups: [] },
+    flight,
+    ways: createWays({ world: pond.world, flight, rocks: null, swarms: nothing }),
+    view: { eye: animal.position, pixel: 0.0014, ray: (x, y, out) => out.copy(direction) },
+  });
+  flight.look();
+  const look = (place) => direction.subVectors(place, animal.position).normalize();
+  const seen = { lowest: Infinity, touched: null, wasIn: false, seconds: 0 };
+  const step = async (stick) => {
+    one.steer(stick);
+    await pond.update(eye.copy(animal.position).addScaledVector(animal.forward, -22 * SPECIES[species].view));
+    seen.lowest = Math.min(seen.lowest, animal.position.length() - R);
+    if (flight.touch.strength > 0.5) seen.touched = flight.touch.stuff;
+    if (flight.sea) seen.wasIn = true;
+    seen.seconds += DT;
+  };
+  return {
+    ...{ ...one, pointing, look, seen, heard },
+    async swim(most = 60, each = () => {}) {
+      do {
+        each();
+        await step(pointing.step(DT));
+      } while (pointing.busy && seen.seconds < most);
+    },
+    async drift(seconds) {
+      for (let t = 0; t < seconds; t += DT) await step({ x: 0, y: 0 });
+    },
+  };
+}
+
+test('a tap on a sea leads into it, as every species', async () => {
+  const pond = await openWorld('eyeball', (x, y) => -DEEP + hills(x, y));
+  for (const species of SPECIES_IDS) {
+    const { pointing, look, swim, seen, heard } = diver(pond, species, at(0, -300, 60), at(0, 200));
+    look(at(0, 40));
+    pointing.at(0, 0);
+    assert.ok(pointing.goal.close && pointing.goal.deep > DEEP * 0.4, `${species}: ${pointing.goal.deep}`);
+    await swim();
+    assert.equal(heard[0]?.what, 'plunge', species);
+    assert.ok(seen.lowest < -DEEP * 0.35, `${species} only got ${(-seen.lowest).toFixed(0)} units deep`);
+    assert.ok(seen.seconds < 45, `${species} took ${seen.seconds.toFixed(0)} s`);
+  }
+});
+
+test('a tap on the ground leads down to it until it touches, as every species, and so does one on a sea that is still frozen', async () => {
+  const land = await openWorld('eyeball', (x, y) => 14 + hills(x, y));
+  const frozen = await openWorld('eyeball', (x, y) => -DEEP + hills(x, y), { awake: false });
+  for (const [pond, stuffs] of [
+    [land, ['leaves', 'earth', 'sand', 'snow', 'dust', 'ice']],
+    [frozen, ['ice']],
+  ])
+    for (const species of SPECIES_IDS) {
+      const { pointing, look, swim, seen, animal } = diver(pond, species, at(0, -300, 70), at(0, 200));
+      look(at(0, 40));
+      pointing.at(0, 0);
+      assert.equal(pointing.goal.deep, 0, species);
+      await swim();
+      assert.ok(stuffs.includes(seen.touched), `${species} touched ${seen.touched}`);
+      assert.ok(seen.seconds < 45, `${species} took ${seen.seconds.toFixed(0)} s`);
+      assert.ok(
+        animal.position.distanceTo(at(0, 40)) < 260,
+        `${species} came down ${animal.position.distanceTo(at(0, 40)).toFixed(0)} units away`,
+      );
+    }
+});
+
+test('whoever holds a finger on the ground slides along on it', async () => {
+  const pond = await openWorld('eyeball', (x, y) => 14 + hills(x, y));
+  for (const species of ['humpback', 'dolphin', 'manta']) {
+    const { pointing, look, swim, seen, animal, flight } = diver(pond, species, at(0, -300, 40), at(0, 200));
+    let on = 0;
+    const place = new Vector3();
+    await swim(20, () => {
+      if (seen.seconds > 18) return;
+      // the finger stays where it is on the screen, a little below the middle
+      look(
+        place
+          .copy(animal.position)
+          .setLength(R)
+          .addScaledVector(animal.forward, 60 * SPECIES[species].view)
+          .setLength(R + 14),
+      );
+      pointing.at(0, 0);
+      if (flight.touch.strength > 0.5) on += DT;
+    });
+    assert.ok(on > 9, `${species} lay on the ground for ${on.toFixed(1)} of 18 s`);
+  }
+});
+
+test('in the sea a finger points at places in there, and upward it leads out', async () => {
+  const pond = await openWorld('eyeball', (x, y) => -DEEP + hills(x, y));
+  for (const species of ['humpback', 'orca', 'dolphin', 'manta']) {
+    const one = diver(pond, species, at(0, -300, -50), at(0, 200, -50));
+    one.steer({ x: 0, y: 0 });
+    assert.equal(one.flight.sea, pond.body, species);
+    // down to the floor
+    one.look(at(0, 0, -DEEP));
+    one.pointing.at(0, 0);
+    assert.equal(one.pointing.goal, null, 'the world that it is in is no goal');
+    assert.ok(one.pointing.busy);
+    await one.swim(8);
+    await one.drift(5);
+    assert.ok(one.seen.lowest < -70, `${species}: ${one.seen.lowest}`);
+    assert.ok(one.flight.sea && !one.heard.some(({ what }) => what === 'breach'), `${species} is still in there`);
+    // and up
+    one.look(
+      one.animal.position
+        .clone()
+        .multiplyScalar(2)
+        .addScaledVector(one.animal.forward, R * 0.7),
+    );
+    one.seen.seconds = 0;
+    one.pointing.at(0, 0);
+    await one.swim(8);
+    await one.drift(9);
+    assert.equal(one.heard.at(-1)?.what, 'breach', species);
+  }
+});
+
+test('a click marks a place in the sea right before the floor, or one above the water', async () => {
+  const pond = await openWorld('eyeball', (x, y) => -DEEP + hills(x, y));
+  for (const species of ['humpback', 'dolphin', 'remora'].filter((id) => SPECIES[id])) {
+    const one = diver(pond, species, at(0, -300, -50), at(0, 200, -50));
+    one.steer({ x: 0, y: 0 });
+    one.look(at(0, 0, -DEEP));
+    const goal = one.pointing.mark(0, 0);
+    assert.deepEqual([goal.kind, goal.name], ['spot', '']);
+    const above = pond.world.clearance(goal.position, pond.body);
+    assert.ok(above > 2 && above < 34, `${species}: ${above.toFixed(1)} units over the floor`);
+    await one.swim(40);
+    assert.ok(one.animal.position.distanceTo(goal.position) < goal.radius + 8, species);
+    one.look(at(0, 60, 200));
+    const up = one.pointing.mark(0, 0);
+    assert.ok(up.position.length() > R + 8, `${species}: ${up.position.length() - R}`);
+    one.seen.seconds = 0;
+    await one.swim(40);
+    assert.ok(
+      one.heard.some(({ what }) => what === 'breach'),
+      species,
+    );
+  }
+});

@@ -59,9 +59,9 @@ test('there is sound again when you come back from another tab', async () => {
   hideTab(true);
   hideTab(false);
   assert.deepEqual([state.mode, sound.isOn], ['paused', false], 'a pause stays a pause');
-  // the screen with the volumes can be heard
+  // the page with the volumes can be heard
   sound.isOn = true;
-  menus.show('volume');
+  menus.showSettings('sound');
   hideTab(true);
   hideTab(false);
   assert.ok(sound.isOn);
@@ -463,7 +463,8 @@ test('a world that has heard a part of a song is still half awake at the next vi
   game.pause(true);
   const place = game.player.position.clone();
   game.change('detail', state.detail === 'low' ? 'mid' : 'low');
-  await shown('graphics');
+  await shown('settings');
+  assert.equal(menus.tab, 'graphics');
   assert.notEqual(placeOf('mira'), mira, 'it was built anew');
   assert.ok(Math.abs(placeOf('mira').wake - wake) < 1e-3, placeOf('mira').wake);
   assert.ok(placeOf('mira').wakeFrom.angleTo(mira.wakeFrom) < 1e-3, 'its colours come from the same side');

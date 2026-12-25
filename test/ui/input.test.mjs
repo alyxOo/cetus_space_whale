@@ -226,84 +226,6 @@ test('steering takes over from the autopilot', { skip }, async () => {
   assert.deepEqual((await read(page)).taps, ['steer']);
 });
 
-test('menus work with keys alone, and Escape does not pause again', { skip }, async () => {
-  const { page } = desk;
-  await swim(page);
-  await page.evaluate(() => ui.scene('pause'));
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  assert.equal(await page.evaluate(() => ui.menus.open), 'logbook');
-  await page.keyboard.press('Escape');
-  assert.equal(await page.evaluate(() => ui.menus.open), 'pause');
-  await page.keyboard.press('Escape');
-  await wait(page, 50);
-  assert.equal(await page.evaluate(() => ui.menus.open), null);
-  assert.equal(await page.evaluate(() => ui.state.mode), 'play');
-  assert.deepEqual((await read(page)).taps, []);
-  await page.evaluate(() => ui.scene('pause'));
-  for (let i = 0; i < 40; i++) await page.keyboard.press('Tab');
-  assert.ok(await page.evaluate(() => !!document.activeElement.closest('#pause')));
-});
-
-test('a key that is held goes back one step, not all the way', { skip }, async () => {
-  const { page } = desk;
-  await swim(page);
-  await page.evaluate(() => (ui.scene('pause'), ui.menus.show('logbook')));
-  for (let i = 0; i < 4; i++) await page.keyboard.down('Escape'); // the first press and what the keyboard repeats
-  assert.equal(await page.evaluate(() => ui.menus.open), 'pause');
-  await page.keyboard.up('Escape');
-  for (let i = 0; i < 4; i++) await page.keyboard.down('KeyP');
-  assert.equal(await page.evaluate(() => ui.menus.open), null);
-  await page.keyboard.up('KeyP');
-});
-
-test('the volumes can be changed with keys and with a gamepad, and M works there too', { skip }, async () => {
-  const { page } = desk;
-  await page.evaluate(() => (ui.scene('volume'), (ui.state.mode = 'paused')));
-  const fader = page.getByRole('slider', { name: 'Music' });
-  await fader.focus();
-  await page.keyboard.press('ArrowLeft');
-  assert.equal(await fader.inputValue(), '95');
-  const push = (x) =>
-    page.evaluate((x) => {
-      const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
-      navigator.getGamepads = () => [{ connected: true, axes: [x, 0, 0, 0], buttons }];
-      dispatchEvent(new Event('gamepadconnected'));
-    }, x);
-  await push(0);
-  await wait(page, 100);
-  await push(-1);
-  await wait(page, 100);
-  await push(0);
-  assert.equal(await fader.inputValue(), '90');
-  assert.deepEqual(await page.evaluate(() => [ui.prefs.volumes.music, document.activeElement.dataset.id]), [0.9, 'music']);
-  await page.evaluate(() => ((navigator.getGamepads = () => []), (ui.taps.length = 0)));
-  await page.keyboard.press('KeyM');
-  await wait(page, 60);
-  assert.deepEqual((await read(page)).taps, ['mute']);
-  for (const [sound, starts] of [
-    [false, true],
-    [true, false],
-  ]) {
-    await page.evaluate((sound) => ((ui.prefs.sound = sound), ui.menus.refresh()), sound); // as main.js does it
-    assert.equal((await page.textContent('#volumeRows')).startsWith('The sound is off'), starts);
-  }
-  await page.evaluate(() => ui.scene('title'));
-});
-
-test('a number leads to an endless sky', { skip }, async () => {
-  const { page } = desk;
-  await page.evaluate(() => ((ui.state.mode = 'title'), (ui.events.length = 0), ui.scene('voyages')));
-  await page.fill('#skyNumber', '48213');
-  await page.press('#skyNumber', 'Enter');
-  assert.equal(await page.evaluate(() => ui.menus.open), 'title');
-  assert.equal(await page.textContent('#pickVoyage b'), 'Sky 48213');
-  await page.click('#watch');
-  const [[name, wish]] = await page.evaluate(() => ui.events);
-  assert.deepEqual([name, wish], ['start', { voyage: 'endless', seed: 48213, species: 'humpback', auto: true, fresh: false }]);
-});
-
 test('gamepad: everything at once, with the standard layout', { skip }, async () => {
   const { page } = desk;
   await swim(page);
@@ -432,32 +354,6 @@ test('touch: a finger takes over from the autopilot, buttons do not', { skip }, 
   await page.tap('[data-tap="pause"]');
   await wait(page, 60);
   assert.deepEqual((await read(page)).taps, ['call', 'pause']);
-});
-
-test('phone: the logbook of another voyage begins with its list', { skip }, async () => {
-  const { page } = phone;
-  const isSeen = () => page.evaluate(() => ['entries', 'entry'].map((id) => !!document.getElementById(id).offsetParent));
-  await page.evaluate(() => ui.scene('known'));
-  assert.deepEqual(await isSeen(), [false, true]);
-  await page.evaluate(() => {
-    ui.menus.setVoyage({ id: 'cetus', bodies: [{ id: 'mira', name: 'Mira' }], homes: {}, main: [] }, []);
-    ui.menus.show('logbook');
-  });
-  assert.deepEqual(await isSeen(), [true, false]);
-});
-
-test('phone: the way back from an entry of the logbook leads to its list first', { skip }, async () => {
-  const { page } = phone;
-  const open = () => page.evaluate(() => [ui.menus.open, !!document.getElementById('entries').offsetParent]);
-  await page.evaluate(() => ui.scene('known'));
-  assert.deepEqual(await open(), ['logbook', false]);
-  assert.equal(await page.evaluate(() => ui.menus.goBack()), true); // as the back button of the app does it
-  assert.deepEqual(await open(), ['logbook', true]);
-  await page.evaluate(() => ui.menus.goBack());
-  assert.equal((await open())[0], 'pause');
-  await page.evaluate(() => ui.scene('known'));
-  await page.tap('#logbook [data-back]');
-  assert.equal((await open())[0], 'pause', 'the button at the top leaves the logbook');
 });
 
 test('phone: the news does not lie over the name of a world', { skip }, async () => {

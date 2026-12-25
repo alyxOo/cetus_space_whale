@@ -2,7 +2,7 @@
 // is close enough and puts together what stands in growth/.
 import { Group, Quaternion } from 'three';
 import { now } from '../core/clock.js';
-import { max, v3 } from '../core/math.js';
+import { max, smoothstep, v3 } from '../core/math.js';
 import { appear, hideAway } from '../render/appear.js';
 import { byTier, camera, shared } from '../render/stage.js';
 import { answersTo } from './growth/answers.js';
@@ -35,7 +35,7 @@ export function createGrowth({ bodies, waves, parent }) {
   const shade = createShade({ beds, most: 2 * most * PLACES, roots });
   const picture = createPicture({ roots, parent: ground, most: most * PLACES });
   const spores = createSpores(parent);
-  const sight = createSight({ beds, picture, camera, fineness: byTier(0.7, 1, 1.4) });
+  const sight = createSight({ beds, picture, camera, fineness: byTier(0.65, 0.88, 1.35) });
   const waiting = kindsOf(bodies); // kinds that have no shape yet
   const masks = new Map(); // of the worlds where something looks for a certain place on the ground, see readMask() in bodies/record.js
   let isReady = false;
@@ -45,6 +45,7 @@ export function createGrowth({ bodies, waves, parent }) {
   let crops = [];
   /** by crop: the surface of a sea lies between the eye and them @type {boolean[]} */
   let hidden = [];
+  let night = 0; // 1: it is dark where the eye is. Under a shell of ice it always is
   const back = new Quaternion();
   const here = v3();
   const up = v3();
@@ -73,6 +74,7 @@ export function createGrowth({ bodies, waves, parent }) {
     here.subVectors(eye, body.position).applyQuaternion(back);
     sun.subVectors(shared.uSunP.value, body.position).normalize().applyQuaternion(back);
     const isUnder = here.length() - body.radius < surfaceOf(body, up.copy(here).normalize());
+    night = isUnder && body.ice ? 1 : 1 - smoothstep(-0.12, 0.16, up.dot(sun));
     crops.forEach(({ kind }, i) => (hidden[i] = isUnder === !kind.wet));
     if (!swimmer) return;
     animal.at.subVectors(swimmer.position, body.position).applyQuaternion(back);
@@ -94,23 +96,26 @@ export function createGrowth({ bodies, waves, parent }) {
       const kind = waiting.shift();
       if (!kind) return false;
       picture.takeFrom(body ?? bodies.find((one) => whatGrows(one).length));
-      const shapes = picture.build(kind);
+      const shapes = await picture.build(kind);
       hideAway(shapes);
       await appear(shapes);
       return true;
     },
-    /** @param {number} dt @param {import('three').Vector3} eye @param {Swimmer} [swimmer] */
-    update(dt, eye, swimmer) {
+    /**
+     * vents: the geysers of the world that is close, see vents.js. Nothing grows in their mouths
+     * @param {number} dt @param {import('three').Vector3} eye @param {Swimmer} [swimmer] @param {import('./vents/vent.js').Vent[]} [vents]
+     */
+    update(dt, eye, swimmer, vents = []) {
       if (!isReady) return;
       const next = findBody(eye);
       if (next !== body) settle(next);
       if (!body) return void (spores.mesh.visible = false);
       look(eye, swimmer);
       beds.tend(here, now(), SOWS);
-      roots.update(dt, { group: ground, here, sun, animal: swimmer ? animal : null });
+      roots.update(dt, { group: ground, here, sun, animal: swimmer ? animal : null, vents });
       shade.draw(here, hidden);
       sight.choose({ body, crops, hidden, here });
-      spores.update(dt, { body, crops, hidden, beds, here, sun, animal: swimmer ? animal : null, waves });
+      spores.update(dt, { body, crops, hidden, beds, here, night, animal: swimmer ? animal : null, waves });
     },
     /** which plants are heard when a song runs over the ground, see growth/answers.js @param {import('three').Vector3} from */
     answers: (from, ring) => (body ? answersTo({ beds, body, crops, hidden }, from, ring) : []),

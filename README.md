@@ -11,6 +11,7 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 - **Cetus**: 20 worlds at the real positions of the stars in the constellation of the Whale, and eight invented moons. Six of the worlds tell the story, the others are there to be found.
 - **Solar system**: the planets and moons where they really are today, painted from maps of space probes. Come back in a month, and they have moved on.
 - **Endless sky**: a new sky from a number. The same number always leads to the same sky, so you can share it.
+- **Worlds that answer**: dive into their seas and into the clouds of giants, leap out again, rub on sand and snow, break through the ice and swim in the sea below it, let a geyser throw you up. Sing low over the ground, and woods, reefs and crystals light up and ring. A world that still sleeps is frozen hard, your song opens it.
 - **Nine animals** with their own bodies, skins, voices and habits: humpback whale, blue whale, sperm whale, orca, bottlenose dolphin, narwhal, whale shark, scalloped hammerhead and reef manta ray. No two of them wear the same pattern.
 - **What they eat** is what they eat in the sea: krill for the blue whale, squid for the sperm whale, salmon and herring for the orca, Arctic cod and halibut for the narwhal, plankton for the manta.
 - **Your calf** grows up beside you. At first it drinks and hardly leaves you, later it plays, learns to eat by itself, and in the end it goes its own way or stays with the family, whatever its kind does. Then another one is born.
@@ -34,7 +35,7 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 
 A finger or a click catches on to what is close to it: animals, food, gates, landmarks and worlds. You can steer at any time while the autopilot is on. It steps aside and goes on four seconds after you let go.
 
-The settings hold a volume each for music, animals and sounds, and everything about the picture: ready mixes from weak to strong machines, or your own mix of sharpness, detail, clouds, edges, glow and more. On its own the game takes what runs smoothly.
+The settings have four pages. **Controls** shows every key, **Graphics** has ready mixes from weak to strong machines and, under fine tuning, sharpness, detail, clouds, edges, glow and more. **Sound** has a volume each for music, animals and effects, and **Save file** keeps your progress. On its own the game takes what runs smoothly. You see the game beside every page, so you see at once what you change.
 
 ## Your progress
 

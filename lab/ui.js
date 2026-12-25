@@ -1,5 +1,5 @@
 // The interface without the game: paints an old screenshot behind it and plays scenes by name, so that every screen can be looked at quickly.
-// test/ui/look.mjs drives it. window.ui: { scene(name), scenes, hud, menus, input, state, prefs, paintBackground(address) }, view: what the display is told in
+// test/ui/look.mjs drives it. window.ui: { scene(name), scenes, hud, menus, input, state, logbook, prefs, paintBackground(address) }, view: what the display is told in
 // every frame, events: what the menus have asked the game for, taps: what the hands have
 import { v3 } from '../src/core/math.js';
 import { prefs } from '../src/core/store.js';
@@ -9,7 +9,7 @@ import { texts } from '../src/data/texts.js';
 import { createHud } from '../src/play/hud.js';
 import { createInput } from '../src/play/input.js';
 import { createMenus } from '../src/play/menus.js';
-import { state } from '../src/play/state.js';
+import { logbook, state } from '../src/play/state.js';
 import { chooseGraphics, isGraphics, picture } from '../src/render/graphics.js';
 
 const NAMES = {
@@ -92,7 +92,10 @@ const input = createInput();
 const hud = createHud();
 const names = ['start', 'resume', 'restart', 'leave', 'change', 'swimAs', 'fullscreen', 'setAuto', 'setCourse', 'restored'];
 names.push('setVolume', 'tryVolume', 'listen');
-const menus = createMenus({ ...Object.fromEntries(names.map((name) => [name, note(name)])), voyages: { cetus } });
+/** the painted picture moves aside for the panel */
+const makeRoom = (place) =>
+  (document.getElementById('view').style.transform = `translate(${(place?.x ?? 0) * 50}%, ${(place?.y ?? 0) * -50}%)`);
+const menus = createMenus({ ...Object.fromEntries(names.map((name) => [name, note(name)])), makeRoom, voyages: { cetus } });
 menus.setVoyage(cetus, phenomena);
 
 /** what the rules would hand over in every frame */
@@ -128,10 +131,18 @@ const SCENES = {
   title: () => menus.show('title'),
   voyages: () => (menus.show('title'), menus.show('voyages')),
   animals: () => (menus.show('title'), menus.show('animals')),
-  settings: () => (menus.show('title'), menus.show('settings')),
-  volume: () => (menus.show('title'), menus.show('settings'), menus.show('volume')),
-  graphics: () => (menus.show('title'), menus.show('settings'), menus.show('graphics')),
-  mix: () => (SCENES.pause(), menus.show('graphics'), chooseGraphics('clouds', 'finest'), menus.refresh()),
+  settings: () => (menus.show('title'), menus.showSettings('controls')),
+  volume: () => (menus.show('title'), menus.showSettings('sound')),
+  graphics: () => (menus.show('title'), menus.showSettings('graphics')),
+  file: () => (menus.show('title'), menus.showSettings('file')),
+  kept: () => (SCENES.pause(), menus.showSettings('file')),
+  mix() {
+    SCENES.pause();
+    menus.showSettings('graphics');
+    chooseGraphics('clouds', 'finest');
+    menus.refresh();
+    document.querySelector('.fold summary').click();
+  },
   credits: () => (menus.show('title'), menus.show('credits')),
   lost: () => menus.show('lost'),
   pause: () => (play(), (state.mode = 'paused'), menus.show('pause')),
@@ -145,12 +156,12 @@ const SCENES = {
     SCENES.pause();
     menus.show('logbook');
   },
-  known: () => (SCENES.logbook(), document.querySelectorAll('#entries button')[0].click()),
-  unknown: () => (SCENES.logbook(), document.querySelectorAll('#entries button')[4].click()),
+  known: () => (SCENES.logbook(), document.querySelector('#entries button').click()),
+  unknown: () => (SCENES.logbook(), document.querySelector('#entries .unknown').click()),
   beasts() {
     SCENES.logbook();
-    document.querySelectorAll('#logbookTabs button')[1].click();
-    document.querySelectorAll('#entries button')[6].click();
+    document.querySelector('#logbookTabs [data-tab="animals"]').click();
+    document.querySelector('#entries [data-id="whaleshark"]').click();
   },
   finale() {
     Object.assign(state, { mode: 'finale', seconds: 2860, krill: 4210 });
@@ -204,6 +215,7 @@ let last = performance.now();
     menus,
     input,
     state,
+    logbook,
     view,
     events,
     prefs,

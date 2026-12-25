@@ -83,8 +83,8 @@ test('a voyage goes on after its finale, and the title says so', { skip }, async
 });
 
 test('a game that is installed and fills the screen anyway has no switch for it that says Off', { skip }, async () => {
-  const count = () => page.evaluate(() => (ui.scene('settings'), document.querySelectorAll('#settings [data-id^="fullscreen"]').length));
-  assert.equal(await count(), 2);
+  const count = () => page.evaluate(() => (ui.scene('graphics'), document.querySelectorAll('#settings [data-id="fullscreen"]').length));
+  assert.equal(await count(), 1);
   await page.evaluate(() => ((window.askMedia = matchMedia), (window.matchMedia = () => ({ matches: true }))));
   assert.equal(await count(), 0);
   await page.evaluate(() => (window.matchMedia = window.askMedia));

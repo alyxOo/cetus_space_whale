@@ -1,0 +1,390 @@
+/* What stands on the single pages: voyages, animals, the logbook, credits and questions, and the screens at the end of a voyage and of the game */
+
+/* ---- voyages ---- */
+#voyageList {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+.voyage {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 5px 22px;
+  align-items: start;
+}
+.voyage .sky {
+  grid-row: 1 / 7;
+  display: block;
+  width: 100%;
+  height: auto;
+  background: radial-gradient(120% 120% at 50% 118%, #7a1a6e, #2a1070 42%, #0d0530 78%);
+  overflow: hidden;
+}
+.voyage[data-chosen='true'] .sky {
+  box-shadow: 0 5px 0 -1px var(--coral);
+}
+.voyage > :not(.sky) {
+  grid-column: 2;
+}
+.voyage h3 {
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.voyage p {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--mist);
+}
+.voyage .done {
+  font-weight: 700;
+  color: var(--sun);
+}
+.voyage .row {
+  padding: 5px 0 0 5px;
+}
+.voyage[data-chosen='true'] .plate {
+  color: #23063f;
+  background: var(--sunset);
+  box-shadow: none;
+}
+.plain {
+  min-height: 44px;
+  padding: 0 6px;
+  font-weight: 700;
+  color: var(--mist);
+  text-decoration: underline 1.5px rgb(207 192 245 / 0.5);
+  text-underline-offset: 5px;
+}
+.plain:hover {
+  color: var(--ice);
+}
+.number {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+}
+.number label {
+  width: 100%;
+  font-size: 15px;
+  color: var(--mist);
+}
+.number input {
+  width: 7.2em;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  background: rgb(11 4 36 / 0.7);
+  box-shadow: inset 0 0 0 1.5px rgb(63 233 255 / 0.6);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---- animals ---- */
+#animalList {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.beast {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-template-rows: 62px 26px 14px;
+  justify-items: center;
+  padding: 12px 14px 8px;
+}
+.beast::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 11px;
+  background: rgb(207 192 245 / 0.07);
+  transform: skewX(var(--lean));
+}
+.beast:hover::before {
+  background: rgb(63 233 255 / 0.14);
+}
+.beast:focus {
+  outline: none;
+}
+.beast:focus::before {
+  background: rgb(63 233 255 / 0.16);
+  box-shadow: inset 0 0 0 2px var(--teal);
+}
+.beast.you::before {
+  background: rgb(255 122 72 / 0.2);
+  box-shadow: inset 0 -3px var(--coral);
+}
+.beast.you:focus::before {
+  box-shadow: inset 0 0 0 2px var(--coral);
+}
+.beast svg {
+  width: 100%;
+  height: 54px;
+  overflow: visible;
+  fill: var(--mist);
+  opacity: 0.32;
+}
+.beast.met svg {
+  fill: var(--teal);
+  opacity: 0.55;
+}
+.beast.friend svg {
+  opacity: 1;
+}
+.beast.you svg {
+  fill: url(#sunset);
+}
+.beast b {
+  align-self: center;
+  font-size: 15px;
+  line-height: 1.1;
+  text-align: center;
+}
+.beast:not(.met) b {
+  color: var(--mist);
+}
+#animalCard {
+  min-height: 150px;
+  margin-top: 20px;
+}
+#animalCard h3 {
+  display: inline-block;
+  margin-right: 14px;
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.2;
+}
+#animalCard .trust {
+  display: inline-flex;
+}
+#animalCard b {
+  color: var(--teal);
+}
+#animalCard b.you {
+  color: var(--sun);
+}
+#animalCard p {
+  margin-top: 6px;
+  color: var(--mist);
+}
+
+/* ---- logbook ---- */
+#logbook {
+  width: 100vw;
+}
+#logbook header {
+  width: auto;
+  padding-right: calc(var(--right) + 24px);
+}
+#logbookTabs {
+  flex: 0 1 auto;
+  margin-left: 18px;
+}
+#book {
+  display: grid;
+  grid-template-columns: minmax(290px, 360px) minmax(0, 660px);
+  gap: 46px;
+}
+#entries,
+#entry {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 6px 12px calc(var(--bottom) + 26px) 6px;
+  margin-left: -6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(207 192 245 / 0.35) transparent;
+  mask: linear-gradient(transparent, #000 10px calc(100% - 34px), transparent);
+}
+#entries h3 {
+  margin: 20px 0 4px 10px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--mist);
+}
+#entries button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+#entries button:focus-visible {
+  outline-offset: -3px;
+}
+#entries button:hover,
+#entries button[aria-current='true'] {
+  background: linear-gradient(90deg, rgb(63 233 255 / 0.16), rgb(63 233 255 / 0));
+}
+#entries button[aria-current='true'] {
+  box-shadow: inset 3px 0 var(--coral);
+}
+#entries b {
+  flex: 1;
+  line-height: 1.25;
+}
+#entries small {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mist);
+}
+#entries .unknown {
+  min-height: 40px;
+}
+#entries .unknown b {
+  color: var(--mist);
+  font-weight: 500;
+}
+#entries i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--mist);
+}
+#entries .bright i {
+  background: var(--sun);
+  box-shadow: none;
+}
+#entry {
+  padding-left: 26px; /* room for the light around the name */
+  margin-left: -26px;
+}
+#entry:focus {
+  outline: none;
+}
+#entry h3 {
+  font:
+    400 clamp(38px, 4.4vw, 56px) / 1.15 'Mr Dafoe',
+    'Brush Script MT',
+    cursive;
+  color: #ffe9f6;
+  text-shadow:
+    0 0 3px #ff4fa6,
+    0 0 16px var(--magenta);
+}
+#entry .trust {
+  margin: 0 0 14px 2px;
+}
+#entry .line {
+  margin: 4px 0 12px;
+  font-weight: 700;
+}
+#entry li {
+  margin-top: 9px;
+  padding-left: 18px;
+  background: radial-gradient(circle, var(--teal) 0 3px, transparent 3.6px) 0 0.42em / 8px 8px no-repeat;
+}
+#entry .plate {
+  margin: 18px 0 0 5px;
+}
+#entry .shape {
+  display: block;
+  width: min(360px, 80%);
+  height: 132px;
+  margin-bottom: 8px;
+  overflow: visible;
+  fill: var(--teal);
+}
+#entry .shape.unknown {
+  fill: var(--mist);
+  opacity: 0.32;
+}
+#entry .chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 16px;
+  background: radial-gradient(120% 120% at 50% 118%, #5a1668, #1d0b52 45%, #0d0530 80%);
+}
+.chart line,
+.sky line {
+  stroke: rgb(207 192 245 / 0.45);
+  stroke-width: 1.4;
+}
+.chart .way {
+  fill: none;
+  stroke: rgb(207 192 245 / 0.3);
+  stroke-width: 1.2;
+}
+.chart circle {
+  fill: var(--mist);
+  vector-effect: non-scaling-stroke;
+}
+.chart .unknown {
+  fill: none;
+  stroke: var(--mist);
+  stroke-width: 1.6;
+}
+.chart .bright,
+.sky .star {
+  fill: var(--sun);
+}
+.chart .picked {
+  fill: none;
+  stroke: var(--magenta);
+  stroke-width: 3;
+}
+.chart .me {
+  fill: var(--teal);
+  stroke: var(--night);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.chart .spot {
+  fill: transparent;
+  cursor: pointer;
+}
+.chart .spot:hover {
+  stroke: var(--teal);
+  stroke-width: 1.5;
+}
+.to-list {
+  display: none;
+}
+
+/* ---- credits ---- */
+#creditList {
+  margin: 18px 0;
+}
+#creditList div {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+#creditList dt {
+  font-weight: 700;
+}
+#creditList dd {
+  color: var(--mist);
+}
+
+/* ---- questions ---- */
+#question {
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+}
+#question .page {
+  align-self: center;
+  max-height: 100%;
+  mask: none;
+}
+#question h2 {
+  margin-bottom: 26px;
+  font-size: clamp(22px, 2.4vw, 29px);
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1.3;
+  color: var(--ice);
+  text-wrap: balance;
+  background: none;
+}

@@ -46,10 +46,11 @@ function frozen(colour) {
 
 const kept = new Map();
 /**
- * what flies up from this ground of a world: its usual colour, one that is mixed in, and what glows. Linear light
+ * what flies up from this ground of a world: its usual colour, one that is mixed in, and what glows. Linear light. shines: how much the ground lights it from
+ * below at night. Real worlds are dark then
  * @param {import('../../../world/bodies/record.js').Body} body
  * @param {import('../../../world/surfaces.js').Stuff} stuff
- * @returns {{ usual: import('three').Vector3, other: import('three').Vector3, glow: import('three').Vector3 }}
+ * @returns {{ usual: import('three').Vector3, other: import('three').Vector3, glow: import('three').Vector3, shines: number }}
  */
 export function tonesOf(body, stuff) {
   const sleeps = body.wake < 0.5;
@@ -65,5 +66,5 @@ function mix(body, stuff, sleeps) {
   // nothing is so dark that it could not be seen against the ground that it comes from
   for (const colour of [usual, other]) colour.multiplyScalar(max(1, 0.05 / max(colour.x, colour.y, colour.z, 1e-3)));
   if (sleeps) for (const colour of [usual, other, glow]) frozen(colour);
-  return { usual, other, glow };
+  return { usual, other, glow, shines: sleeps || body.spec.map || body.spec.fallback ? 0 : 1 };
 }
