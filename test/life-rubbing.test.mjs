@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DT, planet, stage, world } from './sea.mjs';
-import { begin, updateGroup } from '../src/life/groups.js';
+import { attend, begin, settle, updateGroup } from '../src/life/groups.js';
 import { SOCIAL } from '../src/life/social.js';
 
 const RUBBERS = ['humpback', 'orca', 'hammerhead'];
@@ -70,6 +70,54 @@ for (const species of RUBBERS)
     assert.ok(deepest < 0.07, `its belly was ${deepest.toFixed(3)} lengths deep in the sand`);
     assert.ok(group.members.length === 3);
   });
+
+test('those who swim along with you get down to the ground as well', () => {
+  for (const species of ['orca', 'hammerhead']) {
+    const { whims } = SOCIAL[species].own;
+    SOCIAL[species].own.whims = ['rub'];
+    Object.assign(world, { altitude: over, exactAltitude: over });
+    Object.assign(planet, { stuff: 'sand', wake: 1, deep: 0, ground: () => 0, floor: () => 0 });
+    const { group, scene, player } = stage(species, 'humpback', { count: 2 });
+    player.position.set(0, planet.radius + 45, 0);
+    group.centre.set(25, planet.radius + 45, 0);
+    settle(group);
+    attend(group, 'follow', 1e9);
+    group.until = Infinity;
+    let [lowest, felt] = [Infinity, 0];
+    for (let t = 0; t < 150; t += DT) {
+      // straight on, always as high above the ground
+      const { position, forward } = player;
+      position.addScaledVector(forward, 12 * DT).setLength(planet.radius + 45);
+      player.heading.setFromUnitVectors(player.up.clone().set(0, 1, 0), position.clone().normalize());
+      player.axes();
+      scene.eye.copy(position);
+      scene.follow(DT, player, null);
+      updateGroup(group, DT, scene);
+      for (const { body, rubs } of group.members) {
+        lowest = Math.min(lowest, over(body.position, planet) / body.depth);
+        felt = Math.max(felt, rubs);
+      }
+    }
+    SOCIAL[species].own.whims = whims;
+    assert.ok(felt > 0.9 && lowest < 1.5, `${species}: no closer to the ground than ${lowest.toFixed(1)} half heights of its body`);
+  }
+});
+
+test('whoever rubs on a beach gets up again where the water begins', () => {
+  // stripes of land and sea, each 60 units wide. The surface of the sea counts as its ground
+  const floor = ({ x, z }) => 30 * Math.sin((x + z) / 27);
+  let [onLand, onWater] = [0, 0];
+  for (const species of RUBBERS)
+    live(species, { deep: 40, floor, ground: (p) => Math.max(0, floor(p)) }, 200, {
+      each({ body, rubs }) {
+        if (rubs < 0.9) return;
+        if (floor(body.position) > 0) onLand += DT;
+        else onWater += DT;
+      },
+    });
+  assert.ok(onLand > 2, `on land they lie for ${onLand.toFixed(1)} s`);
+  assert.ok(onWater < 0.15 * onLand, `${onWater.toFixed(1)} s on the water, ${onLand.toFixed(1)} s on land`);
+});
 
 test('nobody lies down on water, on ice that sleeps, on metal, or when the ground is far below', () => {
   const never = {

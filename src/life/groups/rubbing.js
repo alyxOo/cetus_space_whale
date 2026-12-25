@@ -3,6 +3,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, lerp, max, smoothstep } from '../../core/math.js';
 import { share } from '../steering.js';
+import { isBound } from './moods.js';
 
 /** @import { Member } from './member.js' */
 /** @import { Scene } from './scene.js' */
@@ -21,6 +22,8 @@ const LIFTS = 12; // how quickly rising ground lifts it, per second
 const at = new Vector3();
 const undo = new Quaternion();
 
+/** the surface of a sea counts as its ground, but nobody lies down on it */
+const isWater = (planet, position) => !!planet.deep && planet.floor(position) < 0;
 /**
  * is there a ground close below that it would like to rub on? One that is asleep is frozen hard, and nobody lies down on water
  * @param {Member} member
@@ -29,7 +32,7 @@ const undo = new Quaternion();
 export function canRub({ group, body }, { world }) {
   const planet = /** @type {any} what else is known about it, see world/bodies/record.js */ (group.body);
   if (!planet || !FITS.includes(planet.stuff) || planet.wake < 1) return false;
-  if (planet.deep && planet.floor(body.position) < 0) return false;
+  if (isWater(planet, body.position)) return false;
   const high = world.altitude(body.position, planet);
   return high > LOW * group.L && high < HIGH;
 }
@@ -39,14 +42,16 @@ export const turnOf = ({ group: { species, random } }) => (TURNS[species] ?? 0.3
 /**
  * moves its place down to the ground and up again
  * @param {Member} member
- * @param {Vector3} place  in the frame of its group, is changed
+ * @param {Vector3} place  in the frame of its group, or in yours while it swims with you, is changed
  * @param {Scene} scene
  */
-export function layDown(member, place, { world }) {
+export function layDown(member, place, { world, frame }) {
   const { group, body, whim } = member;
+  const { centre, heading } = isBound(group) ? frame : group.frame;
+  if (isWater(group.body, body.position)) return void (whim.lasts = 0); // it has come to a coast, so that was it
   const u = clamp(whim.t / whim.lasts);
   const low = smoothstep(0, SPENDS.down, u) * (1 - smoothstep(SPENDS.up, 1, u));
-  at.copy(body.position).sub(group.frame.centre).applyQuaternion(undo.copy(group.frame.heading).invert());
+  at.copy(body.position).sub(centre).applyQuaternion(undo.copy(heading).invert());
   place.y = lerp(place.y, at.y - heightOf(body, group.body, world) - PRESSES * group.L, low);
   member.halves = low > 0.9 ? whim.turns : 0;
 }
