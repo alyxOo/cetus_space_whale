@@ -96,8 +96,12 @@ ${SHELL ? ICE.code : ''}
     z=z*(1.-.25*here+.9*snow)+vec3(.40,.62,1.)*(cracks*.9+snow*.10)*(SUNLIGHT*nl*vec3(.05,.10,.17)*shade+ambient(N,L)*.9+uAir*(.03+.25*uHum));
   }
 #endif
-  float ragged=VOL(P*.9+.2).r*.65+VOL(P*3.1).g*.25+VOL(D*17.).g*.10,d=acos(clamp(dot(P,uDir),-1.,1.))/3.14159+(ragged-.5)*.34;
-  float front=uWake*1.36-.18,on=1.-smoothstep(front-.030,front+.004,d),edge=exp(-pow(abs(d-front)/.026,2.))*step(.002,uWake)*(1.-step(.999,uWake));
+  // the wave that wakes it. Before it comes and after it has gone there is nothing to work out
+  float on=step(.5,uWake),edge=0.;
+  if(uWake>0.&&uWake<1.){
+    float ragged=VOL(P*.9+.2).r*.65+VOL(P*3.1).g*.25+VOL(D*17.).g*.10,d=acos(clamp(dot(P,uDir),-1.,1.))/3.14159+(ragged-.5)*.34,front=uWake*1.36-.18;
+    on=1.-smoothstep(front-.030,front+.004,d);edge=exp(-pow(abs(d-front)/.026,2.))*step(.002,uWake)*(1.-step(.999,uWake));
+  }
   c=mix(z,c,on)+edge*(uAir*1.8+vec3(.5,.25,.5));
 #ifdef AIR
   if(uUnder<.5){
