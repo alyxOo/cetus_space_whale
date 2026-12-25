@@ -254,7 +254,8 @@ export function createContact({ world, rocks, on }) {
 
     const climbs = feelSlope(flight);
     if (climbs !== null) free === 0 ? lie(flight, dt, climbs) : glide(flight, dt);
-    flight.rising = damp(flight.rising, liftAhead(flight), LIFTS, dt);
+    // whoever comes down head first has no wall ahead, only the ice that it wants to break
+    flight.rising = damp(flight.rising, isRamming(flight) ? 0 : liftAhead(flight), LIFTS, dt);
     animal.position.addScaledVector(out, flight.rising * dt);
 
     touch.stuff = stuffAt(near, place.copy(animal.position).addScaledVector(out, -roomAt(animal.position, near)));

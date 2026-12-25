@@ -220,3 +220,24 @@ test('where the cracks are is read back at any time, even while another map is b
   const cracksAt = await body.own.readMask();
   between(cracksAt(new Vector3(0, 0, 1)), 0, 1, 'a crack');
 });
+
+test('whoever dives at the ice hits it, however slowly the pictures come', async () => {
+  heal();
+  for (const species of ['humpback', 'orca', 'narwhal'])
+    for (const pictures of [60, 45, 30, 20]) {
+      const { flight, animal } = swimmer(pond, species, at(60, -80, 150), at(60, -20, 6));
+      let hit = null;
+      for (let t = 0; t < 4 && hit === null; t += 1 / pictures) {
+        // steeply down, and a little ahead, as the autopilot does it
+        const up = new Vector3().copy(animal.position).normalize();
+        const ahead = new Vector3().copy(animal.forward).addScaledVector(up, -animal.forward.dot(up)).normalize();
+        flight.step(1 / pictures, { ...flight.toward(ahead.addScaledVector(up, -2.4).normalize()), fast: true });
+        animal.speed = flight.speed;
+        animal.swim(1 / pictures, flight);
+        animal.place();
+        await pond.update(animal.position, 1 / pictures);
+        if (flight.touch.strength > 0.2) hit = flight.touch.hit;
+      }
+      between(hit ?? 0, 30 * flight.brisk, 200, `${species} at ${pictures} pictures a second hits it with units a second`);
+    }
+});
