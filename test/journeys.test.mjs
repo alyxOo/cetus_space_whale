@@ -1,7 +1,7 @@
 // Whole journeys: what a player goes through between the title and the finale, with the real rules, animals and landmarks but without a page
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { game, hands, run, saved, sound } from './whole.mjs';
+import { game, hands, hideTab, menus, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
 
@@ -42,5 +42,24 @@ test('lessons are learned by your own hands, not by the autopilot', async () => 
   hands.look = { x: 0.2, y: 0, zoom: 1, held: true };
   run(1);
   assert.deepEqual(known().sort(), ['autopilot', 'call', 'look', 'roll', 'sing', 'steer']);
+  game.leave();
+});
+
+test('there is sound again when you come back from another tab', async () => {
+  const loading = game.start({ voyage: 'endless', seed: 7 });
+  hideTab(true);
+  await loading;
+  assert.equal(sound.isOn, false);
+  hideTab(false);
+  assert.deepEqual([state.mode, sound.isOn], ['play', true], 'it was loaded in the background');
+  hideTab(true);
+  hideTab(false);
+  assert.deepEqual([state.mode, sound.isOn], ['paused', false], 'a pause stays a pause');
+  // the screen with the volumes can be heard
+  sound.isOn = true;
+  menus.show('volume');
+  hideTab(true);
+  hideTab(false);
+  assert.ok(sound.isOn);
   game.leave();
 });
