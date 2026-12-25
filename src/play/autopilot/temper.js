@@ -9,6 +9,9 @@
  * @property {number} herds  how eager it is to gather its food by singing first
  * @property {[number, number]} pause  seconds between two tricks, at least and at most
  * @property {{ [trick: string]: number }} tricks  how likely each one is, compared with the others. See tricks.js
+ * @property {{ [game: string]: number }} games  the same for what it does with the ground, the seas and the ice of a world, see games.js. Where it comes from
+ *   stands in research/animals.md
+ * @property {[number, number]} stays  seconds at the bottom of a sea, at least and at most
  */
 
 /** @type {Record<string, Temper>} */
@@ -21,6 +24,8 @@ export const TEMPER = {
     herds: 0.6,
     pause: [14, 24],
     tricks: { loop: 1, belly: 1.4, spin: 1, nap: 0.3, spyhop: 0.3 },
+    games: { rub: 2, leap: 2, dive: 1, ride: 1, ram: 0.3 },
+    stays: [8, 14],
   },
   bluewhale: {
     low: 0.13,
@@ -30,6 +35,8 @@ export const TEMPER = {
     herds: 0.2,
     pause: [34, 60],
     tricks: { loop: 0.1, belly: 0.4, spin: 0.2, nap: 0.1 },
+    games: { dive: 2, leap: 0.3, ride: 0.3 },
+    stays: [12, 20],
   },
   spermwhale: {
     low: 0.035,
@@ -39,6 +46,8 @@ export const TEMPER = {
     herds: 0,
     pause: [26, 44],
     tricks: { loop: 0.1, belly: 0.5, spin: 0.4, nap: 3, spyhop: 0.4 },
+    games: { dive: 4, leap: 0.6, ride: 0.4 },
+    stays: [18, 26],
   },
   orca: {
     low: 0.07,
@@ -48,6 +57,8 @@ export const TEMPER = {
     herds: 0,
     pause: [12, 22],
     tricks: { loop: 0.5, belly: 0.8, spin: 1, nap: 0.2, spyhop: 1.6 },
+    games: { rub: 1.6, leap: 1.4, dive: 1, ram: 1, ride: 1 },
+    stays: [7, 12],
   },
   // never goes straight for long
   dolphin: {
@@ -58,6 +69,8 @@ export const TEMPER = {
     herds: 0,
     pause: [6, 12],
     tricks: { loop: 1.4, belly: 0.5, spin: 2.4, spyhop: 0.3 },
+    games: { leap: 3, ride: 1.6, dive: 1, rub: 1 },
+    stays: [6, 10],
   },
   // on its back along the ground
   narwhal: {
@@ -68,6 +81,8 @@ export const TEMPER = {
     herds: 0,
     pause: [16, 26],
     tricks: { loop: 0.2, belly: 5, spin: 0.6, nap: 0.2, spyhop: 0.6 },
+    games: { ram: 3, dive: 2, ride: 0.6 },
+    stays: [12, 20],
   },
   whaleshark: {
     low: 0.08,
@@ -77,6 +92,8 @@ export const TEMPER = {
     herds: 0,
     pause: [40, 70],
     tricks: { nap: 0.6 },
+    games: { dive: 1.4, ride: 0.3 },
+    stays: [10, 18],
   },
   hammerhead: {
     low: 0.045,
@@ -86,6 +103,8 @@ export const TEMPER = {
     herds: 0,
     pause: [18, 34],
     tricks: { loop: 0.2, spin: 0.5 },
+    games: { dive: 2, rub: 1 },
+    stays: [10, 18],
   },
   manta: {
     low: 0.055,
@@ -95,5 +114,7 @@ export const TEMPER = {
     herds: 0,
     pause: [9, 17],
     tricks: { loop: 3, belly: 0.5, spin: 0.7 },
+    games: { dive: 2, leap: 1.4, ride: 0.5 },
+    stays: [10, 18],
   },
 };
