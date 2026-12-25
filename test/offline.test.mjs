@@ -20,8 +20,11 @@ const caches = {
     return {
       match: async (request) => (held.has(full(request)) ? new Response(held.get(full(request))) : undefined),
       put: async (request, answer) => void held.set(full(request), await answer.text()),
+      /** all of them or none, as a browser does it */
       addAll: async (list) => {
-        for (const address of list) held.set(full(address), await (await fetch(address)).text());
+        const answers = await Promise.all(list.map(fetch));
+        if (answers.some(({ ok }) => !ok)) throw new TypeError('one of them is an error');
+        for (const [i, answer] of answers.entries()) held.set(full(list[i]), await answer.text());
       },
     };
   },
@@ -86,6 +89,14 @@ test('the maps are fetched once and outlive a new version', async () => {
   const next = await install('two');
   net = null;
   assert.equal(await next('maps/io.jpg'), 'map for first');
+});
+
+test('a new version that arrives while the server is in trouble does not take over, and the old one plays on', async () => {
+  const open = await install('one');
+  net = () => new Response('out of order', { status: 503 });
+  await assert.rejects(install('two'));
+  net = null;
+  assert.equal(await open('./'), 'first');
 });
 
 test('a new version throws away the old page and nothing that belongs to others', async () => {
