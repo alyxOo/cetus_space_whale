@@ -1,13 +1,15 @@
-// What the places around you do to the music and the sounds: who joins the band, which mood it is in, and what a world sounds like when you are close.
+// What the places around you do to the music and the sounds: who joins the band, which mood it is in, what a world sounds like when you are close, and
+// when a whale breathes.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
-import './bodies.mjs'; // the modules that need a picture get one of cardboard
+import { advanceClock } from './bodies.mjs'; // the modules that need a picture get one of cardboard
 import { VOYAGES } from '../src/data/voyages.js';
 import { loadVoyage } from '../src/play/state.js';
 import { worldOf } from './standins.mjs';
 
 const { createAmbience } = await import('../src/play/ambience.js');
+const { createHappenings } = await import('../src/play/happenings.js');
 const { createArrivals } = await import('../src/play/rules/arrivals.js');
 const { createProgress } = await import('../src/play/rules/progress.js');
 
@@ -72,4 +74,26 @@ test('a voyage begins with a mood of its own and not with the finale of the last
   assert.deepEqual(moods, ['near'], 'too early');
   for (let t = 0; t < 0.2; t += 1 / 60) ambience.update(1 / 60, 'play');
   assert.deepEqual(moods, ['near', 'drift']);
+});
+
+test('three breaths, the later ones softer, and none of them in the middle of a song', () => {
+  const heard = [];
+  const rules = { voice: false };
+  const whale = { species: 'humpback', spec: { blowholes: 2 }, gape: 0 };
+  const { breathe } = createHappenings({
+    trip: () => ({ rules, flight: { under: false } }),
+    player: () => whale,
+    effects: nothing,
+    trails: nothing,
+    audio: { blow: (species, { strength }) => heard.push(strength) },
+    hud: nothing,
+  });
+  breathe(60, false);
+  for (let i = 0; i < 3; i++) advanceClock(2.7);
+  assert.deepEqual(heard, [1, 0.7, 0.7]);
+  heard.length = 0;
+  breathe(60, false);
+  rules.voice = true;
+  for (let i = 0; i < 3; i++) advanceClock(2.7);
+  assert.deepEqual(heard, [1], 'a humpback holds its breath while it sings');
 });
