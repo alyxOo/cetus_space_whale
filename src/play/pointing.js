@@ -71,6 +71,8 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     for (const body of world.bodies) if (body !== flight.sea) yield ['world', body, body.radius];
   }
   const placeOf = (kind, thing) => (kind === 'food' ? thing.center : thing.position);
+  /** it is above the ice while you are below it. No straight way leads there, and the one through a hole is known to the autopilot only */
+  const isBeyondIce = (position) => !!flight.sea?.ice && world.sunk(position, flight.sea) <= 0;
 
   /** is a world in between? */
   function hidden(from, thing, far) {
@@ -92,7 +94,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       if (kinds && !kinds.includes(kind)) continue;
       const position = placeOf(kind, thing);
       const far = to.subVectors(position, from).length();
-      if (far > (SEEN[kind] ?? Infinity) || far < 1) continue;
+      if (far > (SEEN[kind] ?? Infinity) || far < 1 || (kind in SEEN && isBeyondIce(position))) continue;
       to.divideScalar(far);
       const wide = asin(min(1, radius / far));
       const isHill = kind === 'world' && depths.reach(thing, from, direction) < Infinity; // it stands higher than the ball that a world is from afar
@@ -149,9 +151,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       return ways.paced(ways.approach(b), b);
     },
     spot({ position, radius }) {
-      const { animal, sea } = flight;
-      // the way out from below the ice is one that the autopilot knows by itself
-      if (position.distanceTo(animal.position) < radius || (sea?.ice && world.sunk(position, sea) <= 0)) return null;
+      if (position.distanceTo(flight.animal.position) < radius || isBeyondIce(position)) return null;
       return ways.paced(ways.approach(position), position);
     },
     animal: ({ thing }) => ways.beside(thing).stick,

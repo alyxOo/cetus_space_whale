@@ -121,8 +121,14 @@ const AIRLESS = {
   grain: { seconds: [2, 4], fall: 0.26 },
   sheet: { seconds: [1.4, 2.4], fall: 0.26 },
 };
-/** and on the floor of a sea the water holds everything */
-const SUNK = { cloud: { seconds: [4, 7], fall: 0.01 }, grain: { fall: 0.12, up: [2, 6] }, sheet: { fall: 0.12, up: [1.5, 4] } };
+/** and in a sea the water holds everything, on its floor as well as below the ice */
+const SUNK = {
+  cloud: { seconds: [4, 7], fall: 0.01 },
+  grain: { fall: 0.12, up: [2, 6] },
+  sheet: { fall: 0.12, up: [1.5, 4] },
+  chip: { fall: 0.12, up: [2, 6] },
+  flake: { fall: 0.05, up: [1.5, 4] },
+};
 
 const STONE = 22; // units a second squared for a humpback
 const USUAL = 30; // units a second at which a humpback slides along
@@ -138,6 +144,9 @@ const spot = v3();
 const push = v3();
 const colour = v3();
 
+/** Does it touch the ice from the sea below? Up is away from what one touches, so there it leads down to the middle of the world, and what falls floats up */
+export const isBelowIce = ({ body, place, up }) => up.dot(push.subVectors(place, body.position)) < 0;
+
 /** effects: see world/effects.js, sun(): where the sun is */
 export function createPlumes(effects, sun) {
   const owed = new Map(); // what is left of each jet when a part of a grain was due
@@ -145,12 +154,12 @@ export function createPlumes(effects, sun) {
   let who = null; // the animal, and
   let touch = null; // what it touches, while a burst is thrown up
 
-  /** on the floor of a sea */
-  const isSunk = ({ body, stuff, place }) => stuff === 'sand' && !!body.deep && place.distanceTo(body.position) < body.radius - 2;
+  const isOnFloor = ({ body, stuff, place }) => stuff === 'sand' && !!body.deep && place.distanceTo(body.position) < body.radius - 2;
   /** the jets of the ground right there */
   function* jetsOf(there) {
     const { body, stuff } = there;
-    const changes = isSunk(there) ? SUNK : body.spec.air || body.stuff === 'gas' || stuff === 'water' ? null : AIRLESS;
+    const isSunk = isOnFloor(there) || isBelowIce(there);
+    const changes = isSunk ? SUNK : body.spec.air || body.stuff === 'gas' || stuff === 'water' ? null : AIRLESS;
     for (const one of PLUMES[stuff]) yield { one, look: changes?.[one.kind] ? { ...one, ...changes[one.kind] } : one };
   }
   /**
@@ -161,7 +170,7 @@ export function createPlumes(effects, sun) {
     const { up, body, stuff, place } = touch;
     const { spec, girth, length, forward, speed } = who;
     const { view } = spec;
-    const tones = tonesOf(body, isSunk(touch) ? 'floor' : stuff);
+    const tones = tonesOf(body, isOnFloor(touch) ? 'floor' : stuff);
     side.crossVectors(forward, up).normalize();
     fall.copy(up).multiplyScalar(-STONE * view ** 0.8 * look.fall);
     const dark = 1 - smoothstep(NIGHT[1], NIGHT[0], spot.subVectors(sun(), place).normalize().dot(up));

@@ -243,6 +243,31 @@ test('a furrow stays behind without a gap, ash glows in it, hard ground gets scr
   assert.equal(slide('gas', 60).length, 0);
 });
 
+test('below the ice splinters float in the water, and the upper side gets no scratches', () => {
+  const { animal, touch } = lie('humpback', 'ice', { body: bodyOf('kaffaljidhma', { stuff: 'ice', deep: 130 }) });
+  const chipsOf = (now) => {
+    const net = catchGrains();
+    stirFor(3, net, { animal, touch: now });
+    return net.thrown.filter(({ kind }) => kind === 'chip');
+  };
+  const below = { ...touch, up: new Vector3(0, -1, 0) }; // from there up leads to the middle of the world
+  const [above, floating] = [chipsOf(touch), chipsOf(below)];
+  assert.ok(above.length > 20 && floating.length > 20);
+  assert.ok(
+    above.every(({ fall }) => fall.y < -10),
+    'above the ice they fall back',
+  );
+  for (const { fall, push } of floating)
+    assert.ok(fall.y > 0 && fall.y < 5 && push.y < 0, 'and below it they come away from it and float up again');
+  const drawn = [];
+  const world = { marks: { add: () => drawn.push(1) }, exactRoom: () => 9 };
+  const trail = createTrail({ world: () => world, onDrag() {} });
+  for (const now of [below, touch]) {
+    for (let z = 0; z < 40; z++) trail.draw(animal, { ...now, place: new Vector3(0, R, z) });
+    assert.equal(drawn.length > 0, now === touch);
+  }
+});
+
 test('cracks run away over the ground, bend and fork, and come to an end', () => {
   const drawn = [];
   const animal = fakeAnimal('humpback');

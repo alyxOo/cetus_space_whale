@@ -1,5 +1,5 @@
 // What happens when the groups answer you, join you, say goodbye, talk, breathe or feed: they are heard and seen, and the rest of the game is told.
-import { min } from '../../core/math.js';
+import { min, UP, v3 } from '../../core/math.js';
 import { camera } from '../../render/stage.js';
 import { isUnder } from '../groups.js';
 import { throwUp } from './splashes.js';
@@ -21,6 +21,9 @@ export function turnHeads(scene, animal, seconds) {
  */
 export function createReactions({ scene, groups, voices, effects, chance, emit }) {
   const { ring, sound, breath, splashed } = voices;
+  const up = v3();
+  /** where bubbles rise to: away from the world that is close */
+  const above = ({ position }) => (scene.planet ? up.subVectors(position, scene.planet.position).normalize() : UP);
   return {
     answer({ body }, group) {
       const { player } = scene;
@@ -73,7 +76,7 @@ export function createReactions({ scene, groups, voices, effects, chance, emit }
     sign({ body }, group, sign) {
       if (group.far > SEEN.sign) return;
       if (sign === 'bubbles') {
-        if (!body.ghost && chance() < 0.35) effects.bubbles(body.blowholes[0], 2); // only a drawn body has blowholes
+        if (!body.ghost && chance() < 0.35) effects.bubbles(body.blowholes[0], 2, { up: above(body) }); // only a drawn body has blowholes
       } else if (sign === 'buzz' && !(scene.time < group.buzzAt) && scene.mayTalk(group)) {
         // the last moment of a catch, now and then one that you hear
         group.buzzAt = scene.time + chance.span(...BUZZES);

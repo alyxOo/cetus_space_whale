@@ -113,13 +113,17 @@ export function createMenus(handlers) {
     refresh();
   }
 
-  /** every button that sets you swimming ends here or in resume() */
+  /** every button that sets you swimming ends in one of these three */
   function start(wish) {
     handlers.start({ ...choice, fresh: false, ...wish });
     saving.started();
   }
   function resume() {
     handlers.resume();
+    saving.started();
+  }
+  function startOver() {
+    handlers.restart();
     saving.started();
   }
   /** the logbook tells of the voyage that is loaded. On the title another one may be chosen, but the way to this place begins in its own */
@@ -158,7 +162,7 @@ export function createMenus(handlers) {
       handlers.setAuto(!state.auto);
       resume();
     },
-    restart: () => question.ask(texts.voyages[state.voyage].startOver, { yes: handlers.restart, no: null }),
+    restart: () => question.ask(texts.voyages[state.voyage].startOver, { yes: startOver, no: null }),
     leave: handlers.leave,
     reload: () => location.reload(),
   };

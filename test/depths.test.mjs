@@ -14,7 +14,7 @@ const hills = (x, y) => 10 * Math.sin(x / 70) * Math.cos(y / 90);
 const eye = new Vector3();
 
 /** an animal in this world that points at places. look(place): the finger is there. swim(most): until it is there, or for so many seconds */
-function diver(pond, species, from, ahead) {
+function diver(pond, species, from, ahead, food = []) {
   const one = swimmer(pond, species, from, ahead);
   const { flight, animal, heard } = one;
   const direction = new Vector3();
@@ -22,7 +22,7 @@ function diver(pond, species, from, ahead) {
   const nothing = { list: [] };
   const pointing = createPointing({
     world: pond.world,
-    swarms: nothing,
+    swarms: { list: food },
     gates: nothing,
     phenomena: nothing,
     life: { groups: [] },
@@ -296,6 +296,21 @@ test('below the ice and in the clouds of a giant every click leads somewhere and
           const left = goal.position.distanceTo(position);
           assert.ok(left < goal.radius + 2, `${name}: ${left.toFixed(0)} units are left`);
         }
+});
+
+test('nobody below the ice is sent to food above it, for no straight way leads there', async () => {
+  const pond = await openWorld('ice', () => -140);
+  const swarm = { food: { kind: 'krill' }, center: at(0, 0, 70), radius: 25, left: 64, born: 1 };
+  for (const [height, isCaught] of [
+    [-80, false],
+    [150, true],
+  ]) {
+    const one = diver(pond, 'humpback', at(0, -160, height), at(0, 0, height), [swarm]);
+    one.steer({ x: 0, y: 0 });
+    assert.equal(!!one.flight.sea, !isCaught);
+    one.look(swarm.center);
+    assert.equal(one.pointing.mark(0, 0)?.kind === 'food', isCaught, `from ${height} units`);
+  }
 });
 
 test('the way out through a hole is left to the autopilot, which knows it', async () => {

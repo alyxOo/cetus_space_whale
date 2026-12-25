@@ -1,6 +1,7 @@
 // The trail of an animal on a ground: a furrow under its belly, thin lines where its fins drag, embers below ash, foam on water.
 import { min, v3 } from '../../../core/math.js';
 import { chance } from '../../../core/random.js';
+import { isBelowIce } from './plumes.js';
 
 /** what a ground keeps: the kind of mark, how deep it is for whoever lies on it with its whole weight, and whether something glows in it */
 const KEEPS = {
@@ -59,11 +60,11 @@ export function createTrail({ world, onDrag }) {
     });
   }
   return {
-    /** Once per frame, as long as the touch lasts. touch: see play/flight.js */
+    /** Once per frame, as long as the touch lasts. touch: see play/flight.js. The ice keeps marks only on its upper side */
     draw(animal, touch) {
       const { strength, body, stuff, rub } = touch;
       const keeps = KEEPS[stuff];
-      if (!keeps || strength < LEAST) return stop();
+      if (!keeps || strength < LEAST || isBelowIce(touch)) return stop();
       const { marks } = world();
       const { kind, deep, glows } = keeps;
       const wide = animal.girth * (0.86 + 0.24 * rub);
