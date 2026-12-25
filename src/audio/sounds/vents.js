@@ -20,7 +20,7 @@ export function createVentSounds({ context, random, gain, panner, hiss, thud, ou
   /** the way to the ear. closeness: 0..1, what is far away is quiet and comes more out of the deep water */
   const from = (closeness, pan) => {
     const near = clamp(closeness);
-    const side = panner(clamp(pan, -0.8, 0.8), gain(near ** 1.4, out.effects.water, gain(0.25 + 0.3 * near, out.effects.reverb)));
+    const side = panner(clamp(pan, -0.8, 0.8), gain(near ** 1.4, out.effects.water, gain(0.55 - 0.3 * near, out.effects.reverb)));
     return side;
   };
   return {

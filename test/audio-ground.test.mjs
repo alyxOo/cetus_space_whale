@@ -91,6 +91,28 @@ test('landings, cracks and ice that breaks end by themselves', () => {
   }
 });
 
+test('a geyser far away is quieter, and more of it comes out of the deep water', () => {
+  const card = createSoundCard();
+  const engine = createEngine(card);
+  const music = createMusic(engine, 'cetus');
+  const sounds = createSounds(engine, () => music);
+  const { water, reverb } = engine.out.effects;
+  /** how much of what a node gives away arrives at another one */
+  const arrives = (node, goal) =>
+    node.targets.reduce((sum, next) => sum + (next === goal ? 1 : (next.gain?.goal ?? 1) * arrives(next, goal)), 0);
+  for (const name of ['rumble', 'eruption']) {
+    let last = null;
+    for (const closeness of [1, 0.7, 0.4, 0.1]) {
+      sounds[name](...(name === 'eruption' ? ['volcano'] : []), closeness, 0);
+      const side = card.panners.at(-1);
+      const [straight, deep] = [water, reverb].map((goal) => arrives(side, goal));
+      if (last) assert.ok(straight < last.straight, `${name}: as loud at ${closeness} as from closer by`);
+      if (last) assert.ok(deep / straight > last.share, `${name}: at ${closeness} there is less water in it than from closer by`);
+      last = { straight, share: deep / straight };
+    }
+  }
+});
+
 test('the splash of a wild animal gets softer with the distance, and from far away nobody hears it', () => {
   for (const strength of [0, 1])
     for (const isIn of [true, false]) {
