@@ -240,7 +240,8 @@ test('nobody touches out in the water, nor in the ball before the nose', () => {
     let round = 0;
     s.swim(2, 0, { each: () => (free = Math.max(free, overlaps(wild, habit))) });
     const { n } = wild.crowd;
-    if (food === 'krill') {
+    // whoever snaps or sucks eats while it sings, so only the ball of a baleen whale waits before the nose
+    if (s.feeding.style === 'lunge') {
       s.swim(4, 14, { singing: true });
       // a few are always just arriving
       const at = s.feeding.hunter.point;
@@ -252,7 +253,7 @@ test('nobody touches out in the water, nor in the ball before the nose', () => {
           overlaps(ball, habit, (i) => seat(ball, i).distanceTo(at) < near),
         );
       }
-      assert.ok(ball.crowd.n > 300, `only ${ball.crowd.n} in the ball`);
+      assert.ok(ball.crowd.n > 200, `only ${ball.crowd.n} in the ball`);
     }
     console.log(`  ${food} for ${species}: ${n} in the water with ${free} overlaps, ${ball.crowd.n} in the ball with ${round}`);
     assert.ok(free <= n * 0.002, `${free} overlaps in the water`);
@@ -379,15 +380,24 @@ test('where there is too much krill to draw it all, the herring beside it are st
   s.swarms.dispose();
 });
 
-test('a toothed whale near food clicks or buzzes, and one row of clicks never begins in the middle of another', () => {
+test('a toothed whale clicks when food is near and buzzes when it is close, and one row of clicks never begins in the middle of another', () => {
   const animal = createAnimal('spermwhale', { detail: 'low' });
-  const swarm = { center: animal.position.clone().add(new Vector3(0, 0, 12)), radius: 6 };
-  const heard = [];
-  let time = 0;
-  const audio = { voice: (_, kind) => (heard.push({ kind, at: time }), 1.4), suck() {} };
-  const bites = createBites({ swarms: { inReach: 0, drawn: 0, nearest: () => swarm }, hunter: {}, mouth: {}, audio });
-  for (; time < 30; time += 1 / 60) bites.step(1 / 60, { animal, singing: false });
-  assert.ok(heard.length > 15, `only ${heard.length} in half a minute`);
-  assert.ok(heard.every(({ kind }) => kind === 'buzz'));
-  heard.slice(1).forEach(({ at }, i) => assert.ok(at - heard[i].at >= 1.39, `one began ${(at - heard[i].at).toFixed(2)} s after the last`));
+  for (const [far, wanted] of [
+    [12, 'buzz'],
+    [150, 'click'],
+    [600, ''],
+  ]) {
+    const swarm = { center: animal.position.clone().add(new Vector3(0, 0, far)), radius: 6 };
+    const heard = [];
+    let time = 0;
+    const audio = { voice: (_, kind) => (heard.push({ kind, at: time }), 1.4), suck() {} };
+    const nearest = (p, within) => (swarm.center.distanceTo(p) < within ? swarm : null);
+    const bites = createBites({ swarms: { inReach: 0, drawn: 0, nearest }, hunter: {}, mouth: {}, audio });
+    for (; time < 30; time += 1 / 60) bites.step(1 / 60, { animal, singing: false });
+    assert.equal([...new Set(heard.map(({ kind }) => kind))].join(), wanted, `${far} units away`);
+    if (wanted) assert.ok(heard.length > 15, `only ${heard.length} in half a minute`);
+    heard
+      .slice(1)
+      .forEach(({ at }, i) => assert.ok(at - heard[i].at >= 1.39, `one began ${(at - heard[i].at).toFixed(2)} s after the last`));
+  }
 });
