@@ -1,7 +1,9 @@
 /* For those who do not like things to move */
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition-duration: 0.01s !important;
   }

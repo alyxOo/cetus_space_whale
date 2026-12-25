@@ -165,3 +165,23 @@ test('nobody can press a button of the display while it is away, as before the p
   await page.evaluate(() => ui.scene('steer'));
   assert.equal(await pressed(), 'soundButton', 'and it comes back');
 });
+
+test('with calm motion nothing moves, neither a switch nor the song', { skip }, async () => {
+  /** does the song look different a moment later, when it is full already? */
+  const sways = () =>
+    page.evaluate(() => {
+      const song = document.getElementById('wave');
+      const swim = (steps) => Array.from({ length: steps }, () => ui.hud.update(0.05, ui.view));
+      swim(80);
+      const before = song.toDataURL();
+      swim(5);
+      return song.toDataURL() !== before;
+    });
+  await page.evaluate(() => ((ui.prefs.calm = true), ui.menus.refresh(), ui.scene('graphics')));
+  const seconds = await page.evaluate(() => getComputedStyle(document.querySelector('.switch'), '::after').transitionDuration);
+  assert.ok(parseFloat(seconds) < 0.02, seconds);
+  await show({ singing: true, song: 60, mouth: 'open', hearing: { name: 'Mira', wake: 0.4 } });
+  assert.equal(await sways(), false);
+  await page.evaluate(() => ((ui.prefs.calm = false), ui.menus.refresh()));
+  assert.equal(await sways(), true, 'without it the bars follow your voice');
+});

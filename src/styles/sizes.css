@@ -418,7 +418,8 @@
 
 /* calm motion, chosen here or in the system: things appear and vanish, nothing moves or flashes */
 .calm *,
-.calm *::before {
+.calm *::before,
+.calm *::after {
   animation: none !important;
   transition-duration: 0.01s !important;
 }

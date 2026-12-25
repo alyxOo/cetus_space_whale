@@ -1,5 +1,6 @@
 // The song and the head beside it that shows what the mouth is doing.
 import { abs, damp, round } from '../../core/math.js';
+import { prefs } from '../../core/store.js';
 import { SPECIES } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
 import { at, createLabel, restart } from '../page/elements.js';
@@ -39,7 +40,8 @@ export function createSong() {
       shown.singing = damp(shown.singing, view.singing ? 1 : 0, 9, dt);
       shown.flow = damp(shown.flow, swallows && view.song < 99.9 ? 1 : 0, 7, dt);
       const needed = view.songNeeded ? view.songNeeded / 100 : null;
-      wave.draw(shown.song / 100, { needed, singing: shown.singing, flow: shown.flow, time });
+      const [singing, flow] = prefs.calm ? [0, 0] : [shown.singing, shown.flow]; // or the bars would sway
+      wave.draw(shown.song / 100, { needed, singing, flow, time });
       setHead('state', view.mouth);
       setHead('head', HEADS[state.species] ?? 'fish');
       if ((noteWait -= dt) <= 0 && setNote(describe(view, species))) noteWait = CALM;
