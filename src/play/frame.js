@@ -71,13 +71,15 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
   function moveCamera(dt) {
     const { pilot, rules, view } = trip();
     const { goal, scene } = pilot;
+    const look = input.takeLook();
+    if (state.mode === 'play' && (look.x || look.y)) hud.learned('look');
     view.update(dt, {
       mode: state.mode,
       auto: state.alone,
       singing: rules?.voice,
       touch: input.device === 'touch',
       steering: input.steering,
-      look: input.takeLook(),
+      look,
       scene,
       waking: rules?.hearing ?? (goal?.kind === 'world' && goal.thing.awake ? goal.thing : null),
       other: goal?.kind === 'animal' ? goal.thing : null,
