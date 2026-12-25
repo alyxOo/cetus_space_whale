@@ -7,6 +7,7 @@ import { GAS, HIDDEN, MAX_CLOUDS } from './gas.js';
 import { COMMON } from './glsl.js';
 import { PLUMES, plumeUniforms, showPlumes } from './plumes.js';
 import { camera, renderer, scene, shared } from './stage.js';
+import { BEAMS, BEAMS_FROM, dive, SEA } from './water.js';
 
 const pass = (fs, uniforms, o = {}) =>
     new THREE.ShaderMaterial({
@@ -25,6 +26,16 @@ const style = { uGlowing: { value: 1 }, uFilm: { value: 1 }, uBright: { value: 1
 let hasShafts = true;
 const N = MAX_CLOUDS,
   vecs = () => ({ value: Array.from({ length: N }, () => v3()) });
+/** where the eye is and what it sees: the picture so far, the axes of the camera, and how wide it looks */
+const view = {
+  uMain: tx(),
+  uCam: { value: v3() },
+  uRt: { value: v3() },
+  uUp: { value: v3() },
+  uFw: { value: v3() },
+  uTan: px(),
+  uSteps: { value: 18 },
+};
 // march through the clouds, nearest first, and stop at whatever stands in the way. Behind a black hole they fade away as its own picture takes over
 const gas = pass(
   COMMON +
@@ -44,25 +55,22 @@ const gas = pass(
           t+=dt;}}
       gl_FragColor=vec4(C,T);}`,
   {
-    uMain: tx(),
-    uCam: { value: v3() },
-    uRt: { value: v3() },
-    uUp: { value: v3() },
-    uFw: { value: v3() },
-    uTan: px(),
+    ...view,
     uN: { value: Array.from({ length: N }, () => new THREE.Vector4()) },
     uNs: vecs(),
     uNa: vecs(),
     uNb: vecs(),
-    uSteps: { value: 18 },
     uCount: { value: 0 },
     uKind: { value: new Array(N).fill(0) },
     uHole: { value: new THREE.Vector4() },
     uPlumeSteps: { value: 16 },
     ...plumeUniforms,
     ...shared,
+    ...SEA,
   },
 );
+// under water light comes down in shafts instead
+const beams = pass(COMMON + BEAMS, { ...view, ...shared, ...SEA, ...BEAMS_FROM });
 const soft = pass(
   `uniform sampler2D uMain,uGas;uniform vec2 uGp;void main(){vec4 s=vec4(0.);float w=0.,z=texture2D(uMain,vU).a;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 o=vec2(x,y),u=vU+uGp*o;float d=texture2D(uMain,u).a,k=exp(-dot(o,o)*.55)*exp(-abs(log((d+.001)/(z+.001)))*6.)+1e-5;s+=texture2D(uGas,u)*k;w+=k;}gl_FragColor=s/w;}`,
   { uMain: tx(), uGas: tx(), uGp: px() },
@@ -130,6 +138,7 @@ const options = {
   stencilBuffer: false,
 };
 const scratch = v3();
+const toSun = v3();
 let main = null,
   corner = null, // a tiny copy of the main picture, for rehearse()
   gasRaw = null,
@@ -138,7 +147,7 @@ let main = null,
   glow = [];
 
 /** everything drawPicture() uses, to compile it early */
-export const pictureMaterials = [gas, soft, first, down, rise, last, smooth];
+export const pictureMaterials = [gas, beams, soft, first, down, rise, last, smooth];
 
 /** width, height: size of the 3D picture. outWidth, outHeight: size of the canvas. gasScale: resolution of the gas compared with the picture */
 export function resizePictures({ width, height, samples, gasScale, outWidth, outHeight, steps }) {
@@ -154,7 +163,7 @@ export function resizePictures({ width, height, samples, gasScale, outWidth, out
     h = max(2, h >> 1);
     glow.push(new THREE.WebGLRenderTarget(w, h, options));
   }
-  gas.uniforms.uSteps.value = steps;
+  view.uSteps.value = steps;
   gas.uniforms.uPlumeSteps.value = max(10, steps);
 }
 
@@ -192,23 +201,34 @@ export function rehearse(object) {
   for (const geometry of empty) geometry.instanceCount = 0;
 }
 
-/**
- * clouds: the gas clouds of the world. plumes: steam and ash close by, see plumes.js. blackHole: { position, radius } of the picture around it, if there is one. rush: 0..1, how fast it feels. crisp: sharpen a
- * picture that is drawn smaller than the screen
- */
-export function drawPicture({ clouds, plumes = [], blackHole = null, rush, crisp }) {
+const sunlight = v3();
+/** the solid world. Under water the light of the sun is weaker, and everything sinks into the sea. water: what the eye swims in, or null */
+function drawWorld(water) {
+  shared.uUnder.value = water ? 1 : 0;
+  sunlight.copy(shared.uSunlight.value);
+  if (water) dive(water, camera.position, shared.uSunlight.value);
   renderer.setRenderTarget(main);
   renderer.clear();
   renderer.render(scene, camera);
+  shared.uSunlight.value.copy(sunlight);
+}
+
+/**
+ * clouds: the gas clouds of the world. plumes: steam and ash close by, see plumes.js. water: what the eye swims in, see water.js, or null.
+ * blackHole: { position, radius } of the picture around it, if there is one. rush: 0..1, how fast it feels. crisp: sharpen a picture that is drawn smaller than the screen
+ */
+export function drawPicture({ clouds: all, plumes = [], water = null, blackHole = null, rush, crisp }) {
+  const clouds = water ? [] : all; // nothing of them can be seen from in there
+  drawWorld(water);
   const g = gas.uniforms,
     e = camera.matrixWorld.elements,
     t = tan((camera.fov * PI) / 360);
-  g.uMain.value = main.texture;
-  g.uCam.value.copy(camera.position);
-  g.uRt.value.set(e[0], e[1], e[2]);
-  g.uUp.value.set(e[4], e[5], e[6]);
-  g.uFw.value.set(-e[8], -e[9], -e[10]);
-  g.uTan.value.set(t * camera.aspect, t);
+  view.uMain.value = main.texture;
+  view.uCam.value.copy(camera.position);
+  view.uRt.value.set(e[0], e[1], e[2]);
+  view.uUp.value.set(e[4], e[5], e[6]);
+  view.uFw.value.set(-e[8], -e[9], -e[10]);
+  view.uTan.value.set(t * camera.aspect, t);
   // nearest cloud first
   const near = clouds
     .map((cloud) => ({ cloud, far: cloud.position.distanceTo(camera.position) - cloud.radius }))
@@ -224,8 +244,8 @@ export function drawPicture({ clouds, plumes = [], blackHole = null, rush, crisp
   });
   g.uHole.value.w = 0;
   if (blackHole) g.uHole.value.set(...blackHole.position.toArray(), blackHole.radius);
-  showPlumes(plumes, camera.position);
-  drawPass(gas, gasRaw);
+  if (!water) showPlumes(plumes, camera.position);
+  drawPass(water ? beams : gas, gasRaw);
   let u = soft.uniforms;
   u.uMain.value = main.texture;
   u.uGas.value = gasRaw.texture;
@@ -259,10 +279,12 @@ export function drawPicture({ clouds, plumes = [], blackHole = null, rush, crisp
   u.uPx.value.set(1 / main.width, 1 / main.height);
   u.uCrisp.value = crisp;
   u.uFast.value = rush;
-  const sun = shared.uSunP.value,
-    ahead = scratch.copy(sun).sub(camera.position).normalize().dot(g.uFw.value);
-  scratch.copy(sun).project(camera);
-  u.uSunV.value.set(scratch.x * 0.5 + 0.5, scratch.y * 0.5 + 0.5, hasShafts ? smoothstep(0.35, 0.85, ahead) : 0);
+  const { x, y, z } = SEA.uSeaSun.value; // from under water the sun stands somewhere else
+  const sun = water ? scratch.set(x, y, z).multiplyScalar(1e4).add(camera.position) : scratch.copy(shared.uSunP.value),
+    ahead = toSun.copy(sun).sub(camera.position).normalize().dot(view.uFw.value);
+  sun.project(camera);
+  const seen = water ? SEA.uSeaSun.value.w : 1;
+  u.uSunV.value.set(sun.x * 0.5 + 0.5, sun.y * 0.5 + 0.5, hasShafts ? smoothstep(0.35, 0.85, ahead) * seen : 0);
   drawPass(last, finished);
   u = smooth.uniforms;
   u.uTex.value = finished.texture;

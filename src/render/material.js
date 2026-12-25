@@ -2,14 +2,15 @@
 import * as THREE from 'three';
 import { COMMON, PAINT } from './glsl.js';
 import { scene, shared } from './stage.js';
+import { SEA } from './water.js';
 
-const SOLID = '#define SOLID(c) gl_FragColor=whole(vec4(c,length(vW-cameraPosition)*.001))\n';
+const SOLID = '#define SOLID(c) gl_FragColor=whole(vec4(sunk(c,vW),length(vW-cameraPosition)*.001))\n';
 
 /** A shader material with the shared uniforms and shader code. paint: also include the slow noise for painting textures */
 export const createMaterial = ({ vs = '', fs = '', uniforms = {}, paint = false, ...options }) =>
   new THREE.ShaderMaterial({
     ...options,
-    uniforms: { ...shared, ...uniforms },
+    uniforms: { ...shared, ...SEA, ...uniforms },
     vertexShader: COMMON + vs,
     fragmentShader: SOLID + COMMON + (paint ? PAINT : '') + fs,
   });

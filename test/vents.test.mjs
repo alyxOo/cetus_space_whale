@@ -168,6 +168,7 @@ test('the stream throws an animal high up, lets go of it, and nobody beside it f
       vents,
     };
     world.exactAltitude = world.exactRoom = world.altitude;
+    world.sunk = () => -Infinity;
     const flight = createFlight({ world, on: { edge: quiet, dive: quiet, surface: quiet } });
     const animal = fakeAnimal(species);
     flight.take(animal);
