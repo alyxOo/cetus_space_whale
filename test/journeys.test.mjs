@@ -42,7 +42,8 @@ test('lessons are learned by your own hands, not by the autopilot', async () => 
   hands.taps.push('call', 'rollLeft');
   hands.look = { x: 0.2, y: 0, zoom: 1, held: true };
   run(1);
-  assert.deepEqual(known().sort(), ['autopilot', 'call', 'look', 'roll', 'sing', 'steer']);
+  const yours = known().filter((id) => id !== 'talk'); // somebody may be close enough to answer your call
+  assert.deepEqual(yours.sort(), ['autopilot', 'call', 'look', 'roll', 'sing', 'steer']);
   game.leave();
 });
 
