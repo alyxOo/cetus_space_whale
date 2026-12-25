@@ -39,8 +39,8 @@ export function createWorldVisit({ world, flight, ways, plans, errand, meals, ga
   /** the stick of a game, or null while it plays none. The time for that is not taken from its visit */
   function play(thing, temper, dt) {
     const { goal, clock } = errand;
+    goal.plays ??= { left: PLAYS.most, at: goal.look + PLAYS.after };
     if (!games.current) {
-      goal.plays ??= { left: PLAYS.most, at: goal.look + PLAYS.after };
       if (!goal.plays.left || clock < goal.plays.at || meals.swarm) return null;
       goal.plays.left = games.begin(thing, temper) ? goal.plays.left - 1 : 0;
       if (!games.current) return null;

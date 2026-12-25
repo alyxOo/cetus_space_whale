@@ -108,7 +108,7 @@ export default async ({ game, run, shot, check, log, options }) => {
     return {
       plants: seen.reduce((sum, [n]) => sum + n, 0),
       corners: seen.reduce((sum, [n, corners]) => sum + n * corners, 0),
-      rings: parts.world.waves.uniforms.uRings.value,
+      rings: parts.world.waves.uniforms.uSongs.value,
     };
   });
   check('plants are in the picture', drawn.plants > 100, drawn);
