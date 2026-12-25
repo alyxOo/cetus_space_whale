@@ -203,3 +203,48 @@ test('it turns to its first goal at the beginning, and never when you have just 
   assert.ok(turnedAfter(3) < 10, 'you steer');
   game.leave();
 });
+
+test('a mark is gone as soon as you have been there, whatever it was', async () => {
+  await game.start({ voyage: 'cetus', fresh: true });
+  const { rules, flight, swarms } = game.parts;
+  const diphda = placeOf('diphda');
+  const goTo = (place) => {
+    flight.put(place.clone(), place.clone().multiplyScalar(2));
+    run(0.1);
+  };
+  // a place on the ground of the world that you are at
+  putOver(diphda, 400);
+  run(3);
+  hands.click = { x: 0.5, y: 0.8 };
+  run(0.1);
+  const { thing, close, spot, position } = rules.marked;
+  assert.ok(thing === diphda && close, 'the ground ahead');
+  goTo(position.clone().addScaledVector(spot, 120));
+  assert.equal(rules.marked, null, 'a place on the ground');
+  // the same world as a whole, seen from outside
+  putOver(diphda, diphda.radius * 2);
+  menus.handlers.setCourse('diphda');
+  run(0.1);
+  assert.equal(rules.marked.thing, diphda);
+  putOver(diphda, 300);
+  run(0.1);
+  assert.equal(rules.marked, null, 'a world that you come back to');
+  // a landmark, when you are already in it
+  const galaxy = placeOf('m77');
+  goTo(galaxy.position.clone().add({ x: galaxy.radius * 0.9, y: 0, z: 0 }));
+  menus.handlers.setCourse('m77');
+  run(0.1);
+  assert.equal(rules.marked.thing, galaxy);
+  goTo(galaxy.position.clone().add({ x: galaxy.radius * 0.3, y: 0, z: 0 }));
+  assert.equal(rules.marked, null, 'the middle of a landmark');
+  // food that you leave behind
+  putOver(diphda, 200);
+  run(4);
+  const swarm = swarms.nearest(game.player.position, 1000);
+  rules.mark({ kind: 'food', thing: swarm, name: 'Krill', position: swarm.center.clone(), radius: swarm.radius });
+  assert.ok(rules.marked);
+  putOver(diphda, 200, swarm.center.clone().sub(diphda.position).negate());
+  run(4);
+  assert.equal(rules.marked, null, 'the sign does not jump to the next swarm');
+  game.leave();
+});

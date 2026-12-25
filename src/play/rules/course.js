@@ -2,8 +2,11 @@
 import { isDone } from '../story.js';
 
 const KEEPS = 0.8; // the world it points to already counts as this much closer, so that the sign does not jump to and fro
-const THERE = 40; // units from the edge of a mark: close enough. Worlds and landmarks count when you arrive, see arrivals.js
+const THERE = 40; // units from the edge of a mark: close enough
 const LEAST = 12; // portions. A swarm with less than this is eaten up
+// Worlds and landmarks count when you arrive, see arrivals.js. Whoever was there already and comes back has to be this close, in radii from the middle
+const BACK = { world: 1.8, sight: 0.4 };
+const GROUND = { share: 0.03, more: 100 }; // a place on the ground: so many radii of its world and units away from it
 
 /** @typedef {ReturnType<typeof createCourse>} Course */
 
@@ -12,9 +15,14 @@ export function createCourse({ flight, progress }) {
   let marked = null;
   let next = null; // from the story
 
-  function isOver({ kind, thing, position, radius }) {
-    if (kind === 'world' || kind === 'sight') return false;
-    return thing.gone || thing.left < LEAST || position.distanceTo(flight.animal.position) < radius + THERE;
+  /** @param {import('../pointing.js').Goal} goal */
+  function isOver({ kind, thing, position, radius, close }) {
+    const far = position.distanceTo(flight.animal.position);
+    if (close) return far < thing.radius * GROUND.share + GROUND.more;
+    if (kind in BACK) return far < radius * BACK[kind];
+    // a swarm that was eaten up or left behind turns up again somewhere else
+    if (kind === 'food' && (thing.left < LEAST || !thing.center.equals(position))) return true;
+    return thing.gone || far < radius + THERE;
   }
   const course = {
     /** what you have marked and not reached yet, or null */

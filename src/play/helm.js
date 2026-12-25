@@ -121,9 +121,11 @@ export function createHelm({ trip, player, input, hud, roll }) {
   }
   /** on the way to a mark that the autopilot would not find by itself */
   function byMark(dt) {
-    const { pointing, pilot, ways } = trip();
+    const { pointing, pilot, ways, rules } = trip();
     const stick = ways.past(pointing.step(dt));
-    if (!pointing.busy) pilot.resume(pointing.ahead());
+    if (pointing.busy) return stick;
+    rules.mark(null);
+    pilot.resume(pointing.ahead());
     return stick;
   }
   /** the calls and rolls that the autopilot wants */
