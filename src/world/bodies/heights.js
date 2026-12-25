@@ -1,6 +1,15 @@
 // Reads the painted heights of a world back from the graphics card, so that nobody swims through a mountain.
-import { abs, clamp } from '../../core/math.js';
+import { abs, clamp, max } from '../../core/math.js';
 import { renderer } from '../../render/stage.js';
+
+/**
+ * Every pixel becomes as high as the highest one around it. What you see close by is painted much finer than this map: a wall, a bank or a small island may
+ * lie between two of its pixels, and an animal would swim right through
+ */
+function widen(heights, size) {
+  const rows = heights.map((height, k) => max(height, heights[k % size ? k - 1 : k], heights[(k + 1) % size ? k + 1 : k]));
+  return rows.map((height, k) => max(height, rows[k - size] ?? 0, rows[k + size] ?? 0));
+}
 
 /** the red channel of all six sides of a cube map */
 const readRed = (target, size) =>
@@ -10,11 +19,11 @@ const readRed = (target, size) =>
       await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size, pixels, face);
       const red = new Uint8Array(size * size);
       for (let i = 0; i < red.length; i++) red[i] = pixels[i * 4];
-      return red;
+      return widen(red, size);
     }),
   );
 
-/** Resolves to a function that gives the height in direction d as it was painted, 0..1, with 0.5 as the sea */
+/** Resolves to a function that gives the height in direction d as it was painted, 0..1, with 0.5 as the sea. Beside a wall it is that of the wall already */
 export async function readHeights(target, size) {
   const faces = await readRed(target, size);
   return (d) => {

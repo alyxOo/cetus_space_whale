@@ -8,7 +8,9 @@ import { createEndless, VOYAGES } from '../src/data/voyages.js';
 
 const { createGates } = await import('../src/world/gates.js');
 const { createRings, ringUniforms } = await import('../src/world/rings.js');
+const { readHeights } = await import('../src/world/bodies/heights.js');
 const { createSpin } = await import('../src/world/bodies/spin.js');
+const { renderer } = await import('../src/render/stage.js');
 
 test('sound is as fast as in sea water, where a unit is 1.1 metres', () => {
   assert.ok(Math.abs(FLIGHT.soundSpeed * 1.1 - 1500) < 5, `${FLIGHT.soundSpeed * 1.1} metres a second`);
@@ -86,4 +88,51 @@ test('the gates of two worlds meet in the middle and never stand in each other',
           assert.ok(other.position.distanceTo(position) > radius + other.radius, `two gates in one between ${from.id} and ${to.id}`);
     }
   }
+});
+
+/** direction of a pixel on each side of a cube map, as OpenGL defines it. u, v: -1 to 1 */
+const SIDES = [
+  (u, v) => [1, -v, -u],
+  (u, v) => [-1, -v, u],
+  (u, v) => [u, 1, v],
+  (u, v) => [u, -1, -v],
+  (u, v) => [u, -v, 1],
+  (u, v) => [-u, -v, -1],
+];
+/** heights that a graphics card would have painted. paint(direction): 0..255 */
+function paintHeights(size, paint) {
+  renderer.readRenderTargetPixelsAsync = async (target, x, y, w, h, pixels, side) => {
+    for (let k = 0; k < size * size; k++) {
+      const [u, v] = [k % size, Math.floor(k / size)].map((i) => ((i + 0.5) / size) * 2 - 1);
+      pixels[k * 4] = paint(new Vector3(...SIDES[side](u, v)).normalize(), side, k);
+    }
+  };
+  return readHeights(null, size);
+}
+
+test('the ground that is touched lies where it was painted, on all six sides', async () => {
+  const slope = (d) => 128 + 60 * d.x + 40 * d.y - 25 * d.z;
+  const heightAt = await paintHeights(64, slope);
+  for (let i = 0; i < 2000; i++) {
+    const d = new Vector3(...[1, 2, 3].map((k) => Math.sin(i * k * 1.37 + k))).normalize();
+    const off = heightAt(d) * 255 - slope(d);
+    // it may only be a little higher, as high as one pixel farther on
+    assert.ok(off > -3 && off < 6, `${off.toFixed(1)} off at ${d.toArray().map((x) => x.toFixed(2))}`);
+  }
+});
+
+test('nobody swims through a wall that lies between two pixels of the heights', async () => {
+  const size = 64;
+  const [side, column, row] = [4, 20, 30];
+  const heightAt = await paintHeights(size, (d, at, k) => (at === side && k === row * size + column ? 255 : 128));
+  const place = (i, j) => new Vector3(...SIDES[side](((i + 0.5) / size) * 2 - 1, ((j + 0.5) / size) * 2 - 1));
+  for (const [i, j] of [
+    [0, 0],
+    [0.5, 0],
+    [0.9, 0.9],
+    [-1, 0.5],
+  ])
+    // prettier-ignore
+    assert.ok(heightAt(place(column + i, row + j)) > 0.99, `${i} and ${j} pixels beside it the ground is deeper`);
+  assert.ok(heightAt(place(column + 2, row)) < 0.51, 'two pixels farther on the wall is still there');
 });

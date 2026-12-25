@@ -87,7 +87,7 @@ export function createRelief(code, { ingredients, lift, photographs }) {
     uniforms,
     /** the ground as it looks from afar. Resolves when it is there and nobody can swim through its mountains any more */
     paint,
-    /** how far the ground stands out in direction d, as a share of the radius. The same as lifted() above */
+    /** how far the ground stands out in direction d, as a share of the radius. The same as lifted() above, only a little wider beside steep walls */
     at(d) {
       if (!heightAt) return 0;
       const y = heightAt(d) * 2 - 1;
