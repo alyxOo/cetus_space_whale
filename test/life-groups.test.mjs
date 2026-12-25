@@ -7,7 +7,7 @@ import { SPECIES_IDS } from '../src/data/species.js';
 import { createCalf } from '../src/life/calf.js';
 import { SHAPES } from '../src/life/groups/shapes.js';
 import { WHIMS } from '../src/life/groups/whims.js';
-import { begin, createGroup, createScene, hear, isBound, meet, merge, settle, split, updateGroup } from '../src/life/groups.js';
+import { attend, begin, createGroup, createScene, hear, isBound, meet, merge, settle, split, updateGroup } from '../src/life/groups.js';
 import { createAnswers } from '../src/life/life/answers.js';
 import { PAIRS } from '../src/life/social/pairs.js';
 import { feeling, MANNERS, SOCIAL } from '../src/life/social.js';
@@ -128,6 +128,29 @@ test('friends answer, come, swim along and say goodbye', () => {
     'they never left',
   );
   assert.ok(!isBound(s.group));
+});
+
+test('whoever leaves you swims on and does not turn round', () => {
+  const way = new Vector3();
+  for (const mood of ['follow', 'curious'])
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = stage('orca', 'humpback', { seed });
+      const { group, scene } = s;
+      group.restless = 1e9;
+      attend(group, mood, 30);
+      group.until = scene.time + 30;
+      let turn = null;
+      // you swim round in a wide circle meanwhile
+      swim(s, 32, {
+        steer: () => [0.12, 0],
+        each() {
+          if (turn !== null || isBound(group)) return;
+          way.subVectors(group.goal, group.centre);
+          turn = way.angleTo(group.members[0].body.forward);
+        },
+      });
+      assert.ok(turn < 1.3, `${mood}, seed ${seed}: they turn by ${((turn * 180) / Math.PI).toFixed(0)} degrees`);
+    }
 });
 
 test('a long song is answered again and again', () => {
