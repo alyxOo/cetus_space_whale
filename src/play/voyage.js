@@ -69,6 +69,7 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
     passes, // resolves when the shaders of the picture are ready
     dispose() {
       forgetPlans();
+      audio.inCloud(false); // perhaps you leave from inside a cloud, and the next voyage begins in the open
       for (const part of [life, constellation, phenomena, swarms, gates, rocks, world]) part?.dispose?.();
     },
   };
