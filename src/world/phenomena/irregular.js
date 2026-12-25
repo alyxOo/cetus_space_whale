@@ -41,9 +41,26 @@ function scatterStars(knots, random, parent) {
 }
 
 const BUBBLE = {
-  vs: `attribute vec4 aBall;varying vec3 vP,vE;varying float vS,vR;void main(){float n=VOL(position*.6+aBall.w*.01).r;vP=position;vS=fract(aBall.w*.137);vR=aBall.w;vec3 p=position*aBall.w*(.95+.10*n)+aBall.xyz;vE=p-uEye;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-  fs: `varying vec3 vP,vE;varying float vS,vR;void main(){float l=length(vE),g=1.-abs(dot(normalize(vP),vE/l)),near=1.-smoothstep(.2,1.6,l/vR),n=VOL(vP*.8+vS).r*.6+VOL(vP*2.7+vS).g*.4,f=pow(clamp(1.-abs(n-.5)*7.,0.,1.),2.)*(1.-.7*near);if(near>0.)f+=near*1.3*pow(VOL(vP*vec3(5.,9.,5.)+vS+n*.4).g,2.);
-        gl_FragColor=vec4(mix(vec3(1.,.08,.36),vec3(.10,.60,1.),smoothstep(.35,.7,vS+.4*(n-.5)))*(pow(g,3.)*.55+f*.16+.03)*(.5+n),smoothstep(10.,160.,l)*.8);}`,
+  vs: `
+    attribute vec4 aBall;
+    varying vec3 vP,vE;varying float vS,vR;
+    void main(){
+      float n=VOL(position*.6+aBall.w*.01).r;
+      vP=position;vS=fract(aBall.w*.137);vR=aBall.w;
+      vec3 p=position*aBall.w*(.95+.10*n)+aBall.xyz;
+      vE=p-uEye;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    }`,
+  fs: `
+    varying vec3 vP,vE;varying float vS,vR;
+    void main(){
+      float l=length(vE),g=1.-abs(dot(normalize(vP),vE/l)),near=1.-smoothstep(.2,1.6,l/vR),
+        n=VOL(vP*.8+vS).r*.6+VOL(vP*2.7+vS).g*.4,f=pow(clamp(1.-abs(n-.5)*7.,0.,1.),2.)*(1.-.7*near);
+      if(near>0.)f+=near*1.3*pow(VOL(vP*vec3(5.,9.,5.)+vS+n*.4).g,2.);
+      gl_FragColor=vec4(
+        mix(vec3(1.,.08,.36),vec3(.10,.60,1.),smoothstep(.35,.7,vS+.4*(n-.5)))*(pow(g,3.)*.55+f*.16+.03)*(.5+n),
+        smoothstep(10.,160.,l)*.8);
+    }`,
 };
 /** bubbles that the winds of young stars have blown into the gas. Returns the part, and its shape for near and far */
 function blowBubbles(knots, random, parent) {

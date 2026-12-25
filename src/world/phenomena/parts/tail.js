@@ -19,7 +19,11 @@ export function createTail(
   const curve = `uniform vec3 uLine,uSide,uUpward;
     vec3 middle(float t){return uLine*t+uSide*(sin(t*6.2832)*${wave.toFixed(1)}+t*t*${curl.toFixed(1)})+uUpward*sin(t*3.1416)*${arch.toFixed(1)};}
     float wide(float t){return mix(${wide[0].toFixed(1)},${wide[1].toFixed(1)},t);}`;
-  const tone = `uniform float uStrength;vec3 tint(float t){return mix(mix(${tint[0]},${tint[1]},smoothstep(0.,.4,t)),${tint[2]},smoothstep(.4,1.,t));}`;
+  const tone = `
+    uniform float uStrength;
+    vec3 tint(float t){
+      return mix(mix(${tint[0]},${tint[1]},smoothstep(0.,.4,t)),${tint[2]},smoothstep(.4,1.,t));
+    }`;
   const whole = axis.length();
   createTube({
     parent,
@@ -48,7 +52,14 @@ export function createTail(
     size: 0.9,
     drawn,
     drift,
-    inside: `${curve}uniform float uStrength;float inside(vec3 p){float t=dot(p,uLine)/dot(uLine,uLine);return t<.004||t>1.?0.:uStrength*(1.-smoothstep(.55,1.05,distance(p,middle(t))/wide(t)))*(1.-smoothstep(.75,1.,t));}`,
+    inside: `
+      ${curve}
+      uniform float uStrength;
+      float inside(vec3 p){
+        float t=dot(p,uLine)/dot(uLine,uLine);
+        return t<.004||t>1.?0.
+          :uStrength*(1.-smoothstep(.55,1.05,distance(p,middle(t))/wide(t)))*(1.-smoothstep(.75,1.,t));
+      }`,
     colour: `vec3 grain(float h){return h<.5?${tint[1]}:h<.8?${tint[0]}:${tint[2]};}`,
   });
   const middle = v3();

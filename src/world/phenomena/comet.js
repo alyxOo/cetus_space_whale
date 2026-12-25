@@ -22,8 +22,17 @@ function addCore(parent) {
     createStone(byTier(10, 18, 26), 4.2, true),
     {
       defines: { ICE: 0 },
-      vs: `${TURN}centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;void main(){vR=turn(normalize(vec3(.3,.9,.2)),uT*.16);vP=position*2.4;vN=vR*normal;vC=vec3(.31,.62,.17);
-        vec4 p=vec4(vR*position*${CORE.toFixed(1)},1.);vW=(modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`,
+      vs: `
+        ${TURN}
+        centroid varying vec3 vP,vN,vW;
+        varying vec3 vC;varying mat3 vR;
+        void main(){
+          vR=turn(normalize(vec3(.3,.9,.2)),uT*.16); // it turns slowly about an axis that leans
+          vP=position*2.4;vN=vR*normal;vC=vec3(.31,.62,.17);
+          vec4 p=vec4(vR*position*${CORE.toFixed(1)},1.);
+          vW=(modelMatrix*p).xyz;
+          gl_Position=projectionMatrix*modelViewMatrix*p;
+        }`,
       fs: STONE,
     },
     0,
@@ -40,7 +49,14 @@ const addJets = (parent) =>
       length: 260,
       wide: [6, 70],
       parent,
-      shade: `vec4 shade(float x,float t){float n=VOL(vec3(x*.5,t*1.2-uT*.35,.6)).g;return vec4(vec3(.75,.95,1.)*exp(-x*x*4.)*smoothstep(.34,.66,n),.55*smoothstep(.08,.2,t)*pow(max(1.-t,1e-4),1.4));}`,
+      shade: `
+        // a cone of vapour, brightest in its middle. It gets thinner on its way out, and puffs run along it
+        vec4 shade(float x,float t){
+          float n=VOL(vec3(x*.5,t*1.2-uT*.35,.6)).g;
+          return vec4(
+            vec3(.75,.95,1.)*exp(-x*x*4.)*smoothstep(.34,.66,n),
+            .55*smoothstep(.08,.2,t)*pow(max(1.-t,1e-4),1.4));
+        }`,
     });
     return { axis, lean };
   });
@@ -90,12 +106,23 @@ export function comet({ path, start = 0, scale }, { random, world }) {
     length: 9000,
     wide: [60, 520],
     parent: group,
-    shade: `vec4 shade(float x,float t){float n=VOL(vec3(x*.9,t*1.7-uT*.10,.4)).g*.6+VOL(vec3(x*2.6,t*.9-uT*.07,.8)).g*.4;return vec4(mix(vec3(.45,.85,1.),vec3(.12,.25,1.),t)*smoothstep(.40,.68,n)*(1.-x*x),.42*smoothstep(0.,.02,t)*pow(max(1.-t,1e-4),1.5));}`,
+    shade: `
+      // streaks that run away from the Sun, from pale to deep blue
+      vec4 shade(float x,float t){
+        float n=VOL(vec3(x*.9,t*1.7-uT*.10,.4)).g*.6+VOL(vec3(x*2.6,t*.9-uT*.07,.8)).g*.4;
+        return vec4(
+          mix(vec3(.45,.85,1.),vec3(.12,.25,1.),t)*smoothstep(.40,.68,n)*(1.-x*x),
+          .42*smoothstep(0.,.02,t)*pow(max(1.-t,1e-4),1.5));
+      }`,
   });
   createGlow({
     radius: 620,
     parent: group,
-    fall: '(vec3(.45,.95,.85)*(exp(-r*7.)*.85+exp(-r*22.)*1.1)*(.8+.4*VOL(vec3(q*.4,uT*.02)).g)+vec3(.10,.35,.9)*exp(-r*3.2)*.16)*(.16+.84*smoothstep(90.,700.,far))',
+    // green gas around the core, a wide blue veil, and little of both for whoever is in there
+    fall: `
+      (vec3(.45,.95,.85)*(exp(-r*7.)*.85+exp(-r*22.)*1.1)*(.8+.4*VOL(vec3(q*.4,uT*.02)).g)
+        +vec3(.10,.35,.9)*exp(-r*3.2)*.16)
+        *(.16+.84*smoothstep(90.,700.,far))`,
   });
   const jets = addJets(group);
 

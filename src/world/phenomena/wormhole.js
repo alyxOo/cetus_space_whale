@@ -38,11 +38,29 @@ function createMouth(at, tunnel, random) {
     {
       side: THREE.DoubleSide, // so that the other side stays before your eyes when you are inside already, until you come out there
       uniforms,
-      vs: 'varying vec3 vE,vN,vW;void main(){vN=normal;vE=position-uEye;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      vs: `
+        varying vec3 vE,vN,vW;
+        void main(){
+          vN=normal;vE=position-uEye;vW=(modelMatrix*vec4(position,1.)).xyz;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
       // straight through the middle nothing is bent, toward the rim the whole sky of the other side is squeezed in
-      fs: `uniform samplerCube uView;varying vec3 vE,vN,vW;void main(){vec3 d=normalize(vE),c=-uEye;float b=length(c-d*dot(c,d))/${RADIUS.toFixed(1)};vec3 axis=cross(d,c);float l=length(axis);axis=l>1e-3?axis/l:vec3(0.,1.,0.);
-        float a=2.2*b*b*b/(1.06-min(b,1.))*.42,ca=cos(a),sa=sin(a);vec3 e=d*ca+cross(axis,d)*sa+axis*dot(axis,d)*(1.-ca);vec3 s=textureCube(uView,e).rgb;float rim=smoothstep(.72,1.,b),n=VOL(normalize(vN)*1.4+uT*.02).g;
-        s=min(s,vec3(9.))+mix(vec3(.10,.65,1.),vec3(1.,.10,.55),n)*pow(max(rim,1e-4),3.)*1.1;SOLID(s);}`,
+      fs: `
+        uniform samplerCube uView;
+        varying vec3 vE,vN,vW;
+        void main(){
+          vec3 d=normalize(vE),c=-uEye;
+          float b=length(c-d*dot(c,d))/${RADIUS.toFixed(1)};
+          vec3 axis=cross(d,c);
+          float l=length(axis);
+          axis=l>1e-3?axis/l:vec3(0.,1.,0.);
+          float a=2.2*b*b*b/(1.06-min(b,1.))*.42,ca=cos(a),sa=sin(a);
+          vec3 e=d*ca+cross(axis,d)*sa+axis*dot(axis,d)*(1.-ca);
+          vec3 s=textureCube(uView,e).rgb;
+          float rim=smoothstep(.72,1.,b),n=VOL(normalize(vN)*1.4+uT*.02).g;
+          s=min(s,vec3(9.))+mix(vec3(.10,.65,1.),vec3(1.,.10,.55),n)*pow(max(rim,1e-4),3.)*1.1;
+          SOLID(s);
+        }`,
     },
     0,
     mouth,
@@ -51,7 +69,10 @@ function createMouth(at, tunnel, random) {
   createGlow({
     radius: RADIUS * 3,
     parent: mouth,
-    fall: '(exp(-pow(abs((r*3.-1.03)/.05),2.))*1.5+exp(-max(r*3.-1.,0.)*3.2)*.34*step(.333,r))*mix(vec3(.15,.70,1.),vec3(1.,.14,.60),.5+.5*sin(a*2.+uT*.35))*(.6+.8*VOL(vec3(cos(a)*.8,sin(a)*.8,r*2.-uT*.06)).g)',
+    fall: `
+      (exp(-pow(abs((r*3.-1.03)/.05),2.))*1.5+exp(-max(r*3.-1.,0.)*3.2)*.34*step(.333,r))
+        *mix(vec3(.15,.70,1.),vec3(1.,.14,.60),.5+.5*sin(a*2.+uT*.35))
+        *(.6+.8*VOL(vec3(cos(a)*.8,sin(a)*.8,r*2.-uT*.06)).g)`,
   });
   // light that spirals in
   createStream(byTier(160, 320, 520), random, {
@@ -60,7 +81,12 @@ function createMouth(at, tunnel, random) {
     small: 2.6,
     big: 60,
     share: 0.04,
-    path: `vec3 path(float t,float a,float s){float r=mix(${(RADIUS * 3.4).toFixed(1)},${(RADIUS * 0.96).toFixed(1)},pow(t,.7)),h=a+t*t*7.;vec3 q=vec3(cos(h),(s-.6)*.9*(1.-t*.5),sin(h));return normalize(q)*r;}`,
+    path: `
+      vec3 path(float t,float a,float s){
+        float r=mix(${(RADIUS * 3.4).toFixed(1)},${(RADIUS * 0.96).toFixed(1)},pow(t,.7)),h=a+t*t*7.;
+        vec3 q=vec3(cos(h),(s-.6)*.9*(1.-t*.5),sin(h));
+        return normalize(q)*r;
+      }`,
     colour: 'vec4 tone(float t,float s){return vec4(mix(vec3(.2,.7,1.),vec3(1.,.2,.65),fract(s*7.3)),smoothstep(0.,.25,t));}',
   });
   let next = 0;

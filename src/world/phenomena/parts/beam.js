@@ -24,8 +24,17 @@ export function createBeam({ axis, length, wide, shade, uniforms = {}, order = 6
       ...GLOW,
       side: THREE.DoubleSide,
       uniforms: { ...uniforms, uAxis: { value: axis }, uLong: { value: length }, uWide: { value: new THREE.Vector2(...wide) } },
-      vs: `uniform vec3 uAxis;uniform float uLong;uniform vec2 uWide;varying vec3 vK;void main(){float t=position.y*position.y;vec3 p=uAxis*uLong*t,e=p-uEye,s=cross(uAxis,e);float l=length(s);
-      vK=vec3(position.x,t,l/max(length(e),1.));p+=s/max(l,1e-3)*position.x*mix(uWide.x,uWide.y,t);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+      vs: `
+        uniform vec3 uAxis;uniform float uLong;uniform vec2 uWide;
+        varying vec3 vK;
+        void main(){
+          float t=position.y*position.y;
+          vec3 p=uAxis*uLong*t,e=p-uEye,s=cross(uAxis,e);
+          float l=length(s);
+          vK=vec3(position.x,t,l/max(length(e),1.));
+          p+=s/max(l,1e-3)*position.x*mix(uWide.x,uWide.y,t);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        }`,
       // seen along its axis a flat beam would show its edge, so it fades there and the maker adds a flash instead
       fs: `varying vec3 vK;${shade}void main(){vec4 c=shade(vK.x,vK.y);c.a*=smoothstep(.02,.22,vK.z);gl_FragColor=c;}`,
     },

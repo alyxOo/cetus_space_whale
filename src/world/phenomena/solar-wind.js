@@ -34,10 +34,19 @@ export function solarWind({ reach, scale }, { random, world }) {
     speed: FLOW / (reach - START),
     small: 4.4,
     share: 0,
-    path: `${spiral}vec3 path(float t,float a,float s){float r=mix(${START.toFixed(1)},${reach.toFixed(1)},t),k=floor(fract(a*7.31)*${STREAMS.toFixed(1)}),b=bearing(r,k),g=girth(r)*s;
-      return vec3(cos(b)*r-sin(b)*cos(a)*g,lift(r,k)+sin(a)*g,sin(b)*r+cos(b)*cos(a)*g);}`,
-    colour:
-      'vec4 tone(float t,float s){return vec4(mix(vec3(1.,.62,.24),mix(vec3(1.,.16,.42),vec3(.28,.30,1.),smoothstep(.3,.9,t)),smoothstep(0.,.35,t)),(1.-.6*s)*smoothstep(0.,.04,t)*(1.-smoothstep(.8,1.,t)));}',
+    path: `
+      ${spiral}
+      vec3 path(float t,float a,float s){
+        float r=mix(${START.toFixed(1)},${reach.toFixed(1)},t),k=floor(fract(a*7.31)*${STREAMS.toFixed(1)}),
+          b=bearing(r,k),g=girth(r)*s;
+        return vec3(cos(b)*r-sin(b)*cos(a)*g,lift(r,k)+sin(a)*g,sin(b)*r+cos(b)*cos(a)*g);
+      }`,
+    colour: `
+        vec4 tone(float t,float s){
+          return vec4(
+            mix(vec3(1.,.62,.24),mix(vec3(1.,.16,.42),vec3(.28,.30,1.),smoothstep(.3,.9,t)),smoothstep(0.,.35,t)),
+            (1.-.6*s)*smoothstep(0.,.04,t)*(1.-smoothstep(.8,1.,t)));
+        }`,
   });
   // from far away: soft arms, wound up like the water of a lawn sprinkler
   createTube({
@@ -48,8 +57,12 @@ export function solarWind({ reach, scale }, { random, world }) {
     flow: FLOW,
     path: `${spiral}float far(float t){return mix(${START.toFixed(1)},${reach.toFixed(1)},t);}float wide(float t){return girth(far(t));}
       vec3 middle(float t){float r=far(t),b=bearing(r,stream);return vec3(cos(b)*r,lift(r,stream),sin(b)*r);}`,
-    colour:
-      'vec4 tone(float t){return vec4(mix(vec3(1.,.55,.20),mix(vec3(1.,.14,.40),vec3(.26,.28,1.),smoothstep(.3,.9,t)),smoothstep(0.,.35,t)),.22*smoothstep(0.,.08,t)*pow(max(1.-t,1e-4),1.2));}',
+    colour: `
+        vec4 tone(float t){
+          return vec4(
+            mix(vec3(1.,.55,.20),mix(vec3(1.,.14,.40),vec3(.26,.28,1.),smoothstep(.3,.9,t)),smoothstep(0.,.35,t)),
+            .22*smoothstep(0.,.08,t)*pow(max(1.-t,1e-4),1.2));
+        }`,
   });
   const drift = v3();
   createGrains(byTier(200, 380, 620), random, {
@@ -58,8 +71,16 @@ export function solarWind({ reach, scale }, { random, world }) {
     size: 0.7,
     drawn: 60,
     drift,
-    inside: `${spiral}float inside(vec3 p){float r=length(p.xz),b=atan(p.z,p.x),best=1e9;for(float k=0.;k<${STREAMS.toFixed(1)};k++){float d=mod(b-bearing(r,k)+3.14159,6.28318)-3.14159;best=min(best,length(vec2(d*r,p.y-lift(r,k))));}
-      return (1.-smoothstep(.4,${RIM},best/girth(r)))*smoothstep(${START.toFixed(1)},${(START * 1.2).toFixed(1)},r);}`,
+    inside: `
+      ${spiral}
+      float inside(vec3 p){
+        float r=length(p.xz),b=atan(p.z,p.x),best=1e9;
+        for(float k=0.;k<${STREAMS.toFixed(1)};k++){
+          float d=mod(b-bearing(r,k)+3.14159,6.28318)-3.14159;
+          best=min(best,length(vec2(d*r,p.y-lift(r,k))));
+        }
+        return (1.-smoothstep(.4,${RIM},best/girth(r)))*smoothstep(${START.toFixed(1)},${(START * 1.2).toFixed(1)},r);
+      }`,
     colour: 'vec3 grain(float h){return h<.5?vec3(1.,.5,.2):h<.8?vec3(1.,.2,.45):vec3(.5,.6,1.);}',
   });
   const position = v3();

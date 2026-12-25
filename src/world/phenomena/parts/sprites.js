@@ -15,11 +15,23 @@ export function measure(renderer) {
  * Tiny ones stay a pixel wide and get darker instead. sprite(p, r, q): the same with a place and a radius in the space of the landmark.
  * streak(m, g, r, q): the same as card, but drawn out by g to both sides
  */
-export const SPRITE = `uniform float uPixels;
-float card(vec3 m,float r,vec2 q){float d=max(.1,-m.z),k=max(r,1.3*d/(projectionMatrix[1][1]*uPixels));m.xy+=q*k;gl_Position=projectionMatrix*vec4(m,1.);return min(1.,r*r/(k*k))*step(.5,-m.z);}
-float sprite(vec3 p,float r,vec2 q){return card((modelViewMatrix*vec4(p,1.)).xyz,r*length(modelViewMatrix[0].xyz),q);}
-float streak(vec3 m,vec3 g,float r,vec2 q){float k=max(r,1.3*max(.1,-m.z)/(projectionMatrix[1][1]*uPixels));m+=normalize(cross(m,g)+1e-5)*q.x*k+g*q.y;gl_Position=projectionMatrix*vec4(m,1.);return min(1.,r/k)*step(.5,-m.z);}
-`;
+export const SPRITE = `
+  uniform float uPixels;
+  float card(vec3 m,float r,vec2 q){
+    float d=max(.1,-m.z),k=max(r,1.3*d/(projectionMatrix[1][1]*uPixels));
+    m.xy+=q*k;
+    gl_Position=projectionMatrix*vec4(m,1.);
+    return min(1.,r*r/(k*k))*step(.5,-m.z);
+  }
+  float sprite(vec3 p,float r,vec2 q){
+    return card((modelViewMatrix*vec4(p,1.)).xyz,r*length(modelViewMatrix[0].xyz),q);
+  }
+  float streak(vec3 m,vec3 g,float r,vec2 q){
+    float k=max(r,1.3*max(.1,-m.z)/(projectionMatrix[1][1]*uPixels));
+    m+=normalize(cross(m,g)+1e-5)*q.x*k+g*q.y;
+    gl_Position=projectionMatrix*vec4(m,1.);
+    return min(1.,r/k)*step(.5,-m.z);
+  }`;
 /** the light of a round soft spark, q from -1 to 1 */
 export const SPARK = 'float spark(vec2 q){float r=dot(q,q);return (exp(-r*4.5)+1.4*exp(-r*34.))*(1.-smoothstep(.7,1.,r));}\n';
 

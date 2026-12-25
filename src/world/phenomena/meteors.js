@@ -27,10 +27,29 @@ export function meteors({ scale }, { world } = {}) {
     {
       ...GLOW,
       side: THREE.DoubleSide,
-      vs: `attribute vec4 aStart,aGo;varying vec2 vQ;varying vec4 vC;void main(){float t=uT-aStart.w,k=clamp(t/max(aGo.w,.01),0.,1.),on=step(0.,t)*step(k,.999);vec3 v=normalize(aGo.xyz+1e-4),p=aStart.xyz+aGo.xyz*t,e=p-uEye;float d=length(e),streak=length(aGo.xyz)*.34*smoothstep(0.,.25,k);
-        vec3 s=normalize(cross(v,e)+1e-4);vQ=position.xy;float w=max(.8,d*.0016)*(.4+.6*(1.-k));p+=s*position.x*w-v*(position.y*.5+.5)*streak*on;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-        float h=fract(aStart.x*.37);vC=vec4(h<.4?vec3(.45,.85,1.):h<.75?vec3(1.,.62,.30):vec3(.45,1.,.62),on*smoothstep(0.,.10,k)*(1.-smoothstep(.55,1.,k)));}`,
-      fs: 'varying vec2 vQ;varying vec4 vC;void main(){float t=vQ.y*.5+.5,x=abs(vQ.x);gl_FragColor=vec4(vC.rgb*exp(-x*x*5.)*pow(max(1.-t,1e-4),2.2)*1.5+vec3(1.)*exp(-t*22.)*exp(-x*x*9.)*2.2,vC.a);}',
+      vs: `
+        attribute vec4 aStart,aGo;
+        varying vec2 vQ;varying vec4 vC;
+        void main(){
+          float t=uT-aStart.w,k=clamp(t/max(aGo.w,.01),0.,1.),on=step(0.,t)*step(k,.999);
+          vec3 v=normalize(aGo.xyz+1e-4),p=aStart.xyz+aGo.xyz*t,e=p-uEye;
+          float d=length(e),streak=length(aGo.xyz)*.34*smoothstep(0.,.25,k);
+          vec3 s=normalize(cross(v,e)+1e-4);
+          vQ=position.xy;
+          float w=max(.8,d*.0016)*(.4+.6*(1.-k));
+          p+=s*position.x*w-v*(position.y*.5+.5)*streak*on;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+          float h=fract(aStart.x*.37);
+          vC=vec4(h<.4?vec3(.45,.85,1.):h<.75?vec3(1.,.62,.30):vec3(.45,1.,.62),
+            on*smoothstep(0.,.10,k)*(1.-smoothstep(.55,1.,k)));
+        }`,
+      fs: `
+        varying vec2 vQ;varying vec4 vC;
+        void main(){
+          float t=vQ.y*.5+.5,x=abs(vQ.x);
+          gl_FragColor=vec4(vC.rgb*exp(-x*x*5.)*pow(max(1.-t,1e-4),2.2)*1.5+vec3(1.)*exp(-t*22.)*exp(-x*x*9.)*2.2,
+            vC.a);
+        }`,
     },
     6,
     group,

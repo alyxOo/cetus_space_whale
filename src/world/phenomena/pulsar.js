@@ -21,9 +21,22 @@ function addStar(beam, parent) {
     new THREE.SphereGeometry(RADIUS, 64, 40),
     {
       uniforms: { uBeamAxis: { value: beam } },
-      vs: 'varying vec3 vN,vE,vW;void main(){vN=normal;vE=position-uEye;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fs: `uniform vec3 uBeamAxis;varying vec3 vN,vE,vW;void main(){vec3 n=normalize(vN);float k=abs(dot(n,uBeamAxis)),g=VOL(n*1.6+uT*.03).g;
-        vec3 c=mix(vec3(.16,.42,1.),vec3(.75,.92,1.),g)*(1.1+.9*pow(clamp(-dot(n,normalize(vE)),0.,1.),.6))+vec3(1.,.85,1.)*exp(-pow(max(acos(min(k,1.)),0.)/.22,2.))*7.;SOLID(c*1.6);}`,
+      vs: `
+        varying vec3 vN,vE,vW;
+        void main(){
+          vN=normal;vE=position-uEye;vW=(modelMatrix*vec4(position,1.)).xyz;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fs: `
+        uniform vec3 uBeamAxis;
+        varying vec3 vN,vE,vW;
+        void main(){
+          vec3 n=normalize(vN);
+          float k=abs(dot(n,uBeamAxis)),g=VOL(n*1.6+uT*.03).g;
+          vec3 c=mix(vec3(.16,.42,1.),vec3(.75,.92,1.),g)*(1.1+.9*pow(clamp(-dot(n,normalize(vE)),0.,1.),.6))
+            +vec3(1.,.85,1.)*exp(-pow(max(acos(min(k,1.)),0.)/.22,2.))*7.;
+          SOLID(c*1.6);
+        }`,
     },
     0,
     parent,
@@ -36,7 +49,12 @@ const addBeam = (axis, parent) =>
     length: REACH,
     wide: [10, 900],
     parent,
-    shade: `vec4 shade(float x,float t){float n=VOL(vec3(x*.4,t*5.-uT*.5,.2)).g;vec3 c=mix(vec3(.60,.85,1.),vec3(.80,.10,.95),smoothstep(0.,.55,t));return vec4(c*(exp(-x*x*4.)*(.35+.9*n)+exp(-x*x*70.)*1.6),pow(max(1.-t,1e-4),2.4)*.85);}`,
+    shade: `
+      vec4 shade(float x,float t){
+        float n=VOL(vec3(x*.4,t*5.-uT*.5,.2)).g;
+        vec3 c=mix(vec3(.60,.85,1.),vec3(.80,.10,.95),smoothstep(0.,.55,t));
+        return vec4(c*(exp(-x*x*4.)*(.35+.9*n)+exp(-x*x*70.)*1.6),pow(max(1.-t,1e-4),2.4)*.85);
+      }`,
   });
 
 /** Ribbons along the lines of the magnetic field, for `steps` pieces each. aAlong: which way the line runs there, aEdge: side, place along it, number of the line */
@@ -83,7 +101,13 @@ const addField = (parent) =>
       side: THREE.DoubleSide,
       vs: `attribute vec3 aAlong,aEdge;varying vec3 vK;varying float vD;void main(){vec3 e=position-uEye;vD=length(e);vK=aEdge;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normalize(cross(aAlong,e)+1e-4)*aEdge.x*(1.2+vD*.0022),1.);}`,
-      fs: `varying vec3 vK;varying float vD;void main(){float x=vK.x,s=pow(.5+.5*cos((vK.y*3.-uT*1.4+vK.z*.37)*6.2832),8.);gl_FragColor=vec4(mix(vec3(.05,.55,1.),vec3(1.,.10,.55),fract(vK.z*.37))*(exp(-x*x*5.)*(.28+1.5*s)),(1.-smoothstep(5000.,9000.,vD)));}`,
+      fs: `
+        varying vec3 vK;varying float vD;
+        void main(){
+          float x=vK.x,s=pow(.5+.5*cos((vK.y*3.-uT*1.4+vK.z*.37)*6.2832),8.);
+          gl_FragColor=vec4(mix(vec3(.05,.55,1.),vec3(1.,.10,.55),fract(vK.z*.37))*(exp(-x*x*5.)*(.28+1.5*s)),
+            (1.-smoothstep(5000.,9000.,vD)));
+        }`,
     },
     6,
     parent,
@@ -97,9 +121,16 @@ const addWind = (parent) =>
       ...GLOW,
       side: THREE.DoubleSide,
       vs: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fs: `varying vec3 vP;void main(){float r=length(vP.xz),a=atan(vP.z,vP.x),near=1.-smoothstep(150.,900.,distance(vP,uEye)),n=VOL(vec3(cos(a)*1.3,sin(a)*1.3,r*.0016-uT*.03)).g,k=pow(.5+.5*cos(r*.030-uT*5.+n*3.),9.);
-        k*=1.+near*2.4*(VOL(vec3(vP.xz*.007-normalize(vP.xz)*uT*.05,.4)).g-.5);
-        gl_FragColor=vec4(mix(vec3(.10,.60,1.),vec3(.75,.08,.85),smoothstep(200.,1300.,r))*(k*.55+.05)*smoothstep(.25,.65,n),(1.-smoothstep(500.,1500.,r))*smoothstep(90.,200.,r));}`,
+      fs: `
+        varying vec3 vP;
+        void main(){
+          float r=length(vP.xz),a=atan(vP.z,vP.x),near=1.-smoothstep(150.,900.,distance(vP,uEye)),
+            n=VOL(vec3(cos(a)*1.3,sin(a)*1.3,r*.0016-uT*.03)).g,k=pow(.5+.5*cos(r*.030-uT*5.+n*3.),9.);
+          k*=1.+near*2.4*(VOL(vec3(vP.xz*.007-normalize(vP.xz)*uT*.05,.4)).g-.5);
+          gl_FragColor=vec4(
+            mix(vec3(.10,.60,1.),vec3(.75,.08,.85),smoothstep(200.,1300.,r))*(k*.55+.05)*smoothstep(.25,.65,n),
+            (1.-smoothstep(500.,1500.,r))*smoothstep(90.,200.,r));
+        }`,
     },
     5,
     parent,
@@ -130,14 +161,22 @@ export function pulsar({ position, scale }, { random }) {
     box: 640,
     size: 0.9,
     drift,
-    inside: `uniform vec3 uSpin;float inside(vec3 p){float r=length(p),h=dot(p,uSpin)/max(r,1.);return smoothstep(60.,120.,r)*(1.-smoothstep(500.,2100.,r))*(.35+.65*exp(-h*h*14.));}`,
+    inside: `
+      uniform vec3 uSpin;
+      float inside(vec3 p){
+        float r=length(p),h=dot(p,uSpin)/max(r,1.);
+        return smoothstep(60.,120.,r)*(1.-smoothstep(500.,2100.,r))*(.35+.65*exp(-h*h*14.));
+      }`,
     colour: 'vec3 grain(float h){return h<.55?vec3(.35,.70,1.):h<.85?vec3(.70,.85,1.):vec3(.85,.25,1.);}',
   });
   createGlow({
     radius: 2600,
     parent: group,
     uniforms: { uFlash: flash },
-    fall: 'vec3(.35,.62,1.)*exp(-r*26.)*1.5+vec3(.45,.25,1.)*exp(-r*7.)*.12+vec3(.8,.9,1.)*uFlash*(exp(-r*9.)*2.+exp(-abs(q.x)*70.)*exp(-abs(q.y)*4.)*1.4+exp(-abs(q.y)*70.)*exp(-abs(q.x)*4.)*1.4)',
+    fall: `
+      vec3(.35,.62,1.)*exp(-r*26.)*1.5+vec3(.45,.25,1.)*exp(-r*7.)*.12
+        +vec3(.8,.9,1.)*uFlash
+          *(exp(-r*9.)*2.+exp(-abs(q.x)*70.)*exp(-abs(q.y)*4.)*1.4+exp(-abs(q.y)*70.)*exp(-abs(q.x)*4.)*1.4)`,
     order: 7,
   });
 

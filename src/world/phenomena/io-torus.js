@@ -25,7 +25,9 @@ export function ioTorus({ near, moon, scale }, { random, world }) {
     whole,
     long: whole / 4,
     flow: -FLOW,
-    path: `vec3 middle(float t){return vec3(cos(t*6.283185),0.,sin(t*6.283185))*${RADIUS.toFixed(1)};}float wide(float t){return ${(TUBE * 1.25).toFixed(1)};}`,
+    path: `
+      vec3 middle(float t){return vec3(cos(t*6.283185),0.,sin(t*6.283185))*${RADIUS.toFixed(1)};}
+      float wide(float t){return ${(TUBE * 1.25).toFixed(1)};}`,
     colour: 'vec4 tone(float t){return vec4(mix(vec3(1.,.36,.12),vec3(1.,.12,.36),.5+.5*sin(t*18.85+uT*.05)),.42);}',
   });
   const drift = v3();

@@ -25,13 +25,26 @@ function dustWith(gaps) {
   const swept = gaps
     .map(
       ({ r, wide }) =>
-        `k*=1.-.94*exp(-pow(abs((r-${r.toFixed(1)})/${wide.toFixed(1)}),2.));k+=.35*exp(-pow(abs((r-${(r + wide * 2).toFixed(1)})/${(wide * 0.5).toFixed(1)}),2.));`,
+        `
+          k*=1.-.94*exp(-pow(abs((r-${r.toFixed(1)})/${wide.toFixed(1)}),2.));
+          k+=.35*exp(-pow(abs((r-${(r + wide * 2).toFixed(1)})/${(wide * 0.5).toFixed(1)}),2.));`,
     )
     .join('');
   // the inner dust goes round faster than the outer one, so every pattern winds up. Two of them take turns, and none is seen when it is wound up too far
-  return `float dense(vec2 p){float r=length(p),a=atan(p.y,p.x),n=0.,both=0.,k=smoothstep(${INNER.toFixed(1)},${(INNER * 1.7).toFixed(1)},r)*(1.-smoothstep(${(OUTER * 0.72).toFixed(1)},${OUTER.toFixed(1)},r));${swept}
-    for(int i=0;i<2;i++){float t=fract(uT/${LASTS.toFixed(1)}+float(i)*.5)-.5,b=a+t*${(LASTS * 3 * INNER).toFixed(1)}*pow(max(r,${INNER.toFixed(1)}),-1.5),m=1.-abs(t)*2.;n+=m*(VOL(vec3(cos(b),sin(b),0.)*(.5+r*.0007)+vec3(0.,0.,r*.0022+float(i)*.4)).r-.5);both+=m*m;}
-    return clamp(k,0.,1.4)*(1.+1.1*n/sqrt(both));}`;
+  return `
+    float dense(vec2 p){
+      float r=length(p),a=atan(p.y,p.x),n=0.,both=0.,
+        k=smoothstep(${INNER.toFixed(1)},${(INNER * 1.7).toFixed(1)},r)
+          *(1.-smoothstep(${(OUTER * 0.72).toFixed(1)},${OUTER.toFixed(1)},r));
+      ${swept}
+      for(int i=0;i<2;i++){
+        float t=fract(uT/${LASTS.toFixed(1)}+float(i)*.5)-.5,
+          b=a+t*${(LASTS * 3 * INNER).toFixed(1)}*pow(max(r,${INNER.toFixed(1)}),-1.5),m=1.-abs(t)*2.;
+        n+=m*(VOL(vec3(cos(b),sin(b),0.)*(.5+r*.0007)+vec3(0.,0.,r*.0022+float(i)*.4)).r-.5);
+        both+=m*m;
+      }
+      return clamp(k,0.,1.4)*(1.+1.1*n/sqrt(both));
+    }`;
 }
 
 /** the disc: a few thin layers on top of each other. They dim what is behind them, and they glow */
@@ -47,11 +60,29 @@ function addDust(dust, parent) {
         ...look,
         side: THREE.DoubleSide,
         defines: { DARK: look === VEIL ? 1 : 0 },
-        vs: `attribute float aLayer;varying vec3 vP,vE;varying float vL;void main(){vP=position+vec3(0.,aLayer*(20.+length(position.xz)*.085),0.);vL=aLayer;vE=vP-uEye;gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);}`,
-        fs: `varying vec3 vP,vE;varying float vL;${dust}void main(){float r=length(vP.xz),k=dense(vP.xz)*(1.-abs(vL)*1.1),l=length(vE),f=smoothstep(.015,.22,abs(vE.y)/l)*smoothstep(12.,170.,l);
-          // close by you see the lumps of dust
-          float near=1.-smoothstep(300.,1800.,l);if(near>0.)k*=1.+near*(1.5*VOL(vec3(vP.xz*.0075,vL*3.)).g+1.3*VOL(vec3(vP.xz*.024,vL*3.+.4)).g-1.4);
-          if(DARK>0)gl_FragColor=vec4(vec3(.05,.012,.03),clamp(k*.34,0.,.5)*f);else gl_FragColor=vec4(${WARM}*max(k,0.)*(.10+240./(r+160.))*(1.+1.2*pow(max(dot(vE/l,normalize(-uEye)),0.),12.)),f*${(1.15 / layers).toFixed(3)});}`,
+        vs: `
+          attribute float aLayer;
+          varying vec3 vP,vE;varying float vL;
+          void main(){
+            vP=position+vec3(0.,aLayer*(20.+length(position.xz)*.085),0.);vL=aLayer;
+            vE=vP-uEye;
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);
+          }`,
+        fs: `
+          varying vec3 vP,vE;varying float vL;
+          ${dust}
+          void main(){
+            float r=length(vP.xz),k=dense(vP.xz)*(1.-abs(vL)*1.1),l=length(vE),
+              f=smoothstep(.015,.22,abs(vE.y)/l)*smoothstep(12.,170.,l);
+            // close by you see the lumps of dust
+            float near=1.-smoothstep(300.,1800.,l);
+            if(near>0.)k*=1.+near*(1.5*VOL(vec3(vP.xz*.0075,vL*3.)).g+1.3*VOL(vec3(vP.xz*.024,vL*3.+.4)).g-1.4);
+            if(DARK>0)gl_FragColor=vec4(vec3(.05,.012,.03),clamp(k*.34,0.,.5)*f);
+            else
+              gl_FragColor=vec4(
+                ${WARM}*max(k,0.)*(.10+240./(r+160.))*(1.+1.2*pow(max(dot(vE/l,normalize(-uEye)),0.),12.)),
+                f*${(1.15 / layers).toFixed(3)});
+          }`,
       },
       order,
       parent,
@@ -65,8 +96,19 @@ function addStar(parent) {
   addPart(
     new THREE.SphereGeometry(STAR, 64, 40),
     {
-      vs: 'varying vec3 vN,vE,vW;void main(){vN=normal;vE=position-uEye;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fs: 'varying vec3 vN,vE,vW;void main(){vec3 n=normalize(vN);float g=VOL(n*1.1+vec3(0.,uT*.006,0.)).r*.6+VOL(n*3.7-uT*.01).g*.4,v=clamp(-dot(n,normalize(vE)),0.,1.);SOLID(mix(vec3(1.,.36,.08),vec3(1.,.80,.46),smoothstep(.34,.66,g))*(.5+.5*sqrt(v))*2.7);}',
+      vs: `
+        varying vec3 vN,vE,vW;
+        void main(){
+          vN=normal;vE=position-uEye;vW=(modelMatrix*vec4(position,1.)).xyz;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fs: `
+        varying vec3 vN,vE,vW;
+        void main(){
+          vec3 n=normalize(vN);
+          float g=VOL(n*1.1+vec3(0.,uT*.006,0.)).r*.6+VOL(n*3.7-uT*.01).g*.4,v=clamp(-dot(n,normalize(vE)),0.,1.);
+          SOLID(mix(vec3(1.,.36,.08),vec3(1.,.80,.46),smoothstep(.34,.66,g))*(.5+.5*sqrt(v))*2.7);
+        }`,
     },
     0,
     parent,
@@ -82,8 +124,12 @@ function addStar(parent) {
       length: 2600,
       wide: [22, 150],
       parent,
-      shade:
-        'vec4 shade(float x,float t){float n=VOL(vec3(x*.5,t*3.-uT*.12,.3)).g;return vec4(mix(vec3(.45,.75,1.),vec3(.95,.20,.60),t)*exp(-x*x*4.)*(.25+1.3*smoothstep(.36,.66,n)),.7*smoothstep(.03,.08,t)*pow(max(1.-t,1e-4),1.6));}',
+      shade: `
+          vec4 shade(float x,float t){
+            float n=VOL(vec3(x*.5,t*3.-uT*.12,.3)).g;
+            return vec4(mix(vec3(.45,.75,1.),vec3(.95,.20,.60),t)*exp(-x*x*4.)*(.25+1.3*smoothstep(.36,.66,n)),
+              .7*smoothstep(.03,.08,t)*pow(max(1.-t,1e-4),1.6));
+          }`,
     });
 }
 
@@ -94,8 +140,19 @@ function addPlanet({ size }, seed, parent) {
     {
       defines: { ICE: 0 },
       uniforms: { uSunP: { value: parent.position }, uSunlight: shared.uSunlight },
-      vs: `${TURN}centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;void main(){mat3 T=turn(vec3(.1,.99,.05),uT*.08);vec3 q=mix(position,normalize(position),.86);vec4 p=vec4(T*q,1.);
-          vR=mat3(normalize(modelMatrix[0].xyz),normalize(modelMatrix[1].xyz),normalize(modelMatrix[2].xyz))*T;vP=q*2.6;vN=vR*mix(normal,normalize(position),.7);vC=vec3(.2,.5,.8);vW=(modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`,
+      vs: `
+        ${TURN}
+        centroid varying vec3 vP,vN,vW;
+        varying vec3 vC;varying mat3 vR;
+        void main(){
+          mat3 T=turn(vec3(.1,.99,.05),uT*.08);
+          vec3 q=mix(position,normalize(position),.86);
+          vec4 p=vec4(T*q,1.);
+          vR=mat3(normalize(modelMatrix[0].xyz),normalize(modelMatrix[1].xyz),normalize(modelMatrix[2].xyz))*T;
+          vP=q*2.6;vN=vR*mix(normal,normalize(position),.7);vC=vec3(.2,.5,.8);
+          vW=(modelMatrix*p).xyz;
+          gl_Position=projectionMatrix*modelViewMatrix*p;
+        }`,
       fs: STONE,
     },
     0,

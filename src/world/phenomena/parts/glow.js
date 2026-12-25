@@ -18,7 +18,19 @@ export function createGlow({ at = v3(), radius, fall, uniforms = {}, order = 6, 
       ...GLOW,
       uniforms: { ...uniforms, uAt: { value: at }, uRadius: { value: radius } },
       vs: `uniform vec3 uAt;uniform float uRadius;varying vec2 vQ;varying float vA;${SPRITE}void main(){vQ=position.xy;vA=sprite(uAt,uRadius,vQ);}`,
-      fs: `${declared}uniform vec3 uAt;varying vec2 vQ;varying float vA;${SPARK}void main(){vec2 q=vQ;float r=length(q);if(r>1.)discard;float a=atan(q.y,q.x),far=distance(uEye,uAt);vec3 c=${fall};gl_FragColor=vec4(c*(1.-smoothstep(.8,1.,r)),vA);}`,
+      fs: `
+        ${declared}
+        uniform vec3 uAt;
+        varying vec2 vQ;varying float vA;
+        ${SPARK}
+        void main(){
+          vec2 q=vQ;
+          float r=length(q);
+          if(r>1.)discard;
+          float a=atan(q.y,q.x),far=distance(uEye,uAt);
+          vec3 c=${fall};
+          gl_FragColor=vec4(c*(1.-smoothstep(.8,1.,r)),vA);
+        }`,
     },
     order,
     parent,

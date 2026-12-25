@@ -77,13 +77,43 @@ export function voyager({ position, scale }, { world }) {
     buildModel(),
     {
       side: THREE.DoubleSide,
-      vs: `attribute float aKind;varying vec3 vP,vN,vW;varying float vK;void main(){vK=aKind;vP=position;vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fs: `varying vec3 vP,vN,vW;varying float vK;void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(uSunP-vW);if(dot(n,V)<0.)n=-n;float k=floor(vK+.5),rough=.45,r=length(vP.xz);vec3 c=vec3(.50,.50,.54);
-        if(k==1.){c=vec3(.86,.85,.82)*(1.-.10*step(.985,fract(r*9.)));rough=.5;}
-        else if(k==2.){float g=length(vP.yz-vec2(-.19,0.));c=vec3(1.,.66,.20)*(.82+.18*sin(g*900.));rough=.22;if(g<.016)c=vec3(.10,.07,.02);}
-        else if(k==3.){c=vec3(.045,.045,.055);rough=.35;}
-        else if(k==4.){vec3 w=vec3(VOL(vP*2.3).g,VOL(vP*2.3+.4).g,VOL(vP*2.3+.7).g)-.5;n=normalize(n+w*1.3);c=vec3(.30,.26,.22);rough=.28;}
-        vec3 refl=glow(reflect(-V,n),L)*6.;float nl=max(dot(n,L),0.);vec3 o=c*(uSunlight*nl*.9+ambient(n,L)*1.6)+uSunlight*shine(n,V,L,rough)*(k==2.?vec3(1.,.7,.3)*2.:vec3(.8))+refl*c*(1.-rough);SOLID(o);}`,
+      vs: `
+        attribute float aKind;
+        varying vec3 vP,vN,vW;varying float vK;
+        void main(){
+          vK=aKind;vP=position;vN=mat3(modelMatrix)*normal;
+          vec4 w=modelMatrix*vec4(position,1.);
+          vW=w.xyz;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fs: `
+        varying vec3 vP,vN,vW;varying float vK;
+        void main(){
+          vec3 n=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(uSunP-vW);
+          if(dot(n,V)<0.)n=-n;
+          float k=floor(vK+.5),rough=.45,r=length(vP.xz);
+          vec3 c=vec3(.50,.50,.54);
+          if(k==1.){c=vec3(.86,.85,.82)*(1.-.10*step(.985,fract(r*9.)));rough=.5;}
+          else if(k==2.){
+            float g=length(vP.yz-vec2(-.19,0.));
+            c=vec3(1.,.66,.20)*(.82+.18*sin(g*900.));
+            rough=.22;
+            if(g<.016)c=vec3(.10,.07,.02);
+          }else if(k==3.){
+            c=vec3(.045,.045,.055);
+            rough=.35;
+          }else if(k==4.){
+            vec3 w=vec3(VOL(vP*2.3).g,VOL(vP*2.3+.4).g,VOL(vP*2.3+.7).g)-.5;
+            n=normalize(n+w*1.3);
+            c=vec3(.30,.26,.22);
+            rough=.28;
+          }
+          vec3 refl=glow(reflect(-V,n),L)*6.;
+          float nl=max(dot(n,L),0.);
+          vec3 o=c*(uSunlight*nl*.9+ambient(n,L)*1.6)+uSunlight*shine(n,V,L,rough)*(k==2.?vec3(1.,.7,.3)*2.:vec3(.8))
+            +refl*c*(1.-rough);
+          SOLID(o);
+        }`,
     },
     0,
     group,

@@ -21,8 +21,18 @@ export function createStars(places, looks, { parent, order = 5, near = 60, large
     {
       ...GLOW,
       uniforms: { uNear: { value: near } },
-      vs: `attribute vec4 aLook;uniform float uPixels,uNear;varying vec3 vC;${seen}void main(){vec4 m=modelViewMatrix*vec4(position,1.);float d=max(.1,-m.z),s=aLook.w*UNIT*projectionMatrix[1][1]*uPixels/d;
-      gl_Position=projectionMatrix*m;gl_PointSize=clamp(s*2.,2.,${largest.toFixed(3)}*uPixels)*step(.5,-m.z);vC=aLook.rgb*min(1.,s*s)*smoothstep(uNear*.15,uNear,d/UNIT)*seen(position);}`,
+      vs: `
+        attribute vec4 aLook;
+        uniform float uPixels,uNear;
+        varying vec3 vC;
+        ${seen}
+        void main(){
+          vec4 m=modelViewMatrix*vec4(position,1.);
+          float d=max(.1,-m.z),s=aLook.w*UNIT*projectionMatrix[1][1]*uPixels/d;
+          gl_Position=projectionMatrix*m;
+          gl_PointSize=clamp(s*2.,2.,${largest.toFixed(3)}*uPixels)*step(.5,-m.z);
+          vC=aLook.rgb*min(1.,s*s)*smoothstep(uNear*.15,uNear,d/UNIT)*seen(position);
+        }`,
       fs: `varying vec3 vC;${SPARK}void main(){gl_FragColor=vec4(vC*spark(gl_PointCoord*2.-1.),1.);}`,
     },
     order,

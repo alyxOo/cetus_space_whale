@@ -50,11 +50,29 @@ function addStones({ count, detail, size, box }, { shape, random, scale, inside,
         wrapInto(box, shift.copy(eye).multiplyScalar(-scale));
         swimmer.subVectors(player, eye).multiplyScalar(scale);
       },
-      vs: `attribute vec4 aSeed,aTurn;uniform vec3 uShift,uSwimmer;centroid varying vec3 vP,vN,vW;varying vec3 vC;varying mat3 vR;${TURN}${inside}
-          void main(){const float B=${box.toFixed(1)};vec3 o=mod(aSeed.xyz*B+uShift,B)-B*.5;float d=length(o),size=aSeed.w,k=step(fract(aSeed.x*91.7),inside(uEye+o/UNIT))*(1.-smoothstep(.36*B,.49*B,d));
-            // they make way for whoever swims through
-            vec3 w=o-uSwimmer;float l=max(length(w),.01),need=size*${LUMP.toFixed(2)}+15.;o+=w/l*max(0.,need-l)*smoothstep(0.,1.,k);
-            vR=turn(normalize(aTurn.xyz+.01),uT*aTurn.w+aTurn.x*9.);vP=position*(1.+size*.05);vN=vR*normal;vC=aTurn.xyz;o+=vR*position*size*k;vW=cameraPosition+o;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*o,1.);}`,
+      vs: `
+        attribute vec4 aSeed,aTurn;
+        uniform vec3 uShift,uSwimmer;
+        centroid varying vec3 vP,vN,vW;
+        varying vec3 vC;varying mat3 vR;
+        ${TURN}${inside}
+        void main(){
+          const float B=${box.toFixed(1)};
+          // o: its place in the box, seen from the eye. k: 0 where the belt has no stone for this place, and they shrink toward the edges of the box
+          vec3 o=mod(aSeed.xyz*B+uShift,B)-B*.5;
+          float d=length(o),size=aSeed.w,
+            k=step(fract(aSeed.x*91.7),inside(uEye+o/UNIT))*(1.-smoothstep(.36*B,.49*B,d));
+          // they make way for whoever swims through
+          vec3 w=o-uSwimmer;
+          float l=max(length(w),.01),need=size*${LUMP.toFixed(2)}+15.;
+          o+=w/l*max(0.,need-l)*smoothstep(0.,1.,k);
+          // each one tumbles about an axis of its own
+          vR=turn(normalize(aTurn.xyz+.01),uT*aTurn.w+aTurn.x*9.);
+          vP=position*(1.+size*.05);vN=vR*normal;vC=aTurn.xyz;
+          o+=vR*position*size*k;
+          vW=cameraPosition+o;
+          gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*o,1.);
+        }`,
       fs: STONE,
     },
     0,
@@ -81,7 +99,13 @@ function addFaintOnes({ distance, wide }, random, parent) {
 /** distance: from the Sun to its middle. wide: from there to its edges */
 export function belt({ distance, wide, scale }, { random, world }) {
   const group = createGroup(world.sun.position, scale);
-  const inside = `float inside(vec3 p){float r=length(p.xz)-${distance.toFixed(1)};return (1.-smoothstep(${CROWD.all.toFixed(2)},${CROWD.none.toFixed(2)},abs(r)/${wide.toFixed(1)}))*(1.-smoothstep(.35,1.,abs(p.y)/${HIGH.toFixed(1)}));}`;
+  const inside = `
+    // 0 to 1, how close the stones are at p: a ring around the Sun that thins out toward its edges, above and below
+    float inside(vec3 p){
+      float r=length(p.xz)-${distance.toFixed(1)};
+      return (1.-smoothstep(${CROWD.all.toFixed(2)},${CROWD.none.toFixed(2)},abs(r)/${wide.toFixed(1)}))
+        *(1.-smoothstep(.35,1.,abs(p.y)/${HIGH.toFixed(1)}));
+    }`;
 
   const player = v3(0, 1e9, 0);
   for (const [i, sort] of sortsOfStones().entries()) addStones(sort, { shape: i * 3 + 2, random, scale, inside, player, parent: group });
