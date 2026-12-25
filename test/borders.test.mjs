@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SPECIES_IDS } from '../src/data/species.js';
-import { game, hands, placeOf, putOver, run } from './whole.mjs';
+import { texts } from '../src/data/texts.js';
+import { events, game, hands, menus, placeOf, putOver, run } from './whole.mjs';
 
 const { state, logbook } = game;
 for (const species of SPECIES_IDS) logbook.animals[species] = 9; // nobody comes by with whom the autopilot would rather talk
@@ -25,5 +26,29 @@ test('whoever takes the helm while the autopilot lies on its back is upright, an
   let seconds = 0;
   run(5, () => void (seconds += flight.onBack ? 1 / 30 : 0));
   assert.equal(seconds, 0, 'nothing is left over for later');
+  game.leave();
+});
+
+test('what happens while the title is on the screen is no news at the start, but a mark from the logbook is', async () => {
+  /** what is still to be told, since the display has forgotten everything the last time */
+  const untold = () =>
+    events
+      .slice(events.findLastIndex(([what]) => what === 'forget') + 1)
+      .filter(([what]) => what === 'say')
+      .map(([, text]) => text);
+  await game.start({ voyage: 'cetus' });
+  game.leave();
+  game.parts.phenomena.shower();
+  run(2);
+  assert.deepEqual(untold(), [texts.news.meteors], 'shooting stars, and nobody is there to look up');
+  await game.start({});
+  assert.deepEqual(untold(), []);
+  game.leave();
+  menus.handlers.setCourse('mira');
+  await game.start({});
+  assert.deepEqual(untold(), [texts.news.marked({ kind: 'world', name: placeOf('mira').name })]);
+  game.leave();
+  await game.start({ auto: true });
+  assert.deepEqual(untold(), [texts.news.onTheWay({ kind: 'world', name: placeOf('mira').name })]);
   game.leave();
 });

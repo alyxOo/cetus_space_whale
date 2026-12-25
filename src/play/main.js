@@ -194,6 +194,7 @@ function begin(auto) {
   g.view.glide(2.8);
   state.mode = 'play';
   menus.hide();
+  hud.forget(); // whatever happened while the title was on the screen is no news any more
   hud.show(true);
   g.flight.boost = 0.3;
   helm.begin(auto);

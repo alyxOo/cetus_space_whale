@@ -170,7 +170,10 @@ export function createHelm({ trip, player, input, hud, roll }) {
     /** a voyage begins: it turns toward its first goal until you steer */
     begin(auto) {
       setAuto(auto, true);
-      if (!auto) turnIn = FIRST_TURN;
+      if (auto) return;
+      turnIn = FIRST_TURN;
+      const { marked } = trip().rules; // perhaps in the logbook, on the title
+      if (marked) hud.say(texts.news.marked(marked), 5);
     },
     /** the stick for this frame, with `sing`. Singing, hurrying and rolling work at any time, also on top of the autopilot */
     step(dt) {

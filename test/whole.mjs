@@ -132,7 +132,14 @@ const audio = {
 export const hud = { last: null };
 const lessons = (await import('../src/play/hud/lessons.js')).createLessons({ announce() {}, isBusy: () => false });
 const display = {
-  ...{ hover() {}, show() {}, flash() {}, forget: lessons.forget, teach: lessons.teach, learned: lessons.learned },
+  ...{
+    hover() {},
+    show() {},
+    flash() {},
+    forget: () => (note('forget'), lessons.forget()),
+    teach: lessons.teach,
+    learned: lessons.learned,
+  },
   ...{ say: (text) => note('say', text), arrive: (name) => note('arrive', name), update: (dt, view) => (hud.last = view) },
 };
 /** the hands, as play/input.js would tell it. taps, click and look are taken once, everything else lasts until it is changed */
