@@ -63,10 +63,11 @@ export function createDisplay({ world, flight, feeding, life, hud, view, pointin
     update(dt) {
       const { hearing, sounds } = voice;
       const target = course.find();
-      const asleep = hearing ?? target;
+      const asleep = hearing ?? target?.thing ?? target; // of a mark only the world itself knows how much it needs
       hud.update(dt, {
         song: state.song,
         songNeeded: asleep ? songFor(asleep) : 0,
+        sleeper: asleep?.name,
         mouth: feeding.mouth,
         singing: sounds,
         hearing: hearing && { name: hearing.name, wake: hearing.wake },

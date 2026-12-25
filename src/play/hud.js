@@ -16,6 +16,7 @@ import { createTally } from './hud/tally.js';
  * @typedef {object} View
  * @property {number} song percent
  * @property {number} songNeeded percent for the world that listens or comes next, 0 for none
+ * @property {string} [sleeper] the name of that world
  * @property {'closed' | 'open' | 'full' | 'straining'} mouth
  * @property {boolean} singing
  * @property {{ name: string, wake: number } | null} hearing the world that is being woken

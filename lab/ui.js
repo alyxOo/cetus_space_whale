@@ -98,6 +98,7 @@ const view = {
   speed: 420,
   song: 46,
   songNeeded: 100,
+  sleeper: 'Baten Kaitos',
   mouth: 'closed',
   singing: false,
   companions: [],
