@@ -14,8 +14,9 @@ const PROGRAMS = {
 };
 const programs = globSync(PROGRAMS[process.platform], { cwd: DIST });
 if (!programs.length) throw new Error('nothing to try, run `npm run pack` in apps/desktop first');
-// a Mac gets one app for each kind of processor
-const program = programs.find((name) => name.includes(process.arch)) ?? programs[0];
+// a Mac gets one app for each kind of processor, and the name of the folder tells which one is for those of Apple
+const isApple = (name) => name.includes('arm64');
+const program = programs.find((name) => isApple(name) === (process.arch === 'arm64')) ?? programs[0];
 const flags = [`--remote-debugging-port=${PORT}`, '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'];
 if (process.platform === 'linux') flags.push('--no-sandbox'); // the machines of GitHub do not allow it without an installed profile
 const running = spawn(path.join(DIST, program), flags, { stdio: 'inherit' });
