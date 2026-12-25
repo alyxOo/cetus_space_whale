@@ -64,6 +64,7 @@ import { createMotion } from '../steering.js';
  * @property {number} rhythm
  * @property {number} stroke
  * @property {Whim} whim the idea it has right now
+ * @property {number} rubs      0..1, how firmly it lies on the ground, see rubbing.js
  * @property {number} whimAt    seconds until the next one
  * @property {number} keep      seconds until it may trade its place again
  *
@@ -126,7 +127,8 @@ export function createMember(group, body, index) {
     formerUntil: 0,
     rhythm: random() * TAU,
     stroke: random() * TAU,
-    whim: { t: 0, lasts: 0, ahead: 0, side: 0, up: 0, early: 1, halves: false, mate: null },
+    whim: { t: 0, lasts: 0, ahead: 0, side: 0, up: 0, early: 1, halves: false, turns: 0, mate: null },
+    rubs: 0,
     whimAt: random.span(...own.every) * random(),
     keep: 0,
     lookFor: 0,

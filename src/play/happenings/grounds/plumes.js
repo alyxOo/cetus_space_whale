@@ -1,5 +1,5 @@
 // What flies up where an animal lies on a ground: each ground answers in its own way. How the single grain looks stands in world/effects/grains.js.
-import { clamp, floor, max, min, v3 } from '../../../core/math.js';
+import { clamp, floor, max, min, smoothstep, v3 } from '../../../core/math.js';
 import { chance } from '../../../core/random.js';
 import { tonesOf } from './tones.js';
 
@@ -80,12 +80,14 @@ const PLUMES = {
   ],
   salt: [splinters, { ...grit, rate: 50 }, { ...billows, rate: 4, seconds: [1.6, 3] }],
   ice: [
-    splinters,
-    { ...grit, kind: 'flake', rate: 50, size: [0.025, 0.06], seconds: [1, 2.4], fall: 0.6 },
-    { ...billows, rate: 3, size: [0.7, 1.4], seconds: [1.4, 2.6] },
+    { ...splinters, rate: 34 },
+    { ...grit, kind: 'flake', rate: 60, size: [0.025, 0.06], seconds: [1, 2.4], fall: 0.6 },
+    { ...curtain, rate: 20, size: [1, 2], up: [2.5, 8] },
+    { ...billows, rate: 6, size: [0.9, 1.8], seconds: [1.6, 3] },
   ],
   crystal: [
-    { ...splinters, rate: 26, size: [0.12, 0.46], up: [5, 14] },
+    { ...splinters, rate: 44, size: [0.12, 0.5], up: [5, 15] },
+    { ...curtain, rate: 7, size: [0.8, 1.6] },
     { ...grit, kind: 'spark', rate: 16, burst: 40, size: [0.03, 0.055], seconds: [0.6, 1.5], tone: 'glow' },
   ],
   metal: [
@@ -126,6 +128,9 @@ const STONE = 22; // units a second squared for a humpback
 const USUAL = 30; // units a second at which a humpback slides along
 const LEAST = 0.12; // a lighter touch stirs up nothing
 const MOST = 26; // of one kind at once, however slowly the pictures come
+const NIGHT = [0.12, -0.12]; // the sine of how high the sun stands: at the first the ground begins to light up what flies over it, at the second it does so fully
+/** how much brighter that makes it, how much of the light of the ground there is in its colour, and how much of all that is left for smoke and soil */
+const LIT = { bright: 1.9, tinted: 0.55, dark: 0.25 };
 
 const fall = v3();
 const side = v3();
@@ -133,8 +138,8 @@ const spot = v3();
 const push = v3();
 const colour = v3();
 
-/** effects: see world/effects.js */
-export function createPlumes(effects) {
+/** effects: see world/effects.js, sun(): where the sun is */
+export function createPlumes(effects, sun) {
   const owed = new Map(); // what is left of each jet when a part of a grain was due
   let hand = 1; // the side that the next one flies to. They take turns, so that there is as much on the left as on the right
   let who = null; // the animal, and
@@ -157,6 +162,8 @@ export function createPlumes(effects) {
     const tones = tonesOf(body, stuff);
     side.crossVectors(forward, up).normalize();
     fall.copy(up).multiplyScalar(-STONE * view ** 0.8 * look.fall);
+    const dark = 1 - smoothstep(NIGHT[1], NIGHT[0], spot.subVectors(sun(), place).normalize().dot(up));
+    const lit = tones.shines * dark * (look.tone === 'other' ? LIT.dark : 1);
     effects.grains(count, { kind: look.kind, fall }, () => {
       const way = (hand = -hand);
       if (from)
@@ -176,7 +183,7 @@ export function createPlumes(effects) {
         .addScaledVector(forward, chance.span(...look.along) * speed);
       if (look.tone === 'both') colour.lerpVectors(tones.usual, tones.other, chance());
       else colour.copy(tones[look.tone]);
-      if (look.kind !== 'spark') colour.multiplyScalar(chance.span(0.85, 1.12));
+      if (look.kind !== 'spark') colour.lerp(tones.glow, LIT.tinted * lit).multiplyScalar(chance.span(0.85, 1.12) * (1 + LIT.bright * lit));
       return [spot, push, chance.span(...look.seconds), colour, chance.span(...look.size) * view];
     });
   }

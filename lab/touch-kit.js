@@ -84,7 +84,7 @@ if (options.sharp !== '0') await body.finish([side]);
 tell('sharp');
 
 export const world = {
-  ...{ voyage: { ...voyage, edge: 1e12 }, bodies: [body], clouds: [], marks, waves, sunAt: voyage.sun.position },
+  ...{ voyage: { ...voyage, edge: 1e12 }, bodies: [body], clouds: [], marks, waves, sun: { position: shared.uSunP.value } },
   ...createSurvey([body], []),
 };
 await prepareSkins(species);
@@ -225,7 +225,7 @@ export async function shoot(shot, when = '') {
   await saveView(`${when}${shot}`);
 }
 // the heights around the eye are read back from the graphics card, which takes its time here
-for (let i = 0; i < 60 && (i < 12 || body.exactGround(start) === body.ground(start)); i++) {
+for (let i = 0; i < 400 && (i < 12 || body.exactGround(start) === body.ground(start)); i++) {
   body.update(0.05, start, 0);
   await pause(100);
 }

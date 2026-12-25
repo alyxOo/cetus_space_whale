@@ -68,14 +68,16 @@ const fragment = `varying vec2 vQ;varying vec4 vC;varying vec4 vK;varying float 
       // a ball of dust: noise eats into its edge, more and more, and the side that looks at the sun throws a shadow through it
       float z=sqrt(1.-r);vec3 p=vec3(q,z*.8)*.19+vec3(own*7.,own*13.,uT*.012+own);
       vec2 n=VOL(p).rg,f=VOL(p*3.3+n.r*.45).rg;
-      float body=n.r*.52+n.g*.27+f.r*.30+f.g*.20-.145,eaten=.16+.34*k,d=smoothstep(eaten,eaten+.40,body*(1.30-r*1.05));
+      // without air nothing billows, and the dust is thinner
+      float thick=${is('plume')}?.6:1.,body=n.r*.52+n.g*.27+f.r*.30+f.g*.20-.145,eaten=.28-.12*thick+.34*k,d=smoothstep(eaten,eaten+.40,body*(1.30-r*1.05));
       float shade=clamp(.5+(body+.145-dot(VOL(p+L*.085).rg,vec2(.95,.34)))*2.6+dot(vec3(q,z),L)*.46,0.,1.);
       float ahead=pow(max(-L.z,0.),5.),thin=1.-d;
       c=vC.rgb*(sun*(pow(shade,1.5)*(.66+.2*thin)+ahead*(.3+1.6*thin*thin))+air*(.85+.5*shade));
-      a=d*(1.-r)*(1.+r*.8)*mix(.60,.40,k)*smoothstep(.03,1.,vHigh);
+      a=d*(1.-r)*(1.+r*.8)*mix(.60,.40,k)*thick*smoothstep(.03,1.,vHigh);
     }else if(${is('sheet')}){
       // grains without number, in streaks, thinning out toward the tip
-      vec2 g=vec2(q.x*2.3,q.y*.55)*vN.z;float n=VOL(vec3(g,own*9.)).g*.6+VOL(vec3(g*2.3,own*5.+k*.15)).g*.55,left=.52+.20*k+.16*r;
+      // cut askew through the block of noise, or one would see that it comes again and again
+      vec2 g=vec2(q.x*2.3,q.y*.55)*vN.z;float slant=g.x*.382+g.y*.271,n=VOL(vec3(g,slant+own*9.)).g*.6+VOL(vec3(g*2.3,slant*1.7+own*5.+k*.15)).g*.55,left=.52+.20*k+.16*r;
       a=smoothstep(left,left+.10,n)*(1.-smoothstep(.35,1.,r))*.85*smoothstep(-.1,.7,vHigh);
       float ahead=pow(max(-L.z,0.),6.);c=vC.rgb*(sun*(.42+.55*n+ahead*.9)+air);
     }else if(${is('chip')}){

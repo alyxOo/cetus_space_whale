@@ -2,7 +2,7 @@
 // height=70 (units above the ice from which it comes down, for a humpback)  after=0.12,0.5,1.4,4,30,90,108,130 (seconds after the blow)
 // views=over,rim (for each of those times)  stays=1 (it does not swim on into the hole but away from it, so that nothing stands in the way)  night=1
 import { camera, done, options } from './kit.js';
-import { animal, body, flight, letNightFall, saveView, size, swim, tell, world } from './touch-kit.js';
+import { animal, body, flight, letNightFall, saveView, size, sun, swim, tell, world } from './touch-kit.js';
 import { v3 } from '../src/core/math.js';
 
 const { height = 70, after = '0.12,0.5,1.4,4,30', views = 'over', wide } = options;
@@ -55,7 +55,7 @@ async function shoot(shot, when) {
   body.own.outward(middle.copy(hole.at)).normalize();
   const up = middle.clone();
   middle.multiplyScalar(body.radius + hole.rim).add(body.position);
-  ahead.copy(world.sunAt).sub(middle).addScaledVector(up, -world.sunAt.clone().sub(middle).dot(up)).normalize();
+  ahead.copy(sun).addScaledVector(up, -sun.dot(up)).normalize();
   side.crossVectors(ahead, up);
   const [from, to] = PLACES[shot];
   const spot = ([x, y, z], p) =>

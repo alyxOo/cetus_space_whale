@@ -5,6 +5,7 @@ import { abs, clamp, cos, damp, ease, hypot, lerp, max, min, PI, sin, smoothstep
 import { NOSE, share, steer, TAIL, taper } from '../steering.js';
 import { placeInCompany } from './company.js';
 import { isBound, moodOf } from './moods.js';
+import { lieDown } from './rubbing.js';
 import { placeInShape, shapeOf } from './shapes.js';
 import { closeGap } from './touching.js';
 import { stray, wave } from './whims.js';
@@ -120,6 +121,7 @@ function paceOfPlace({ group, whim }) {
   if (isBound(group)) return group.dash;
   if (shapeOf(group).turns) return max(group.cruise * 1.6, group.L * 1.4);
   if (moodOf(group).hasty) return 0.3 * group.speed + group.L;
+  if (whim.turns) return 0.35 * group.speed + 0.5 * group.dash; // the way to the ground is long
   return 0.35 * group.speed + (whim.lasts ? 0.5 : 0.22) * group.L;
 }
 /** the way to a place on your other side leads round you, not through you */
@@ -240,7 +242,10 @@ function swimAhead(member, dt, carrier, flow, through) {
 
 const up = new Vector3();
 /** close to the ground nobody sinks any further, and whoever is too low already rises softly */
-function keepAbove({ body, velocity }, planet, world, dt) {
+function keepAbove(member, planet, world, dt) {
+  const { body, velocity } = member;
+  // it wants to lie on the ground, and until it has got away again nobody pushes it off
+  if (member.whim.turns || member.rubs > 0.01) return lieDown(member, planet, world, dt);
   const high = world.altitude(body.position, planet);
   const least = body.depth * 1.2 + 3;
   if (high > least * 3) return;
@@ -250,6 +255,7 @@ function keepAbove({ body, velocity }, planet, world, dt) {
   if (high < least * 1.5) body.position.addScaledVector(up, (least * 1.5 - high) * share(high < 0 ? 12 : 1.5, dt));
 }
 
+const laid = { strength: 0 }; // with how much of its weight it lies on the ground
 /** fins, mouth, throat and the roll about its own axis */
 function pose(member, dt, through) {
   const { group, body, motion, halves, bite } = member;
@@ -271,6 +277,7 @@ function pose(member, dt, through) {
   const quicker = 0.1 * (0.5 + 0.5 * sin(member.stroke)) * (0.4 + member.u);
   const fast = clamp(smoothstep(group.cruise * 1.2, group.dash, through) + quicker);
   const effort = clamp(member.effort + 0.12 * sin(member.stroke * 0.7 + member.v * 6), -0.6, 1);
-  body.swim(dt, { yaw: motion.yaw, lift: motion.lift, fast, effort });
+  laid.strength = member.rubs;
+  body.swim(dt, { yaw: motion.yaw, lift: motion.lift, fast, effort, touch: laid });
   body.place();
 }

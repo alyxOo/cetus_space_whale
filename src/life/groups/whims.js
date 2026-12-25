@@ -5,6 +5,7 @@ import { abs, clamp, cos, floor, hypot, max, min, PI, sin, TAU } from '../../cor
 import { clearance } from '../steering.js';
 import { isBound } from './moods.js';
 import { spacing } from './neighbours.js';
+import { canRub, layDown, turnOf } from './rubbing.js';
 import { shapeOf } from './shapes.js';
 
 /** @import { Group } from './group.js' */
@@ -21,6 +22,7 @@ import { shapeOf } from './shapes.js';
  * @property {number} up
  * @property {number} early  below 1 it leaves quickly and comes back slowly, above 1 the other way round
  * @property {boolean} halves  it lies on its side meanwhile
+ * @property {number} turns  it goes down to the ground and rubs on it, and rolls over so far meanwhile, see rubbing.js. 0: it does not
  * @property {Member | null} mate  with whom it is about to change places
  */
 
@@ -29,6 +31,7 @@ import { shapeOf } from './shapes.js';
  * ahead, side, up  from, to: how far it goes in body lengths. lasts: seconds. early: see above
  * halves           how far it lies over meanwhile, 1 is on its back
  * over             it rolls all the way round
+ * rubs             it goes down to the ground and lies there for a while, if there is one that it likes
  */
 export const WHIMS = {
   sprint: { ahead: [1.2, 2.2], side: [0, 0.4], up: [-0.2, 0.2], lasts: [5, 8], early: 0.6 },
@@ -38,6 +41,7 @@ export const WHIMS = {
   soar: { ahead: [0, 0.6], side: [0.2, 0.7], up: [0.8, 1.6], lasts: [7, 11], early: 1, halves: 0.2 },
   tilt: { ahead: [-0.3, 0.3], side: [0, 0.3], up: [0, 0], lasts: [7, 14], early: 1, halves: 0.32 },
   roll: { ahead: [0, 0.3], side: [0, 0], up: [0, 0.2], lasts: [4, 5], early: 1, over: true },
+  rub: { ahead: [-0.3, 0.4], side: [0.1, 0.6], up: [-1, -0.5], lasts: [19, 26], early: 1, rubs: true },
   // two neighbours change places: one goes ahead and above, the other behind and below
   swap: { lasts: [8, 11], one: { ahead: 0.8, side: 0, up: 0.3 }, other: { ahead: -0.6, side: 0, up: -0.3 } },
 };
@@ -64,7 +68,7 @@ export function stray(member, place, dt, scene) {
   const free = freedom(group) * group.L;
   drift(member, place, free);
   member.keep = max(0, member.keep - dt);
-  if (member.whim.lasts > 0) followWhim(member, place, dt);
+  if (member.whim.lasts > 0) followWhim(member, place, dt, scene);
   else if (free > 0.35 * group.L && !group.contact && group.near && (isBound(group) || !shapeOf(group).turns)) {
     const { mood, random, social } = group;
     member.whimAt -= dt * (BUSY[mood] ?? 1);
@@ -82,21 +86,22 @@ function drift({ group, tempo, u, v, w }, place, free) {
   place.y += wave(t * 0.71, w, u) * far[2] * narrow * free;
   place.z += wave(t, u, v) * far[0] * free;
 }
-function followWhim(member, place, dt) {
+function followWhim(member, place, dt, scene) {
   const { group, whim } = member;
   whim.t += dt;
   const out = sin(PI * clamp(whim.t / whim.lasts) ** whim.early) ** 2 * group.L;
   place.x += whim.side * out;
-  place.y += whim.up * out;
   place.z += whim.ahead * out;
+  if (whim.turns && group.body) layDown(member, place, scene);
+  else place.y += whim.up * out;
   if (whim.mate && whim.t > 0.36 * whim.lasts) {
     // one is ahead of the other by now: across
     if (whim.mate.group === group) [member.slot, whim.mate.slot] = [whim.mate.slot, member.slot];
     whim.mate = null;
   }
   if (whim.t < whim.lasts) return;
-  whim.lasts = 0;
-  if (whim.halves) member.halves = 0;
+  if (whim.halves || whim.turns) member.halves = 0;
+  whim.lasts = whim.turns = 0;
 }
 
 /* ---------------------------------------------------------------- ideas */
@@ -107,13 +112,14 @@ function haveIdea(member, scene) {
   // a mother stays calm, for her young swims close beside her
   if (member.calf && kind !== 'lag') return;
   if (kind === 'swap') return swapWithNeighbour(member);
-  const { halves, over } = WHIMS[kind];
-  if (halves || over) {
+  const { halves, over, rubs } = WHIMS[kind];
+  if (rubs && !canRub(member, scene)) return;
+  if (halves || over || rubs) {
     if (!hasRoomToRoll(member)) return;
     if (over) member.body.turnedGoal += TAU * (random() < 0.5 ? 1 : -1);
-    else member.halves = halves * (random() < 0.5 ? 1 : -1);
+    else if (halves) member.halves = halves * (random() < 0.5 ? 1 : -1);
   }
-  if (findWayOut(member, WHIMS[kind], scene)) member.whim.halves = !!halves;
+  if (findWayOut(member, WHIMS[kind], scene)) Object.assign(member.whim, { halves: !!halves, turns: rubs ? turnOf(member) : 0 });
   else {
     member.whim.lasts = 0;
     if (halves) member.halves = 0;
@@ -126,7 +132,7 @@ function hasRoomToRoll(member) {
   return !outline || group.members.every((other) => other === member || isClear(other));
 }
 
-const setOut = (member, whim) => Object.assign(member.whim, { t: 0, early: 1, halves: false, mate: null }, whim);
+const setOut = (member, whim) => Object.assign(member.whim, { t: 0, early: 1, halves: false, turns: 0, mate: null }, whim);
 /** tries four ways, first outward, then to the other side. True if one of them leads where nobody else is */
 function findWayOut(member, { ahead, side, up, lasts, early }, scene) {
   const { random, mood } = member.group;
