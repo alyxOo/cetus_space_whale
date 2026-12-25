@@ -6,6 +6,7 @@ import { createPlaces } from './sounds/places.js';
 import { createShelf } from './sounds/shelf.js';
 import { createSwimming } from './sounds/swimming.js';
 import { createTones } from './sounds/tones.js';
+import { createWater } from './sounds/water.js';
 
 /**
  * @param {import('./engine.js').Engine} engine
@@ -20,5 +21,6 @@ export function createSounds(engine, currentMusic) {
     ...createBreathing(engine),
     ...createFanfares(engine, tones, currentMusic),
     ...createPlaces(engine, tones, painted),
+    ...createWater(engine, tones, painted),
   };
 }
