@@ -5,7 +5,20 @@ import { Vector3 } from 'three';
 import './bodies.mjs'; // brings a stand-in for the graphics card
 
 const { canvas, renderer, shared } = await import('../src/render/stage.js');
-const card = { isBusy: false, SIGNALED: 1, getSyncParameter: () => (card.isBusy ? 0 : 1), fenceSync: () => ({}), deleteSync() {} };
+// tells: whether it says how long it works on a picture, as some browsers do. takes: so many milliseconds
+const card = {
+  ...{ isBusy: false, SIGNALED: 1, getSyncParameter: () => (card.isBusy ? 0 : 1), fenceSync: () => ({}), deleteSync() {} },
+  ...{ tells: false, takes: 0, QUERY_RESULT_AVAILABLE: 1, QUERY_RESULT: 2 },
+  ...{
+    getExtension: () => ({}),
+    createQuery: () => ({ takes: card.takes }),
+    beginQuery() {},
+    endQuery() {},
+    deleteQuery() {},
+    getParameter: () => false,
+  },
+  getQueryParameter: (query, what) => (what === card.QUERY_RESULT ? query.takes * 1e6 : card.tells),
+};
 Object.assign(renderer, {
   setRenderTarget() {},
   clear() {},
@@ -17,7 +30,8 @@ Object.assign(renderer, {
 Object.assign(globalThis, { innerWidth: 1920, innerHeight: 1080, devicePixelRatio: 1, document: { hidden: false } });
 const { startCube } = await import('../src/render/bake.js');
 const { drawPicture, dressPicture, pictureMaterials, resizePictures } = await import('../src/render/post.js');
-const { crispness, frameDrawn, keepPace, resetPace, resize, view } = await import('../src/render/quality.js');
+const { crispness, keepPace, resetPace, resize, view, watch } = await import('../src/render/quality.js');
+const { createStopwatch } = await import('../src/render/stopwatch.js');
 const { createWaking } = await import('../src/play/rules/waking.js');
 const { state } = await import('../src/play/state.js');
 
@@ -58,19 +72,33 @@ test('a surface that is given up half painted leaves nothing on the graphics car
   assert.deepEqual(gone, ['brush', 'picture']);
 });
 
-test('the picture shrinks until a slow machine keeps up, and is sharpened whenever it is smaller than the screen', () => {
-  /** swims for a while. work: milliseconds that the graphics card needs for a full picture */
-  const swim = (seconds, work) => {
-    for (let left = seconds * 1000; left > 0;) {
-      const ms = Math.max(1000 / 60, 3 + work * view.share ** 2);
-      card.isBusy = ms > 1000 / 60;
-      keepPace(ms);
-      frameDrawn();
-      left -= ms;
-    }
-  };
+/**
+ * swims for a while on a screen that shows 60 pictures a second. work: milliseconds that the graphics card needs for a full picture. shapes: those of them that
+ * do not get fewer with the pixels, besides: what else it works on. Returns how often the resolution changed
+ */
+function swim(seconds, work, { shapes = 0, besides = 0 } = {}) {
+  let changes = 0;
+  for (let left = seconds * 1000; left > 0;) {
+    const { scale } = view;
+    card.takes = shapes + (work - shapes) * view.share ** 2;
+    const ms = Math.max(1000 / 60, 3 + card.takes + besides);
+    card.isBusy = ms > 1000 / 60;
+    keepPace(ms);
+    if (view.scale !== scale) changes++;
+    watch.start();
+    watch.stop();
+    left -= ms;
+  }
+  return changes;
+}
+const beginAnew = (tells) => {
+  card.tells = tells;
   resetPace();
   resize();
+};
+
+test('the picture shrinks until a slow machine keeps up, and is sharpened whenever it is smaller than the screen', () => {
+  beginAnew(false);
   assert.deepEqual([view.share, crispness()], [1, 0]);
   swim(60, 10);
   assert.equal(view.share, 1, 'nothing to do on a fast one');
@@ -81,10 +109,58 @@ test('the picture shrinks until a slow machine keeps up, and is sharpened whenev
   assert.equal(view.share, 1, 'back again when there is less to draw');
   // a screen with more pixels than the card can take gets fewer from the start
   Object.assign(globalThis, { innerWidth: 3840, innerHeight: 2160 });
-  resetPace();
-  resize();
+  beginAnew(false);
   assert.ok(view.share < 0.7);
   assert.ok(crispness() > 0);
+  Object.assign(globalThis, { innerWidth: 1920, innerHeight: 1080 });
+});
+
+test('worlds that are painted behind the title do not make the picture coarse, for it is not the picture that takes so long', () => {
+  beginAnew(true);
+  assert.equal(swim(20, 8, { besides: 40 }), 0);
+  assert.equal(view.share, 1);
+});
+
+test('once the card has time again the picture is fine again within seconds, and it does not swing to and fro', () => {
+  beginAnew(true);
+  swim(20, 34); // a laptop on its battery gets hot and slows down
+  assert.ok(view.share < 0.75, `${view.share} of the pixels`);
+  swim(8, 8);
+  assert.ok(view.share > 0.9, `still ${view.share} after 8 seconds`);
+  swim(120, 8);
+  assert.equal(view.share, 1);
+  // just a little too much for it: it finds its size and keeps it
+  for (const work of [14.5, 16, 18, 22]) {
+    beginAnew(true);
+    swim(20, work);
+    const changes = swim(60, work);
+    assert.ok(changes <= 4, `${changes} changes in a minute at ${work} ms`);
+  }
+});
+
+test('where fewer pixels gain nothing the picture stays as fine as it was', () => {
+  for (const tells of [true, false]) {
+    beginAnew(tells);
+    swim(60, 30, { shapes: 30 });
+    assert.equal(view.share, 1, tells ? 'the card says so' : 'the pictures do not get faster');
+  }
+});
+
+test('a browser that does not tell how long the card works is asked after a while whether it is through', async () => {
+  const quiet = { ...card, getExtension: () => null, getSyncParameter: () => (quiet.isBusy ? 0 : 1) };
+  const stopwatch = createStopwatch(/** @type {any} */ (quiet));
+  const waits = (ms) => new Promise((go) => setTimeout(go, ms));
+  assert.equal(stopwatch.isBusy(), false, 'nothing was drawn yet');
+  for (const isBusy of [false, true]) {
+    quiet.isBusy = isBusy;
+    stopwatch.start();
+    stopwatch.stop();
+    assert.equal(stopwatch.isBusy(), isBusy);
+    await waits(40);
+    const ms = stopwatch.read();
+    assert.ok(isBusy ? ms === null : ms > 5 && ms < 10, `${ms} ms`);
+    assert.equal(stopwatch.read(), null, 'every answer counts once');
+  }
 });
 
 test('the sky of a voyage is as light as its worlds are awake, whatever the voyage before was like', () => {

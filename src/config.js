@@ -29,7 +29,8 @@ export const FEEDING = {
 };
 export const CHILDHOOD = 75 * 60; // seconds of swimming until your calf is grown
 export const CAMERA = { back: 22, backTall: 28, height: 5.2, tilt: 0.165, side: 0.3 };
-export const PACE = { slowFrame: 18.8, goodFrame: 17.8, lowest: 0.42 };
+/** in milliseconds. picture, easy: a graphics card that works no longer than this on one has time enough, and one that is through so early has time left */
+export const PACE = { slowFrame: 18.8, goodFrame: 17.8, picture: 10, easy: 8, lowest: 0.42 };
 export const EDGE = 64000 * SPREAD; // beyond this distance from the origin a current turns you round
 export const GATES = { first: 420, growth: 1.66, count: 8, radius: 24, radiusGrowth: 1.26 };
 export const FULL_SIZE = 1200 * GROWTH; // a world this large needs a whole song

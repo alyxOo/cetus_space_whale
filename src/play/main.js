@@ -7,7 +7,7 @@ import { SPECIES } from '../data/species.js';
 import { VOYAGES } from '../data/voyages.js';
 import { createAnimal } from '../life/animal.js';
 import { chooseGraphics, graphicsNow, isGraphics } from '../render/graphics.js';
-import { frameDrawn, isDue, keepPace, resetPace, resize, takeDetail, view as screen, wantsRebuild } from '../render/quality.js';
+import { isDue, keepPace, resetPace, resize, takeDetail, view as screen, wantsRebuild, watch } from '../render/quality.js';
 import { camera, canvas, renderer, scene, shared } from '../render/stage.js';
 import { createEffects } from '../world/effects.js';
 import { createAmbience } from './ambience.js';
@@ -299,8 +299,9 @@ function frame(time) {
   }
   keepPace(ms);
   tick(dt);
+  watch.start();
   draw();
-  frameDrawn();
+  watch.stop();
   rate.count(time);
 }
 

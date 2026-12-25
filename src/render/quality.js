@@ -5,10 +5,12 @@ import { CLOUDS, EDGES, GLOW, MOST_PIXELS } from '../data/graphics.js';
 import { graphicsNow, picture } from './graphics.js';
 import { dressPicture, resizePictures } from './post.js';
 import { camera, canvas, device, renderer } from './stage.js';
+import { createStopwatch } from './stopwatch.js';
 
 /** scale: what the automatic setting makes of the resolution. share: pixels of the picture along an edge compared with the screen */
 export const view = { width: 1, height: 1, scale: 1, share: 1, tall: false, onResize: null };
-const gl = /** @type {WebGL2RenderingContext} */ (renderer.getContext());
+/** start it right before a picture is drawn, and stop it right after it */
+export const watch = createStopwatch(/** @type {WebGL2RenderingContext} */ (renderer.getContext()));
 
 /** Reads the options for the picture and sets it up. Call it when the window or an option has changed */
 export function resize() {
@@ -34,7 +36,7 @@ export function resize() {
     height,
     outWidth,
     outHeight,
-    samples: density * view.share > 1.7 ? min(samples, 2) : samples,
+    samples: isStruggling || density * view.share > 1.7 ? min(samples, 2) : samples,
     gasScale: clouds.scale * min(1, sqrt(2.4e6 / (width * height))),
     steps: isStruggling ? CLOUDS.low.steps : clouds.steps,
   });
@@ -52,34 +54,34 @@ export const wantsRebuild = () => graphicsNow().detail !== device.tier;
 export const takeDetail = () => (device.tier = graphicsNow().detail);
 
 /* ================= the automatic resolution ================= */
-const FRESH = { sum: 0, late: 0, skip: 2, slow: 0, good: 0, before: 0, vain: 0, roof: 1, patience: 12 };
+const FRESH = { sum: 0, late: 0, skip: 2, slow: 0, good: 0, before: null, vain: 0, roof: 1, patience: 12 };
 const pace = { ...FRESH, times: [] };
 let isAutomatic = true;
-let fence = null; // tells when the graphics card is through with the last frame
 
 /** forget what was measured, for a new setting */
 export function resetPace() {
   view.scale = 1;
   Object.assign(pace, FRESH, { times: [] });
 }
-/** Call right after a frame was drawn */
-export function frameDrawn() {
-  gl.deleteSync(fence);
-  fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-}
-/** Call once per frame with its length in ms. Draws fewer pixels when the machine struggles, and tries more again once it has kept up. */
+/** Call once per frame with its length in ms. Draws fewer pixels when the machine struggles, and more again once there is time left. */
 export function keepPace(ms) {
   if (!isAutomatic || pace.vain > 2 || document.hidden || ms > 1500) return;
   const measured = measure(ms);
   if (!measured || pace.skip-- > 0) return;
-  if (pace.before && !didHelp(measured.mean)) return;
-  if (measured.held && measured.mean > PACE.slowFrame) drawLess(measured.mean);
+  if (pace.before && !didHelp(measured)) return;
+  const { mean, held, own } = measured;
+  // a card that needs little time for the picture itself is held up by something else, by the worlds that are painted behind the title for example
+  const isLight = own !== null && own < PACE.picture;
+  if (held && mean > PACE.slowFrame && !isLight) drawLess(measured);
   else drawMore(measured);
 }
 
-/** Collects frames, and now and then says how long they took: { mean, held }. held: the graphics card itself is what takes so long */
+/**
+ * Collects frames, and now and then says how long they took: { mean, held, own }. held: the graphics card itself is what takes so long. own: milliseconds that
+ * it needs for a picture, or null if nobody knows
+ */
 function measure(ms) {
-  if (fence && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) pace.late++;
+  if (watch.isBusy()) pace.late++;
   pace.times.push(ms);
   pace.sum += ms;
   const n = pace.times.length;
@@ -91,12 +93,14 @@ function measure(ms) {
   const held = pace.late / n > 0.4;
   pace.times = [];
   pace.sum = pace.late = 0;
-  return { mean: quickest.reduce((a, b) => a + b) / keep, held };
+  return { mean: quickest.reduce((a, b) => a + b) / keep, held, own: watch.read() };
 }
-/** On a screen capped at 30 pictures a second fewer pixels gain nothing, so it stops trying after a while */
-function didHelp(mean) {
-  pace.vain = mean > pace.before * 0.95 ? pace.vain + 1 : 0;
-  pace.before = 0;
+/** Where fewer pixels gain nothing it stops trying after a while: on a screen capped at 30 pictures a second, or if the shapes take the time and not the pixels */
+function didHelp({ mean, own }) {
+  const { before } = pace;
+  pace.before = null;
+  const isBetter = mean <= before.mean * 0.95 || (own && before.own && own < before.own * 0.93);
+  pace.vain = isBetter ? 0 : pace.vain + 1;
   if (pace.vain <= 2) return true;
   view.scale = 1;
   resize();
@@ -107,19 +111,28 @@ function change(scale) {
   pace.skip = 1;
   resize();
 }
-function drawLess(mean) {
+function drawLess(measured) {
+  const { mean } = measured;
   pace.good = 0;
   pace.slow += mean > 32 ? 3 : mean > 22.5 ? 1.5 : 1;
   if (pace.slow < 3 || view.scale <= PACE.lowest) return;
   pace.slow = 0;
-  pace.before = mean;
+  pace.before = measured;
   pace.roof = max(PACE.lowest, view.scale * 0.96);
   pace.patience = min(90, pace.patience * 1.7);
   change(max(PACE.lowest, view.scale * clamp(sqrt(16 / mean), 0.62, 0.94)));
 }
-function drawMore({ mean, held }) {
+function drawMore({ mean, held, own }) {
   pace.slow = 0;
-  if ((held && mean > PACE.goodFrame) || view.scale >= 1 || ++pace.good <= pace.patience) return;
+  if (view.scale >= 1) return;
+  // the time for a picture grows at most as much as its pixels do, so this much larger it is still an easy one
+  const room = own ? sqrt(PACE.easy / own) : 0;
+  if (room > 1.04) {
+    change(min(1, view.scale * min(room, 1.3)));
+    pace.roof = max(pace.roof, view.scale);
+    return;
+  }
+  if ((held && mean > PACE.goodFrame) || ++pace.good <= pace.patience) return;
   pace.good = 0;
   if (view.scale < pace.roof - 0.01) change(min(pace.roof, view.scale * 1.1));
   else pace.roof = min(1, pace.roof * 1.12);
