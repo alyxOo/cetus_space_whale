@@ -29,7 +29,7 @@ const turned = new THREE.Quaternion();
 const back = new THREE.Quaternion();
 
 /** how a world stands: with its axis in a known direction, or tilted by so many degrees forward and to the side */
-const standOf = ({ axis, tilt = 14, lean = 8 }) =>
+export const standOf = ({ axis, tilt = 14, lean = 8 }) =>
   axis
     ? new THREE.Quaternion().setFromUnitVectors(NORTH, axis)
     : new THREE.Quaternion().setFromEuler(new THREE.Euler((tilt * PI) / 180, 0, (lean * PI) / 180));

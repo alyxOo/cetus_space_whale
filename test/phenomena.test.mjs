@@ -1,6 +1,7 @@
 // The landmarks between the worlds without a picture: how they carry a swimmer, how they turn, and that what belongs to them is there where they are.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Group } from 'three';
 import { advanceClock } from './bodies.mjs'; // brings a stand-in for the graphics card
 import { v3 } from '../src/core/math.js';
 import { LINKS, STARS } from '../src/data/constellation.js';
@@ -12,6 +13,7 @@ import { worldOf } from './standins.mjs';
 const { createConstellation } = await import('../src/world/constellation.js');
 const { createPhenomena } = await import('../src/world/phenomena.js');
 const { meteors } = await import('../src/world/phenomena/meteors.js');
+const { createStar } = await import('../src/world/star.js');
 const { scene, shared } = await import('../src/render/stage.js');
 
 const DT = 1 / 30;
@@ -128,4 +130,18 @@ test('the whale of the finale is drawn to its end, also if you swim on at once',
   for (let seconds = 0; seconds < 4; seconds += DT) figure.update(DT);
   assert.deepEqual(whale(), [1, 1, 1]);
   figure.dispose();
+});
+
+test('the Sun leans as it really does, and turns the way its planets go', () => {
+  const sun = VOYAGES.solar.bodies.find((body) => body.id === 'sun');
+  assert.ok(Math.abs(sun.axis.angleTo(v3(0, 1, 0)) * (180 / Math.PI) - 7.25) < 0.05, 'its axis against the pole of the orbit of Earth');
+  const parent = new Group();
+  const star = createStar(sun, { parent, awake: true });
+  const spotAt = (local) => local.applyQuaternion(parent.children[0].quaternion);
+  star.update(0, v3(), 0);
+  assert.ok(spotAt(v3(0, 1, 0)).distanceTo(sun.axis) < 1e-6);
+  const before = spotAt(v3(1, 0, 0));
+  star.update(10, v3(), 0);
+  assert.ok(before.cross(spotAt(v3(1, 0, 0))).dot(sun.axis) > 0);
+  star.dispose();
 });
