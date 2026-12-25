@@ -8,6 +8,7 @@ import { at, openWorld, R } from './card.mjs';
 
 const { camera } = await import('../src/render/stage.js');
 const { attend, begin, createGroup, createScene, lift, settle, updateGroup } = await import('../src/life/groups.js');
+const { keepOff } = await import('../src/life/groups/depths.js');
 const { chooseGoal } = await import('../src/life/groups/goals.js');
 const { createKin } = await import('../src/life/life/kin.js');
 const { createVoices } = await import('../src/life/life/voices.js');
@@ -332,4 +333,23 @@ test('a calf that comes of age down in a sea makes no splash at its surface', ()
     updateGroup(groups[0], DT, scene);
   }
   assert.deepEqual(heard, []);
+});
+
+test('close to the ground everybody sinks equally softly at 30, 60 and 144 pictures a second', () => {
+  const planet = { position: new Vector3(), radius: R };
+  const world = { altitude: (p) => p.length() - R };
+  const down = new Vector3(0, -10, 0);
+  const [slow, usual, fast] = [30, 60, 144].map((fps) => {
+    const member = { body: { position: new Vector3(0, R + 14, 0), depth: 1.36 }, velocity: new Vector3() };
+    for (let i = 0; i < 4 * fps; i++) {
+      member.velocity.lerp(down, 1 - Math.exp(-2.4 / fps)); // it would like to get down there
+      member.body.position.addScaledVector(member.velocity, 1 / fps);
+      keepOff(member, planet, world, 1 / fps, false);
+    }
+    return heightOf(member.body);
+  });
+  assert.ok(
+    Math.abs(slow - usual) < 0.8 && Math.abs(fast - usual) < 0.8,
+    `${[slow, usual, fast].map((h) => h.toFixed(1))} units after 4 s`,
+  );
 });

@@ -36,7 +36,8 @@ export function keepOff({ body, velocity }, planet, world, dt, dives) {
   up.copy(position).sub(planet.position).normalize();
   if (high < least * 3) {
     const rises = velocity.dot(up);
-    if (rises < 0) velocity.addScaledVector(up, -rises * (1 - smoothstep(least * 1.2, least * 3, high)));
+    // so much of it is left after a sixtieth of a second
+    if (rises < 0) velocity.addScaledVector(up, -rises * (1 - smoothstep(least * 1.2, least * 3, high) ** (60 * dt)));
     if (high < least * 1.5) position.addScaledVector(up, (least * 1.5 - high) * share(high < 0 ? 12 : 1.5, dt));
   }
   if (!planet.ice || !world.headroom) return;
