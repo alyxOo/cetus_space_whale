@@ -197,6 +197,7 @@
 #entry {
   overflow: hidden auto;
   overscroll-behavior: contain;
+  scroll-padding: 12px 0 40px;
   padding: 6px 12px calc(var(--bottom) + 26px) 6px;
   margin-left: -6px;
   scrollbar-width: thin;

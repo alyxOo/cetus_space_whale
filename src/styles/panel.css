@@ -96,6 +96,7 @@
 .page {
   overflow: hidden auto;
   overscroll-behavior: contain;
+  scroll-padding: 12px 0 40px; /* whatever has the focus stops before it fades */
   width: calc(var(--column) + 24px);
   margin-left: -8px;
   padding: 6px 16px calc(var(--bottom) + 26px) 8px;

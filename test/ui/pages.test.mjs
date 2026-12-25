@@ -111,3 +111,28 @@ test('headings are not cut off, and tabs do not run into each other', { skip }, 
     }),
   ),
 );
+
+/** what is wrong with the place of whatever has the focus: it may not be off the screen, nor where its page fades out */
+const findFocus = () => {
+  const { activeElement: e } = document;
+  const { top, bottom } = e.getBoundingClientRect();
+  const page = e.closest('.page, #entries, #entry');
+  const [from, to] =
+    page && page !== e ? [page.getBoundingClientRect().top + 6, page.getBoundingClientRect().bottom - 34] : [0, innerHeight];
+  return top < from - 1 || bottom > to + 1 ? [`${e.textContent.slice(0, 20)} at ${top.toFixed(0)} to ${bottom.toFixed(0)}, seen from ${from.toFixed(0)} to ${to.toFixed(0)}`] : []; // prettier-ignore
+};
+
+test('whatever has the focus is in sight, when a page opens and when somebody walks through it', { skip }, () =>
+  onEverySize(async (page) => {
+    const flaws = [];
+    for (const scene of ['title', 'voyages', 'animals', 'mix', 'file', 'pause', 'logbook']) {
+      await page.evaluate((scene) => ui.scene(scene), scene);
+      for (const flaw of await page.evaluate(findFocus)) flaws.push(`${scene} opens with ${flaw}`);
+      for (let i = 0; i < 16; i++) {
+        await page.keyboard.press(i < 12 ? 'ArrowDown' : 'ArrowUp');
+        for (const flaw of await page.evaluate(findFocus)) flaws.push(`${scene} after ${i + 1} keys ${flaw}`);
+      }
+    }
+    return flaws;
+  }),
+);

@@ -33,7 +33,9 @@ export function createScreens({ draw, onLeave, onOpen, makeRoom }) {
     panel.move(PANEL[name] ?? 'side');
     const screen = at(name);
     for (const part of [screen, ...allOf('.page', screen)]) part.scrollTop = 0;
-    (screen.querySelector('[data-first]:not(:disabled)') ?? screen.querySelector('button'))?.focus({ preventScroll: true });
+    const first = screen.querySelector('[data-first]:not(:disabled)') ?? screen.querySelector('button');
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: 'nearest' }); // what is chosen may stand far down on a phone
     onOpen(name, { isFirst, isBack });
   }
   return {
