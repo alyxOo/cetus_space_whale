@@ -1,6 +1,7 @@
 // Whole journeys: what a player goes through between the title and the finale, with the real rules, animals and landmarks but without a page
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { texts } from '../src/data/texts.js';
 import { events, game, hands, hideTab, locks, menus, placeOf, putOver, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
@@ -128,6 +129,10 @@ test('a finale that was missed comes the next time', async () => {
   menus.handlers.resume();
   run(20);
   assert.deepEqual([state.mode, state.finished], ['play', true], 'and only once');
+  assert.ok(game.shared.uLife.value > 0.9, 'the sky is full of light now');
+  game.leave();
+  await game.start({ voyage: 'endless', seed: 8 });
+  assert.equal(game.shared.uLife.value, 0, 'and dark again where everybody sleeps');
   game.leave();
 });
 
@@ -201,5 +206,103 @@ test('it turns to its first goal at the beginning, and never when you have just 
   flight.put(position.clone(), away);
   game.setAuto(false);
   assert.ok(turnedAfter(3) < 10, 'you steer');
+  game.leave();
+});
+
+test('a mark is gone as soon as you have been there, whatever it was', async () => {
+  await game.start({ voyage: 'cetus', fresh: true });
+  const { rules, flight, swarms } = game.parts;
+  assert.equal(texts.news.onTheWay({ kind: 'food', name: texts.food.cod }), 'On the way to the Arctic cod');
+  const diphda = placeOf('diphda');
+  const goTo = (place) => {
+    flight.put(place.clone(), place.clone().multiplyScalar(2));
+    run(0.1);
+  };
+  // a place on the ground of the world that you are at
+  putOver(diphda, 400);
+  run(3);
+  hands.click = { x: 0.5, y: 0.8 };
+  run(0.1);
+  const { thing, close, spot, position } = rules.marked;
+  assert.ok(thing === diphda && close, 'the ground ahead');
+  goTo(position.clone().addScaledVector(spot, 120));
+  assert.equal(rules.marked, null, 'a place on the ground');
+  // the same world as a whole, seen from outside
+  putOver(diphda, diphda.radius * 2);
+  menus.handlers.setCourse('diphda');
+  run(0.1);
+  assert.equal(rules.marked.thing, diphda);
+  putOver(diphda, 300);
+  run(0.1);
+  assert.equal(rules.marked, null, 'a world that you come back to');
+  // a landmark, when you are already in it
+  const galaxy = placeOf('m77');
+  goTo(galaxy.position.clone().add({ x: galaxy.radius * 0.9, y: 0, z: 0 }));
+  menus.handlers.setCourse('m77');
+  run(0.1);
+  assert.equal(rules.marked.thing, galaxy);
+  goTo(galaxy.position.clone().add({ x: galaxy.radius * 0.3, y: 0, z: 0 }));
+  assert.equal(rules.marked, null, 'the middle of a landmark');
+  // food that you leave behind
+  putOver(diphda, 200);
+  run(4);
+  const swarm = swarms.nearest(game.player.position, 1000);
+  rules.mark({ kind: 'food', thing: swarm, name: 'Krill', position: swarm.center.clone(), radius: swarm.radius });
+  assert.ok(rules.marked);
+  putOver(diphda, 200, swarm.center.clone().sub(diphda.position).negate());
+  run(4);
+  assert.equal(rules.marked, null, 'the sign does not jump to the next swarm');
+  game.leave();
+});
+
+test('a whale holds its breath while it sings', async () => {
+  await game.start({ voyage: 'cetus', species: 'humpback' });
+  putOver(placeOf('diphda'), 5000);
+  /** its own blows, the wild ones around are none of our business */
+  const blows = () => events.filter(([what, animal]) => what === 'blow' && animal === game.player).length;
+  events.length = 0;
+  run(90, () => blows() > 0);
+  assert.equal(blows(), 1, 'the first of three');
+  hands.sing = true;
+  run(8);
+  assert.equal(blows(), 1);
+  hands.sing = false;
+  run(60, () => blows() > 3);
+  assert.ok(blows() > 3, 'and then it breathes again');
+  game.leave();
+});
+
+test('whoever comes back to a world hears something about it, in every voyage', async () => {
+  for (const [voyage, id] of Object.entries({ cetus: 'diphda', solar: 'mars' })) {
+    await game.start({ voyage, fresh: true });
+    const place = placeOf(id);
+    if (place.sleeps) game.parts.rules.wakeUp(place);
+    putOver(place, 300);
+    run(12);
+    putOver(place, place.radius * 5);
+    run(160);
+    events.length = 0;
+    putOver(place, 300);
+    run(12);
+    const said = events.filter(([what]) => what === 'say').map(([, text]) => text);
+    assert.ok(events.some(([what, name]) => what === 'arrive' && name === place.name));
+    assert.ok(
+      place.facts.some((fact) => said.includes(fact)),
+      `${place.name}: ${said.join(', ')}`,
+    );
+    game.leave();
+  }
+});
+
+test('you can hurry at any time, even while the animal naps on autopilot', async () => {
+  logbook.animals.spermwhale = 9;
+  await game.start({ voyage: 'cetus', species: 'spermwhale', auto: true });
+  const { flight, pilot } = game.parts;
+  run(300, () => pilot.scene === 'rest' && flight.speed < 15);
+  assert.ok(flight.speed < 15, 'it stands upright and sleeps');
+  hands.fast = true;
+  run(2);
+  hands.fast = false;
+  assert.ok(flight.speed > 60, `${flight.speed} units a second`);
   game.leave();
 });

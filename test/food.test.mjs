@@ -214,6 +214,20 @@ test('a whole ball goes in with one gulp, at 20, 60 and 144 frames a second', ()
   }
 });
 
+test('everything that a baleen whale swallows gets into its song, also what slips in while the lips are closing', () => {
+  for (const fps of [20, 60]) {
+    const s = meet('humpback', { fps });
+    let late = 0;
+    for (let i = 0; i < 5 * fps && s.eaten < 8; i++) s.swim(1 / fps, 42);
+    const before = s.eaten;
+    // a song in the middle of the gulp closes the mouth
+    s.swim(4, 42, { singing: true, each: () => (late = s.eaten - before) });
+    console.log(`  ${fps} frames a second: ${s.eaten} portions, ${late} of them in the last moment`);
+    assert.ok(late > 0 && Math.abs(s.filled / SONG.perBite - s.eaten) < 0.1, `${s.filled / SONG.perBite} of ${s.eaten} at ${fps}`);
+    s.swarms.dispose();
+  }
+});
+
 test('nobody touches out in the water, nor in the ball before the nose', () => {
   for (const food of FOODS) {
     const species = food === 'krill' ? 'humpback' : SPECIES_IDS.find((id) => SPECIES[id].eats[food]);

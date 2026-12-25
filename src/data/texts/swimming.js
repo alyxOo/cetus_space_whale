@@ -9,7 +9,7 @@ const AGES = [
 ];
 const withArticle = (animal) => `${/^[aeio]/i.test(animal) ? 'an' : 'a'} ${animal.toLowerCase()}`;
 /** something you have pointed at, see play/pointing.js. Places have names of their own, the others are only one of many */
-const theOne = ({ kind, name }) => (kind === 'world' || kind === 'sight' ? name : `the ${name.toLowerCase()}`);
+const theOne = ({ kind, name }) => (kind === 'world' || kind === 'sight' ? name : `the ${name.toLowerCase().replace('arctic', 'Arctic')}`);
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 /** what the swarms are made of, by the kinds in world/swarms/habits.js */

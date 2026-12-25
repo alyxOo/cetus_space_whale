@@ -39,6 +39,7 @@ export function createWorldVisit({ world, flight, ways, plans, errand, meals }) 
     const isFull = isEnoughFor(plans.ahead ?? thing);
     const isHungry = !isFull || flight.animal.spec.feeding === 'filter' || clock % NIBBLE.every < NIBBLE.seconds;
     const swarm = isHungry ? findFood(thing) : null;
+    if (!swarm) meals.swarm = null;
     if (clock > goal.stay + (swarm && !isFull ? LINGER : 0)) errand.goOn();
     if (swarm) return meals.eat(swarm, temper, dt);
     return ways.along(thing, clock < goal.look ? thing.radius * LOOKING : low);

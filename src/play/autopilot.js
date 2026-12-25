@@ -92,13 +92,13 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
       const isAhead = to.subVectors(goal.thing.position, position).normalize().dot(forward) > 0.2;
       const isHere = goal.kind !== 'animal' && position.distanceTo(goal.thing.position) < goal.thing.radius * 2;
       if (!isAhead && !isHere) errand.goOn(1);
-      else if (goal.kind !== 'animal') errand.goTo(goal.thing);
+      else if (goal.kind !== 'animal') errand.goTo(goal.thing, goal.isWish);
     },
     /** somebody picked a place in the logbook, or pointed at an animal */
     goTo(thing) {
       tricks.stop();
       if (thing.species) meetings.join(thing);
-      else errand.goTo(thing);
+      else errand.goTo(thing, true);
     },
     /** a world woke up: a wide look at it, a trick for joy, then on */
     admire(body) {
