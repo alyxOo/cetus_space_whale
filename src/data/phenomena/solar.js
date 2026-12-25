@@ -106,7 +106,7 @@ const LANDMARKS = [
     radius: 220,
     todo: 'Listen to its golden record. A humpback whale sings on it',
     facts: [
-      'Launched in 1977, and nothing made by people is farther away.',
+      'Launched in 1977, and nothing made by people is farther away. Its dish still looks at the Earth.',
       'It carries a golden record with sounds of the Earth. The song of humpback whales is one of them.',
       'Since 18 November 2026 it is more than a day away, even for its radio signals.',
     ],

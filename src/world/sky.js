@@ -2,14 +2,21 @@
 import * as THREE from 'three';
 import { linear, pow, round, TAU, v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
+import { direction } from '../data/voyages/solar/moons.js';
 import { paintCube, prepareCube } from '../render/bake.js';
 import { add, attribute, createMaterial, GLOW } from '../render/material.js';
 import { byTier, shared } from '../render/stage.js';
 
-/** the plane in which gas and stars crowd, given by its axis, and the brightest place in it */
-const BAND = v3(0.3, 0.8, -0.52).normalize();
-const CORE = v3(-0.86, 0.02, -0.5);
-CORE.addScaledVector(BAND, -CORE.dot(BAND)).normalize();
+/** The plane in which gas and stars crowd: band is its axis, core the brightest place in it, which is moved into the plane */
+const planeOf = (axis, brightest) => {
+  const band = axis.normalize();
+  return { band, core: brightest.addScaledVector(band, -brightest.dot(band)).normalize() };
+};
+const INVENTED = planeOf(v3(0.3, 0.8, -0.52), v3(-0.86, 0.02, -0.5));
+/** The Milky Way lies where it lies in the sky of Earth. These are its north pole and its middle, right ascension and declination */
+const REAL = planeOf(direction(192.86, 27.13), direction(266.42, -29.01));
+/** natural: see createSky() */
+const planeFor = (natural) => (natural ? REAL : INVENTED);
 
 // two styles in one: clouds of coloured gas (outrun), or the Milky Way as it is seen from here. uNatural mixes them
 const PAINTED = `
@@ -69,8 +76,8 @@ const paintGas = ({ seed, cool, warm, natural }) =>
       uCool: { value: cool.map(linear) },
       uWarm: { value: warm.map(linear) },
       uNatural: { value: natural },
-      uBand: { value: BAND },
-      uCore: { value: CORE },
+      uBand: { value: planeFor(natural).band },
+      uCore: { value: planeFor(natural).core },
     },
   });
 
@@ -85,8 +92,9 @@ function createDome(natural) {
   return new THREE.Mesh(new THREE.SphereGeometry(100, 48, 32), material);
 }
 
-function scatterStars({ seed, stars }, size) {
+function scatterStars({ seed, stars, natural }, size) {
   const random = createRandom(77 + seed);
+  const { band } = planeFor(natural);
   const count = round(byTier(3200, 6500, 9000) * stars);
   const places = [];
   const kinds = [];
@@ -94,7 +102,7 @@ function scatterStars({ seed, stars }, size) {
   for (let i = 0; i < count; i++) {
     random.ball(d).normalize();
     // more of them along the band
-    if (random() < 0.45) d.addScaledVector(BAND, -d.dot(BAND) * random.span(0.4, 0.95)).normalize();
+    if (random() < 0.45) d.addScaledVector(band, -d.dot(band) * random.span(0.4, 0.95)).normalize();
     places.push(d.x, d.y, d.z);
     kinds.push(pow(random(), 9), random() * TAU, random());
   }
@@ -109,7 +117,7 @@ export function createSky({ cool = ['#2a1f62', '#1c6581'], warm = ['#ac2d7a', '#
   const gas = paintGas({ seed, cool, warm, natural });
   shared.uSky.value = gas.texture;
   const size = { value: 1 };
-  const parts = [add(createDome(natural), -100, parent), add(scatterStars({ seed, stars }, size), -90, parent)];
+  const parts = [add(createDome(natural), -100, parent), add(scatterStars({ seed, stars, natural }, size), -90, parent)];
   return {
     /** the height of the picture / 1080. Whoever resizes it has to set this, so that stars stay as large as they are */
     size,

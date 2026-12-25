@@ -1,6 +1,6 @@
 // A disc of dust around a newborn star. Young planets have swept dark gaps into it. Swim along a gap and you pass the planets at work.
 import * as THREE from 'three';
-import { abs, cos, hypot, max, PI, sin, smoothstep, sqrt, TAU, v3 } from '../../core/math.js';
+import { abs, cos, hypot, max, PI, sin, smoothstep, TAU, v3 } from '../../core/math.js';
 import { GLOW, instanced, VEIL } from '../../render/material.js';
 import { byTier, shared } from '../../render/stage.js';
 import { repeat } from '../repeat.js';
@@ -14,6 +14,8 @@ import { STONE } from './parts/stones.js';
 const OUTER = 2500;
 const INNER = 210;
 const STAR = 95; // radius of the star
+/** How far everything at distance r goes round in a second, in radians. After Kepler: the farther out, the slower */
+const turning = (r) => 3 * INNER * r ** -1.5;
 const LASTS = 60; // seconds until a pattern in the dust is wound up so far that a fresh one has taken its place
 /** GLSL: the colour of the dust at distance r from the star */
 const WARM = 'mix(mix(vec3(1.,.70,.38),vec3(1.,.26,.10),smoothstep(200.,900.,r)),vec3(.62,.05,.34),smoothstep(800.,2300.,r))';
@@ -28,7 +30,7 @@ function dustWith(gaps) {
     .join('');
   // the inner dust goes round faster than the outer one, so every pattern winds up. Two of them take turns, and none is seen when it is wound up too far
   return `float dense(vec2 p){float r=length(p),a=atan(p.y,p.x),n=0.,both=0.,k=smoothstep(${INNER.toFixed(1)},${(INNER * 1.7).toFixed(1)},r)*(1.-smoothstep(${(OUTER * 0.72).toFixed(1)},${OUTER.toFixed(1)},r));${swept}
-    for(int i=0;i<2;i++){float t=fract(uT/${LASTS.toFixed(1)}+float(i)*.5)-.5,b=a+t*${LASTS.toFixed(1)}*3./sqrt(max(r,60.)),m=1.-abs(t)*2.;n+=m*(VOL(vec3(cos(b),sin(b),0.)*(.5+r*.0007)+vec3(0.,0.,r*.0022+float(i)*.4)).r-.5);both+=m*m;}
+    for(int i=0;i<2;i++){float t=fract(uT/${LASTS.toFixed(1)}+float(i)*.5)-.5,b=a+t*${(LASTS * 3 * INNER).toFixed(1)}*pow(max(r,${INNER.toFixed(1)}),-1.5),m=1.-abs(t)*2.;n+=m*(VOL(vec3(cos(b),sin(b),0.)*(.5+r*.0007)+vec3(0.,0.,r*.0022+float(i)*.4)).r-.5);both+=m*m;}
     return clamp(k,0.,1.4)*(1.+1.1*n/sqrt(both));}`;
 }
 
@@ -137,7 +139,7 @@ export function protodisc({ position, scale }, { random }) {
     group,
     update() {
       for (const { mesh, r, start } of worlds) {
-        const a = start - (shared.uT.value * 3) / sqrt(r);
+        const a = start - shared.uT.value * turning(r);
         mesh.position.set(cos(a) * r, 0, sin(a) * r);
       }
     },

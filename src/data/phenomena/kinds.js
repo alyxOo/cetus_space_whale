@@ -67,6 +67,7 @@ export const KINDS = {
     facts: [
       'A lump of ice and dust, often only a few kilometres wide.',
       'The blue tail is gas and always points away from the sun. The pale one is dust and bends along the way it came.',
+      'Real comets only have tails near their sun. Here they keep them, so that you can ride along everywhere.',
     ],
   },
   meteors: {

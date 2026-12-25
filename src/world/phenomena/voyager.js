@@ -1,7 +1,7 @@
 // Voyager 1, simply modelled: the big dish, the ten-sided body, three booms, the power source, and the golden record on its side.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PI, v3 } from '../../core/math.js';
+import { PI, UP, v3 } from '../../core/math.js';
 import { attribute } from '../../render/material.js';
 import { createGlow } from './parts/glow.js';
 import { addPart, createGroup, disposeGroup } from './parts/space.js';
@@ -69,8 +69,10 @@ function buildModel() {
   return mergeGeometries(parts);
 }
 
-export function voyager({ position, scale }) {
+/** Its dish looks at the Earth all the time. It turns about this axis, so that you can see it from all sides */
+export function voyager({ position, scale }, { world }) {
   const group = createGroup(position, scale);
+  const home = world?.bodies.find(({ id }) => id === 'earth')?.position ?? v3();
   const mesh = addPart(
     buildModel(),
     {
@@ -87,7 +89,7 @@ export function voyager({ position, scale }) {
     group,
   );
   mesh.scale.setScalar(SIZE);
-  mesh.rotation.set(0.5, 0.7, 0.35);
+  mesh.quaternion.setFromUnitVectors(UP, home.clone().sub(position).normalize());
   // a small light, or nobody would ever find it
   createGlow({
     radius: 420,
@@ -100,7 +102,7 @@ export function voyager({ position, scale }) {
     sight: 60000,
     /** events: 'record' when you come close enough to hear the golden record */
     update(dt, eye, player, tell) {
-      mesh.rotation.y += dt * 0.03;
+      mesh.rotateY(dt * 0.03);
       const close = (player?.position ?? eye).length() < 70;
       if (close && !near) tell?.('record');
       near = close || (near && eye.length() < 400);
