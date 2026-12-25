@@ -16,7 +16,7 @@ const { globe } = await import('../src/world/bodies/spin.js');
 const { createVents } = await import('../src/world/vents.js');
 const { SURFACES } = await import('../src/world/surfaces.js');
 const { createMouths } = await import('../src/world/vents/mouth.js');
-const { createVent } = await import('../src/world/vents/vent.js');
+const { createVent, wander } = await import('../src/world/vents/vent.js');
 
 const DT = 1 / 30;
 const R = 3000;
@@ -237,6 +237,20 @@ test('the stream throws an animal high up, lets go of it, and nobody beside it f
     assert.ok(told.some(({ event }) => event === 'ride'));
     assert.ok(told.filter(({ event }) => event === 'ride').length < 4, 'it is told once for each ride');
   }
+});
+
+test('a whirl turns as much in a minute with few pictures a second as with many', () => {
+  const spreads = [20, 60, 144].map((rate) => {
+    const random = createRandom(11);
+    let sum = 0;
+    for (let k = 0; k < 300; k++) {
+      const vent = { way: 0, direction: new Vector3(1, 0, 0), body: { radius: R } };
+      for (let i = 0; i < rate * 60; i++) wander(vent, 1 / rate, random);
+      sum += vent.way ** 2;
+    }
+    return Math.sqrt(sum / 300);
+  });
+  assert.ok(Math.max(...spreads) < 1.25 * Math.min(...spreads), `by ${spreads.map((spread) => spread.toFixed(2))} radians`);
 });
 
 test('a whirl wanders over the ground and never leaves it', async () => {

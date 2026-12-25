@@ -56,6 +56,7 @@ const KINDS = {
 const THIN = 0.2; // air as thick as this holds back what flies up. Without it steam and ash spread like a fan
 const CLIMBS = { first: 2.2, last: 7 }; // seconds in which steam gets to the top, and in which the last of it has gone
 const STRAY = 9; // units a second at which a whirl wanders over the ground
+const WAVERS = 0.18; // how much it turns on its way, in radians
 const NOTHING = 0.1; // so weak a stream carries nobody
 
 /** @typedef {ReturnType<typeof createVent>} Vent */
@@ -120,7 +121,7 @@ export function climb({ column, power }, dt) {
 }
 /** a whirl never stays where it is */
 export function wander(vent, dt, random) {
-  vent.way += random.span(-1, 1) * dt * 1.4;
+  vent.way += random.span(-1, 1) * sqrt(dt) * WAVERS; // by the root, or many small steps would come to less than a few large ones
   a.set(-vent.direction.z, 0, vent.direction.x).normalize();
   b.crossVectors(vent.direction, a);
   const far = (STRAY * dt) / vent.body.radius;
