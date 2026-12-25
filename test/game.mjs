@@ -1,7 +1,7 @@
 // Runs the whole game in Chrome with its clock in our hands: node test/game.mjs test/plays/name.mjs [width height] [key=value ...]
 // page=shots/other.html plays another build than shots/test.html
 // steady=1 takes chance and real time out of it, so that two runs are the same down to the last number
-// The play gets { page, complete(), run(seconds, step), shot(name), game(fn, ...args), log } and can press real keys through page.
+// The play gets { page, complete(), run(seconds, step), shot(name), game(fn, ...args), check(name, ok, value), log } and can press real keys through page.
 import fs from 'node:fs';
 import path from 'node:path';
 import { isHarmless, launch } from './chrome.mjs';
@@ -21,6 +21,7 @@ const context = await browser.newContext({
   deviceScaleFactor: Number(options.density ?? 1),
 });
 const page = await context.newPage();
+page.setDefaultTimeout(180000); // without a graphics card a click may have to wait for a slow picture
 const problems = [];
 page.on('console', (m) => {
   if (m.type() === 'log') console.log('  page:', m.text());
@@ -57,6 +58,11 @@ const tools = {
   options,
   game,
   log: console.log,
+  /** Says whether something is as it should be. If it is not, the whole play fails. value: what was found instead */
+  check(what, ok, value = '') {
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} ${typeof value === 'string' ? value : JSON.stringify(value)}`);
+    if (!ok) problems.push('FAILED ' + what);
+  },
   /** waits until everything that gets ready behind the title is there */
   complete: () => game(() => (window.game.hold(true), window.game.complete)),
   /** advances the game without drawing */
@@ -81,13 +87,13 @@ const tools = {
       await game(() => {
         window.game.draw();
       });
-      await page.screenshot({ timeout: 180000, path: target, type: 'jpeg', quality: 88 });
+      await page.screenshot({ path: target, type: 'jpeg', quality: 88 });
     }
   },
 };
 try {
   if (ready) await (await import(path.resolve(root, file))).default(tools);
-  else await page.screenshot({ timeout: 180000, path: path.join(root, 'shots', `${name}-stuck.jpg`), type: 'jpeg' });
+  else await page.screenshot({ path: path.join(root, 'shots', `${name}-stuck.jpg`), type: 'jpeg' });
 } catch (error) {
   problems.push('PLAY FAILED ' + error.stack.slice(0, 1200));
 }

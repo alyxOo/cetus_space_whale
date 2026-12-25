@@ -1,5 +1,5 @@
 // Every species swims by itself for a while in one voyage, without pictures except one each. options: voyage, seed, seconds
-export default async ({ game, run, shot, log, options }) => {
+export default async ({ game, run, shot, check, log, options }) => {
   const { voyage = 'cetus', seed = 5, seconds = 70 } = options;
   const all = ['humpback', 'bluewhale', 'spermwhale', 'orca', 'dolphin', 'narwhal', 'whaleshark', 'hammerhead', 'manta'];
   await game(
@@ -61,8 +61,9 @@ export default async ({ game, run, shot, log, options }) => {
     }));
     const { calf, ...rest } = mouth;
     log(
-      `${species}: eaten ${after.krill - before.krill}, woke ${after.awake - before.awake}, near ${after.near}, mouth ${JSON.stringify(rest)}, turned ${turned.toFixed(1)}${bad ? ' NOT A NUMBER ' + bad : ''}`,
+      `${species}: eaten ${after.krill - before.krill}, woke ${after.awake - before.awake}, near ${after.near}, mouth ${JSON.stringify(rest)}, turned ${turned.toFixed(1)}`,
     );
+    check(`${species} is somewhere, with its nose in some direction`, !bad, `${bad} times not`);
     if (calf) log(`    calf, mother lengths away: median ${calf.sort((a, b) => a - b)[calf.length >> 1]}, most ${calf.at(-1)}`);
     log('    ' + after.news.join('\n    '));
     await shot(`${voyage}-${species}`, { bare: true });

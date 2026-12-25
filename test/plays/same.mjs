@@ -12,7 +12,7 @@ const PARTS = [
   { voyage: 'endless', seed: 5, species: ['manta', 'orca'] },
 ];
 
-export default async ({ page, game, complete, log, options }) => {
+export default async ({ page, game, complete, check, log, options }) => {
   const seconds = Number(options.seconds ?? 12);
   await complete();
   await page.evaluate(prepare);
@@ -46,14 +46,19 @@ export default async ({ page, game, complete, log, options }) => {
     }
   }
   if (options.save) fs.writeFileSync(options.save, JSON.stringify(found));
-  if (options.with) compare(JSON.parse(fs.readFileSync(options.with, 'utf8')), found, log);
+  if (options.with) check('the game is the same as before', compare(JSON.parse(fs.readFileSync(options.with, 'utf8')), found, log));
 };
 
+/** tells every difference. Returns whether there is none */
 function compare(before, after, log) {
   let same = true;
   for (const [name, now] of Object.entries(after)) {
     const then = before[name];
-    if (!then) continue;
+    if (!then) {
+      same = false;
+      log(`NOTHING TO COMPARE ${name} WITH, it was saved with other options`);
+      continue;
+    }
     const lines = [];
     if (then.picture !== now.picture) lines.push('the picture');
     for (const [what, value] of Object.entries(now.state))
@@ -73,7 +78,7 @@ function compare(before, after, log) {
     }
   }
   log(same ? 'THE SAME' : 'NOT THE SAME');
-  if (!same) process.exitCode = 1;
+  return same;
 }
 
 /** runs inside the page */
