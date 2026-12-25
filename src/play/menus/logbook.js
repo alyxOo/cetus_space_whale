@@ -19,13 +19,16 @@ const take = ({ id, name, position, radius, facts, gloss, line, todo }) => ({
   facts: facts ?? [],
   line: gloss ?? line ?? todo ?? '',
 });
+/** is it on the way of anybody, or their only home? */
+const isHome = (id) => Object.values(here.voyage?.homes ?? {}).some((home) => [home].flat().includes(id));
 function describeWorld(body) {
   const words = texts.logbook;
   const isAwake = state.awake.has(body.id);
   const isKnown = isAwake || state.visited.has(body.id) || body.id in logbook.worlds;
   const sleeps = isSleeper(body, here.voyage);
   const status = !isKnown ? '' : !sleeps ? words.seen : isAwake ? words.awake : words.asleep;
-  return { ...take(body), known: isKnown, bright: isKnown && (!sleeps || isAwake), status };
+  const waits = isKnown && sleeps && !isAwake && isHome(body.id);
+  return { ...take(body), known: isKnown, bright: isKnown && (!sleeps || isAwake), status, waits };
 }
 function describePhenomenon(thing) {
   const isKnown = thing.id in logbook.phenomena;
@@ -113,6 +116,7 @@ export function createLogbook({ screens, setCourse, resume }) {
       species && shape(species, { class: known ? 'shape' : 'shape unknown' }),
       make('h3', {}, known ? entry.name : '?'),
       known && entry.line && line(entry.line),
+      entry.waits && line(words.awaken),
       species ? line(whereItLives(species)) : !known && line(lookFor(entry.position)),
       species && known && line(texts.eats(Object.keys(SPECIES[species].eats))),
       species && !isFriend(species) && trustDots(species),
