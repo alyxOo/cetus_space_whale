@@ -130,3 +130,19 @@ test('a finale that was missed comes the next time', async () => {
   assert.deepEqual([state.mode, state.finished], ['play', true], 'and only once');
   game.leave();
 });
+
+test('it turns upright when you switch the autopilot off, and only then', async () => {
+  logbook.animals.narwhal = 9;
+  await game.start({ voyage: 'cetus', species: 'narwhal', auto: true });
+  const { flight } = game.parts;
+  const swimOnItsBack = () => run(200, () => flight.onBack);
+  swimOnItsBack();
+  assert.ok(flight.onBack, 'narwhals do that all the time');
+  game.setAuto(false);
+  assert.equal(flight.onBack, false);
+  run(2);
+  game.setAuto(true);
+  run(1);
+  assert.equal(flight.onBack, false, 'nothing is left over for later');
+  game.leave();
+});

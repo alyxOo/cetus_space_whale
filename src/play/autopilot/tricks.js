@@ -7,7 +7,7 @@ const ON_BACK = [6, 14]; // seconds on its back, at least and at most
 const LOOP = { height: 90, turn: 0.96 * TAU, seconds: 14 }; // units it needs below it, and when it is over: after so much of a circle or so long
 const FOG = 0.1; // in gas thicker than this nobody would see it
 
-/** taps: loops and naps are done with the stick, a roll is a tap like yours. The taps go in here, and main.js reads them */
+/** taps: loops and naps are done with the stick, a roll is a tap like yours. The taps go in here, and helm.js reads them */
 export function createTricks({ flight, taps }) {
   let trick = null; // { name, seconds, turned }: a loop or something upright, as long as it lasts
   let backIn = 0; // seconds until it turns upright again
