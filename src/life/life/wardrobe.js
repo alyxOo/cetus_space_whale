@@ -15,8 +15,8 @@ const ONE_EVERY = 0.1; // seconds from one new body to the next, so that nothing
 /** so far away an animal of this group can be seen, in units */
 export const sightOf = (group) => group.L * VISIBLE;
 /** the first ones of a group are drawn best */
-const detailOf = (group, i) => (byTier(false, group.members.length <= 6 && i < 3, i < 6) ? 'high' : 'low');
-const skinOf = (detail) => (detail === 'high' ? 1024 : undefined); // pixels
+const detailOf = (group, i) => (byTier(false, group.members.length <= 6 && i < 3, i < 6) ? byTier('low', 'mid', 'high') : 'low');
+const skinOf = (detail) => (detail === 'low' ? undefined : 1024); // pixels
 /** what another body needs to know to be the same animal */
 const sameAs = ({ species, seed, bull, length }) => ({ seed, bull, scale: length / usualLength(species, bull) });
 /** those that are only carried along still beat their tails */

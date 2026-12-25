@@ -21,7 +21,7 @@ import { BODIES } from './species/index.js';
  * Builds one animal. All places are in its own space and all lengths in units of the game
  * @param {string} species
  * @param {number} length  how long it is
- * @param {'high' | 'low'} detail
+ * @param {keyof typeof DETAIL} detail
  * @param {import('./anatomy/drawing.js').Variant} variant
  */
 export function buildAnimal(species, length, detail, variant) {

@@ -8,7 +8,7 @@ import { VOYAGES } from '../data/voyages.js';
 import { createAnimal } from '../life/animal.js';
 import { chooseGraphics, graphicsNow, isGraphics } from '../render/graphics.js';
 import { isDue, keepPace, resetPace, resize, takeDetail, view as screen, wantsRebuild, watch } from '../render/quality.js';
-import { camera, canvas, renderer, scene, shared } from '../render/stage.js';
+import { byTier, camera, canvas, renderer, scene, shared } from '../render/stage.js';
 import { createEffects } from '../world/effects.js';
 import { createAmbience } from './ambience.js';
 import { createRoom } from './camera/room.js';
@@ -144,7 +144,7 @@ function swimAs(id) {
   const { view: size, eats } = SPECIES[species];
   const old = player;
   state.species = species;
-  player = createAnimal(species, { seed: SPECIES[species].seed, detail: 'high', skin: true, parent: scene });
+  player = createAnimal(species, { seed: SPECIES[species].seed, detail: byTier('mid', 'mid', 'high'), skin: true, parent: scene });
   player.uniforms.uGlow.value = 1;
   g.flight.take(player);
   g.feeding.take(player);

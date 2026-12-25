@@ -33,7 +33,7 @@ const local = v3();
  * @param {string} species
  * @param {object} [options]
  * @param {number} [options.seed]  decides over its skin, its sex and its habits
- * @param {'high' | 'low'} [options.detail]
+ * @param {'high' | 'mid' | 'low'} [options.detail]
  * @param {'adult' | 'calf'} [options.age]
  * @param {number} [options.youth]  of a calf: 1 is built and coloured like a newborn, 0 like a grown one
  * @param {number} [options.scale]  how long it is, as a share of what is usual for one like it

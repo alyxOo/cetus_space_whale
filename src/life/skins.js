@@ -10,15 +10,17 @@ import { BODIES } from './species/index.js';
 /** @typedef {import('./anatomy.js').Shape} Shape */
 
 /** how wide the pictures are at the quality that is set now. The relief is shared by a species, the colour belongs to one animal */
+const CLOSE = () => ({ relief: byTier(1024, 2048, 2048), colour: byTier(1024, 1024, 2048) });
 const WIDTHS = {
-  high: () => ({ relief: byTier(1024, 2048, 2048), colour: byTier(1024, 1024, 2048) }),
+  high: CLOSE,
+  mid: CLOSE,
   low: () => ({ relief: byTier(512, 512, 1024), colour: byTier(256, 512, 512) }),
   /** for the animal in the middle of the screen */
   largest: () => ({ relief: byTier(2048, 4096, 4096), colour: byTier(2048, 4096, 4096) }),
 };
 /**
  * How wide the two pictures of an animal are to be
- * @param {'high' | 'low'} detail
+ * @param {'high' | 'mid' | 'low'} detail
  * @param {number} young  1 for a newborn .. 0 for a grown one. Small animals need fewer pixels
  * @param {number | true} [wish]  a width for both, or true for the largest
  */

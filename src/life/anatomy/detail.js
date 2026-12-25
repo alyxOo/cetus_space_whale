@@ -1,4 +1,4 @@
-// How finely the parts of a body are cut: `high` for you and whoever is close, `low` for all others.
+// How finely the parts of a body are cut: `high` on a strong machine for you and whoever is close, `mid` for them on all others, `low` for everybody else.
 
 /**
  * @typedef {object} FinCut
@@ -21,6 +21,21 @@ export const DETAIL = {
     wings: { spans: 180, chords: 44 }, // of a manta, from tip to tip and from front to rear
     lobe: { rows: 26, across: 10 },
     thinTail: { rows: 60, sides: 7 },
+  },
+  // a third of the triangles. From where the camera usually is their edges are still shorter than anybody can see
+  mid: {
+    tube: { rings: 104, lower: 13, upper: 15 },
+    fin: { rows: 32, foot: 7, chord: 9 },
+    smallFin: { rows: 13, foot: 4, chord: 6 },
+    mouth: { rows: 17, across: 13 },
+    baleen: { share: 0.6, rows: 2 },
+    teeth: { every: 1, rows: 2, sides: 5 },
+    tusk: { rows: 110, sides: 8 },
+    hammer: { rows: 22, chord: 9 },
+    eye: { round: 14, rows: 8, lid: 5 },
+    wings: { spans: 100, chords: 24 },
+    lobe: { rows: 15, across: 6 },
+    thinTail: { rows: 34, sides: 7 },
   },
   low: {
     tube: { rings: 56, lower: 6, upper: 8 },

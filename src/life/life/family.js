@@ -50,7 +50,7 @@ export function createFamily({ scene, groups, parent, voices, chance, emit }) {
   }
   function bodyOf(age, number) {
     const { species } = scene.player;
-    const detail = byTier('low', 'high', 'high');
+    const detail = byTier('low', 'mid', 'high');
     return createAnimal(species, { seed: seedOf(number), detail, parent, ...bodyAt(species, age) });
   }
   /** you cannot see it at the moment, so something may happen to it */
@@ -177,7 +177,7 @@ export function createFamily({ scene, groups, parent, voices, chance, emit }) {
       if (!childhood) return;
       const { species, seed } = scene.player;
       for (const youth of YOUTH) {
-        createAnimal(species, { seed, detail: byTier('low', 'high', 'high'), age: 'calf', youth, skin: 64, parent }).dispose();
+        createAnimal(species, { seed, detail: byTier('low', 'mid', 'high'), age: 'calf', youth, skin: 64, parent }).dispose();
         yield;
       }
     },
