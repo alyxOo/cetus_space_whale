@@ -5,6 +5,8 @@ import { at, createLabel, restart, setClass } from '../page/elements.js';
 import { roundFar } from '../page/voyage.js';
 
 const NEWS_ENDS = 176; // pixels from the top. Above it the news of a phone lies over the name of a world, see display.css
+/** A lesson hangs at the top of the picture as well. An arrow up there keeps so many pixels below it. looks: seconds until it looks again where the lesson ends */
+const LESSON = { gap: 22, looks: 0.25, follows: 9 };
 const move = (element, x, y) => (element.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
 /** from -1..1 to pixels */
 const toPixels = ({ x, y }) => [(x * 0.5 + 0.5) * innerWidth, (0.5 - y * 0.5) * innerHeight];
@@ -29,9 +31,27 @@ function slideToEdge(room, target, x, y) {
   return edge;
 }
 
+/** how many pixels an arrow at the top edge steps down, so that no lesson lies over it */
+function createStepDown() {
+  const lesson = at('lesson');
+  let box = null;
+  let lookIn = 0;
+  let down = 0;
+  return (dt, { x, y, side }) => {
+    if ((lookIn -= dt) <= 0) {
+      lookIn = LESSON.looks;
+      box = lesson.classList.contains('away') ? null : lesson.getBoundingClientRect();
+    }
+    const isBelow = box && side === 'top' && x > box.left - LESSON.gap && x < box.right + LESSON.gap;
+    down = damp(down, isBelow ? max(0, box.bottom + LESSON.gap - y) : 0, LESSON.follows, dt);
+    return down;
+  };
+}
+
 /** Inside the picture it stands under the world, outside it slides along the edge with an arrow */
 export function createTarget() {
   const target = at('target');
+  const stepDown = createStepDown();
   const arrow = target.querySelector('.arrow');
   const setName = createLabel(target.querySelector('b'));
   const setFar = createLabel(target.querySelector('span'));
@@ -47,7 +67,7 @@ export function createTarget() {
     const far = texts.hud.fathoms(roundFar(distance));
     setFar(goal.closing > 20 && seconds > 3 && seconds < 100 ? `${far}, ${texts.hud.soon(round(seconds))}` : far);
   }
-  function place(t) {
+  function place(dt, t) {
     const room = findRoom();
     const [x, y] = toPixels(t);
     const isInside = !t.behind && x > room.left + 26 && x < room.right - 26 && y > room.top && y < room.bottom - 40;
@@ -56,7 +76,7 @@ export function createTarget() {
     if (!isInside) arrow.style.transform = `rotate(${spot.angle}rad)`;
     if (target.dataset.side !== spot.side) target.dataset.side = spot.side;
     setClass(target, 'high', spot.y < NEWS_ENDS);
-    move(target, spot.x, spot.y);
+    move(target, spot.x, spot.y + stepDown(dt, spot));
   }
   return {
     update(dt, t) {
@@ -65,7 +85,7 @@ export function createTarget() {
       setName(t.name);
       setClass(target, 'picked', t.picked);
       tellDistance(dt, t);
-      place(t);
+      place(dt, t);
     },
   };
 }

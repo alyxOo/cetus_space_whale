@@ -463,7 +463,8 @@ test('a world that has heard a part of a song is still half awake at the next vi
   game.pause(true);
   const place = game.player.position.clone();
   game.change('detail', state.detail === 'low' ? 'mid' : 'low');
-  await shown('graphics');
+  await shown('settings');
+  assert.equal(menus.tab, 'graphics');
   assert.notEqual(placeOf('mira'), mira, 'it was built anew');
   assert.ok(Math.abs(placeOf('mira').wake - wake) < 1e-3, placeOf('mira').wake);
   assert.ok(placeOf('mira').wakeFrom.angleTo(mira.wakeFrom) < 1e-3, 'its colours come from the same side');

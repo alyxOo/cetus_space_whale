@@ -56,6 +56,31 @@ export default async ({ page, game, run, shot, check, log }) => {
       return seen[0] ?? null;
     }, what);
 
+  /** low over the deepest sea of a world that is awake, by day, looking along it */
+  const goOverSea = (id) =>
+    game(async (id) => {
+      const { parts, player, tick } = window.game;
+      const { world, flight, view } = parts;
+      const body = world.bodies.find((one) => one.id === id);
+      Object.assign(body, { awake: true, wake: 1 });
+      const v = (x, y, z) => player.position.clone().set(x, y, z);
+      const toSun = world.sun.position.clone().sub(body.position).normalize();
+      let best = null;
+      let most = -Infinity;
+      for (let i = 0; i < 3000; i++) {
+        const [a, y] = [i * 2.39996, 1 - (2 * (i + 0.5)) / 3000];
+        const way = v(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y));
+        const deep = -body.floor(body.position.clone().addScaledVector(way, body.radius)) / body.deep;
+        const worth = Math.min(deep, 0.7) + Math.min(way.dot(toSun), 0.7);
+        if (worth > most) [most, best] = [worth, way];
+      }
+      const spot = body.position.clone().addScaledVector(best, body.radius + 60);
+      flight.put(spot, spot.clone().addScaledVector(v(0, 1, 0).addScaledVector(best, -best.y).normalize(), 100));
+      view.jump();
+      await world.sharpen?.(player.position);
+      for (let i = 0; i < 20; i++) tick(1 / 30);
+    }, id);
+
   await page.locator('#start').tap();
   await page.waitForFunction(() => window.game.state.mode === 'play', null, { timeout: 60000 });
   await run(5);
@@ -90,11 +115,32 @@ export default async ({ page, game, run, shot, check, log }) => {
   await shot('sky');
   log('     after a tap at the sky: ' + JSON.stringify(await read()));
 
+  // a finger leads into a sea, and out of it again
+  const { width, height } = page.viewportSize();
+  await goOverSea('diphda');
+  const sunk = () => game(() => Math.round(window.game.parts.flight.sunk));
+  await page.touchscreen.tap(width * 0.5, height * 0.68);
+  await run(0.2);
+  check('a tap on a sea means a place in it', (await read()).kind === 'world', JSON.stringify(await read()));
+  let deepest = 0;
+  for (let i = 0; i < 16 && deepest < 12; i++) {
+    await run(0.8);
+    deepest = Math.max(deepest, await sunk());
+  }
+  check('and leads into it', deepest >= 12, `${deepest} units deep`);
+  await shot('sea');
+  for (let i = 0; i < 12 && (await sunk()) > 0; i++) {
+    await page.touchscreen.tap(width * 0.5, height * 0.1); // it looks up a little farther each time
+    await run(1.4);
+  }
+  check('taps toward the light lead out of it', (await sunk()) <= 0);
+  await shot('out');
+
   // the autopilot steps aside and comes back by itself
   await game(() => window.game.setAuto(true));
   await run(3);
   check('the autopilot swims alone', (await read()).alone);
-  await page.touchscreen.tap(page.viewportSize().width * 0.7, page.viewportSize().height * 0.4);
+  await page.touchscreen.tap(width * 0.7, height * 0.4);
   await run(0.3);
   let now = await read();
   check('a tap takes the helm, the autopilot stays on', now.auto && now.helm && !now.alone, now.badge);
