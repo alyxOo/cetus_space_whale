@@ -197,7 +197,8 @@ export function createIce({ radius, level, roof, heightAt, isAwake, inward }) {
      * @param {any} look @param {{ ink: string[], air: import('three').Vector3 }} colours
      */
     draw(look, { ink, air }) {
-      const [other, usual, dark, lamp] = ink.map(linear);
+      const [other, usual, dark] = ink.map(linear);
+      const [, , , lamp] = look.uniforms.uFloor.value; // the same light that shines on the floor of the sea
       // crust: the ice as it lies in the light, clear: inside of it, dark: in the deep, lamp: what glows below it
       const tones = { crust: usual, clear: v3().lerpVectors(usual, other, 0.5), dark, lamp, air };
       const shared = { ...look, tones, roof };

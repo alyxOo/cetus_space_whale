@@ -96,7 +96,7 @@ export const menus = {
     animals: 'Animals',
     sounds: 'Effects',
     // a word below some of them
-    about: { animals: 'Calls and songs, yours as well', sounds: 'Water, breath, food and gates' },
+    about: { animals: 'Calls and songs, yours as well', sounds: 'Water and grounds, breath, food and gates' },
     percent: (share) => `${Math.round(share * 100)}%`,
     off: 'The sound is off.',
   },
