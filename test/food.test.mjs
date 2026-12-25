@@ -233,6 +233,53 @@ test('the last ones of a swarm go down the throat, although the swarm begins ane
   }
 });
 
+test('nobody vanishes who changes over: a ball of more than there is room for, and a mouth that closes too early', () => {
+  const s = meet('humpback');
+  const { wild, ball, stream } = s.singles;
+  const { gate, throat } = s.feeding.hunter;
+  // five swarms right around the whale, more than can be seen as animals at once
+  s.swarms.list.forEach((swarm, i) => {
+    if (i > 4) return swarm.center.set(FAR, 9000, 0);
+    Object.assign(swarm, { radius: 14, left: swarm.full, grown: 1 });
+    swarm.center.copy(s.animal.position).add(new Vector3([-26, 26, 0, 0, 0][i], [0, 0, -26, 26, 0][i], [0, 0, 0, 0, 26][i]));
+  });
+  s.swarms.setPrey({ krill: 1 }, 1);
+  // a whole swarm may become lights again to make room for a closer one. Nobody else may go
+  let dimmed = null;
+  const { undress } = s.singles;
+  s.singles.undress = (swarm) => {
+    dimmed = swarm;
+    undress(swarm);
+  };
+  let before = new Map(); // who was where in the last picture, by the number that is its own
+  const lost = {};
+  let most = 0;
+  const each = () => {
+    const now = new Map();
+    const way = throat.clone().sub(gate);
+    for (const [name, { crowd, of }] of Object.entries({ wild, ball, stream }))
+      for (let i = 0; i < crowd.n; i++) {
+        const isIn = name === 'stream' && seat(stream, i).sub(gate).dot(way) / way.lengthSq() > 0.6;
+        now.set(crowd.seed[i], { name, k: of[i], isIn });
+      }
+    for (const [seed, { name, k, isIn }] of before) {
+      const isLight = name === 'wild' && dimmed && k >= dimmed.first && k < dimmed.end;
+      if (!isIn && !isLight && !now.has(seed)) lost[name] = (lost[name] ?? 0) + 1;
+    }
+    before = now;
+    dimmed = null;
+    most = Math.max(most, ball.crowd.n);
+  };
+  s.swim(1, 0, { each });
+  s.swim(5, 0, { singing: true, each });
+  s.swim(1, 10, { each }); // it gulps, and sings again before all of them are in
+  s.swim(1, 10, { singing: true, each });
+  s.swim(4, 10, { each });
+  assert.ok(most > 2000, `only ${most} in the ball`);
+  assert.deepEqual(lost, {}, 'somebody vanished who was not in the throat yet');
+  s.swarms.dispose();
+});
+
 test('a ball waits a moment when the song ends, however long it was', () => {
   const s = meet('humpback');
   s.swim(5, 14, { singing: true });

@@ -66,12 +66,13 @@ function createFinder({ count, mood, dressed, home, at }, { groups, space, mark 
  * @param {import('./portions.js').Portions} portions
  */
 export function createSingles(portions, parent, mark = 1) {
-  const most = byTier(1000, 2600, 4000); // animals in each group
+  const most = byTier(1000, 2600, 4000); // animals out in the water, and as many in the ball
+  const room = most * 2; // for all of them together. Each group could take them all in, so nobody has to vanish who changes over
   const { base, mood, dressed, span } = portions;
   const space = createSpace();
-  const wild = createWild(most, portions);
-  const ball = createBall(most, space);
-  const stream = createStream(most);
+  const wild = createWild(room, portions);
+  const ball = createBall(room, space);
+  const stream = createStream(room);
   const groups = [wild, ball, stream];
   const findPortions = createFinder(portions, { groups, space, mark });
 
@@ -85,9 +86,9 @@ export function createSingles(portions, parent, mark = 1) {
     uniforms.uFrom.value.copy(mouth).sub(lens);
     uniforms.uAxes.value.set(-r.x, u.x, f.x, -r.y, u.y, f.y, -r.z, u.z, f.z);
   };
-  const wildPicture = createPicture(wild.crowd, most, parent, standInWater);
-  const ballPicture = createPicture(ball.crowd, most, parent, standBefore);
-  const streamPicture = createPicture(stream.crowd, most, parent, standBefore);
+  const wildPicture = createPicture(wild.crowd, room, parent, standInWater);
+  const ballPicture = createPicture(ball.crowd, room, parent, standBefore);
+  const streamPicture = createPicture(stream.crowd, room, parent, standBefore);
   const pictures = [wildPicture, ballPicture, streamPicture];
   /** @type {Record<string, import('three').BufferGeometry[]>} */
   const shapes = {}; // the fine and the simple body of each kind, made when somebody first eats it
@@ -184,7 +185,8 @@ export function createSingles(portions, parent, mark = 1) {
       const { habit } = singles;
       // Those that are called or drawn in go on into another group at once. If the ball is full they stay a light, and nobody else could make room for them
       if (mood[k] !== FREE && ball.crowd.n + habit.many > most) return true;
-      if (!wild.dress(k, habit)) return false;
+      const all = wild.crowd.n + ball.crowd.n + stream.crowd.n;
+      if (wild.crowd.n + habit.many > most || all + habit.many > room || !wild.dress(k, habit)) return false;
       dressed[k] = mark;
       return true;
     },
