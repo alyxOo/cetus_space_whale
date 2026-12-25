@@ -35,6 +35,7 @@ const definesFor = (recipe, { clouds, air, ring, shell }) => ({
   CLOUDS: clouds,
   AIR_STEPS: airSteps(),
   SHADOW_STEPS: byTier(0, 5, 6),
+  MARK_STEPS: byTier(0, 6, 9),
   ...(!recipe.gas && { SOLID_GROUND: 1 }),
   ...(recipe.sea && { SEA: 1 }),
   ...(shell && { SHELL: 1 }),
@@ -105,6 +106,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   const heightOf = (at, p) => (recipe.sea ? Math.max(0, solidOf(at, p)) : solidOf(at, p));
   return Object.assign(record, {
     axis: spin.axis,
+    inward: spin.inward,
     highest: lift * radius,
     stuff: spec.stuff ?? recipe.stuff,
     deep: deep * radius,
