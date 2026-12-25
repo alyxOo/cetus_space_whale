@@ -79,7 +79,7 @@ void main(){
   }
 #endif
   float ragged=VOL(P*.9+.2).r*.65+VOL(P*3.1).g*.25+VOL(D*17.).g*.10,d=acos(clamp(dot(P,uDir),-1.,1.))/3.14159+(ragged-.5)*.34;
-  float front=uWake*1.36-.18,on=1.-smoothstep(front-.030,front+.004,d),edge=exp(-pow((d-front)/.026,2.))*step(.002,uWake)*(1.-step(.999,uWake));
+  float front=uWake*1.36-.18,on=1.-smoothstep(front-.030,front+.004,d),edge=exp(-pow(abs(d-front)/.026,2.))*step(.002,uWake)*(1.-step(.999,uWake));
   c=mix(z,c,on)+edge*(uAir*1.8+vec3(.5,.25,.5));
 #ifdef AIR
   vec3 through,haze=airLight(cameraPosition,-V,far,uCtr,uR,uAirH,uAirK*mix(.12+.5*uHum,1.,uWake),L,through);

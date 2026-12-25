@@ -39,17 +39,17 @@ void main(){vec3 X,Y,F;float turn;vec3 r=place(0.,X,Y,F,turn);
   vK=vec4(aE,seed,position.y,1.-smoothstep(.006,.034,uLong/far));gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*r,1.);}`;
 
 /** light on the skin of a fish */
-const LIT = 'c=skin*(ambient(n,L)*1.2+SUNLIGHT*nl*.4)+SUNLIGHT*shine(n,V,L,.22)*.9+t*(rim*.35+.5*exp(-pow(vK.z/.014,2.)));';
+const LIT = 'c=skin*(ambient(n,L)*1.2+SUNLIGHT*nl*.4)+SUNLIGHT*shine(n,V,L,.22)*.9+t*(rim*.35+.5*exp(-pow(abs(vK.z)/.014,2.)));';
 /**
  * What a body looks like, in the fragment shader. It sets the colour c. t: its own colour, n: normal, V: to the eye, L: to the sun, nv, nl: how much the skin
  * faces them, rim: 1 at the outline, vK.x: aE, vK.z: 0 in the middle, the back is up
  */
 const SKINS = {
   // clear as glass, with dark rings and a gut that shines through
-  krill: `float gut=exp(-pow((vK.x-.13)/.075,2.)),ring=vK.x<.17?1.:mix(.42,1.,smoothstep(.0,.35,fract(vK.x*26.)));t*=ring;
+  krill: `float gut=exp(-pow(abs(vK.x-.13)/.075,2.)),ring=vK.x<.17?1.:mix(.42,1.,smoothstep(.0,.35,fract(vK.x*26.)));t*=ring;
     c=t*(.07+.62*rim)+mix(t,vec3(1.,.42,.22),.45)*gut*.34*nv+ambient(n,L)*.35*(.4+t)+SUNLIGHT*(nl*.06+shine(n,V,L,.28)*.5);`,
   // glass as well, with a red drop of oil inside
-  copepod: `float oil=exp(-pow((vK.x-.20)/.10,2.));
+  copepod: `float oil=exp(-pow(abs(vK.x-.20)/.10,2.));
     c=t*(.05+.55*rim)+mix(t,vec3(1.,.16,.05),.75)*oil*.62*nv+ambient(n,L)*.3*(.4+t)+SUNLIGHT*(nl*.06+shine(n,V,L,.24)*.6);`,
   // silver with a dark back, and a line of light along the flank
   silver: `vec3 skin=mix(vec3(.62,.70,.80),vec3(.03,.07,.12),smoothstep(-.015,.07,vK.z));${LIT}`,
@@ -61,7 +61,7 @@ const SKINS = {
     skin*=1.-.7*step(.03,vK.z)*step(.93,h21(floor(vec2(vK.x*70.,vK.z*110.))));${LIT}`,
   // a brown and mottled back over silver, with a pale line along the flank
   cod: `float spots=h21(floor(vec2(vK.x*46.,vK.z*64.)+floor(vK.y*9.)));vec3 skin=mix(vec3(.66,.67,.68),mix(vec3(.17,.13,.06),vec3(.36,.29,.15),spots),smoothstep(.0,.05,vK.z));
-    skin=mix(skin,vec3(.75,.72,.62),.8*exp(-pow((vK.z-.012)/.006,2.)));${LIT}`,
+    skin=mix(skin,vec3(.75,.72,.62),.8*exp(-pow(abs(vK.z-.012)/.006,2.)));${LIT}`,
   // dark above and only a little paler below
   halibut: `float spots=h21(floor(vec2(vK.x*34.,vK.y*7.+vK.z*30.)));vec3 skin=mix(vec3(.30,.27,.26),mix(vec3(.09,.075,.07),vec3(.17,.14,.12),spots),smoothstep(-.008,.012,vK.z));${LIT}`,
   // red, with bands that light up and go out
