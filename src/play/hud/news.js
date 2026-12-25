@@ -1,5 +1,5 @@
 // The big names of places, and news, one line after the other.
-import { at, restart, writeWithKeys } from '../page/elements.js';
+import { at, restart, writeOnPlate } from '../page/elements.js';
 
 const ARRIVAL_SHOWS = 5.5; // seconds
 const NEWS_MINIMUM = 1.5; // seconds that a line stays at least, even if the next one waits
@@ -54,7 +54,7 @@ export function createNews(announce) {
       age += dt;
       if (waiting.length && (left <= 0 || age > NEWS_MINIMUM)) {
         const next = waiting.shift();
-        writeWithKeys(news, next.text);
+        writeOnPlate(news, next.text);
         news.classList.remove('away');
         left = next.seconds;
         age = 0;

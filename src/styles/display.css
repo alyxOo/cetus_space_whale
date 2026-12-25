@@ -263,6 +263,11 @@
 [data-device='touch'] #hud.telling #target.high p {
   opacity: 0;
 }
+/* the names of your company stand below it */
+#target.over p {
+  top: auto;
+  bottom: 14px;
+}
 #target[data-side='left'] p {
   top: -24px;
   left: 24px;

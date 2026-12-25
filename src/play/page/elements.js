@@ -68,3 +68,12 @@ export function fillTexts() {
 /** 'Tap [Space] to call' with real key caps */
 export const writeWithKeys = (element, line) =>
   element.replaceChildren(...pieces(line).map((piece) => piece.text ?? make('kbd', {}, piece.key)));
+/** the same on a plate that is as narrow as the words. By itself one with two lines stays as wide as it may get */
+export function writeOnPlate(plate, line) {
+  writeWithKeys(plate, line);
+  plate.style.width = '';
+  const words = document.createRange();
+  words.selectNodeContents(plate);
+  const { paddingLeft, paddingRight } = getComputedStyle(plate);
+  plate.style.width = `${Math.ceil(words.getBoundingClientRect().width + parseFloat(paddingLeft) + parseFloat(paddingRight)) + 1}px`;
+}

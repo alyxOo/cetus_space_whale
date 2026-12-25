@@ -403,6 +403,34 @@ test('an arrow at the top edge stands below a lesson, not under it', { skip }, a
   await desk.page.setViewportSize({ width: 1200, height: 700 });
 });
 
+test('a marker keeps off the names of those who swim with you', { skip }, async () => {
+  const { page } = desk;
+  const boxOf = (selector) => page.evaluate((selector) => document.querySelector(selector).getBoundingClientRect().toJSON(), selector);
+  const companions = ['humpback', 'orca', 'dolphin'].map((species) => ({ species, name: 'Your ' + species }));
+  const places = { 'at the left edge': [-1.6, -0.55], 'at the bottom edge': [-1.1, -2], 'in the picture': [-0.78, -0.42] };
+  for (const [width, height] of [
+    [960, 540],
+    [1200, 700],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await swim(page);
+    for (const [where, [x, y]] of Object.entries(places)) {
+      await page.evaluate(({ companions, x, y }) => {
+        ui.hud.forget();
+        ui.view.companions = companions;
+        Object.assign(ui.view.target, { x, y, behind: false });
+      }, { companions, x, y }); // prettier-ignore
+      await wait(page, 1200);
+      const [words, company] = [await boxOf('#target p'), await boxOf('#company')];
+      const isClear =
+        words.right <= company.left || words.left >= company.right || words.bottom <= company.top || words.top >= company.bottom;
+      assert.ok(isClear, `${where}, ${width}: ${JSON.stringify([words, company])}`);
+    }
+  }
+  await page.evaluate(() => Object.assign(ui.view.target, { x: 0, y: 0 }));
+  await page.setViewportSize({ width: 1200, height: 700 });
+});
+
 test('touch: losing the window lets go of the finger too', { skip: oneFinger }, async () => {
   const { page } = phone;
   await swim(page);

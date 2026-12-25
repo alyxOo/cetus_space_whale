@@ -5,8 +5,11 @@ import { at, createLabel, restart, setClass } from '../page/elements.js';
 import { roundFar } from '../page/voyage.js';
 
 const NEWS_ENDS = 176; // pixels from the top. Above it the news of a phone lies over the name of a world, see display.css
-/** A lesson hangs at the top of the picture as well. An arrow up there keeps so many pixels below it. looks: seconds until it looks again where the lesson ends */
-const LESSON = { gap: 22, looks: 0.25, follows: 9 };
+/**
+ * A lesson hangs at the top as well, and at the left stand the names of those who swim with you. A mark keeps off both. gap: pixels between an arrow and a lesson,
+ * high, wide: how far its own words reach from it, looks: seconds until it looks again where those two are
+ */
+const ASIDE = { gap: 22, high: 30, wide: 90, looks: 0.25, follows: 9 };
 const move = (element, x, y) => (element.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
 /** from -1..1 to pixels */
 const toPixels = ({ x, y }) => [(x * 0.5 + 0.5) * innerWidth, (0.5 - y * 0.5) * innerHeight];
@@ -31,27 +34,31 @@ function slideToEdge(room, target, x, y) {
   return edge;
 }
 
-/** how many pixels an arrow at the top edge steps down, so that no lesson lies over it */
-function createStepDown() {
-  const lesson = at('lesson');
-  let box = null;
+/** how many pixels an arrow at the edge steps down below a lesson, or up over the names of your company, and whether the words of a mark in the picture have to */
+function createStepAside() {
+  const [lesson, company] = [at('lesson'), at('company')];
+  const boxes = { lesson: null, company: null };
   let lookIn = 0;
-  let down = 0;
+  let aside = 0;
   return (dt, { x, y, side }) => {
     if ((lookIn -= dt) <= 0) {
-      lookIn = LESSON.looks;
-      box = lesson.classList.contains('away') ? null : lesson.getBoundingClientRect();
+      lookIn = ASIDE.looks;
+      boxes.lesson = lesson.classList.contains('away') ? null : lesson.getBoundingClientRect();
+      boxes.company = company.hidden ? null : company.getBoundingClientRect();
     }
-    const isBelow = box && side === 'top' && x > box.left - LESSON.gap && x < box.right + LESSON.gap;
-    down = damp(down, isBelow ? max(0, box.bottom + LESSON.gap - y) : 0, LESSON.follows, dt);
-    return down;
+    const { lesson: above, company: below } = boxes;
+    const isUnder = above && side === 'top' && x > above.left - ASIDE.gap && x < above.right + ASIDE.gap;
+    const isOver = below && side !== 'right' && x - ASIDE.wide < below.right && y + (side ? ASIDE.high : 2 * ASIDE.high) > below.top;
+    const goal = isUnder ? max(0, above.bottom + ASIDE.gap - y) : isOver && side ? below.top - ASIDE.high - y : 0;
+    aside = damp(aside, goal, ASIDE.follows, dt);
+    return { aside, isOver: isOver && !side };
   };
 }
 
 /** Inside the picture it stands under the world, outside it slides along the edge with an arrow */
 export function createTarget() {
   const target = at('target');
-  const stepDown = createStepDown();
+  const stepAside = createStepAside();
   const arrow = target.querySelector('.arrow');
   const setName = createLabel(target.querySelector('b'));
   const setFar = createLabel(target.querySelector('span'));
@@ -76,7 +83,9 @@ export function createTarget() {
     if (!isInside) arrow.style.transform = `rotate(${spot.angle}rad)`;
     if (target.dataset.side !== spot.side) target.dataset.side = spot.side;
     setClass(target, 'high', spot.y < NEWS_ENDS);
-    move(target, spot.x, spot.y + stepDown(dt, spot));
+    const { aside, isOver } = stepAside(dt, spot);
+    setClass(target, 'over', isOver);
+    move(target, spot.x, spot.y + aside);
   }
   return {
     update(dt, t) {

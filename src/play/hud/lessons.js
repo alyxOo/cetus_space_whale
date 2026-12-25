@@ -1,7 +1,7 @@
 // Lessons, one at a time, and each only until it is learned.
 import { prefs, store } from '../../core/store.js';
 import { texts } from '../../data/texts.js';
-import { at, writeWithKeys } from '../page/elements.js';
+import { at, writeOnPlate } from '../page/elements.js';
 import { state } from '../state.js';
 
 const SHOWS = 22; // seconds until a lesson that nobody follows steps back
@@ -36,7 +36,7 @@ export function createLessons({ announce, isBusy }) {
     const { id, about } = current;
     const lines = texts.lessons[id];
     const line = about ? lines[about.way](about.food) : (lines.any ?? lines[document.body.dataset.device] ?? lines.keys);
-    writeWithKeys(lesson, typeof line === 'function' ? line(prefs.invert) : line);
+    writeOnPlate(lesson, typeof line === 'function' ? line(prefs.invert) : line);
     current.hands = readHands();
   }
   function stepBack() {

@@ -67,6 +67,29 @@ test('a marker does not stand under the big name of a place, and comes back afte
   }
 });
 
+test('the plate behind a lesson or a line of news is as narrow as its words', { skip }, async () => {
+  await page.setViewportSize({ width: 960, height: 540 });
+  await page.evaluate(() => (ui.hud.forget(), ui.scene('steer'), ui.hud.forget()));
+  await page.evaluate(() => {
+    ui.hud.teach('ram');
+    ui.hud.say('The fastest winds in the solar system blow on Neptune, up to about 2,000 kilometres an hour.', 20);
+  });
+  await page.waitForTimeout(900);
+  for (const id of ['lesson', 'news']) {
+    const [plate, words, lines] = await page.evaluate((id) => {
+      const element = document.getElementById(id);
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const box = range.getBoundingClientRect();
+      return [element.getBoundingClientRect().width, box.width, box.height / parseFloat(getComputedStyle(element).lineHeight || '24')];
+    }, id);
+    assert.ok(lines > 1.5, `${id} should take two lines: ${lines}`);
+    assert.ok(plate - words < 46, `${id}: ${words.toFixed(0)} pixels of words on a plate of ${plate.toFixed(0)}`);
+  }
+  await page.evaluate(() => ui.hud.forget());
+  await page.setViewportSize({ width: 1200, height: 700 });
+});
+
 test('the lesson about steering knows whether up and down are flipped', { skip }, async () => {
   await page.evaluate(() => (ui.hud.forget(), ui.scene('steer')));
   await page.waitForTimeout(300);
