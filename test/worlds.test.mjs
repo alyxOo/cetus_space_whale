@@ -1,11 +1,15 @@
-// The worlds and the gates between them, as far as they can be tried without a picture: how worlds turn, their rings, and where the gates stand.
+// The worlds and what is between them, as far as they can be tried without a picture: how worlds turn, their rings and heights, gates, ribbons of light, mist.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, Vector3 } from 'three';
 import './bodies.mjs';
 import { FLIGHT } from '../src/config.js';
+import { SPECIES } from '../src/data/species.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
 
+const { createHappenings } = await import('../src/play/happenings.js');
+const { createSparks } = await import('../src/world/effects/sparks.js');
+const { createTrails } = await import('../src/world/effects/trails.js');
 const { createGates } = await import('../src/world/gates.js');
 const { createRings, ringUniforms } = await import('../src/world/rings.js');
 const { readHeights } = await import('../src/world/bodies/heights.js');
@@ -142,4 +146,44 @@ test('nobody swims through a wall that lies between two pixels of the heights', 
     // prettier-ignore
     assert.ok(heightAt(place(column + i, row + j)) > 0.99, `${i} and ${j} pixels beside it the ground is deeper`);
   assert.ok(heightAt(place(column + 2, row)) < 0.51, 'two pixels farther on the wall is still there');
+});
+
+test('the ribbons behind the fins are equally long on a slow and on a fast machine', () => {
+  const longest = (fps) => {
+    const trails = createTrails(1);
+    const tip = new Vector3();
+    trails.set(0, new Vector3(1, 1, 1), 0.2);
+    trails.fill(0, tip);
+    for (let i = 0; i < 4 * fps; i++) {
+      tip.z += 50 / fps;
+      trails.step(1 / fps, [tip]);
+    }
+    const { position } = trails.mesh.geometry.attributes;
+    trails.dispose();
+    return -position.getZ(position.count - 1);
+  };
+  const [slow, usual, fast] = [20, 60, 144].map(longest);
+  for (const long of [slow, fast]) assert.ok(Math.abs(long / usual - 1) < 0.05, `${[slow, usual, fast].map((x) => x.toFixed(0))} units`);
+});
+
+test('who leaps out of a cloud is wrapped in soft mist, also a small dolphin, and small sparks stay hard', () => {
+  const silent = new Proxy({}, { get: () => () => {} });
+  const clouds = [{ position: new Vector3(), radius: 10, light: new Vector3(1, 1, 1) }];
+  const trip = { world: { clouds }, flight: { speed: 20 }, view: silent };
+  for (const [id, spec] of Object.entries(SPECIES)) {
+    const sparks = createSparks();
+    const { aColour } = sparks.mesh.geometry.attributes;
+    /** how many are soft, which is below zero, see effects/sparks.js, and how many are hard */
+    const kinds = () => {
+      const sizes = Array.from({ length: aColour.count }, (_, i) => aColour.getW(i));
+      return [sizes.filter((size) => size < 0).length, sizes.filter((size) => size > 0).length];
+    };
+    const animal = { position: new Vector3(), forward: new Vector3(0, 0, 1), spec };
+    const others = { trails: silent, audio: silent, hud: silent };
+    const { on } = createHappenings({ trip: () => trip, player: () => animal, effects: { sparks: sparks.burst }, ...others });
+    on.surface(true);
+    assert.deepEqual(kinds(), [40, 0], id);
+    on.bump({ position: new Vector3(), radius: 5 }, new Vector3(0, 0, 1));
+    assert.deepEqual(kinds(), [40, 22], id);
+  }
 });

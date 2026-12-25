@@ -16,7 +16,11 @@ export function createLandmarkVisit({ phenomena, flight, ways, errand }) {
       const { thing } = goal;
       const { animal } = flight;
       const far = out.subVectors(animal.position, thing.position).length();
-      if (errand.clock > goal.stay + LONGER) errand.goOn();
+      goal.from ??= thing.position.clone();
+      // out of the other mouth of a wormhole it swims on, the pull would only take it back again and again
+      const isThrough = thing.kind === 'wormhole' && thing.position.distanceTo(goal.from) > thing.radius;
+      if (isThrough) errand.goOn(1);
+      else if (errand.clock > goal.stay + LONGER) errand.goOn();
       goal.passed ||= far < thing.radius * MIDDLE;
       if (!goal.passed) return ways.head(thing.position, thing);
       goal.song ??= thing.kind === 'auroraField' ? SONG : 0;
