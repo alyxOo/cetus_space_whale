@@ -1,6 +1,7 @@
 // Whole journeys: what a player goes through between the title and the finale, with the real rules, animals and landmarks but without a page
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { texts } from '../src/data/texts.js';
 import { events, game, hands, hideTab, locks, menus, placeOf, putOver, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
@@ -211,6 +212,7 @@ test('it turns to its first goal at the beginning, and never when you have just 
 test('a mark is gone as soon as you have been there, whatever it was', async () => {
   await game.start({ voyage: 'cetus', fresh: true });
   const { rules, flight, swarms } = game.parts;
+  assert.equal(texts.news.onTheWay({ kind: 'food', name: texts.food.cod }), 'On the way to the Arctic cod');
   const diphda = placeOf('diphda');
   const goTo = (place) => {
     flight.put(place.clone(), place.clone().multiplyScalar(2));
@@ -290,4 +292,17 @@ test('whoever comes back to a world hears something about it, in every voyage', 
     );
     game.leave();
   }
+});
+
+test('you can hurry at any time, even while the animal naps on autopilot', async () => {
+  logbook.animals.spermwhale = 9;
+  await game.start({ voyage: 'cetus', species: 'spermwhale', auto: true });
+  const { flight, pilot } = game.parts;
+  run(300, () => pilot.scene === 'rest' && flight.speed < 15);
+  assert.ok(flight.speed < 15, 'it stands upright and sleeps');
+  hands.fast = true;
+  run(2);
+  hands.fast = false;
+  assert.ok(flight.speed > 60, `${flight.speed} units a second`);
+  game.leave();
 });

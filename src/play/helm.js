@@ -169,7 +169,7 @@ export function createHelm({ trip, player, input, hud, roll }) {
       const sing = input.sing;
       const stick = steer(dt);
       if (input.fast) {
-        Object.assign(stick, { fast: true, pace: 0 });
+        Object.assign(stick, { fast: true, pace: 0, rest: false });
         hud.learned('fast');
       }
       const animal = player();
