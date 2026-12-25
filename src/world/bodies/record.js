@@ -34,8 +34,9 @@ import { v3 } from '../../core/math.js';
  * @property {(p: Vector3) => number} floor how high the solid ground is. The same as ground(), but in a sea and under a shell of ice it is the floor, below 0
  * @property {(p: Vector3) => number} exactFloor the same just as it is drawn, only close to the eye
  * @property {{ group: import('three').Group, inward: (v: Vector3) => Vector3, outward: (v: Vector3) => Vector3, height: (d: Vector3) => number,
- *   readMask: () => Promise<(d: Vector3) => number> }} [own] the world in its own space, which turns: what belongs to `group` turns with it, inward() and outward()
- *   change directions, height() is that of the ground in a direction, readMask() resolves to the mask of its recipe. A star has none
+ *   isReady: () => boolean, readMask: () => Promise<(d: Vector3) => number> }} [own] the world in its own space, which turns: what belongs to `group` turns with it,
+ *   inward() and outward() change directions, height() is that of the ground in a direction. Once it isReady(), readMask() resolves to the mask of its recipe.
+ *   A star has none of this
  * @property {() => Promise<void>} paint gives it its ground. Until then it is smooth
  * @property {(altitude: number, allowed: boolean) => void} stream tells it how far away you are, in radii above the ground, and whether it may have a sharp surface
  * @property {(faces?: number[]) => Promise<void>} finish paints everything at once, for tests and pictures. faces: only some sides of the cube

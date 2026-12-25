@@ -6,6 +6,7 @@ const LOOKS_AT_ONCE = 700; // so many of them before the game goes on for a mome
 const APART = 1.5; // two of them are at least so far apart, times the room that each would have if they stood in a grid
 const STEP = 0.004; // radians to a neighbour that tells how steep the ground is
 const RIM = 0.05; // radians around a place in which the middle of a crater is looked for
+const AROUND = { radians: 0.035, rings: 7, spokes: 16 }; // so far from its true place a real one may stand, if the ground there suits it better
 
 const side = v3();
 const over = v3();
@@ -49,6 +50,31 @@ function middleOf(mask, d) {
       count++;
     }
   return count ? beside(d, x / count, y / count).clone() : d.clone();
+}
+
+/**
+ * A real one stands where it really is. But our maps are coarse, so it moves a little: a geyser to level land, a volcano to the top of its mountain
+ * @param {import('../bodies/record.js').Body} body
+ * @param {import('three').Vector3} d
+ * @param {boolean} isHigh
+ */
+export function settle(body, d, isHigh) {
+  const { height } = body.own;
+  const middle = d.clone();
+  const spot = v3();
+  let most = -Infinity;
+  for (let i = 0; i <= AROUND.rings; i++)
+    for (let j = 0; j < AROUND.spokes; j++) {
+      const far = (i / AROUND.rings) * AROUND.radians;
+      const angle = (j / AROUND.spokes) * TAU;
+      frame(middle);
+      spot.copy(beside(middle, far * cos(angle), far * sin(angle)));
+      const high = height(spot);
+      if (high <= 0 && body.deep > 0) continue; // in the sea
+      const worth = isHigh ? high : -steepness(height, body.radius, spot) - far;
+      if (worth > most) ((most = worth), d.copy(spot));
+    }
+  return d;
 }
 
 /**

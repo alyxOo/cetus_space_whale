@@ -125,7 +125,9 @@ export function createRelief(code, { ingredients, lift, deep = 0, shell = false,
     /** both once more for the solid ground: below a sea it is the floor of the sea, so it is less than 0 */
     floorAt: (d) => (heightAt ? solidTo(heightAt(d)) : 0),
     exactFloorAt: (d) => (heightAt ? solidTo(exactly(d)) : 0),
-    /** see heights.js. Only once paint() is through */
+    /** whether paint() is through */
+    isReady: () => !!coarse && (!lift || !!heightAt),
+    /** see heights.js. Only once it is ready */
     readMask: () => readMask(coarse.target, coarseSize),
     /** altitude: radii above the ground. allowed: this world may have a sharp surface */
     stream(altitude, allowed) {

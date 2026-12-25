@@ -66,6 +66,7 @@ export function createWaking({ world, flight, effects, audio, life, hud, view, c
       hud.arrive(body.name, news.awake(body.name));
       tellWhoComes(body);
       life.homecoming(body);
+      world.vents?.celebrate(body, body.wakeFrom);
       onWake(body);
       saveVoyage();
       progress.check(FINALE);

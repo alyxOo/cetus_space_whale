@@ -14,6 +14,7 @@ import { createStar } from './star.js';
 import { createSlicedSun, setLight } from './sun.js';
 import { createSurvey } from './survey.js';
 import { paintCode } from './surfaces.js';
+import { createVents } from './vents.js';
 
 const FIRST = 3; // so many worlds are painted before the first picture
 const SHARP = 2; // so many of them may have a sharp surface, the closest ones
@@ -81,6 +82,7 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
 
   const survey = createSurvey(bodies, clouds);
   const growth = createGrowth({ bodies, waves, parent: group });
+  const vents = createVents({ voyage, bodies, waves, parent: group });
   const byHeight = bodies.map((body) => ({ body, height: 0 }));
   return {
     voyage,
@@ -98,6 +100,8 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     marks,
     /** songs that run over the ground */
     waves,
+    /** geysers, volcanoes and whirls of dust */
+    vents,
     /** @param {number} dt @param {import('three').Vector3} eye @param {import('./growth.js').Swimmer} [swimmer] */
     update(dt, eye, swimmer) {
       marks.update(dt, eye);
@@ -110,6 +114,7 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
         body.update(dt, eye, shared.uT.value);
       }
       growth.update(dt, eye, swimmer);
+      vents.update(dt, eye, swimmer);
     },
     /** paints what is near p with all its detail at once. For tests and pictures */
     async sharpen(p, faces) {
@@ -119,6 +124,7 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
       for (const body of bodies) body.dispose();
       marks.dispose();
       growth.dispose();
+      vents.dispose();
       slicedSun?.dispose();
       deepSky.dispose();
       scene.remove(group);

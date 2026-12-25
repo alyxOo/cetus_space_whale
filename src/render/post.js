@@ -5,6 +5,7 @@ import { max, min, PI, round, smoothstep, tan, v3 } from '../core/math.js';
 import { drawPass, FLAT } from './bake.js';
 import { GAS, HIDDEN, MAX_CLOUDS } from './gas.js';
 import { COMMON } from './glsl.js';
+import { PLUMES, plumeUniforms, showPlumes } from './plumes.js';
 import { camera, renderer, scene, shared } from './stage.js';
 
 const pass = (fs, uniforms, o = {}) =>
@@ -29,9 +30,12 @@ const gas = pass(
   COMMON +
     GAS +
     HIDDEN +
-    `uniform sampler2D uMain;uniform vec4 uHole;uniform int uCount;uniform float uKind[${N}];uniform vec3 uCam,uRt,uUp,uFw;uniform vec2 uTan;uniform vec4 uN[${N}];uniform vec3 uNs[${N}],uNa[${N}],uNb[${N}];uniform float uSteps;
+    'uniform vec3 uCam;' +
+    PLUMES +
+    `uniform sampler2D uMain;uniform vec4 uHole;uniform int uCount;uniform float uKind[${N}];uniform vec3 uRt,uUp,uFw;uniform vec2 uTan;uniform vec4 uN[${N}];uniform vec3 uNs[${N}],uNa[${N}],uNb[${N}];uniform float uSteps;
         void main(){vec3 rd=normalize(uFw+uRt*(vU.x*2.-1.)*uTan.x+uUp*(vU.y*2.-1.)*uTan.y),C=vec3(0.);float T=1.,far=texture2D(uMain,vU).a*1000.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
       vec3 h=uHole.xyz-uCam;float R=uHole.w,hole=dot(h,rd),left=R>0.?1.-hidden(length(h-rd*hole)/R,hole/R,length(h)/R):1.;
+      plumes(rd,far,j,C,T);
       for(int c=0;c<uCount;c++){if(T<.03)break;vec3 k=uNs[c]/uN[c].w,o=(uCam-uN[c].xyz)*k,d=rd*k;float A=dot(d,d),B=dot(o,d),D=B*B-A*(dot(o,o)-1.);if(D<=0.)continue;D=sqrt(D);float t0=max((-B-D)/A,0.),t1=min((-B+D)/A,far);if(t1<=t0)continue;
         vec3 L=normalize(uSunP-uN[c].xyz),s1=L*uN[c].w*.12,s2=L*uN[c].w*.34;float dt=(t1-t0)/uSteps,t=t0+dt*j,fw=pow(max(dot(rd,L),0.),6.);
         for(float i=0.;i<uSteps;i++){float seen=t>hole?left:1.;if(seen<.004)break;vec3 p=uCam+rd*t,q=o+d*t;float g=gas(p,q,uKind[c])*smoothstep(12.,uN[c].w*.16,t);
@@ -54,6 +58,8 @@ const gas = pass(
     uCount: { value: 0 },
     uKind: { value: new Array(N).fill(0) },
     uHole: { value: new THREE.Vector4() },
+    uPlumeSteps: { value: 16 },
+    ...plumeUniforms,
     ...shared,
   },
 );
@@ -149,6 +155,7 @@ export function resizePictures({ width, height, samples, gasScale, outWidth, out
     glow.push(new THREE.WebGLRenderTarget(w, h, options));
   }
   gas.uniforms.uSteps.value = steps;
+  gas.uniforms.uPlumeSteps.value = max(10, steps);
 }
 
 /** smooth: soften edges. glow: 0..1. shafts: light that falls past things. film: grain, coloured fringes and dark corners. brightness: times the light */
@@ -186,10 +193,10 @@ export function rehearse(object) {
 }
 
 /**
- * clouds: the gas clouds of the world. blackHole: { position, radius } of the picture around it, if there is one. rush: 0..1, how fast it feels. crisp: sharpen a
+ * clouds: the gas clouds of the world. plumes: steam and ash close by, see plumes.js. blackHole: { position, radius } of the picture around it, if there is one. rush: 0..1, how fast it feels. crisp: sharpen a
  * picture that is drawn smaller than the screen
  */
-export function drawPicture({ clouds, blackHole = null, rush, crisp }) {
+export function drawPicture({ clouds, plumes = [], blackHole = null, rush, crisp }) {
   renderer.setRenderTarget(main);
   renderer.clear();
   renderer.render(scene, camera);
@@ -217,6 +224,7 @@ export function drawPicture({ clouds, blackHole = null, rush, crisp }) {
   });
   g.uHole.value.w = 0;
   if (blackHole) g.uHole.value.set(...blackHole.position.toArray(), blackHole.radius);
+  showPlumes(plumes, camera.position);
   drawPass(gas, gasRaw);
   let u = soft.uniforms;
   u.uMain.value = main.texture;

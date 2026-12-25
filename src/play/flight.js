@@ -191,9 +191,10 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
   /** forward, and with the currents. Over the ground straight on means round the world, so the nose follows the curve */
   function swimOn(dt) {
     const { animal, near, level, velocity } = flight;
-    velocity.copy(animal.forward).multiplyScalar(flight.speed);
-    const flow = phenomena?.current(animal.position, a.set(0, 0, 0));
-    if (flow?.lengthSq() > 0) velocity.add(flow);
+    a.set(0, 0, 0);
+    phenomena?.current(animal.position, a);
+    world.vents?.current(animal.position, a);
+    velocity.copy(animal.forward).multiplyScalar(flight.speed).add(a);
     animal.position.addScaledVector(velocity, dt);
     if (!near || level <= 0) return;
     a.subVectors(before, near.position).normalize();
