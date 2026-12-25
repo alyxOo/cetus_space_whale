@@ -1,0 +1,88 @@
+// Whole journeys: what a player goes through between the title and the finale, with the real rules, animals and landmarks but without a page
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { events, game, hands, hideTab, menus, run, saved, sound } from './whole.mjs';
+
+const { state, logbook } = game;
+
+test('every landmark can be found, also those that lie right above a world', async () => {
+  for (const voyage of ['cetus', 'solar', 'endless']) {
+    await game.start({ voyage, seed: 7 });
+    const { flight, phenomena } = game.parts;
+    for (const place of phenomena.list) {
+      if (place.kind === 'meteors') continue; // they come to you
+      const { position, radius } = place;
+      // from outside, where the sign leads you
+      flight.put(position.clone().addScaledVector(position.clone().normalize(), radius * 0.9), position);
+      run(1);
+      assert.ok(logbook.phenomena[place.id], `${place.name} in ${voyage}`);
+    }
+    game.leave();
+  }
+  assert.equal(state.mode, 'title');
+});
+
+test('lessons are learned by your own hands, not by the autopilot', async () => {
+  const known = () => saved('lessons') ?? [];
+  await game.start({ voyage: 'cetus', fresh: true });
+  run(4);
+  assert.deepEqual(known(), [], 'at first it turns to its goal by itself');
+  game.setAuto(true);
+  let isSung = false;
+  run(60, () => void (isSung ||= sound.isSinging));
+  assert.ok(isSung && state.krill > 0, 'it has eaten and sung by itself');
+  assert.deepEqual(known(), ['autopilot']);
+  game.setAuto(false);
+  hands.sing = true;
+  hands.steer = { x: 1, y: 0 };
+  run(1);
+  hands.sing = false;
+  hands.steer = { x: 0, y: 0 };
+  hands.taps.push('call', 'rollLeft');
+  hands.look = { x: 0.2, y: 0, zoom: 1, held: true };
+  run(1);
+  assert.deepEqual(known().sort(), ['autopilot', 'call', 'look', 'roll', 'sing', 'steer']);
+  game.leave();
+});
+
+test('there is sound again when you come back from another tab', async () => {
+  const loading = game.start({ voyage: 'endless', seed: 7 });
+  hideTab(true);
+  await loading;
+  assert.equal(sound.isOn, false);
+  hideTab(false);
+  assert.deepEqual([state.mode, sound.isOn], ['play', true], 'it was loaded in the background');
+  hideTab(true);
+  hideTab(false);
+  assert.deepEqual([state.mode, sound.isOn], ['paused', false], 'a pause stays a pause');
+  // the screen with the volumes can be heard
+  sound.isOn = true;
+  menus.show('volume');
+  hideTab(true);
+  hideTab(false);
+  assert.ok(sound.isOn);
+  game.leave();
+});
+
+test('a cloud ends where you leave the voyage', async () => {
+  const dive = () => {
+    const { flight, world } = game.parts;
+    const [{ position }] = world.clouds;
+    flight.put(position.clone(), position.clone().add({ x: 100, y: 0, z: 0 }));
+    run(2);
+    assert.ok(sound.isMuffled && flight.under, 'everything sounds dull in there');
+    game.pause(true);
+  };
+  await game.start({ voyage: 'cetus' });
+  dive();
+  game.leave();
+  assert.equal(sound.isMuffled, false, 'not on the title');
+  events.length = 0;
+  await game.start({});
+  run(2);
+  assert.ok(!events.some(([what]) => what === 'splash'), 'and it does not leap out of nothing at the next start');
+  dive();
+  await game.start({ voyage: 'solar' });
+  assert.equal(sound.isMuffled, false, 'nor in another voyage');
+  game.leave();
+});

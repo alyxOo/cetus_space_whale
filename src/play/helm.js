@@ -108,13 +108,13 @@ export function createHelm({ trip, player, input, hud, roll }) {
       return pointing.step(dt);
     }
     const stick = { ...input.steer };
+    if (hypot(stick.x, stick.y) > 0.4) hud.learned('steer');
     if (stick.x || stick.y) turnIn = 0;
     if (turnIn > 0) {
       turnIn -= dt;
       const goal = rules.target?.position ?? world.start.lookAt;
       Object.assign(stick, flight.toward(scratch.subVectors(goal, player().position).normalize()));
     }
-    if (hypot(stick.x, stick.y) > 0.4) hud.learned('steer');
     return stick;
   }
   /** on the way to a mark that the autopilot would not find by itself */
