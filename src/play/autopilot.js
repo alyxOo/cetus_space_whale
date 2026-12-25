@@ -38,6 +38,7 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
   const clocks = [errand, meals, tricks, escape, meetings];
   const to = v3();
   let swing = 0; // how far it is in its swinging from side to side, in radians
+  let comesUp = false; // it is on its way out from below the ice, where it has nothing to do
 
   /** whoever has something to do does not stand around */
   function isBusy() {
@@ -60,6 +61,16 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
     const flow = to.copy(velocity).addScaledVector(animal.forward, -speed);
     if (errand.goal.kind !== 'world' || flow.length() < STREAM * speed) return stick;
     return stick.pace ? { ...stick, pace: stick.pace + max(0, -flow.dot(animal.forward)) } : { ...stick, fast: true };
+  }
+  /** whatever it has in mind, first it has to get out from below the ice */
+  function comeUp(dt) {
+    if (flight.sea?.ice && !games.current) {
+      games.surface(flight.sea);
+      comesUp = true;
+    }
+    const stick = comesUp && games.current ? games.step(dt) : null;
+    comesUp = !!stick;
+    return stick;
   }
   /** round the rocks, and never too low */
   function takeCare(stick) {
@@ -143,6 +154,8 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
       if (escape.hunter) return ways.past(escape.step(dt));
       meetings.greet(temper);
       if (tricks.current) return tricks.step(dt);
+      const wayOut = comeUp(dt);
+      if (wayOut) return wayOut;
 
       errand.check();
       const activity = errand.isThere ? visits[errand.goal.kind] : journey;
