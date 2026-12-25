@@ -4,7 +4,7 @@
  * @param {import('../../engine.js').Engine} engine
  * @param {Record<string, AudioNode>} faders
  */
-export function createDrums({ hiss, thud, out }, faders) {
+export function createDrums({ hiss, thud }, faders) {
   return {
     kick(at, loud) {
       thud({ at, high: 155, low: 44, seconds: 0.4, level: loud, to: faders.kick });
@@ -71,7 +71,7 @@ export function createDrums({ hiss, thud, out }, faders) {
         type: 'highpass',
         pitch: 5200,
         q: 0.4,
-        to: [faders.hat, out.music.reverb],
+        to: [faders.hat, faders.hall],
       });
     },
     /** noise that rises into the next part */

@@ -37,6 +37,7 @@ export function createMixer(engine) {
     if (reverb) faders[name].connect(gain(reverb, out.music.reverb));
     if (echo) faders[name].connect(gain(echo, out.music.echo));
   }
+  faders.hall = gain(1, out.music.reverb); // nobody's: here the crash cymbal rings in the reverb, much longer and louder than the hat
 
   return {
     faders,
