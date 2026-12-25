@@ -233,6 +233,15 @@ test('the last ones of a swarm go down the throat, although the swarm begins ane
   }
 });
 
+test('a ball waits a moment when the song ends, however long it was', () => {
+  const s = meet('humpback');
+  s.swim(5, 14, { singing: true });
+  const { herded } = s.swarms;
+  s.swim(1 / 60, 14);
+  assert.ok(herded > 40 && s.swarms.herded >= herded, `${s.swarms.herded} of ${herded} are left right after the song`);
+  s.swarms.dispose();
+});
+
 test('where there is too much krill to draw it all, the herring beside it are still seen as fish', () => {
   const s = meet('humpback');
   s.swarms.setPrey({ krill: 1, herring: 1 }, 1);

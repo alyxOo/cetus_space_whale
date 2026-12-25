@@ -212,7 +212,7 @@ export function createSwarms(world, parent) {
         menu.shift(way);
         base.copy(eye);
       }
-      hunt.begin(hunter);
+      hunt.begin(hunter, dt);
       for (const swarm of swarms) {
         swarm.clad = swarm.busy = 0;
         if (swarm.left) live(swarm, dt, eye, hunter);

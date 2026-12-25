@@ -45,6 +45,7 @@ export function createHunt(portions, dress, habitAt) {
   let reach = 0; // units from which the mouth draws in food
   let behind = 0; // units behind the lips that still count
   let isPulling = false; // the mouth is open
+  let silence = 0; // seconds since he has sung last
   const mouth = v3(); // seen from the base
   const caught = []; // the portions before the open mouth
   const distance = new Float32Array(portions.count);
@@ -60,8 +61,9 @@ export function createHunt(portions, dress, habitAt) {
     drawn: 0,
 
     /** once a frame, before meet(). newHunter: null if nobody is there */
-    begin(newHunter) {
+    begin(newHunter, dt) {
       hunter = newHunter;
+      silence = hunter?.herding ? 0 : silence + dt;
       hunt.inReach = hunt.herded = hunt.drawn = 0;
       caught.length = 0;
       if (!hunter) return;
@@ -145,7 +147,7 @@ export function createHunt(portions, dress, habitAt) {
   /** in the ball, or on the way there */
   function wait(i, far) {
     if (isPulling && far < reach * BALL) caught.push(i);
-    else if (!hunter.herding && age[i] > PATIENCE) portions.release(i);
+    else if (silence > PATIENCE) portions.release(i);
     else {
       hunt.herded++;
       // called from far away it comes as a light, and at the ball everybody can see what it is
