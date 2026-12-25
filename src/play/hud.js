@@ -82,13 +82,12 @@ export function createHud() {
       tally.update(dt);
       song.update(dt, view, time);
       target.update(dt, view.target);
-      talk.update(view.talk);
+      talk.update(dt, view.talk);
       company.update(view.companions);
       news.update(dt);
       lessons.update(dt);
       arrival.update(dt);
       setClass(hud, 'naming', arrival.isShown);
-      setClass(hud, 'telling', news.isShown);
     },
   };
 }

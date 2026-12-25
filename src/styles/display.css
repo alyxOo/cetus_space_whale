@@ -255,15 +255,17 @@
 }
 #target p {
   top: 14px;
-  translate: -50% 0;
+  translate: calc(-50% + var(--shift, 0px)) 0; /* near the edge of the screen its name keeps inside */
   text-align: center;
   transition: opacity 0.3s;
 }
-/* the news of a phone stands up there, and would lie over the name */
-[data-device='touch'] #hud.telling #target.high p {
+/* something lies over its name, or the big name of a place over all of it, see hud/markers.js */
+#target.covered p,
+#target.under,
+#talk.covered {
   opacity: 0;
 }
-/* the names of your company stand below it */
+/* something else stands below it */
 #target.over p {
   top: auto;
   bottom: 14px;
