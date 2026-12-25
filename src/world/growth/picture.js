@@ -37,15 +37,16 @@ void main(){
   vec3 N=X*n.x+up*n.y+Z*n.z;
   // a thread and a ball are turned to the eye, and never thinner than a pixel can show
   bool isThread=part>2.5&&part<3.5,isBall=part>4.5&&part<5.5||part>20.5&&part<21.5;
-  if(isThread){vec3 e=normalize(cross(mat3(modelViewMatrix)*N,m.xyz)+1e-6);m.xyz+=e*aK.z*max(aL.x*size,-m.z*.0005);}
+  vec3 facing=normalize(-m.xyz);
+  if(isThread){vec3 e=normalize(cross(mat3(modelViewMatrix)*N,m.xyz)+1e-6);m.xyz+=e*aK.z*max(aL.x*size,-m.z*.0005);facing+=e*aK.z*1.2;} // as round as a stem
   if(isBall)m.xyz+=vec3(aK.yz,.5)*max(aL.x*size,-m.z*.0009);
-  if(isThread||isBall)N=-m.xyz*mat3(modelViewMatrix);
+  if(isThread||isBall)N=facing*mat3(modelViewMatrix);
   gl_Position=projectionMatrix*m;
   vE=-m.xyz*mat3(viewMatrix);vN=mat3(modelMatrix)*N;vK=vec4(part,aK.yz,aL.y);vL=vec3(isThread||isBall?1.:aL.x,aL.z,own);
   // a song climbs from the root to the tips: a flash, and a glow that stays for a while
   float t=song.y-y*.30,late=max(t,0.);
   vF=vec2(song.x*(smoothstep(-.14,.02,t)*exp(-late*3.4)*2.1+smoothstep(-.05,.35,t)*exp(-late*.55)*.42)+song.z*.32,uWet[crop]);
-  float night=1.-smoothstep(-.12,.16,dot(P,uSunHere));
+  float night=uWet[crop]>1.5?1.:1.-smoothstep(-.12,.16,dot(P,uSunHere));
   vS=vec4(stand.w,night,song.w,uRest[crop]);vAir=texelFetch(uAirs,at,0);
   int tone=crop*${TONES};float hue=b.y;
   vStem=uTones[tone];vLeaf=mix(uTones[tone+1],uTones[tone+2],hue)*(.8+.4*own);vLight=mix(uTones[tone+3],uTones[tone+4],step(.68,own));
@@ -112,7 +113,7 @@ export function createPicture({ roots, parent, most }) {
     ...roots.uniforms,
     uTones: { value: Array.from({ length: CROPS * TONES }, () => v3()) },
     uRest: { value: new Array(CROPS).fill(1) }, // how much each crop shines by itself at night
-    uWet: { value: new Array(CROPS).fill(0) }, // 1: it lives in a sea
+    uWet: { value: new Array(CROPS).fill(0) }, // 1: it lives in a sea, 2: under ice, where it is always night
   };
   const material = createMaterial({ side: THREE.DoubleSide, uniforms, vs: VERTEX, fs: FRAGMENT });
   /** the three meshes of each kind, by FINE @type {Map<import('./kinds.js').Kind, THREE.Mesh[]>} */
@@ -157,7 +158,7 @@ export function createPicture({ roots, parent, most }) {
       const { value: ink } = body.uniforms.uInk;
       crops.forEach(({ kind, tones, glows = 1 }, i) => {
         uniforms.uRest.value[i] = glows;
-        uniforms.uWet.value[i] = kind.wet ? 1 : 0;
+        uniforms.uWet.value[i] = kind.wet ? (body.ice ? 2 : 1) : 0;
         tones.forEach((tone, k) => uniforms.uTones.value[i * TONES + k].copy(colourOf(tone, ink)));
       });
     },

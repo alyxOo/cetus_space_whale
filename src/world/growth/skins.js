@@ -64,9 +64,9 @@ const SKINS = {
     float heat=(1.25-u)*(.65+.7*ash)*(.82+.18*sin(uT*1.7+phase*30.));alb=stem*(.35+.5*ash);rough=.45;gloss=.5;
     lit=outside>.5?edge*.55*lamp+crack*.16:heat*1.5*lamp+edge*.4;tone=mix(leaf*1.6,light,clamp(outside>.5?.35:heat*.9,0.,1.));song=outside>.5?edge*1.5+crack*1.3+.1:1.6;`,
   flesh: `
-    float skin=VOL(vec3(u*2.1,v*2.,phase*7.)).g;alb=mix(stem,leaf,clamp(u*1.2,0.,1.))*(.6+.7*skin);rough=.32;gloss=.8;soft=.9;lit=lamp*(.18+.25*skin);song=.25+lamp*1.1;`,
+    float skin=VOL(vec3(u*2.1,v*2.,phase*7.)).g;alb=mix(stem,leaf,clamp(u*1.2,0.,1.))*(.6+.7*skin);rough=.32;gloss=.8;soft=.9;lit=lamp*(.18+.25*skin);song=.07+.16*skin+lamp*1.2;`,
   cap: `
-    u=clamp(u,0.,1.);vec2 at=vec2(cos(v*6.2832),sin(v*6.2832))*u;float skin=VOL(vec3(at.x,phase*5.,at.y)*1.1).g,spot=smoothstep(.60,.68,VOL(vec3(at.x*1.9,phase*9.+u*.4,at.y*1.9)).g),rim=smoothstep(.90,1.,u);
+    u=clamp(u,0.,1.);vec2 at=vec2(cos(v*6.2832),sin(v*6.2832))*u;float skin=VOL(vec3(at.x,phase*5.,at.y)*1.1).g,spot=smoothstep(.57,.63,VOL(vec3(at.x*.62,phase*9.+u*.2,at.y*.62)).g),rim=smoothstep(.90,1.,u);
     alb=mix(stem*(.4+.7*skin),leaf,.35*u);rough=.34;gloss=.9;soft=.35;lit=spot*.55*(1.-u*.4)+rim*.8;song=.08+spot*1.8+rim*1.7;`,
   gills: `
     float gill=.5+.5*cos(v*238.76);alb=leaf*(.35+.5*gill);rough=.7;gloss=.15;soft=.6;lit=(.22+.7*gill)*(.35+.65*clamp(u,0.,1.))*(.8+.2*sin(uT*.9+phase*25.));song=.5+1.3*gill;`,

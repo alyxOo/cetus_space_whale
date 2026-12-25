@@ -1,11 +1,12 @@
 // Which plants are in the picture, and how finely each of them is drawn: closer ones with more corners. Whatever lies behind you is left out.
 import { Quaternion } from 'three';
-import { PI, sqrt, tan, v3 } from '../../core/math.js';
+import { max, PI, sqrt, tan, v3 } from '../../core/math.js';
 import { NUMBERS } from './beds.js';
 import { FINE } from './shape.js';
 
 // So many times its own height away a plant is still drawn with its finest shape, and with the next ones
 const FARTHEST = { closest: 1.25, near: 3.1, middle: 8 };
+const SMALL = 3.6; // units. What is smaller counts as that large, because somebody may nearly touch it
 const SLACK = 0.09; // how much wider than the picture it looks, because the camera turns before the picture is drawn
 const TURNS = 1.6; // and so many times as far as it has turned since the last one
 
@@ -62,7 +63,7 @@ export function createSight({ beds, picture, camera, fineness }) {
             const z = plants[i + 2] * ground - here.z;
             // each of them changes its shape a little sooner or later than its neighbours, so that no line runs over the land when you come closer
             const own = 0.7 + 0.6 * (plants[i + 6] % 1);
-            const fine = fineAt(((x * x + y * y + z * z) * finely * own) / plants[i + 3] ** 2);
+            const fine = fineAt(((x * x + y * y + z * z) * finely * own) / max(SMALL, plants[i + 3]) ** 2);
             ids[fine][counts[fine]++] = id;
           }
         }

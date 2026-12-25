@@ -1,6 +1,6 @@
 // What plants let go of when somebody brushes past or a song runs over them: small lights that rise, drift with the wind and go out. By night a few of them are
 // always on their way.
-import { floor, max, min, smoothstep, sqrt, v3 } from '../../core/math.js';
+import { floor, max, min, sqrt, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 import { byTier, shared } from '../../render/stage.js';
 import { createPool } from '../effects/pool.js';
@@ -71,8 +71,8 @@ export function createSpores(parent) {
 
   const taken = v3(); // the way of the animal, in space
   /** Whoever swims through leaves takes some of their light along */
-  function brush(scene, dt) {
-    const { body, crops, beds, animal } = scene;
+  function brush(around, dt) {
+    const { body, crops, beds, animal } = around;
     const { at, velocity, size } = animal;
     const high = at.length();
     const reach = BRUSHED.reach * size;
@@ -87,7 +87,7 @@ export function createSpores(parent) {
       for (let i = first * NUMBERS; i < (first + count) * NUMBERS; i += NUMBERS) {
         const own = beds.plants[i + 3];
         if (above > own + reach || farFrom(place.fromArray(beds.plants, i)) > own * wide + reach) continue;
-        for (let n = times(passed * BRUSHED.each * max(1, own * 0.25)); n > 0; n--) letGo(scene, i, taken);
+        for (let n = times(passed * BRUSHED.each * max(1, own * 0.25)); n > 0; n--) letGo(around, i, taken);
       }
     }
   }
@@ -97,13 +97,13 @@ export function createSpores(parent) {
     /**
      * @param {number} dt
      * @param {{ body: import('../bodies/record.js').Body, crops: import('./grounds.js').Crop[], hidden: boolean[], beds: import('./beds.js').Beds,
-     *   here: import('three').Vector3, sun: import('three').Vector3, animal: { at: import('three').Vector3, velocity: import('three').Vector3, size: number } | null,
-     *   waves: ReturnType<typeof import('../bodies/waves.js').createWaves> }} around  here: the eye, sun: its direction. Both and the animal in the space of the world
+     *   here: import('three').Vector3, night: number, animal: { at: import('three').Vector3, velocity: import('three').Vector3, size: number } | null,
+     *   waves: ReturnType<typeof import('../bodies/waves.js').createWaves> }} around  here: the eye, and like the animal in the
+     *   space of the world. night: 1 if it is dark there
      */
     update(dt, around) {
-      const { body, beds, hidden, here, sun, animal, waves } = around;
+      const { body, beds, hidden, here, night, animal, waves } = around;
       pool.mesh.visible = true;
-      const distance = here.length();
       near.length = 0;
       for (const bed of beds.list) {
         if (!bed.count || hidden[bed.crop]) continue;
@@ -112,21 +112,19 @@ export function createSpores(parent) {
       }
       if (!near.length) return;
       left = min(most * 0.1, left + (dt * most) / LASTS[1]);
-      const night = 1 - smoothstep(-0.12, 0.16, here.dot(sun) / distance);
-      const scene = { ...around, night };
       const anybody = () => {
         const { first, count } = chance.pick(near);
         return (first + floor(chance() * count)) * NUMBERS;
       };
       idle += dt * IDLE * night;
-      for (; idle > 1; idle--) letGo(scene, anybody());
+      for (; idle > 1; idle--) letGo(around, anybody());
       if (waves.uniforms.uSongs.value)
         for (let k = 0; k < SUNG.plants; k++) {
           const i = anybody();
           body.own.outward(place.fromArray(beds.plants, i)).multiplyScalar(body.radius).add(body.position);
-          for (let n = times(waves.at(place) * SUNG.each * dt); n > 0; n--) letGo(scene, i);
+          for (let n = times(waves.at(place) * SUNG.each * dt); n > 0; n--) letGo(around, i);
         }
-      if (animal) brush(scene, dt);
+      if (animal) brush(around, dt);
       if (isNew) pool.changed();
       isNew = false;
     },

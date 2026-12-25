@@ -2,7 +2,7 @@
 // is close enough and puts together what stands in growth/.
 import { Group, Quaternion } from 'three';
 import { now } from '../core/clock.js';
-import { max, v3 } from '../core/math.js';
+import { max, smoothstep, v3 } from '../core/math.js';
 import { appear, hideAway } from '../render/appear.js';
 import { byTier, camera, shared } from '../render/stage.js';
 import { answersTo } from './growth/answers.js';
@@ -45,6 +45,7 @@ export function createGrowth({ bodies, waves, parent }) {
   let crops = [];
   /** by crop: the surface of a sea lies between the eye and them @type {boolean[]} */
   let hidden = [];
+  let night = 0; // 1: it is dark where the eye is. Under a shell of ice it always is
   const back = new Quaternion();
   const here = v3();
   const up = v3();
@@ -73,6 +74,7 @@ export function createGrowth({ bodies, waves, parent }) {
     here.subVectors(eye, body.position).applyQuaternion(back);
     sun.subVectors(shared.uSunP.value, body.position).normalize().applyQuaternion(back);
     const isUnder = here.length() - body.radius < surfaceOf(body, up.copy(here).normalize());
+    night = isUnder && body.ice ? 1 : 1 - smoothstep(-0.12, 0.16, up.dot(sun));
     crops.forEach(({ kind }, i) => (hidden[i] = isUnder === !kind.wet));
     if (!swimmer) return;
     animal.at.subVectors(swimmer.position, body.position).applyQuaternion(back);
@@ -113,7 +115,7 @@ export function createGrowth({ bodies, waves, parent }) {
       roots.update(dt, { group: ground, here, sun, animal: swimmer ? animal : null, vents });
       shade.draw(here, hidden);
       sight.choose({ body, crops, hidden, here });
-      spores.update(dt, { body, crops, hidden, beds, here, sun, animal: swimmer ? animal : null, waves });
+      spores.update(dt, { body, crops, hidden, beds, here, night, animal: swimmer ? animal : null, waves });
     },
     /** which plants are heard when a song runs over the ground, see growth/answers.js @param {import('three').Vector3} from */
     answers: (from, ring) => (body ? answersTo({ beds, body, crops, hidden }, from, ring) : []),

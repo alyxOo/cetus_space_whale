@@ -204,12 +204,14 @@ export function lantern(/** @type {Shape} */ s) {
       const r = long * 0.62 * sin(a) * (1 + 0.035 * Math.abs(cos(v * Math.PI * 9)));
       return add3(top, [cos(v * TAU) * r, -long * (0.55 - 0.55 * cos(a)), sin(v * TAU) * r]);
     };
-    s.sheet(
-      paper,
-      s.pick([9, 27], [6, 14], [3, 8], [2, 5]),
-      (u) => ({ part: PART.paper, flex, phase, lamp: 1, shade: 0.6 + 0.4 * u }),
-      true,
-    );
+    if (!s.fine) s.ball(add3(top, [0, -1, 0], long * 0.55), long * 0.58, { flex, phase, lamp: 0.62 });
+    else
+      s.sheet(
+        paper,
+        s.pick([9, 27], [6, 16], [4, 11], null),
+        (u) => ({ part: PART.paper, flex, phase, lamp: 1, shade: 0.6 + 0.4 * u }),
+        true,
+      );
     if (s.fine > 1) {
       const low = add3(top, [0, -1, 0], long * 1.1);
       s.thread(
