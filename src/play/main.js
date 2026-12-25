@@ -241,11 +241,13 @@ function finale() {
   state.mode = 'finale';
   hud.show(false);
   g.view.startFinale();
+  audio.inCloud(false); // the camera leaves the sea or the cloud that you may be in
   audio.mood('finale');
   later(8.4, () => state.mode === 'finale' && menus.show('finale'));
 }
 function goOn() {
   state.mode = 'play';
+  if (g.flight.under) audio[(g.flight.sea?.stuff ?? 'gas') === 'gas' ? 'inCloud' : 'inSea'](true);
   g.view.glide(3.5);
   hud.show(true);
   menus.hide();

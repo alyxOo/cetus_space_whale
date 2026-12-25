@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { Vector3 } from 'three';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
-import { drawNext, events, game, hands, menus, pictures, placeOf, putOver, run } from './whole.mjs';
+import { drawNext, events, game, hands, menus, pictures, placeOf, putOver, run, sound } from './whole.mjs';
 
 const { state, logbook } = game;
 for (const species of SPECIES_IDS) logbook.animals[species] = 9; // nobody comes by with whom the autopilot would rather talk
@@ -92,5 +92,20 @@ test('beside the settings a pause shows whatever gets ready after other graphics
   drawNext();
   assert.equal(pictures.drawn, drawn + 1, 'nothing moves any more');
   game.pause(false);
+  game.leave();
+});
+
+test('the finale is heard in the open, also if you are in a cloud, and whoever swims on in there hears it dull again', async () => {
+  await game.start({ voyage: 'cetus' });
+  const { flight, world } = game.parts;
+  const [{ position }] = world.clouds;
+  flight.put(position.clone(), position.clone().add(new Vector3(100, 0, 0)));
+  run(2);
+  assert.ok(sound.isMuffled && flight.under);
+  game.finale();
+  run(0.2);
+  assert.ok(flight.under && !sound.isMuffled, 'the camera is far away from the cloud');
+  game.goOn();
+  assert.ok(sound.isMuffled);
   game.leave();
 });
