@@ -3,9 +3,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, Vector3 } from 'three';
+import { createRandom } from '../src/core/random.js';
 import { at, openWorld, R } from './card.mjs';
 
+const { camera } = await import('../src/render/stage.js');
 const { attend, createGroup, createScene, lift, settle, updateGroup } = await import('../src/life/groups.js');
+const { createVoices } = await import('../src/life/life/voices.js');
 const { createShoals } = await import('../src/life/shoals.js');
 const { createGhost, spinBody } = await import('../src/life/steering.js');
 const { createSwarms } = await import('../src/world/swarms.js');
@@ -209,4 +212,19 @@ test('a calf is never in the floor on which its mother lies, nor in the ice unde
     assert.ok(where.world.headroom(calf.position, where.body) >= depth - 0.01, `${height}: ${now.toFixed(1)} below the ice`);
     if (height === 40) assert.ok(Math.abs(now - 40) < 1e-6, 'in the open nobody touches it');
   }
+});
+
+test('a calf holds its breath in a sea, as everybody else does', () => {
+  const { scene } = stage(pond);
+  const blows = [];
+  const audio = { blow: () => blows.push('heard') };
+  const effects = { blow: () => blows.push('seen') };
+  const { young } = createVoices({ world: pond.world, scene, groups: [], effects, audio, chance: createRandom(3) });
+  const calf = createGhost('humpback', { scale: 0.35 });
+  scene.follow(DT, calf, null);
+  camera.position.copy(at(30, 0, 0));
+  young.onBreath(Object.assign(calf, { position: at(0, 0, -40) }));
+  assert.deepEqual(blows, [], '40 units below the surface');
+  young.onBreath(Object.assign(calf, { position: at(0, 0, 12) }));
+  assert.deepEqual(blows, ['seen', 'heard']);
 });
