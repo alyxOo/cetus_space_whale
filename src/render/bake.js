@@ -124,6 +124,7 @@ export function startCube(size, code, { uniforms = {}, tiles = 1, faces = [0, 1,
       return job.done;
     },
     dispose() {
+      material.dispose(); // nobody may have waited for the last tile
       target.dispose();
     },
   };

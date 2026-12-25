@@ -1,10 +1,11 @@
-// How the picture is put together, without a graphics card: windows of any size.
+// How the picture is put together, without a graphics card: windows of any size, and surfaces that are painted while you swim.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './bodies.mjs'; // brings a stand-in for the graphics card
 
 const { renderer } = await import('../src/render/stage.js');
 Object.assign(renderer, { setRenderTarget() {}, clear() {}, render() {} });
+const { startCube } = await import('../src/render/bake.js');
 const { drawPicture, dressPicture, resizePictures } = await import('../src/render/post.js');
 
 test('a window may be as small as it likes', () => {
@@ -22,4 +23,15 @@ test('a window may be as small as it likes', () => {
         dressPicture({ smooth: true, glow, shafts, film: true, brightness: 1 });
         assert.doesNotThrow(() => drawPicture({ clouds: [], rush: 0, crisp: 0 }), `${width} x ${height}, glow ${glow}, shafts ${shafts}`);
       }
+});
+
+test('a surface that is given up half painted leaves nothing on the graphics card', () => {
+  const job = startCube(64, 'vec4 paint(vec3 d){return vec4(1.);}', { tiles: 2 });
+  const gone = [];
+  job.material.addEventListener('dispose', () => gone.push('brush'));
+  job.target.addEventListener('dispose', () => gone.push('picture'));
+  assert.equal(job.step(5), false);
+  assert.deepEqual(gone, []);
+  job.dispose();
+  assert.deepEqual(gone, ['brush', 'picture']);
 });
