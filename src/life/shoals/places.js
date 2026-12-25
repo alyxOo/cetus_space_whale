@@ -47,9 +47,11 @@ function isWayOpen({ centre, goal, radius, place: { body } }) {
   for (let i = 1; i <= steps; i++) if (!waterAt(body, p.lerpVectors(centre, goal, i / steps), SEA.margin * radius)) return false;
   return true;
 }
-/** The floor rises and sinks below a school that swims through a sea. Its middle stays between floor and surface */
-export function keepInSea({ isInSea, place, centre, radius }, dt) {
-  const heights = isInSea && place && waterAt(place.body, centre, SEA.margin * radius, 0);
+/** The ground rises and sinks below a school on its way. Its middle stays clear of it, and in a sea below the surface as well */
+export function keepClear({ isInSea, place, centre, radius }, dt) {
+  const { body } = place ?? {};
+  if (!body) return;
+  const heights = isInSea ? waterAt(body, centre, SEA.margin * radius, 0) : [(body.ground?.(centre) ?? 0) + radius, Infinity];
   if (!heights) return;
   const height = q.subVectors(centre, place.position).length() - place.radius;
   centre.addScaledVector(q.normalize(), (clamp(height, ...heights) - height) * share(SEA.rises, dt));

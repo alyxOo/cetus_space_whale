@@ -194,6 +194,28 @@ test('schools live above the hills of a world and not in them', () => {
   shoals.dispose();
 });
 
+test('a stream of fish rises over the hills on its way', () => {
+  // steeper and closer together than its goals are apart
+  const planet = { kind: 'planet', position: new Vector3(), radius: 3600, ground: ({ x, y }) => 130 * Math.sin(x / 80) * Math.cos(y / 90) };
+  const world = { bodies: [planet], clouds: [], altitude: (p, b) => p.length() - b.radius - b.ground(p) };
+  const shoals = createShoals(world, new Group());
+  for (const shoal of shoals.list) shoal.seen = 0; // only their middles
+  const eye = new Vector3(0, 0, 3600 + 150);
+  let looks = 0;
+  for (let i = 0; i < 20 * 400; i++) {
+    shoals.update(1 / 20, eye, []);
+    if (i % 5) continue;
+    for (const { centre, place, kind, shown } of shoals.list) {
+      if (!place || shown < 1) continue;
+      looks++;
+      const high = world.altitude(centre, planet);
+      assert.ok(high > 0, `${kind}: the middle of a school is ${(-high).toFixed(0)} units deep in a hill after ${i / 20} s`);
+    }
+  }
+  assert.ok(looks > 5000, `only ${looks} looks`);
+  shoals.dispose();
+});
+
 for (const kind of KINDS)
   test(`${kind}: nobody touches, nobody gets lost, everybody is somebody`, () => {
     const { shape, speed, size } = HABITS[kind];
