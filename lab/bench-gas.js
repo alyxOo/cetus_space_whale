@@ -25,11 +25,30 @@ const u = fresh.uniforms;
 u.uMain.value = far;
 u.uSteps.value = steps;
 const before = new THREE.ShaderMaterial({
-  vertexShader: old.vs, fragmentShader: old.fs, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+  vertexShader: old.vs,
+  fragmentShader: old.fs,
+  depthTest: false,
+  depthWrite: false,
+  blending: THREE.NoBlending,
   uniforms: {
-    uMain: { value: far }, uCam: u.uCam, uRt: u.uRt, uUp: u.uUp, uFw: u.uFw, uTan: u.uTan, uSteps: { value: steps },
-    uN: { value: Array.from({ length: N }, () => new THREE.Vector4()) }, uNs: vecs(), uNa: vecs(), uNb: vecs(), uCount: { value: 1 },
-    uKind: { value: new Array(N).fill(0) }, uHole: { value: new THREE.Vector4() }, uPlumeSteps: { value: 16 }, ...plumeUniforms, ...shared, ...SEA,
+    uMain: { value: far },
+    uCam: u.uCam,
+    uRt: u.uRt,
+    uUp: u.uUp,
+    uFw: u.uFw,
+    uTan: u.uTan,
+    uSteps: { value: steps },
+    uN: { value: Array.from({ length: N }, () => new THREE.Vector4()) },
+    uNs: vecs(),
+    uNa: vecs(),
+    uNb: vecs(),
+    uCount: { value: 1 },
+    uKind: { value: new Array(N).fill(0) },
+    uHole: { value: new THREE.Vector4() },
+    uPlumeSteps: { value: 16 },
+    ...plumeUniforms,
+    ...shared,
+    ...SEA,
   },
 });
 const gl = renderer.getContext();
@@ -45,15 +64,24 @@ const time = (material) => {
 };
 const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1];
 const rounds = +(options.rounds ?? 9);
-const away = v3().subVectors(position, voyage.sun.position).setY(0).normalize().applyAxisAngle(v3(0, 1, 0), 0.6);
-for (const [name, dist] of [['far', 4], ['close', 1.25], ['inside', 0.35]]) {
+const away = v3()
+  .subVectors(position, voyage.sun.position)
+  .setY(0)
+  .normalize()
+  .applyAxisAngle(v3(0, 1, 0), 0.6);
+for (const [name, dist] of [
+  ['far', 4],
+  ['close', 1.25],
+  ['inside', 0.35],
+]) {
   camera.position.copy(position).addScaledVector(away, R * dist);
   camera.lookAt(position);
   camera.fov = 56;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
-  const e = camera.matrixWorld.elements, p = camera.projectionMatrix.elements;
+  const e = camera.matrixWorld.elements,
+    p = camera.projectionMatrix.elements;
   u.uCam.value.copy(camera.position);
   u.uRt.value.set(e[0], e[1], e[2]);
   u.uUp.value.set(e[4], e[5], e[6]);

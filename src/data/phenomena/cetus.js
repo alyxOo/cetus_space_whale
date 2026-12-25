@@ -1,6 +1,7 @@
 // The landmarks of the voyage through Cetus. Those that really stand in this part of the sky are at their real right ascension and declination.
-import { place } from '../constellation.js';
-import { grownLandmark, spot } from '../map.js';
+import { place, STARS } from '../constellation.js';
+import { between, grownLandmark, spot } from '../map.js';
+import { NEBULAE, nebula } from '../nebulae.js';
 import { SPREAD } from '../scale.js';
 import { KINDS } from './kinds.js';
 
@@ -112,4 +113,89 @@ const LANDMARKS = [
   { ...KINDS.meteors, id: 'meteors', name: 'A meteor shower' },
 ];
 
-export const CETUS_LANDMARKS = LANDMARKS.map(grownLandmark);
+const { diphda, tauCeti, batenKaitos, mira, kaffaljidhma, menkar } = STARS;
+/** those of the way to the finale lie beside that way or right on it. The first one is what you see behind the title, to the left of the sun */
+const INVENTED = [
+  {
+    gas: 'pillars',
+    id: 'pillars',
+    name: 'The burning pillars',
+    position: between(diphda.at, tauCeti.at, 0.31, [0, 1500, 2300]),
+    radius: 3000,
+  },
+  {
+    gas: 'silk',
+    id: 'silk',
+    name: 'The blue silk',
+    position: between(diphda.at, tauCeti.at, 0.72, [500, -600, 1000]),
+    radius: 2500,
+    stretch: [1.2, 0.8, 1],
+  },
+  {
+    gas: 'dark',
+    id: 'blackWhale',
+    name: 'The black whale',
+    position: between(tauCeti.at, batenKaitos.at, 0.47, [-700, 200, 0]),
+    radius: 2300,
+    stretch: [1.55, 0.85, 1],
+  },
+  {
+    gas: 'hourglass',
+    id: 'hourglass',
+    name: 'The hourglass',
+    position: between(mira.at, kaffaljidhma.at, 0.52, [1100, -400, 500]),
+    radius: 2700,
+    facts: [...NEBULAE.hourglass.facts, 'One day Mira, right beside it, will throw off its gas as well.'],
+  },
+  {
+    gas: 'bubble',
+    id: 'bubble',
+    name: 'The great bubble',
+    position: between(kaffaljidhma.at, menkar.at, 0.4, [-900, 300, 1300]),
+    radius: 2200,
+  },
+  {
+    gas: 'dark',
+    id: 'inkCloud',
+    name: 'The ink cloud',
+    position: place(37.6, -7.9, 2700), // on the way from Epsilon Ceti to Mira
+    radius: 2200,
+    stretch: [0.9, 1.15, 0.9],
+    look: { seed: [0.21, 0.66, 0.08] },
+  },
+].map((entry) =>
+  nebula({ ...entry, facts: [...(entry.facts ?? NEBULAE[entry.gas].facts), 'This cloud is invented, but there are many like it.'] }),
+);
+
+/** and these two really stand in the Whale */
+const REAL = [
+  nebula({
+    gas: 'web',
+    id: 'cetusArc',
+    name: 'The Cetus Arc',
+    position: place(28.6, -5.2, -400), // the loop runs right through the figure. Here stands a piece of it
+    radius: 2800,
+    facts: [
+      'A giant loop that was found with radio telescopes. It is 92 degrees wide, and a part of it runs through the Whale.',
+      'It is probably the shell of a very old supernova, only about 300 light-years away.',
+      'Here and there its gas glows in faint threads, as in the Veil Nebula. Such a shell is so thin that you only see it where you look along it.',
+    ],
+  }),
+  nebula({
+    gas: 'rings',
+    id: 'skull',
+    name: 'The Skull Nebula',
+    position: place(11.76, -11.87, -1600),
+    radius: 2600,
+    stretch: [1, 1.12, 0.94],
+    facts: [
+      'The shells of a dying star, about 1,600 light-years away. In catalogues it is called NGC 246.',
+      'Three stars belong together in its heart. No nebula of this kind was known to have so many before.',
+      'The red light in it comes from hydrogen, the pale blue one from oxygen.',
+      'William Herschel found it in 1785.',
+    ],
+  }),
+];
+
+/** The nebulae come last, because how the others look depends on their numbers in this list @type {import('../phenomena.js').Landmark[]} */
+export const CETUS_LANDMARKS = [...LANDMARKS.map(grownLandmark), ...INVENTED, ...REAL];

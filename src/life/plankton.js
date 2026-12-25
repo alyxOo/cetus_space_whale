@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { damp, max, smoothstep } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 import { withinBox } from '../render/box.js';
-import { add, createMaterial, GLOW, instanced, quad } from '../render/material.js';
+import { add, createMaterial, LAMP, instanced, quad } from '../render/material.js';
 import { byTier } from '../render/stage.js';
 
 const BODIES = 6;
@@ -29,7 +29,7 @@ export function createPlankton(parent) {
     new THREE.Mesh(
       g,
       createMaterial({
-        ...GLOW,
+        ...LAMP,
         uniforms,
         vs: `attribute vec4 aP;uniform vec4 uBody[${BODIES}],uAxis[${BODIES}];uniform float uStir[${BODIES}],uMuch;uniform vec3 uEye;varying vec2 vQ;varying vec3 vC;
         void main(){vec3 p=mod(aP.xyz-uEye+${BOX / 2}.,${BOX}.)-${BOX / 2}.+vec3(sin(uT*.5+aP.w*40.),sin(uT*.4+aP.w*70.),cos(uT*.45+aP.w*90.))*.5;

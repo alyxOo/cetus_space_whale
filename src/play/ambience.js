@@ -9,6 +9,7 @@ import { camera } from '../render/stage.js';
 const VOICES = { galaxy: 'blackhole', pulsar: 'pulsar' };
 /** and worlds, by their kind or by their ground, see world/surfaces/ */
 const SOUNDS = { star: 'star', giant: 'wind', ice: 'ice', heart: 'ice' };
+const HEARD = 0.6; // radii from its edge inward: from there on a nebula is heard in full. Each kind has a hum of its own, see audio/sounds/nebulae.js
 const CARRIES = 4.5; // so many of its own heights away a geyser is still heard
 const LIFT = 0.8; // how much faster you are once it has thrown you up, see flight.boost
 const TREMBLES = 0.5; // and the ground shakes you from so close on, 1 is right at it
@@ -76,9 +77,10 @@ export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
         if (voice) audio.near(voice, close, pan(near.position));
       }
       const landmark = phenomena.nearest?.(p);
-      const kind = VOICES[landmark?.phenomenon.kind];
+      const { kind: sort, gas, radius } = landmark?.phenomenon ?? {};
+      const kind = gas ?? VOICES[sort];
       if (kind) {
-        const close = 1 - landmark.distance / (landmark.phenomenon.radius * 1.3);
+        const close = gas ? -landmark.distance / (radius * HEARD) : 1 - landmark.distance / (radius * 1.3);
         if (close > 0) audio.near(kind, close, pan(landmark.phenomenon.position));
       }
       calm += dt;

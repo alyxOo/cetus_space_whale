@@ -26,7 +26,12 @@ function piecesOf(name) {
   return words.map(({ value, loc }) => [`${name}, line ${loc.start.line}`, value.replace(/^['"`}]|(['"`]|\$\{)$/g, '')]);
 }
 const pieces = readdirSync(new URL('../src/data/texts/', import.meta.url)).flatMap(piecesOf);
-const landmarks = [...Object.values(PHENOMENA).flat(), ...VISITORS, ...COMPANIONS];
+const landmarks = [
+  ...Object.values(PHENOMENA).flat(),
+  ...VISITORS,
+  ...COMPANIONS,
+  ...[1, 2, 3].flatMap((seed) => createEndless(seed).clouds),
+];
 const worlds = Object.values(VOYAGES).flatMap((voyage) => voyage.bodies);
 const all = [
   ...linesOf(texts, 'texts'),

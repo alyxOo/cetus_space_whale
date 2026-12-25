@@ -2,8 +2,11 @@
 import { clamp, exp, floor, min } from '../../core/math.js';
 import { hertz } from '../music/notation.js';
 import { clicks, DEEP, rush, tone } from '../synth.js';
+import { NEBULAE_HUM } from './nebulae.js';
+import { ringing } from './ringing.js';
 
 /** @typedef {import('../engine.js').Engine} Engine */
+/** @typedef {import('./ringing.js').Ringing} Ringing */
 
 /** Ice that cracks: in a sheet of ice high notes run ahead of the low ones, so every crack falls like a drop of light */
 function paintIce(strip, random) {
@@ -48,25 +51,13 @@ function paintTick(strip) {
   );
 }
 
-/** @typedef {{ note: number, pitch: AudioParam }} Ringing a tone that goes on for ever, and about which note it should be */
-
-/**
- * thin tones that swell and fade, each of them in its own time. tones: [note, how many times a second]
- * @returns {Ringing[]}
- */
-const ringing = ({ gain, swing }, to, loud, tones) =>
-  tones.map(([note, beat]) => {
-    const level = gain(loud, to);
-    swing(beat, gain(loud * 0.92, level.gain));
-    return { note, pitch: swing(hertz(note), level).frequency };
-  });
-
 /**
  * The places that hum. level: how loud it is when you are right there. build: puts the sound together and sends it to a node, `painted` is the shelf. What rings
  * in it is given back, and near() keeps that in tune with the music
  * @type {Record<string, { level: number, build: (engine: Engine, to: AudioNode, painted: ReturnType<typeof import('./shelf.js').createShelf>) => void | Ringing[] }>}
  */
 const HUMS = {
+  ...NEBULAE_HUM,
   /** the lowest, slowest sound of all, with a voice in it that is none */
   blackhole: {
     level: 0.17,

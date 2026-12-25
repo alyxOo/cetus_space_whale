@@ -1,5 +1,6 @@
 // Everything that the world around you can sound like, each in the situation in which it is loudest while one plays. test/loudness.test.mjs measures all of it in
 // Node, lab/audio-loudness.js with the sound card of a browser.
+import { NEBULAE } from '../src/data/nebulae.js';
 import { SPECIES } from '../src/data/species.js';
 
 /**
@@ -144,7 +145,8 @@ add('crowd', 'through the ice beside a geyser that erupts, while a school leaps'
 ]);
 
 /* ---------- places ---------- */
-for (const place of ['blackhole', 'wind', 'ice', 'star', 'geyser', 'volcano', 'whirl', 'sparks', 'pulsar'])
+const HUMMING = ['blackhole', 'wind', 'ice', 'star', 'geyser', 'volcano', 'whirl', 'sparks', 'pulsar', ...Object.keys(NEBULAE)];
+for (const place of HUMMING)
   add(
     'lasts',
     `right at a place that hums: ${place}`,

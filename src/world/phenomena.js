@@ -19,13 +19,13 @@ function build(entry, number, { seed, world }) {
   const thing = maker(entry, { random: createRandom(seed * 131 + number * 977 + 5), world });
   const grains = [];
   thing.group.traverse((part) => part.userData.onlyNear && grains.push(part));
-  const { id, name, kind, radius, scale, todo, facts } = entry;
-  return { id, name, kind, radius, scale, todo, facts, position: thing.position ?? entry.position, thing, grains };
+  const { id, name, kind, gas, radius, scale, todo, facts } = entry;
+  return { id, name, kind, gas, radius, scale, todo, facts, position: thing.position ?? entry.position, thing, grains };
 }
 
 export function createPhenomena(voyage, world) {
   const seed = voyage.seed ?? 1;
-  const entries = PHENOMENA[voyage.id] ?? inventLandmarks(seed, world);
+  const entries = PHENOMENA[voyage.id] ?? [...inventLandmarks(seed, world), ...voyage.clouds];
   const list = entries.map((entry, i) => build(entry, i, { seed, world })).filter(Boolean);
   const galaxy = list.find(({ thing }) => thing.hides); // no sky has two of them
   const handlers = [];

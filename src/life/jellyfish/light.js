@@ -1,7 +1,7 @@
 // The light of drifters. It is added to what is behind it, it answers a sound, and it goes out in the distance.
 import * as THREE from 'three';
 import { FLIGHT } from '../../config.js';
-import { createMaterial, GLOW } from '../../render/material.js';
+import { createMaterial, LAMP } from '../../render/material.js';
 
 const SOUNDS = 4; // so many may be on their way at the same time. A long song is one after the other, and those far away still wait for the first
 /** the last sounds that they heard: where each of them left and when, and how strong it was. All drifters share these uniforms */
@@ -50,7 +50,7 @@ const fragment = (glow) => `
 export function createLight(geometry, { vs, glow, uniforms }) {
   const uEye = { value: new THREE.Vector3() };
   const material = createMaterial({
-    ...GLOW,
+    ...LAMP,
     side: THREE.DoubleSide,
     uniforms: { ...uniforms, uEye },
     vs: `uniform vec3 uEye;${ANSWER}${vs}`,

@@ -3,6 +3,7 @@
 // counted in its radius, r is how far it is from its middle, and n are the four noises there.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat, Vector4 } from 'three';
 import { abs, clamp, linear, max, min, smoothstep, sqrt, v3 } from '../core/math.js';
+import { BEFORE_DARK } from './material.js';
 import { noiseAt } from './noise.js';
 
 /** @typedef {import('../data/nebulae.js').Nebula} Nebula */
@@ -15,7 +16,7 @@ const FULLEST = 1.5; // so much gas a lump has at most
 const NO_DUST = { from: -9, grows: 0, lumps: [0, 0, 0, 0], reach: 1, sharp: 1, opaque: 0, skin: 0, rim: '#000000', burns: 0 };
 
 /* ================= the numbers of each nebula ================= */
-/** a row of the table for each nebula, with four numbers in each of these columns. The shader takes them in the same order */
+/** a row of the table for each nebula, with four numbers in each of these columns. The shader reads them by the same names @type {Record<string, (look: any) => number[]>} */
 const COLUMNS = {
   gAxis: ({ axis, comb = 0 }) => [...axis, comb],
   gSeed: ({ seed, rays = 0 }) => [...seed, rays],
@@ -59,6 +60,7 @@ function read(nebula) {
 /* ================= the shader ================= */
 const table = new DataTexture(new Float32Array(WIDE * MOST * 4), WIDE, MOST, RGBAFormat, FloatType);
 table.minFilter = table.magFilter = NearestFilter;
+const from = v3();
 const list = () => ({ value: Array.from({ length: MOST }, () => new Vector4()) });
 export const gasUniforms = {
   uGasCount: { value: 0 },
@@ -67,7 +69,25 @@ export const gasUniforms = {
   uGasLook: { value: table },
 };
 
-const from = v3();
+/**
+ * Dust hides whatever lies behind it, and so it would also swallow every light before it, because light leaves no distance in the picture. So the shaders of small
+ * lights ask whether a dark nebula lies behind them, see LAMP in material.js. It is the closest one that is meant. Call this before the world is drawn
+ * @param {Nebula[]} clouds @param {import('three').PerspectiveCamera} camera @param {{ width: number, height: number }} picture
+ */
+export function lightBefore(clouds, camera, { width, height }) {
+  let least = Infinity;
+  BEFORE_DARK.uDark.value.set(0, 0, 0, 2); // nothing lies in a direction whose cosine is 2
+  for (const { look, position, radius } of clouds) {
+    const far = from.copy(position).applyMatrix4(camera.matrixWorldInverse).length();
+    if (!look.dust?.isBehind || far > least) continue;
+    least = far;
+    from.divideScalar(far || 1);
+    BEFORE_DARK.uDark.value.set(from.x, from.y, from.z, far > radius ? sqrt(1 - (radius / far) ** 2) : -1);
+  }
+  const { elements: e } = camera.projectionMatrix;
+  BEFORE_DARK.uLens.value.set(2 / (e[0] * width), 2 / (e[5] * height), (1 - e[8]) / e[0], (1 - e[9]) / e[5]);
+}
+
 let shown = null;
 /** @param {Nebula[]} clouds @param {import('three').Vector3} eye */
 export function showClouds(clouds, eye) {
@@ -90,68 +110,122 @@ export function showClouds(clouds, eye) {
 }
 
 /**
- * GLSL: clouds(rd, far, j, hole, left, C, T) goes along a ray from the eye until `far` units away. j: 0 to 1, where the first step ends. Farther away than `hole`
- * only the share `left` of it is seen. It adds the light to C and takes from T what does not come through.
- * There are only a few steps, longer than a thread or an edge is wide. So each step asks for what lies on the whole way from its beginning to its end, as if
- * everything changed evenly in between, and not only for one place
+ * GLSL. takeGas(row) reads the numbers of a nebula, and gasAt(q) is the function below: how thick it is at q, seen from its middle and counted in its radius.
+ * The others are the parts of that formula
  */
-export const GAS = `
-uniform int uGasCount;uniform vec4 uGasAt[${MOST}],uGasLong[${MOST}];uniform sampler2D uGasLook;
+export const GAS_AT = `
+uniform sampler2D uGasLook;
 vec4 ${NAMES.join()};
-void takeGas(int row){${NAMES.map((name, i) => `${name}=texelFetch(uGasLook,ivec2(${i},row),0);`).join('')}}
+void takeGas(int row){
+  ${NAMES.map((name, i) => `${name}=texelFetch(uGasLook,ivec2(${i},row),0);`).join('\n  ')}
+}
 // how far it is from the heart. In an hourglass its wall is at 1
-float gasFar(vec3 x){float h=dot(x,gAxis.xyz);h*=h;return sqrt(max(dot(x,x)-gForm.x*h,0.)/(gForm.y+gForm.z*h));}
+float gasFar(vec3 x){
+  float h=dot(x,gAxis.xyz);
+  h*=h;
+  return sqrt(max(dot(x,x)-gForm.x*h,0.)/(gForm.y+gForm.z*h));
+}
 vec4 gasNoise(vec3 x){
   vec3 p=x-gAxis.xyz*(dot(x,gAxis.xyz)*gAxis.w),v=p/max(length(x),${RAYS}),w=mix(p,v,max(gSeed.w-1.,0.));
   vec2 a=VOL(mix(p,v,min(gSeed.w,1.))*gGrain.x+gSeed.xyz).rg,b=VOL(w*gGrain.y+a.r*.21+gSeed.yzx).rg;
   return vec4(a.r,b.g,VOL(w*gGrain.z+b.g*.3+gSeed.zxy).g,b.r)-.5;
 }
-float gasWeave(vec4 n){vec2 line=max(1.-abs(n.xy)*gThreads.xz,0.);return clamp(gWeave.x+dot(n,gLumps),0.,${FULLEST})*(gWeave.y+dot(line*line,gThreads.yw));}
+float gasWeave(vec4 n){
+  vec2 line=max(1.-abs(n.xy)*gThreads.xz,0.);
+  return clamp(gWeave.x+dot(n,gLumps),0.,${FULLEST})*(gWeave.y+dot(line*line,gThreads.yw));
+}
 // above 0 there is dust, from 1 on nothing else
-float gasDust(vec4 n,float s,float r){return min(gDust.x+gDust.y*s+dot(n,gDustLumps),gDust.w-r+n.w*${DENTS})*gDust.z;}
-// a bell curve from its middle, and the sum of it up to here
-vec2 gasBell(vec2 x){vec2 m=inversesqrt(1.+x*x);return m*m*m;}
+float gasDust(vec4 n,float s,float r){
+  return min(gDust.x+gDust.y*s+dot(n,gDustLumps),gDust.w-r+n.w*${DENTS})*gDust.z;
+}
+// a bell curve, and the sum of it from its middle to here
+vec2 gasBell(vec2 x){
+  vec2 m=inversesqrt(1.+x*x);
+  return m*m*m;
+}
 vec2 gasSum(vec2 x){return x*inversesqrt(1.+x*x);}
 // how much there is of both shells on a way from s0 to s1
 vec2 gasShells(float s0,float s1){
   vec2 a=(vec2(s0)-gShells.xz)/gShells.yw,b=(vec2(s1)-gShells.xz)/gShells.yw,d=b-a,level=vec2(lessThan(abs(d),vec2(.02)));
   return mix((gasSum(b)-gasSum(a))/(d+level),gasBell((a+b)*.5),level);
 }
+float gasEnd(float r){return 1.-smoothstep(${ENDS[0].toFixed(3)},${ENDS[1].toFixed(3)},r);}
+float gasAt(vec3 q){
+  float r=length(q);
+  if(r>=${ENDS[1].toFixed(3)})return 0.;
+  vec3 x=q-gHeart.xyz;
+  vec4 n=gasNoise(x);
+  float s=gasFar(x)+gGrain.w*n.x,g=gasWeave(n)*dot(gasShells(s,s),gBright.xy);
+  return clamp(max(g,clamp(gasDust(n,s,r),0.,1.))*gasEnd(r),0.,1.);
+}`;
+
+/**
+ * GLSL: clouds(rd, far, j, hole, left, C, T) goes along a ray from the eye until `far` units away. j: 0 to 1, where the first step ends. Farther away than `hole`
+ * only the share `left` of it is seen. It adds the light to C and takes from T what does not come through.
+ * There are only a few steps, longer than a thread or an edge is wide. So each step asks for what lies on the whole way from its beginning to its end, as if
+ * everything changed evenly in between, and not only for one place
+ */
+export const GAS = `
+uniform int uGasCount;
+uniform vec4 uGasAt[${MOST}],uGasLong[${MOST}];
+${GAS_AT}
 // how much dust there is on a way on which gasDust() goes from u0 to u1, and how much light of its edge, which is brightest where the ray runs along it
 vec2 gasEdge(float u0,float u1,float span){
-  vec2 u=vec2(u0,u1),c=clamp(u,0.,1.),up=c*c*.5+max(u-1.,0.),x=(u+.1)/.8,glow=gasSum(x)*.8;float d=u1-u0,level=step(abs(d),.02),steep=d*.05/span;
+  vec2 u=vec2(u0,u1),c=clamp(u,0.,1.),up=c*c*.5+max(u-1.,0.),x=(u+.1)/.8,glow=gasSum(x)*.8;
+  float d=u1-u0,level=step(abs(d),.02),steep=d*.05/span;
   return mix(vec2(up.y-up.x,glow.y-glow.x)/(d+level),vec2(c.y,gasBell(x).y),level)*vec2(1.,1./(1.+steep*steep));
 }
 void clouds(vec3 rd,float far,float j,float hole,float left,inout vec3 C,inout float T){
   for(int i=0;i<uGasCount;i++){
     if(T<.03)return;
     // where the ray comes into the ball and where it leaves it
-    float R=uGasAt[i].w;vec3 k=1./(uGasLong[i].xyz*R),o=-uGasAt[i].xyz*k,d=rd*k;
-    float A=dot(d,d),B=dot(o,d),D=B*B-A*(dot(o,o)-1.);if(D<=0.)continue;D=sqrt(D);
-    float t0=max((-B-D)/A,0.),t1=min((-B+D)/A,far);if(t1<=t0)continue;
+    float R=uGasAt[i].w;
+    vec3 k=1./(uGasLong[i].xyz*R),o=-uGasAt[i].xyz*k,d=rd*k;
+    float A=dot(d,d),B=dot(o,d),D=B*B-A*(dot(o,o)-1.);
+    if(D<=0.)continue;
+    D=sqrt(D);
+    float t0=max((-B-D)/A,0.),t1=min((-B+D)/A,far);
+    if(t1<=t0)continue;
     takeGas(int(uGasLong[i].w));
-    vec3 y=o-gHeart.xyz;vec4 n0=vec4(0.);bool fresh=true;
-    float dt=(t1-t0)/(uSteps-1.),e0=t0,s0=gasFar(y+d*t0),u0=0.,aura=0.,ahead=pow(max(dot(rd,normalize(uSunP-uCam-uGasAt[i].xyz)),0.),6.);
+    vec3 y=o-gHeart.xyz;
+    float dt=(t1-t0)/(uSteps-1.),e0=t0,s0=gasFar(y+d*t0),u0=0.,aura=0.;
+    float ahead=pow(max(dot(rd,normalize(uSunP-uCam-uGasAt[i].xyz)),0.),6.);
+    bool fresh=true;
     for(float m=0.;m<uSteps;m++){
-      float e1=min(t0+dt*(m+j),t1),span=(e1-e0)/R;if(span<1e-5)continue;
+      float e1=min(t0+dt*(m+j),t1),span=(e1-e0)/R;
+      if(span<1e-5)continue;
       float s1=gasFar(y+d*e1),low=min(s0,s1),high=max(s0,s1);
       // nobody has to ask the noise where there can be nothing
       vec2 off=(max(low-gShells.xz,gShells.xz-high)-gGrain.w*.33)/gShells.yw;
-      if(min(off.x,off.y)>4.&&gHeart.w+max(gDust.y*low,gDust.y*high)<-.1){e0=e1;s0=s1;fresh=true;continue;}
+      if(min(off.x,off.y)>4.&&gHeart.w+max(gDust.y*low,gDust.y*high)<-.1){
+        e0=e1;
+        s0=s1;
+        fresh=true;
+        continue;
+      }
       // it looks in the middle of the step, or where that crosses the first shell
-      float ds=s1-s0,f=mix(.5,clamp((gShells.x-gGrain.w*n0.x-s0)/(abs(ds)<1e-4?1e-4:ds),0.,1.),gForm.w),t=mix(e0,e1,f),seen=t>hole?left:1.;if(seen<.004)break;
-      vec3 x=y+d*t;float r=length(o+d*t);vec4 n=gasNoise(x);
-      float dent=gGrain.w*n.x,s=mix(s0,s1,f)+dent,edge=(1.-smoothstep(${ENDS[0].toFixed(3)},${ENDS[1].toFixed(3)},r))*smoothstep(12.,R*.16,t);
-      float g=gasWeave(n)*dot(gasShells(s0+dent,s1+dent),gBright.xy)*edge,u1=gasDust(n,s,r);
-      vec2 dust=gasEdge(fresh?u1:u0,u1,span)*edge;float du=fresh?0.:u1-u0;
-      e0=e1;s0=s1;u0=u1;n0=n;fresh=false;
+      float ds=s1-s0,f=mix(.5,clamp((gShells.x-s0)/(abs(ds)<1e-4?1e-4:ds),0.,1.),gForm.w),t=mix(e0,e1,f),seen=t>hole?left:1.;
+      if(seen<.004)break;
+      vec3 x=y+d*t;
+      vec4 n=gasNoise(x);
+      float r=length(o+d*t),dent=gGrain.w*n.x,s=mix(s0,s1,f)+dent,edge=gasEnd(r)*smoothstep(12.,R*.16,t);
+      float g=gasWeave(n)*dot(gasShells(s0+dent,s1+dent),gBright.xy)*edge,u1=gasDust(n,s,r),du=fresh?0.:u1-u0;
+      vec2 dust=gasEdge(u1-du,u1,span)*edge;
+      e0=e1;
+      s0=s1;
+      u0=u1;
+      fresh=false;
       if(g+dust.x+dust.y<.002)continue;
       // what lies before the dust in this step is seen in full, what lies behind it is not
-      float thick=(g*gBright.z+dust.x*gBright.w)*span,pass=exp(-thick),mixed=thick>.001?(1.-pass)/thick:1.,open=mix(pass,1.,clamp(.5+.5*du,0.,1.));
-      float light=gInk0.w+gInk1.w/(1.+gInk2.w*dot(x,x)),h=2.*clamp(gHue.x+gHue.y*s+gHue.z*n.x+gHue.w*n.w,0.,1.);
+      float thick=(g*gBright.z+dust.x*gBright.w)*span,pass=exp(-thick),mixed=thick>.001?(1.-pass)/thick:1.;
+      float open=mix(pass,1.,clamp(.5+.5*du,0.,1.)),light=gInk0.w+gInk1.w/(1.+gInk2.w*dot(x,x));
+      float h=2.*clamp(gHue.x+gHue.y*s+gHue.z*n.x+gHue.w*n.w,0.,1.);
       vec3 e=mix(mix(gInk0.rgb,gInk1.rgb,min(h,1.)),gInk2.rgb,max(h-1.,0.))*g*light*mix(open,mixed,dust.x);
       e+=gRim.rgb*dust.y*gRim.w*(1.-gWeave.w)*light*open+gInk2.rgb*dust.x*gWeave.z*max(.5+2.*n.w+n.y,0.)*mixed;
-      C+=T*seen*span*e;T*=1.-seen*(1.-pass);aura+=dust.y*span*seen;if(T<.02)break;
+      C+=T*seen*span*e;
+      T*=1.-seen*(1.-pass);
+      aura+=dust.y*span*seen;
+      if(T<.02)break;
     }
     // an edge that is lit from behind shines wherever anything comes through
     C+=T*gRim.rgb*aura*gRim.w*gWeave.w*(.35+3.*ahead);
@@ -184,9 +258,13 @@ function noisesOf({ axis, comb = 0, rays = 0, grain, seed: [a, b, c] }) {
   at.lerpVectors(p, ray, min(rays, 1)).multiplyScalar(grain[0]);
   const coarse = noiseAt(at.x + a, at.y + b, at.z + c);
   p.lerp(ray, max(rays - 1, 0));
-  at.copy(p).multiplyScalar(grain[1]).addScalar(coarse * 0.21);
+  at.copy(p)
+    .multiplyScalar(grain[1])
+    .addScalar(coarse * 0.21);
   const [fine, middling] = [1, 0].map((channel) => noiseAt(at.x + b, at.y + c, at.z + a, channel));
-  at.copy(p).multiplyScalar(grain[2]).addScalar(fine * 0.3);
+  at.copy(p)
+    .multiplyScalar(grain[2])
+    .addScalar(fine * 0.3);
   return [coarse, fine, noiseAt(at.x + c, at.y + a, at.z + b, 1), middling].map((noise) => noise - 0.5);
 }
 function weaveOf({ full, lumps, plain = 1, threads: [a, strong, b, stronger] = [0, 0, 0, 0] }, n) {

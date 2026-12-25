@@ -18,6 +18,9 @@ const to = v3();
 const a = v3();
 const b = v3();
 
+/** a nebula that the eye is in. Nobody can point at it, and a click in there means a place */
+const isAround = ({ gas, position, radius }, eye) => !!gas && position.distanceTo(eye) < radius;
+
 /** worlds and landmarks have a name of their own */
 const NAMES = {
   animal: ({ species }) => SPECIES[species].name,
@@ -66,7 +69,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       if (group.near) for (const { body } of group.members) if (!body.ghost) yield ['animal', body, body.length * 0.45];
     for (const swarm of swarms.list) if (swarm.left > 12) yield ['food', swarm, swarm.radius];
     for (const gate of gates.list) yield ['gate', gate, gate.radius];
-    for (const sight of phenomena.list) yield ['sight', sight, sight.radius];
+    for (const sight of phenomena.list) if (!isAround(sight, view.eye)) yield ['sight', sight, sight.radius];
     // whoever is in a sea has its world all around, and points at a place in there
     for (const body of world.bodies) if (body !== flight.sea) yield ['world', body, body.radius];
   }

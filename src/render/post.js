@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { max, min, round, smoothstep, v3 } from '../core/math.js';
 import { drawPass, FLAT } from './bake.js';
 import { enterFog, FOG, FOG_FROM, isShut } from './fog.js';
-import { GAS, gasUniforms, HIDDEN, showClouds } from './gas.js';
+import { GAS, gasUniforms, HIDDEN, lightBefore, showClouds } from './gas.js';
 import { COMMON } from './glsl.js';
 import { PLUMES, plumeUniforms, showPlumes } from './plumes.js';
 import { camera, renderer, scene, shared } from './stage.js';
@@ -226,9 +226,10 @@ function drawWorld(water, mist) {
  * blackHole: { position, radius } of the picture around it, if there is one. rush: 0..1, how fast it feels. crisp: sharpen a picture that is drawn smaller than the screen
  */
 export function drawPicture({ clouds: all, plumes = [], water = null, mist = null, blackHole = null, rush, crisp }) {
-  drawWorld(water, mist);
   const isAlone = !!water || (!!mist && isShut(mist.height)); // nothing out there can be seen from in here
   const clouds = isAlone ? [] : all;
+  lightBefore(clouds, camera, main);
+  drawWorld(water, mist);
   const g = gas.uniforms,
     e = camera.matrixWorld.elements,
     p = camera.projectionMatrix.elements;

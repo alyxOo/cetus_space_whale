@@ -13,6 +13,7 @@ const SEA = { away: [70, 380], margin: 21, tries: 6 };
 const HEAT = 0.12; // so many radii above a star, at least
 const HIGHER = { most: 250, share: 0.22, least: 30 }; // up to so many units above that, or less over a small world: this share of its radius
 const APART = 200; // units from the eye in a cloud, at least
+const LOOKS = 5; // so many places in a cloud are looked at
 
 const up = v3();
 const way = v3();
@@ -45,16 +46,21 @@ function overGround(out, body, eye, forward) {
   out.addScaledVector(up, lowest + chance.span(0, max(HIGHER.least, min(HIGHER.most, body.radius * HIGHER.share))));
 }
 
-function inCloud(out, cloud, eye) {
-  do {
+/** where its gas is thickest, out of a few places, and rather closer to the eye than anywhere in there */
+function inCloud(out, world, cloud, eye) {
+  let most = -1;
+  for (let i = 0; i < LOOKS || most < 0; i++) {
     chance
       .ball(spot)
       .multiplyScalar(cloud.radius * 0.8)
-      .add(cloud.position);
-  } while (spot.distanceToSquared(eye) < APART ** 2);
-  // rather closer to the eye than anywhere in there
-  out.copy(spot).lerp(eye, chance.span(0, 0.6));
-  if (out.distanceToSquared(eye) < APART ** 2) out.copy(spot);
+      .add(cloud.position)
+      .lerp(eye, chance.span(0, 0.6));
+    if (spot.distanceToSquared(eye) < APART ** 2) continue;
+    const thick = world.gasAt?.(spot) ?? 0;
+    if (thick <= most) continue;
+    most = thick;
+    out.copy(spot);
+  }
 }
 
 /**
@@ -70,6 +76,6 @@ export function findPlace(out, world, eye, forward, isDown = false) {
     return body;
   }
   const cloud = world.clouds.find((c) => c.position.distanceTo(eye) < c.radius * 1.4) ?? null;
-  if (cloud) inCloud(out, cloud, eye);
+  if (cloud) inCloud(out, world, cloud, eye);
   return cloud;
 }

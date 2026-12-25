@@ -11,6 +11,7 @@ export { irregular } from './irregular.js';
 export { lens } from './lens.js';
 export { meteors } from './meteors.js';
 export { miraTail } from './mira-tail.js';
+export { nebula } from './nebula.js';
 export { protodisc } from './protodisc.js';
 export { pulsar } from './pulsar.js';
 export { solarWind } from './solar-wind.js';
@@ -32,6 +33,8 @@ export { wormhole } from './wormhole.js';
  * @property {string} todo
  * @property {string[]} facts
  * @property {Vector3} [position] for all that stand still
+ * @property {string} [gas] of a nebula, its kind in data/nebulae.js
+ * @property {number[]} [stretch] and how long it is along x, y and z
  * @property {number[]} [turn] angles, for those that may lie in any direction
  * @property {Vector3} [exit] where a wormhole ends
  * @property {number[][]} [path] places on the way of a comet

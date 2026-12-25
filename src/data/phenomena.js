@@ -28,6 +28,7 @@ export const PHENOMENA = { cetus: CETUS_LANDMARKS, solar: SOLAR_LANDMARKS };
  * @property {number[]} [turn] how a galaxy lies, in radians round x, y and z
  * @property {string} [near] id of the planet that it belongs to
  * @property {string} [moon] id of the moon that feeds it
+ * @property {string} [gas] the kind of a nebula, see nebulae.js, which has more to say about it
  * @property {number} [pole] of that planet, 1: north, -1: south
  * @property {string} [from] ids of the two worlds between which it lies
  * @property {string} [to]

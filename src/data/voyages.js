@@ -61,16 +61,6 @@ export const VOYAGES = { cetus: CETUS, solar: createSolar(new Date()) };
  */
 
 /**
- * @typedef {object} Cloud
- * @property {Vector3} position
- * @property {number} radius
- * @property {Vector3} stretch 1 / x, 1 / y, 1 / z
- * @property {Vector3} light linear, as shade
- * @property {Vector3} shade
- * @property {number} kind 0: full of gas, 1: a hollow shell
- */
-
-/**
  * @typedef {object} Voyage
  * @property {string} id
  * @property {string} name
@@ -84,7 +74,7 @@ export const VOYAGES = { cetus: CETUS, solar: createSolar(new Date()) };
  * @property {number} [edge] so far from the middle a current turns you round, EDGE in config.js if nothing else is said
  * @property {Vector3[][]} [ways] the orbits of the planets, for the chart
  * @property {World[]} bodies
- * @property {Cloud[]} clouds at most eight
+ * @property {import('./nebulae.js').Nebula[]} clouds its nebulae, at most eight. They are landmarks as well
  * @property {Object<string, string | string[]>} homes where a species lives: the id of a world or of a landmark, for a nomad the worlds on its way.
  *   Whoever is missing finds a home in life/homes.js
  * @property {string[]} main ids of the worlds that tell the story, in the order of the journey

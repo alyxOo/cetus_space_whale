@@ -2,7 +2,7 @@
 // be seen.
 import * as THREE from 'three';
 import { clamp, exp, v3 } from '../../core/math.js';
-import { add, createMaterial, GLOW, instanced, quad } from '../../render/material.js';
+import { add, createMaterial, LAMP, instanced, quad } from '../../render/material.js';
 import { TINT } from './colours.js';
 import { DRAWN, EATEN } from './portions.js';
 
@@ -34,7 +34,7 @@ export function createLights({ count, base, mood, at, age, span, hue, phase }, p
     uFrom: { value: v3() }, // the base seen from the camera
     uGrown: { value: 1 }, // how large a light is
   };
-  const mesh = add(new THREE.Mesh(cards, createMaterial({ ...GLOW, uniforms, vs: VERTEX, fs: FRAGMENT })), 6, parent);
+  const mesh = add(new THREE.Mesh(cards, createMaterial({ ...LAMP, uniforms, vs: VERTEX, fs: FRAGMENT })), 6, parent);
   const lens = v3();
   mesh.onBeforeRender = (renderer, scene, camera) => uniforms.uFrom.value.copy(base).sub(lens.setFromMatrixPosition(camera.matrixWorld));
 
