@@ -99,6 +99,10 @@ export function createKin({ scene, groups, voices, yearsOf }) {
     }
     if (hasGrown) measure(staying);
   }
+  /** Whoever was about to say goodbye, but was frightened or is not yours any more, is one of the wild ones too */
+  function letGo() {
+    for (const group of groups) if (group !== staying && group.mood !== 'follow') group.kin = false;
+  }
   /** Those who stay have the places at your side. Others of your kind that swim along begin next to them */
   function lineUp() {
     const taken = staying?.members.length ?? 0;
@@ -134,6 +138,7 @@ export function createKin({ scene, groups, voices, yearsOf }) {
         comeBack();
         growOn();
       }
+      letGo();
       lineUp();
     },
     /** you are somebody else now, so they are not yours any more */
