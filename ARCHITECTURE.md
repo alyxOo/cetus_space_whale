@@ -131,7 +131,7 @@ Only `play/hud/`, `play/menus/`, `play/page/` and `play/input/` touch the page. 
 
 ## Trying things out
 
-What runs without a browser needs nothing but `npm install`. The others need Playwright and Chrome, see `test/chrome.mjs`. Their pictures go to `shots/`.
+What runs without a browser needs nothing but `npm install`. The others need Playwright and Chrome, see `test/chrome.mjs`. Their pictures go to `shots/`, and all of them end with an error code when something was wrong. A play says what it expects with `check(name, ok, value)`.
 
 - `npm test`: steering, travel times, the maps of all voyages, the real sky, the camera, the autopilot of every species, calves, groups and how far they keep apart, homes and nomads, schools of fish, food on its way into the mouth, sound, the gamepad, lessons, the words on screen, playing offline, the save file, and in `journeys` the whole game with a stand-in for its picture, without a browser
 - `node --test test/ui/*.test.mjs` presses real keys, buttons and fingers. `node test/ui/look.mjs title,feeding,logbook phone,laptop` takes pictures of single screens (scenes in `lab/ui.js`)
