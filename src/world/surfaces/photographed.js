@@ -72,7 +72,7 @@ vec2 look(vec3 p,float h){float a=land(p);return vec2(HIGH(a<.5?(a-.5)*1.4:h*16.
   mapGas: {
     gas: true,
     map: true,
-    mix: [1, 1, 1, 1], // unused, contrast, lightning
+    mix: [1, 1, 1, 1], // unused, contrast, the others do nothing either
     paint: `#undef RAISED
 #define RAISED .009
 ${FLOW}${MAPPED}
