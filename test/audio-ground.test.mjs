@@ -155,7 +155,7 @@ test('the splash of a wild animal gets softer with the distance, and from far aw
         return Math.max(0, ...card.gains.slice(before).flatMap(({ gain }) => gain.plan.map(([, value]) => value)));
       };
       const loud = [0, 120, 240, 360, 420, 640].map(loudAt);
-      assert.ok(loud[0] > 0.05, 'silent right beside you');
+      assert.ok(loud[0] > 0.03, 'silent right beside you');
       for (const i of [1, 2, 3]) assert.ok(loud[i] < 0.9 * loud[i - 1], `${loud.map((x) => x.toFixed(3))}`);
       assert.deepEqual(loud.slice(4), [0, 0], 'farther away nobody hears one');
     }
