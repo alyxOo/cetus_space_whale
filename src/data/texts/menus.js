@@ -97,7 +97,7 @@ export const menus = {
     sounds: 'Effects',
     // a word below some of them
     about: { animals: 'Calls and songs, yours as well', sounds: 'Water, breath, food and gates' },
-    percent: (share) => `${Math.round(share * 100)} %`,
+    percent: (share) => `${Math.round(share * 100)}%`,
     off: 'The sound is off.',
   },
 
@@ -118,7 +118,7 @@ export const menus = {
     /** the values of every option */
     names: {
       quality: (name) => ({ auto: 'Automatic', low: 'Low', mid: 'Medium', high: 'High', ultra: 'Ultra', own: 'My own mix' })[name],
-      resolution: (share) => (share === 'auto' ? 'Automatic' : `${share * 100} %`),
+      resolution: (share) => (share === 'auto' ? 'Automatic' : `${share * 100}%`),
       detail: (level) => LEVELS[level],
       clouds: (level) => LEVELS[level],
       edges: (level) => ({ off: 'Off', some: 'Some', full: 'Full' })[level],

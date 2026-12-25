@@ -161,10 +161,10 @@ export const swimming = {
     gate: 'Gate',
     fathoms: (n) => `${n.toLocaleString('en-US')} ${n === 1 ? 'fathom' : 'fathoms'}`,
     soon: (seconds) => `about ${seconds} s`,
-    percent: (n) => `${n} %`,
+    percent: (n) => `${n}%`,
     full: 'Full song',
     enough: (world) => `Enough to wake ${world}`,
-    waking: (world, percent) => `Waking ${world}, ${percent} %`,
+    waking: (world, percent) => `Waking ${world}, ${percent}%`,
     singing: 'Singing',
     /** there is little room beside the song */
     empty: (kinds) => `Eat ${oneOf(kinds).replace('Arctic ', '')}`,
@@ -190,7 +190,6 @@ export const swimming = {
     },
     settle: (animals, world) => `${animals} are coming home to ${world}`,
     stop: (animals, world) => `${animals} rest at ${world} on their way`,
-    visited: (world) => `${world} is in your logbook`,
     met: (animal) => `You have met ${withArticle(animal)}`,
     answer: (animal) => `The ${animal.toLowerCase()} answers`,
     felt: (animal) => `The ${animal.toLowerCase()} feels your voice and turns to you`,
@@ -198,7 +197,6 @@ export const swimming = {
     /** who: 'Orcas', or 'The whale shark' if it is alone */
     join: (who, isAlone) => `${who} ${isAlone ? 'is' : 'are'} swimming with you`,
     leave: (who, isAlone) => `${who} ${isAlone ? 'is off on its' : 'are off on their'} own way`,
-    back: (animals) => `${animals} are back`,
     /** the great moments in the life of your calf */
     calf: {
       born: 'A calf is born. It is yours, and it already swims beside you',
@@ -214,14 +212,12 @@ export const swimming = {
     /** goal: what you have marked, see play/pointing.js */
     onTheWay: (goal) => (goal.name ? `On the way to ${theOne(goal)}` : 'On the way there'),
     marked: (goal) => `You have marked ${theOne(goal)}. The autopilot would swim there`,
-    saved: 'Your voyage is saved',
     meteors: 'Look, shooting stars',
     record: 'The golden record of Voyager 1 is playing. The song of a humpback whale is really on it',
   },
 
   /** directions seen from the animal that you are */
   compass: {
-    here: 'right here',
     ahead: 'ahead of you',
     behind: 'behind you',
     left: 'to your left',

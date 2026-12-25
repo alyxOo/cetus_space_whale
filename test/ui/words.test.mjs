@@ -33,7 +33,7 @@ test('the note about a song that is long enough names the world that wakes, not 
   await show({ song: 60, songNeeded: 40, sleeper: 'Mira', target, mouth: 'closed', singing: false, hearing: null });
   assert.equal(await page.textContent('#songNote'), 'Enough to wake Mira');
   await show({ song: 60, singing: true, hearing: { name: 'Mira', wake: 0.4 }, songNeeded: 24 });
-  assert.equal(await page.textContent('#songNote'), 'Waking Mira, 40 %');
+  assert.equal(await page.textContent('#songNote'), 'Waking Mira, 40%');
   await show({ singing: true, song: 0 });
   assert.equal(await page.textContent('#songNote'), 'Singing', 'with nothing left it wakes no further');
 });

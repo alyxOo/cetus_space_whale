@@ -88,7 +88,7 @@ const WORLDS = [
     air: { colour: '#c8b8ff', height: 0.01, thick: 0.35 },
     line: 'A frozen shell with a deep sea below. Light seeps through the cracks.',
     facts: [
-      'Kaffaljidhma is really three stars that circle each other, about 80 light-years away.',
+      'Kaffaljidhma is really three stars that belong together, about 80 light-years away.',
       'Its name comes from an old Arabic picture of a hand in the sky.',
     ],
   },
