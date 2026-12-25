@@ -4,10 +4,12 @@ import { test } from 'node:test';
 import { Group, Matrix3, PerspectiveCamera, Vector3 } from 'three';
 import './bodies.mjs';
 import { createRandom } from '../src/core/random.js';
+import { VOYAGES } from '../src/data/voyages.js';
 
 const { createBeds, NUMBERS, PLACES, shareOf } = await import('../src/world/growth/beds.js');
 const { aimAt } = await import('../src/world/growth/gap.js');
 const { createGrid } = await import('../src/world/growth/grid.js');
+const { whatGrows } = await import('../src/world/growth/grounds.js');
 const { createSight } = await import('../src/world/growth/sight.js');
 
 const R = 3750;
@@ -227,6 +229,42 @@ test('beds are used again, and those that stay are left alone', () => {
   assert.ok(places.every((first) => first % PLACES === 0 && first < 400 * PLACES));
   beds.settle(null);
   assert.equal(beds.list.length, 0);
+});
+
+test('at a coast, where most kinds are neighbours, no plant is missing close to the eye, and with too few beds only the farthest are', () => {
+  const spec = VOYAGES.cetus.bodies.find(({ id }) => id === 'diphda');
+  const radius = spec.radius;
+  const crops = whatGrows({ own: {}, sleeps: true, spec });
+  // hills and bays
+  const height = (d) => (d.x * radius > 0 ? 9 : -40) * (0.6 + 0.4 * Math.sin(d.y * radius * 0.02));
+  const coast = worldOf(height, { radius, highest: 121, deep: 223 });
+  const here = new Vector3();
+  /** the plants around the eye, by their number in the list of crops and their place. far: as a share of how far their kind is seen */
+  const around = ({ plants, list }, far) => {
+    const all = new Set();
+    const place = new Vector3();
+    for (const { first, count, crop } of list)
+      for (let i = first * NUMBERS; i < (first + count) * NUMBERS; i += NUMBERS)
+        if (place.fromArray(plants, i).multiplyScalar(radius).distanceTo(here) < far * crops[crop].kind.reach)
+          all.add([crop, ...plants.subarray(i, i + 3)].join());
+    return all;
+  };
+  // as many beds as there are on the middle level, and as on the lowest
+  for (const [most, far] of [
+    [640, 1],
+    [384, 0.6],
+  ]) {
+    const beds = createBeds(most);
+    beds.settle(coast, crops);
+    for (let k = 0; k < 700; k++) beds.tend(here.set((k * 0.75 - 260) / radius, k * 2e-5, 1).setLength(radius + 22), k / 60, 12);
+    const all = createBeds(4000);
+    all.settle(coast, crops);
+    all.finish(here);
+    const [is, should] = [around(beds, far), around(all, far)];
+    const missing = [...should].filter((plant) => !is.has(plant)).length;
+    assert.ok(should.size > 300, `only ${should.size} plants`);
+    assert.equal(missing, 0, `${most} beds: ${missing} of ${should.size} plants up to ${far} of the way to the edge of sight are missing`);
+  }
 });
 
 test('far above the ground nothing has to be there, and only a few beds are sown in one step', () => {
