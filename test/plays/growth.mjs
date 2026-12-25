@@ -4,6 +4,8 @@
 export default async ({ game, run, shot, check, log, options }) => {
   const { world: id = 'thetaCeti', species = 'humpback', song = '0.35,0.9,1.8,3.2' } = options;
   const { day, asleep, height = 24, hold } = options;
+  const began = Date.now();
+  const seconds = () => ((Date.now() - began) / 1000).toFixed(0);
   await game(
     async ({ species }) => {
       window.game.logbook.animals[species] = 9;
@@ -24,7 +26,7 @@ export default async ({ game, run, shot, check, log, options }) => {
       // somewhere on the dark or on the bright side where the most plants stand
       let best = { many: -1 };
       const dice = (n) => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
-      for (let i = 0, n = 0; i < 40 && n < 6000; n++) {
+      for (let i = 0, n = 0; i < 14 && n < 6000; n++) {
         const d = new V(dice(n) * 2 - 1, dice(n + 0.3) * 2 - 1, dice(n + 0.7) * 2 - 1);
         if (d.length() > 1 || d.length() < 0.1) continue;
         const up = d.normalize();
@@ -45,24 +47,27 @@ export default async ({ game, run, shot, check, log, options }) => {
       const ahead = new V().crossVectors(up, sun).normalize();
       flight.put(spot, spot.clone().addScaledVector(ahead, 100));
       view.jump();
-      await world.sharpen(player.position);
+      // only those sides of the world are painted finely that you see
+      const local = body.own.inward(up.clone());
+      const faces = ['x', 'y', 'z'].flatMap((axis, i) => (Math.abs(local[axis]) > 0.5 ? [i * 2 + (local[axis] < 0 ? 1 : 0)] : []));
+      await world.sharpen(player.position, faces);
       for (let i = 0; i < 3; i++) tick(1 / 60);
       window.ahead = ahead;
       return { many: Math.round(best.many), ground: Math.round(ground), beds: world.growth.beds.list.length };
     },
     { id, day, asleep, height: Number(height) },
   );
-  log(JSON.stringify(place));
+  log(`${seconds()} s`, JSON.stringify(place));
   check('something grows there', place.beds > 20, place);
   /** swims on along the ground, as high as it was. sing: the key is held */
-  const swim = (seconds, sing = false) =>
+  const swim = (length, sing = false) =>
     game(
-      ({ seconds, sing, height }) => {
+      ({ length, sing, height }) => {
         const { input, parts, player, tick } = window.game;
         const { flight } = parts;
         const V = player.position.constructor;
         let slowest = 0;
-        for (let t = 0; t < seconds; t += 1 / 60) {
+        for (let t = 0; t < length - 1e-3; t += 1 / 30) {
           const up = new V().subVectors(player.position, flight.near.position).normalize();
           const way = window.ahead.clone().addScaledVector(up, -window.ahead.dot(up)).normalize();
           window.ahead.copy(way);
@@ -71,17 +76,18 @@ export default async ({ game, run, shot, check, log, options }) => {
           Object.defineProperty(input, 'steer', { configurable: true, get: () => stick });
           Object.defineProperty(input, 'sing', { configurable: true, get: () => sing });
           const began = performance.now();
-          tick(1 / 60);
+          tick(1 / 30);
           slowest = Math.max(slowest, performance.now() - began);
           if (old) Object.defineProperty(input, 'steer', old);
         }
         return { altitude: +flight.altitude.toFixed(1), speed: +flight.speed.toFixed(0), slowest: +slowest.toFixed(1) };
       },
-      { seconds, sing, height: Number(height) },
+      { length, sing, height: Number(height) },
     );
   log(JSON.stringify(await swim(2.5)));
   const name = `${id}-${species}${day ? '-day' : ''}${asleep ? '-asleep' : ''}`;
   await shot(name);
+  log(`${seconds()} s until the first picture`);
   if (!hold) await game(() => window.game.parts.rules.call());
   let before = 0;
   for (const at of song.split(',').map(Number)) {
