@@ -10,6 +10,7 @@ test('every landmark can be found, also those that lie right above a world', asy
   for (const voyage of ['cetus', 'solar', 'endless']) {
     await game.start({ voyage, seed: 7 });
     const { flight, phenomena } = game.parts;
+    assert.ok(phenomena.list.length > 4, voyage);
     for (const place of phenomena.list) {
       if (place.kind === 'meteors') continue; // they come to you
       const { position, radius } = place;
@@ -416,13 +417,20 @@ test('the autopilot goes on to your mark after you have steered for a moment, un
 
 test('whoever only chooses another animal on the title has not begun a voyage', async () => {
   const { createProgress } = await import('../src/play/menus/progress.js');
-  const { slotOf } = await import('../src/play/state.js');
   const { store } = await import('../src/core/store.js');
   const progress = createProgress();
-  store.set(slotOf('solar', 1), { awake: [], visited: [], krill: 0, seconds: 0, finished: false });
+  logbook.animals.orca = 9;
+  await game.start({ voyage: 'solar', fresh: true });
+  game.leave();
+  store.remove('voyage-solar'); // as at the first visit, when the page has only just come up
+  menus.handlers.swimAs('orca');
+  assert.ok(saved('voyage-solar') && saved('last').species === 'orca', 'your choice is kept');
   assert.equal(progress.saved('solar', 1), null);
   assert.equal(progress.lineOf('solar', 1), '', 'and there is nothing to start over');
-  store.set(slotOf('solar', 1), { awake: [], visited: ['earth'], krill: 0, seconds: 40, finished: false });
-  assert.ok(progress.saved('solar', 1) && progress.lineOf('solar', 1));
-  store.remove(slotOf('solar', 1));
+  await game.start({});
+  putOver(placeOf('mars'), 300);
+  run(1);
+  game.leave();
+  assert.ok(progress.saved('solar', 1));
+  assert.equal(progress.lineOf('solar', 1), texts.voyages.solar.count(1));
 });
