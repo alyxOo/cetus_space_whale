@@ -1,6 +1,6 @@
 // What an animal does with a world, seen as you see it when you steer: into a sea and out of it, over the ground, through ice, up with a geyser.
-// options: voyage, at (the id of a world), do=dive,leap,rub,ram,ride (one after the other), me (the species), side (degrees away from the point below the sun,
-// 130 is night), high (degrees above its equator), every (seconds between two pictures), auto=1 (the camera of the autopilot)
+// options: voyage, at (the id of a world), do=dive,leap,rub,ram,ride,sing,look (one after the other), me (the species), side (degrees away from the point below
+// the sun, 130 is night), high (degrees above its equator), every (seconds between two pictures), auto=1 (the camera of the autopilot)
 export default async ({ game, shot, check, log, options }) => {
   const { voyage = 'cetus', at = 'diphda', me = 'humpback', side = 40, high = 8, every = 1.5, auto } = options;
   await game(
@@ -49,19 +49,20 @@ export default async ({ game, shot, check, log, options }) => {
   if (!found) return;
   await shot(`${at}-${me}-start`);
   for (const name of (options.do ?? 'dive').split(',')) {
+    const isGame = !['sing', 'look'].includes(name); // these are only swimming along, with and without a song
     const hasBegun = await game(
-      ({ name, auto }) => {
+      ({ name, auto, isGame }) => {
         const { game } = window;
         if (auto) game.setAuto(true);
-        return game.parts.pilot.play(name);
+        return !isGame || game.parts.pilot.play(name);
       },
-      { name, auto },
+      { name, auto, isGame },
     );
     check(`it can ${name} there`, hasBegun);
     const seen = [];
-    for (let i = 1; hasBegun && i < 40; i++) {
+    for (let i = 1; hasBegun && i < (isGame ? 40 : 6); i++) {
       const now = await game(
-        ({ seconds, auto }) => {
+        ({ seconds, auto, name, isGame }) => {
           const { game } = window;
           const { flight, pilot } = game.parts;
           const { input, player } = game;
@@ -70,7 +71,9 @@ export default async ({ game, shot, check, log, options }) => {
               game.tick(1 / 30);
               continue;
             }
-            const stick = pilot.step(1 / 30);
+            const stick = isGame
+              ? pilot.step(1 / 30)
+              : { ...game.parts.ways.along(flight.near, 22 * player.spec.view + 8), sing: name === 'sing' };
             for (const tap of pilot.taps.splice(0)) player.turnOver(1, tap === 'rollRight' ? 1 : -1);
             const own = ['steer', 'fast', 'sing'].map((key) => [key, Object.getOwnPropertyDescriptor(input, key)]);
             for (const [key, value] of Object.entries({ steer: stick, fast: !!stick.fast, sing: !!stick.sing }))
@@ -88,12 +91,12 @@ export default async ({ game, shot, check, log, options }) => {
             speed: Math.round(speed),
           };
         },
-        { seconds: Number(every), auto },
+        { seconds: Number(every), auto, name, isGame },
       );
       seen.push(now);
       log(name, (i * Number(every)).toFixed(1) + ' s', JSON.stringify(now));
       await shot(`${at}-${me}-${name}-${String(i).padStart(2, '0')}`);
-      if (!now.isPlaying) break;
+      if (isGame && !now.isPlaying) break;
     }
     if (name === 'dive' || name === 'leap' || name === 'ram')
       check(
