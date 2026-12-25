@@ -38,7 +38,7 @@ export const animals = {
       plural: 'blue whales',
       home: 'A nomad. It travels from world to world, wherever there is krill.',
       facts: [
-        'The largest animal that we know has ever lived, up to about 30 meters long.',
+        'The largest animal that we know has ever lived, up to about 30 metres long.',
         'Its calls reach up to 188 decibels and lie at the lower edge of what we can hear.',
         'It usually travels alone or in twos. Where there is plenty of krill, a dozen or more can gather.',
         'It gulps krill the way humpbacks do, with a throat that opens like an accordion.',
@@ -48,17 +48,17 @@ export const animals = {
       plural: 'sperm whales',
       home: (world) => `Families live in the deep of ${world}. Grown males travel alone.`,
       facts: [
-        'Its clicks carry about 60 kilometers. With their echo it finds squid in the dark.',
+        'Its clicks carry about 60 kilometres. With their echo it finds squid in the dark.',
         'Families talk in short rhythms of clicks called codas. Each clan has its own.',
         'Now and then a whole group naps upright in the water for a few minutes.',
-        'Its blowhole sits at the front of the head and off center, so the blow leans forward and to the left.',
+        'Its blowhole sits at the front of the head and off centre, so the blow leans forward and to the left.',
       ],
     },
     orca: {
       plural: 'orcas',
       home: (world) => `Families live in the rough waters of ${world}. A few packs have no home at all.`,
       facts: [
-        'Male orcas grow up to 9 meters long, and their back fin up to 1.8 meters high.',
+        'Male orcas grow up to 9 metres long, and their back fin up to 1.8 metres high.',
         'Females have a lower, curved fin. Swim as an orca and you are one of them, with a calf of your own.',
         'Many stay with their mother all their lives, and even grown males help to mind the calves.',
         'Every family has calls of its own, handed down from the old to the young.',
@@ -73,14 +73,14 @@ export const animals = {
         'It sleeps with one half of the brain at a time, and the other half keeps breathing.',
         'Dolphins like to ride the wave that large whales push ahead of them.',
         'They make their clicks in the nose, not in the throat.',
-        'A newborn swims about 10 centimeters from its mother. The water she moves carries it along.',
+        'A newborn swims about 10 centimetres from its mother. The water she moves carries it along.',
       ],
     },
     narwhal: {
       plural: 'narwhals',
       home: (world) => `Lives in the cold waters of ${world}.`,
       facts: [
-        'The tusk is a tooth. It grows through the upper lip and can reach 3 meters.',
+        'The tusk is a tooth. It grows through the upper lip and can reach 3 metres.',
         'Nearly all of those with a tusk are males, but a few females have one too. You are one of them when you swim as a narwhal.',
         'Narwhals have no back fin, which may help them under the ice.',
         'Near the sea floor they swim on their backs most of the time.',
@@ -91,7 +91,7 @@ export const animals = {
       plural: 'whale sharks',
       home: 'A nomad. It follows the plankton from one warm world to the next.',
       facts: [
-        'The largest fish of all, up to about 18 meters long. It eats plankton and small fish.',
+        'The largest fish of all, up to about 18 metres long. It eats plankton and small fish.',
         'It swims with its mouth open and strains the water through pads in front of its gills.',
         'Every whale shark has its own pattern of spots and keeps it for life.',
         'Its young are on their own from birth.',
@@ -112,7 +112,7 @@ export const animals = {
       plural: 'manta rays',
       home: (world) => `Lives in the shallows of ${world}.`,
       facts: [
-        'Its wings span up to 3.6 meters in the Maldives. A newborn already measures about 1.4 meters.',
+        'Its wings span up to 3.6 metres in the Maldives. A newborn already measures about 1.4 metres.',
         'To feed, mantas line up head to tail, sometimes more than 40 in a row.',
         'When there is plenty of plankton, up to 150 mantas circle in a ring, always the same way round.',
         'It turns one backward loop after another through a swarm of plankton.',

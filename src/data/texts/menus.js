@@ -220,11 +220,11 @@ export const menus = {
     facts: [
       'A humpback holds its breath while it sings.',
       'Baleen whales have two blowholes, toothed whales have one.',
-      'Only toothed whales find their way by echo. Humpbacks do not.',
+      'Of all whales only those with teeth find their way by echo. Humpbacks do not.',
       'Every bottlenose dolphin has a whistle that works like a name.',
       'Sperm whales sometimes nap standing upright in the water.',
       'The tusk of a narwhal is a tooth.',
-      'Sound travels more than four times faster in water than in air.',
+      'Sound travels more than four times as fast in water as in air.',
       'The constellation Cetus shows the sea monster of a Greek myth. Today it is mostly drawn as a whale.',
       'Humpbacks sometimes swim for miles to chase orcas away from their prey.',
       'A humpback calf swims so close to its mother that they almost touch.',

@@ -10,7 +10,7 @@ How to read it:
 - The pages were read with a tool that answers questions about a page, not line by line, and of very long documents only a part. Check a number in its source before you print it for players.
 - Two rounds used 45 and 25 calls to the web. The links that could close the gaps stand under [Open questions](#open-questions).
 
-`social.json` holds the same findings for the code. `derived` lists fields that I computed or narrowed down, `notFound` lists fields without a source. Those hold a placeholder so that the game runs. They are not facts.
+`social.json` holds the same findings as data. `derived` lists fields that I computed or narrowed down, `notFound` lists fields without a source. Those hold a placeholder and are not facts. The game does not read this file: its numbers stand in `src/life/social.js` and `src/life/social/pairs.js`, began with these findings and were tuned by watching the animals swim.
 
 ## Mothers and calves at a glance
 
@@ -303,7 +303,7 @@ Most jellies are 1 to 40 cm wide, the smallest about 1 mm. Some jellies and comb
 
 ## The facts on screen, checked
 
-The texts under `species` in `src/data/texts.js`, as they stood on 24 December at 13:15 UTC. 22 of 39 are confirmed, 11 in part, 2 are doubtful, 4 were not found.
+The texts under `species` in `src/data/texts/animals.js`. On 24 December 2026 each of the 39 that stood there was held against the sources: 22 were confirmed, 11 in part, 2 were doubtful, 4 were not found. The 22 stayed. The others now say no more than the sources do.
 
 **Confirmed**
 
@@ -317,29 +317,31 @@ The texts under `species` in `src/data/texts.js`, as they stood on 24 December a
 - Hammerhead: tilted at night ([Animal Biotelemetry 2020][royer]), electric sense ([Save Our Seas][saveourseas]).
 - Manta: ring of up to 150, backward loops ([Manta Trust][mantatrust]), marks on the belly ([Stevens 2016][stevens]).
 
-**Not or only partly confirmed, with a wording that the sources carry**
+**Not or only partly confirmed, and what stands there instead**
 
-| On screen now                                                                        | Verdict                                                                                                              | Better                                                                                                       |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Humpbacks sing with the larynx, mouth and blowholes closed, air moves back and forth | larynx and used air yes, closed mouth and blowholes not found                                                        | Humpbacks sing with the larynx while they hold their breath. They probably use the same air again and again. |
-| All males of a region sing the same song, it changes from year to year               | the change yes, the same song only in Wikipedia without a study                                                      | Males sing on the breeding grounds. One song can last more than twenty minutes, and it changes over time.    |
-| Humpbacks gulp a swarm and press the water out through the baleen                    | gulping and baleen yes, the pressing out was not described                                                           | can stay, but the second half has no source here                                                             |
-| Blue whale calls are among the loudest and mostly too low for human ears             | doubtful: 188 dB and 25 to 100 Hz were found, we hear from 20 Hz up                                                  | Its calls reach up to 188 decibels and lie at the lower edge of what we can hear.                            |
-| Blue whales travel alone or in twos and hear others from very far away               | first half yes, second not found                                                                                     | It usually travels alone or in twos. Where there is plenty of krill, a dozen or more can gather.             |
-| Sperm whales make the loudest clicks of any animal and find squid by echo            | squid and searching clicks yes, the record not found                                                                 | Its clicks carry about 60 kilometers. With their echo it finds squid in the dark.                            |
-| Sperm whale head a third of the body, largest brain                                  | not found                                                                                                            | Its blowhole sits at the front of the head and off center, so the blow leans forward and to the left.        |
-| Orcas are the largest of the dolphins                                                | not found                                                                                                            | Male orcas grow up to 9 meters long, and their back fin up to 1.8 meters high.                               |
-| Many orcas stay with the mother for life, grandmothers lead                          | first half yes for fish eaters, second not found                                                                     | Many stay with their mother all their lives, and even grown males help to mind the calves.                   |
-| Dolphins click through the nose and hear with the lower jaw                          | nose yes, jaw not found                                                                                              | They make their clicks in the nose, not in the throat.                                                       |
-| Narwhal clicks are one of the narrowest beams known                                  | narrow yes, the record not found                                                                                     | Their clicks leave the head in a narrow beam of sound.                                                       |
-| Whale shark spots are compared with a program for star photos                        | spots yes, the program not found                                                                                     | Every whale shark has its own pattern of spots and keeps it for life.                                        |
-| Hammerheads school by day, at night each one hunts alone                             | day yes, night only in part                                                                                          | By day they gather in schools of up to 700. At night they split into small groups or hunt alone.             |
-| Hammerheads see above and below at the same time                                     | roughly, but there is a blind spot close above the head                                                              | With an eye at each end of the head it sees almost all around and judges distances ahead very well.          |
-| Sharks have no voice and feel sounds along the whole body                            | not found                                                                                                            | They avoid the bubbles of divers. A researcher had to hold his breath to swim among them.                    |
-| Manta wings can span 5 meters, the giant manta grows larger                          | doubtful: the widest reef manta of the Maldives had 3.6 m, a figure above 5 m is cited there without a clear species | Its wings span up to 3.6 meters in the Maldives. A newborn already measures about 1.4 meters.                |
-| Mantas have the largest brain of any fish                                            | not found                                                                                                            | To feed, mantas line up head to tail, sometimes more than 40 in a row.                                       |
+| What it said                                                                         | Verdict                                                                                                              | Now                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Humpbacks sing with the larynx, mouth and blowholes closed, air moves back and forth | larynx and used air yes, closed mouth and blowholes not found                                                        | Humpbacks sing with the larynx while they hold their breath. They probably use the same air again and again.                                                                |
+| All males of a region sing the same song, it changes from year to year               | the change yes, the same song only in Wikipedia without a study                                                      | Males sing on the breeding grounds. One song can last more than twenty minutes, and it changes over the years.                                                              |
+| Humpbacks gulp a swarm and press the water out through the baleen                    | gulping and baleen yes, the pressing out not found at first                                                          | The same. The missing half was found later: the folds of the throat contract and press the water out through the baleen ([Alaska Department of Fish and Game][adfgfeeding]) |
+| Blue whale calls are among the loudest and mostly too low for human ears             | doubtful: 188 dB and 25 to 100 Hz were found, we hear from 20 Hz up                                                  | Its calls reach up to 188 decibels and lie at the lower edge of what we can hear.                                                                                           |
+| Blue whales travel alone or in twos and hear others from very far away               | first half yes, second not found                                                                                     | It usually travels alone or in twos. Where there is plenty of krill, a dozen or more can gather.                                                                            |
+| Sperm whales make the loudest clicks of any animal and find squid by echo            | squid and searching clicks yes, the record not found                                                                 | Its clicks carry about 60 kilometres. With their echo it finds squid in the dark.                                                                                           |
+| Sperm whale head a third of the body, largest brain                                  | not found                                                                                                            | Its blowhole sits at the front of the head and off centre, so the blow leans forward and to the left.                                                                       |
+| Orcas are the largest of the dolphins                                                | not found                                                                                                            | Male orcas grow up to 9 metres long, and their back fin up to 1.8 metres high.                                                                                              |
+| Many orcas stay with the mother for life, grandmothers lead                          | first half yes for fish eaters, second not found                                                                     | Many stay with their mother all their lives, and even grown males help to mind the calves.                                                                                  |
+| Dolphins click through the nose and hear with the lower jaw                          | nose yes, jaw not found                                                                                              | They make their clicks in the nose, not in the throat.                                                                                                                      |
+| Narwhal clicks are one of the narrowest beams known                                  | narrow yes, the record not found                                                                                     | Their clicks leave the head in a narrow beam of sound.                                                                                                                      |
+| Whale shark spots are compared with a program for star photos                        | spots yes, the program not found                                                                                     | Every whale shark has its own pattern of spots and keeps it for life.                                                                                                       |
+| Hammerheads school by day, at night each one hunts alone                             | day yes, night only in part                                                                                          | By day they gather in schools of up to 700. At night they split into small groups or hunt alone.                                                                            |
+| Hammerheads see above and below at the same time                                     | roughly, but there is a blind spot close above the head                                                              | With an eye at each end of the head it sees almost all around and judges distances ahead very well.                                                                         |
+| Sharks have no voice and feel sounds along the whole body                            | not found                                                                                                            | They avoid the bubbles of divers. A researcher had to hold his breath to swim among them.                                                                                   |
+| Manta wings can span 5 metres, the giant manta grows larger                          | doubtful: the widest reef manta of the Maldives had 3.6 m, a figure above 5 m is cited there without a clear species | Its wings span up to 3.6 metres in the Maldives. A newborn already measures about 1.4 metres.                                                                               |
+| Mantas have the largest brain of any fish                                            | not found                                                                                                            | To feed, mantas line up head to tail, sometimes more than 40 in a row.                                                                                                      |
 
-On the loading screen "A humpback sings with its mouth closed" has the same gap. "A humpback holds its breath while it sings" is covered.
+The loading screen said "A humpback sings with its mouth closed", which has the same gap. Now it says "A humpback holds its breath while it sings".
+
+Two more facts from the loading screen: sound runs through sea water at about 1500 m/s and through air at 343, which is 4.4 times as fast. Humpbacks came from more than 2 km away to drive orcas off their prey, in one account from 2 miles ([Pitman et al.][pitman]).
 
 ## Open questions
 
@@ -399,9 +401,10 @@ Opened and used:
 36. [Jellyfish and Comb Jellies, Smithsonian Ocean][smithsonian]
 37. [Bartashevich et al. 2024, how sardines escape marlins, Communications Biology][fountain]
 
-Found by search and read in excerpts only, for the table of food and the tusks:
+Found by search and read in excerpts only, for the table of food, the tusks and single facts:
 
 - [What whales eat, Natural History Museum, London][nhm]
+- [How humpbacks feed, Alaska Department of Fish and Game][adfgfeeding]
 - [Killer whales: diet and eating habits, SeaWorld][seaworld]
 - [Finley and Gibb 1982, summer diet of the narwhal in Pond Inlet, Canadian Journal of Zoology][finley]
 - [Laidre and Heide-Jorgensen 2005, winter feeding of narwhals][laidre]
@@ -412,6 +415,7 @@ Found by search and read in excerpts only, for the table of food and the tusks:
 - [Torres-Rojas et al. 2010, stomachs of young scalloped hammerheads, Aquatic Ecology][torres]
 - [What reef mantas eat, 2021][mantafood]
 
+[adfgfeeding]: https://www.adfg.alaska.gov/static/viewing/pdfs/whale_behaviors.pdf
 [videsen]: https://research-repository.st-andrews.ac.uk/bitstream/10023/13227/1/Final_submision_funct_ecol.pdf
 [tackaberry]: https://pmc.ncbi.nlm.nih.gov/articles/PMC7060748/
 [vanaswegen]: https://go.mail-archive.com/marmam@lists.uvic.ca/msg15797.html

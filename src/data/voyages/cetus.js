@@ -109,7 +109,7 @@ const WORLDS = [
     line: 'A giant with a storm that never ends and a road of ice around it.',
     facts: [
       'Menkar is a red giant about 250 light-years away.',
-      'Its name comes from the Arabic word for nostril: it sits in the nose of the whale.',
+      'Its name comes from the Arabic word for nostril. It stands in the head of the whale.',
     ],
   },
   {

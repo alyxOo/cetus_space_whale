@@ -12,7 +12,7 @@ const LANDMARKS = [
     name: 'Messier 77',
     position: place(40.67, -0.01, -9500),
     facts: [
-      'A spiral galaxy in Cetus, about 47 million light years away.',
+      'A spiral galaxy in Cetus, about 47 million light-years away.',
       'In its heart sits a black hole as heavy as about 15 million suns.',
       'In 2022 a detector in the ice of the South Pole reported neutrinos from it.',
     ],
@@ -23,7 +23,7 @@ const LANDMARKS = [
     name: 'Abell 370',
     position: place(39.97, -1.58, 13200),
     facts: [
-      'Several hundred galaxies, about 4 billion light years away. Their mass bends the light of everything behind them.',
+      'Several hundred galaxies, about 4 billion light-years away. Their mass bends the light of everything behind them.',
       'The longest arc is called the Dragon Arc.',
       'In 2025 astronomers reported more than 40 single stars inside it, seen with the James Webb telescope.',
     ],
@@ -47,7 +47,7 @@ const LANDMARKS = [
     name: 'IC 1613',
     position: place(16.2, 2.13, 2600),
     facts: [
-      'A small galaxy without spiral arms, about 2.4 million light years away.',
+      'A small galaxy without spiral arms, about 2.4 million light-years away.',
       'Max Wolf found it in Heidelberg in 1906.',
       'It holds hardly any dust, so its stars are easy to see one by one.',
     ],
@@ -63,15 +63,19 @@ const LANDMARKS = [
     todo: 'Swim into the stream of sparks and let it carry you',
     facts: [
       'Mira loses gas while it races through space at 130 kilometres a second.',
-      'The gas forms a tail 13 light years long. A space telescope found it in ultraviolet light in 2007.',
+      'The gas forms a tail 13 light-years long. A space telescope found it in ultraviolet light in 2007.',
     ],
   },
   {
     ...KINDS.pulsar,
-    id: 'visitor',
-    name: 'The Visitor, a pulsar',
-    position: spot(30500, -6500, -14500),
-    facts: [...KINDS.pulsar.facts, 'This one is a guest on the map. No pulsar is known at this place.'],
+    id: 'visitor', // logbooks know it by this name, from the days when an invented one stood close to here
+    name: 'The pulsar J0030',
+    position: place(7.61, 4.86, -6500),
+    facts: [
+      ...KINDS.pulsar.facts,
+      'This one is about 1100 light-years away, just across the border to the constellation of the Fishes.',
+      'It turns 205 times a second. Here it is much slower, so that you can see it.',
+    ],
   },
   {
     ...KINDS.comet,

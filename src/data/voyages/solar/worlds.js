@@ -155,7 +155,7 @@ export const WORLDS = [
       'Jupiter is the largest planet, 142984 kilometres wide.',
       'It spins once in less than ten hours, faster than any other planet.',
       'The Great Red Spot is a storm wider than Earth.',
-      'It has 95 known moons in the count of 2024.',
+      'By the summer of 2026 people knew 115 moons of it.',
     ],
   },
   {
@@ -240,7 +240,7 @@ export const WORLDS = [
     facts: [
       'The rings of Saturn are bits of ice, from grains of dust to blocks as large as houses.',
       'They are hundreds of thousands of kilometres wide, but in most places only about ten metres thick.',
-      'Saturn has 274 known moons, more than any other planet.',
+      'By the summer of 2026 people knew 293 moons of Saturn, more than of any other planet.',
       'It is 120536 kilometres wide and lighter than water.',
     ],
   },
@@ -255,7 +255,7 @@ export const WORLDS = [
     ink: ['#241812', '#0a0806', '#6c4420', '#a87840', '#c89c60'],
     air: { colour: '#ffb050', height: 0.04, thick: 2.6 },
     clouds: { colour: '#d8a058', cover: 0.3, kind: 1 },
-    line: 'Rain, rivers and lakes, but nothing here is water.',
+    line: 'Rain, rivers and lakes, and none of it is water.',
     facts: [
       'Titan is the only moon with thick air. It is denser than the air on Earth.',
       'Rain, rivers and lakes on Titan are made of liquid methane and ethane.',
@@ -313,7 +313,7 @@ export const WORLDS = [
     facts: [
       'The fastest winds in the solar system blow on Neptune, up to about 2000 kilometres an hour.',
       'It needs 165 years to go around the Sun once.',
-      'Its place was calculated before anybody saw it, in 1846.',
+      'It was found in 1846, less than one degree from the place that had been calculated for it.',
     ],
   },
   {
