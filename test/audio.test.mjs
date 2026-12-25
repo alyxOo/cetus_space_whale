@@ -303,6 +303,24 @@ test('the player can sing as everybody, and falls silent again', () => {
   }
 });
 
+test('a song that goes on where it stopped is heard at once', () => {
+  const { card, voices, wait } = createDesk();
+  for (const species of SPECIES_IDS)
+    for (let again = 0; again < 4; again++) {
+      const before = card.sources.length;
+      voices.singStart(species, 4);
+      const begins = Math.min(...card.sources.slice(before).map((source) => source.from));
+      between(begins - card.currentTime, 0, 0.02, `${species}, seconds until it is heard`);
+      for (let t = 0; t < 1; t += 0.04) {
+        voices.singMove(0, 0);
+        wait(0.04);
+      }
+      voices.singStop();
+      wait(2);
+      card.sounding(); // counts out what is over
+    }
+});
+
 /** everything the game asks audio.js for, once. Whatever is new in audio.js needs a line here */
 const REQUESTS = {
   piece: ['solar', 3],
