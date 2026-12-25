@@ -20,12 +20,12 @@ export function giveCalf(member, makeBody, seed) {
 }
 
 /**
- * calves of sperm whales swim with one female, then with another
+ * calves of sperm whales swim with one female, then with another, but never with a bull who is their guest
  * @param {Group} group
  */
 export function changeMinder({ members, random, L, clock }) {
   const from = members.find((m) => m.calf);
-  const free = members.filter((m) => !m.calf);
+  const free = members.filter((m) => !m.calf && !m.body.bull);
   if (!from || !free.length || from.calf.mode !== 'beside') return;
   const to = random.pick(free);
   if (to.body.position.distanceTo(from.body.position) > 3 * L) return;

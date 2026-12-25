@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createAnimal } from './bodies.mjs';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
+import { VOYAGES } from '../src/data/voyages.js';
 import { logbook } from '../src/play/state.js';
+import { worldOf } from './standins.mjs';
 
 const { createGroup, repliers } = await import('../src/life/groups.js');
 const { closestStranger } = await import('../src/life/life/eyes.js');
 const { mingle } = await import('../src/life/life/herds.js');
 const { createHosts } = await import('../src/life/life/hosts.js');
+const { createLife } = await import('../src/life/life.js');
 const { feeling, MANNERS, SOCIAL } = await import('../src/life/social.js');
 const { createDisplay } = await import('../src/play/rules/display.js');
 const { camera } = await import('../src/render/stage.js');
@@ -112,4 +115,35 @@ test('two groups of a kind that have met part again as they came: a male that tr
       assert.deepEqual(groups.map(who), [before[0], before[2], before[1]], species);
       assert.ok(family.members[0].calf, 'the calf stays with its mother');
     }
+});
+
+test('your calf keeps still beside you while you take a nap', () => {
+  const world = worldOf(VOYAGES.cetus);
+  const nothing = new Proxy({}, { get: () => () => 0 });
+  const life = createLife(world, nothing, nothing);
+  const player = createAnimal('humpback', { detail: 'low' });
+  const home = world.bodies.find((body) => body.id === 'tauCeti');
+  player.position.copy(home.position);
+  player.position.y += home.radius + 160;
+  life.setPlayer(player, { age: 0.5, number: 1 });
+  /** how far the calf swims in twenty seconds, seen from you */
+  const swims = (speed) => {
+    let way = 0;
+    const last = life.calf.position.clone().sub(player.position);
+    for (let i = 0; i < 40 * 30; i++) {
+      player.speed = speed;
+      player.position.addScaledVector(player.forward, speed / 30);
+      player.place();
+      camera.position.copy(player.position).addScaledVector(player.forward, -30);
+      life.update(1 / 30, player);
+      const place = life.calf.position.clone().sub(player.position);
+      if (i > 20 * 30) way += place.distanceTo(last);
+      last.copy(place);
+    }
+    return way / player.length;
+  };
+  const awake = swims(42);
+  const asleep = swims(3);
+  assert.ok(asleep < 0.5 * awake, `${asleep.toFixed(1)} lengths while you rest, ${awake.toFixed(1)} while you swim`);
+  life.dispose();
 });

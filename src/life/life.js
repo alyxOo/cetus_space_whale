@@ -160,7 +160,8 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
       // your young first: everybody else makes room for it
       if (calf) {
         const toy = jellyfish.nearest(player.position, player.length * 4);
-        calf.update(dt, { danger: isDangerous(player), prey: toy?.position ?? null });
+        const resting = player.speed < player.length; // whoever swims less than its own length in a second takes a nap
+        calf.update(dt, { danger: isDangerous(player), resting, prey: toy?.position ?? null });
         calf.animal.look = lookFor(calf.animal, calf, dt);
       }
       family.update(dt);
