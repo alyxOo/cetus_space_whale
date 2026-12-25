@@ -7,13 +7,13 @@ import { Group, Vector3 } from 'three';
 const STANDINS = {
   '/src/render/stage.js': `import { PerspectiveCamera, Scene, Vector3 } from 'three';
     import { time } from '../core/clock.js';
-    export const scene = new Scene(), camera = new PerspectiveCamera(56, 16 / 9, 0.6, 5000000), canvas = standins.element;
+    export const scene = new Scene(), camera = new PerspectiveCamera(60, 16 / 9, 1, 5000000), canvas = standins.element;
     export const renderer = new Proxy({ debug: {} }, { get: (known, name) => known[name] ?? (() => null) });
     export const device = { phone: false, chip: '', tier: 'mid', anisotropy: 1 };
     export const byTier = (low, mid, high) => ({ low, mid, high })[device.tier];
-    export const shared = Object.fromEntries(['uLife', 'uBeat', 'uHaze', 'uOnce', 'uSize', 'uVol', 'uSky'].map((name) => [name, { value: 0 }]));
+    export const shared = Object.fromEntries(['uLife', 'uBeat', 'uHaze', 'uVol', 'uSky'].map((name) => [name, { value: 0 }]));
     for (const name of ['uSunP', 'uSunlight', 'uTint']) shared[name] = { value: new Vector3(1, 1, 1) };
-    shared.uT = time;`,
+    Object.assign(shared, { uT: time, uOnce: { value: 1 }, uSize: { value: 1 } });`,
   '/src/render/quality.js': `import { graphicsNow } from './graphics.js';
     import { camera, device } from './stage.js';
     export const view = { width: 1600, height: 900, scale: 1, share: 1, tall: false, onResize: null };

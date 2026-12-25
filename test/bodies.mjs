@@ -8,12 +8,13 @@ import { SPECIES } from '../src/data/species.js';
 const STANDINS = {
   '/src/render/stage.js': `import { PerspectiveCamera, Scene, Vector3 } from 'three';
     import { time } from '../core/clock.js';
-    export const scene = new Scene(), camera = new PerspectiveCamera(60, 16 / 9, 0.6, 400000), canvas = {};
+    export const scene = new Scene(), camera = new PerspectiveCamera(60, 16 / 9, 1, 5000000), canvas = {};
     export const renderer = { getRenderTarget: () => null, setRenderTarget() {}, clear() {}, render() {} }; // a wormhole takes pictures of its other side
     export const device = { phone: false, chip: '', tier: 'mid', anisotropy: 1 };
     export const byTier = (low, mid, high) => mid;
-    export const shared = Object.fromEntries(['uLife', 'uBeat', 'uHaze', 'uOnce'].map((k) => [k, { value: 0 }]));
-    Object.assign(shared, { uT: time, uSunP: { value: new Vector3() }, uSunlight: { value: new Vector3() }, uTint: { value: new Vector3() }, uVol: { value: null }, uSky: { value: null } });`,
+    export const shared = Object.fromEntries(['uLife', 'uBeat', 'uHaze', 'uVol', 'uSky'].map((name) => [name, { value: 0 }]));
+    for (const name of ['uSunP', 'uSunlight', 'uTint']) shared[name] = { value: new Vector3(1, 1, 1) };
+    Object.assign(shared, { uT: time, uOnce: { value: 1 }, uSize: { value: 1 } });`,
   '/src/life/skins.js': `export const skinWidths = () => ({ relief: 1, colour: 1 });
     export const paintSkin = () => ({ texture: null, dispose() {} }), reliefOf = () => null;
     export async function prepareSkins() {}`,
