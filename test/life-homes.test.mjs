@@ -115,7 +115,7 @@ test('it is quiet out there: conversations are rare, and one of them at a time',
     const s = visit(VOYAGES.cetus, id, { me: 'dolphin' });
     s.run(900);
     const heard = s.voices.filter((v) => !v.calf && v.kind !== 'answer');
-    // calls less than 4 s apart belong together, the phrases of a song a little longer
+    // calls less than 7 s apart belong together, and the phrases of a song even with a pause of 13
     let talks = 0;
     let last = -Infinity;
     for (const { at, kind } of heard) {

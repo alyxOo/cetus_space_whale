@@ -197,7 +197,6 @@ test('if the host cannot do it after all, the text comes back', async () => {
     saving.moment();
     saving.download();
     assert.equal(files.length, 1, 'and nobody is asked any more');
-    delete state.awake;
     state.awake = new Set();
   }
 });
