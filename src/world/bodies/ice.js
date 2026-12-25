@@ -11,6 +11,7 @@ import { createShaft } from './ice/shaft.js';
 const LASTS = { open: 78, wells: 10, freezes: 34, scar: 32 };
 const CLOSED = LASTS.open + LASTS.wells + LASTS.freezes;
 const HEALED = CLOSED + LASTS.scar;
+const THAWS = 6; // for each second that somebody is in a hole it is so many seconds younger
 /** least: a weaker blow leaves no harm, each: any other one does at least so much, forgets: seconds after which the ice is whole again, blows: places it remembers */
 const BLOWS = { least: 0.25, each: 0.34, forgets: 25, places: 4 };
 const SAME = 0.5; // so many radii from its middle a blow opens the same hole again. Farther out there would still be ice, so it breaks one of its own
@@ -178,14 +179,17 @@ export function createIce({ radius, level, roof, heightAt, isAwake, inward }) {
       ice.open(out, wide, lift);
       return 'breaks';
     },
-    /** An animal is there: it pushes the floes aside, and no hole freezes over around it. out: as above, height: in units above the radius, size: half its length */
-    stir(out, height, size) {
+    /**
+     * An animal is there for dt seconds: it pushes the floes aside, and no hole freezes over around it. out: as above, height: in units above the radius, size:
+     * half its length
+     */
+    stir(out, height, size, dt) {
       toOwn(out);
       holes.forEach((hole, i) => {
         if (hole.wide <= 0 || farFrom(hole.at) > hole.full + size) return;
         const isInside = height < hole.rim + size && height > roof - size;
-        if (isInside && hole.age > LASTS.open) hole.age = max(LASTS.open, hole.age - 0.1);
-        floes?.push(i, { x: d.dot(hole.side) * radius, y: d.dot(hole.over) * radius, z: height - hole.level, wide: size });
+        if (isInside && hole.age > LASTS.open) hole.age = max(LASTS.open, hole.age - THAWS * dt);
+        floes?.push(i, { x: d.dot(hole.side) * radius, y: d.dot(hole.over) * radius, z: height - hole.level, wide: size }, dt);
       });
     },
     /**

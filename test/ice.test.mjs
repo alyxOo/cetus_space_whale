@@ -109,11 +109,46 @@ test('no hole freezes over while somebody is in it, and all others do', () => {
   ice.open(mine, 18);
   ice.open(other, 18);
   for (let t = 0; t < 150; t += 0.1) {
-    ice.stir(mine, -10, 6);
+    ice.stir(mine, -10, 6, 0.1);
     ice.update(0.1);
   }
   assert.ok(ice.openAt(mine) > 10);
   assert.ok(ice.openAt(other) < 0);
+  heal();
+});
+
+test('a hole opens again and its floes make way just as quickly at 30 pictures a second as at 144', () => {
+  const place = at(0, 100);
+  const swimThere = (pictures) => {
+    const dt = 1 / pictures;
+    heal();
+    ice.open(place, 18);
+    const index = ice.holes.findIndex(({ wide }) => wide > 0);
+    const [hole] = holesNow();
+    const read = (name) =>
+      body.own.group.children.flatMap(({ material: { uniforms } }) => uniforms[name]?.value.slice(index * 9, index * 9 + 9) ?? []);
+    wait(12);
+    const told = { back: 0, tilt: 0, away: 0 };
+    for (let t = 0; t < 1; t += dt) {
+      ice.stir(place, hole.level, 5, dt);
+      ice.update(dt);
+      told.tilt = Math.max(told.tilt, ...read('uFloeTurn').map(({ x, y }) => Math.hypot(x, y)));
+    }
+    told.away = read('uFloeAt').reduce((sum, { x, y }) => sum + Math.hypot(x, y) / 9, 0);
+    wait(105 - hole.age);
+    const before = hole.age;
+    for (let t = 0; t < 2; t += dt) {
+      ice.stir(place, hole.level, 5, dt);
+      ice.update(dt);
+    }
+    told.back = before - hole.age;
+    return told;
+  };
+  const [slow, usual, fast] = [30, 60, 144].map(swimThere);
+  assert.ok(usual.back > 5 && usual.tilt > 0.1, JSON.stringify(usual));
+  for (const other of [slow, fast])
+    for (const [what, value] of Object.entries(other))
+      between(value / usual[what], 0.8, 1.25, `${what}, compared with 60 pictures a second`);
   heal();
 });
 
@@ -198,7 +233,7 @@ test('the floes stay in their hole, come to rest on the water and make way for w
     between(w, 0.5, 0.9, 'what is left of it');
   }
   for (let t = 0; t < 2; t += DT) {
-    ice.stir(place, hole.level, 5);
+    ice.stir(place, hole.level, 5, DT);
     ice.update(DT);
   }
   const closest = Math.min(...floes().map(({ x, y }) => Math.hypot(x, y)));

@@ -119,7 +119,7 @@ test('whoever swims with you comes through the hole in the ice after you, and ou
   /** you are over the hole or below it, and rise or sink there. The world turns, and the hole with it */
   async function hover(seconds, from, to) {
     for (let t = 0; t < seconds; t += DT) {
-      ice.stir(middle.copy(player.position), 0, 8); // it stays open
+      ice.stir(middle.copy(player.position), 0, 8, DT); // it stays open
       body.own.outward(middle.copy(ice.holes[0].at)).normalize();
       player.position.copy(middle).multiplyScalar(R + from + (to - from) * Math.min(1, t / 3));
       player.axes?.();

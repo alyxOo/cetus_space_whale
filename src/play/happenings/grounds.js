@@ -61,7 +61,7 @@ export function createGrounds({ trip, player, effects, audio }) {
       const animal = player();
       step = dt;
       if (near) world.marks.shade(animal, near, altitude);
-      if (near?.ice) near.ice.stir(middle.subVectors(animal.position, near.position), middle.length() - near.radius, animal.length / 2);
+      if (near?.ice) near.ice.stir(middle.subVectors(animal.position, near.position), middle.length() - near.radius, animal.length / 2, dt);
       ice.update(dt);
       plumes.stir(animal, touch, dt);
       stirForOthers(dt);

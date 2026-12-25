@@ -12,6 +12,7 @@ const FLOATS = 0.3; // the share of a slab that looks out of the water
 const FALLS = 22; // units a second squared, for a humpback
 /** how the water carries a slab: how quickly it comes up and lies flat again, and how soon it comes to rest. Rates per second */
 const WATER = { lifts: 9, rights: 3.2, holds: 1.9, calms: 0.9, slows: 0.45 };
+const MAKES_WAY = { fast: 14, soon: 21, tilts: 7 }; // units a second for a hole of the usual size, and how quickly a slab does it and tilts, as rates per second
 const CRUMBLES = { to: [0.52, 0.86], within: 2.6 }; // so much is left of each slab, or nobody would get through between them
 const FREEZES = 78; // seconds after which they stop, and
 const SINKS = [122, 150]; // seconds between which they are lost in the ice
@@ -230,20 +231,21 @@ export function createFloes({ uniforms, defines, parent, tones }, holes) {
         });
       });
     },
-    /** somebody swims there. x, y, z: beside the middle of hole i and above its water, wide: half its length, in units */
-    push(i, { x, y, z, wide }) {
+    /** somebody swims there for dt seconds. x, y, z: beside the middle of hole i and above its water, wide: half its length, in units */
+    push(i, { x, y, z, wide }, dt) {
       const { full } = holes[i];
+      const share = 1 - exp(-MAKES_WAY.soon * dt);
       sets[i].forEach((one, k) => {
         const reach = slabs[k].wide * one.share * full;
         const [dx, dy] = [one.x - x, one.y - y];
         const far = max(hypot(dx, dy), 1e-3);
         const close = 1 - far / (reach + wide * 0.8);
         if (close <= 0 || z > wide || z < -wide * 1.5) return;
-        const pace = 14 * (full / 18) ** 0.5 * close;
-        one.vx += ((dx / far) * pace - one.vx) * 0.3;
-        one.vy += ((dy / far) * pace - one.vy) * 0.3;
-        one.wx += (dy / far) * close * 0.12;
-        one.wy -= (dx / far) * close * 0.12;
+        const pace = MAKES_WAY.fast * (full / 18) ** 0.5 * close;
+        one.vx += ((dx / far) * pace - one.vx) * share;
+        one.vy += ((dy / far) * pace - one.vy) * share;
+        one.wx += (dy / far) * close * MAKES_WAY.tilts * dt;
+        one.wy -= (dx / far) * close * MAKES_WAY.tilts * dt;
       });
     },
     /** @param {number} dt @param {import('../ice.js').Hole[]} all */
