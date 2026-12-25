@@ -12,7 +12,7 @@ const SINGLE = [
   'brightness1.8',
 ];
 
-export default async ({ page, game, complete, run, shot, log, options }) => {
+export default async ({ page, game, complete, run, shot, check, log, options }) => {
   await complete();
   /** presses a button of the page while the game is free to answer, and waits until everything is built */
   const press = (selector) =>
@@ -70,6 +70,7 @@ export default async ({ page, game, complete, run, shot, log, options }) => {
   const before = await where();
   await game(() => (window.game.hold(false), window.game.pause(true), window.game.hold(true)));
   await press('#pause [data-id="graphics"]');
+  const first = {}; // what each level had on the graphics card the first time
   for (const level of ['high', 'low', 'mid', 'low', 'mid']) {
     await choose('detail' + level);
     const now = await where();
@@ -80,14 +81,28 @@ export default async ({ page, game, complete, run, shot, log, options }) => {
         now.forward.reduce((sum, x, i) => sum + x * before.forward[i], 0),
       ),
     );
-    const { mode, auto, song, near, textures, geometries } = now;
-    log(`detail ${level}: ${far.toFixed(0)} units away, turned ${((turned * 180) / Math.PI).toFixed(0)} degrees, near ${near}, ${mode}`);
-    log(`    song ${before.song.toFixed(0)} -> ${song.toFixed(0)}, autopilot ${auto}, ${textures} textures, ${geometries} shapes`);
+    const { mode, auto, song, awake, near, textures, geometries } = now;
+    const isThere = far < 5 && turned < 0.02 && near === before.near && mode === 'paused';
+    check(
+      `detail ${level}: you are where you were`,
+      isThere,
+      `${far.toFixed(1)} units and ${turned.toFixed(2)} radians away, near ${near}, ${mode}`,
+    );
+    const isKept = Math.abs(song - before.song) < 1 && auto === before.auto && awake === before.awake;
+    check(
+      '    with what you had',
+      isKept,
+      `song ${before.song.toFixed(0)} and now ${song.toFixed(0)}, autopilot ${auto}, ${awake} worlds awake`,
+    );
+    first[level] ??= { textures, geometries };
+    const isClean = textures <= first[level].textures && geometries <= first[level].geometries;
+    check('    and nothing is left over from before', isClean, `${textures} textures, ${geometries} shapes`);
     await look('detail-' + level);
   }
   await press('#graphics [data-back]');
   await press('#pause [data-do="resume"]');
   await run(5);
-  log('goes on:', JSON.stringify(await where()));
+  const after = await where();
+  check('it goes on', after.mode === 'play' && after.at.some((x, i) => Math.abs(x - before.at[i]) > 1), after);
   await shot('goes-on');
 };
