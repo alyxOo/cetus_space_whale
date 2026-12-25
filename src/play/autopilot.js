@@ -16,15 +16,16 @@ import { createWorldVisit } from './autopilot/worlds.js';
 
 const PATIENCE = 260; // seconds. No goal is worth more
 const LOW = 26; // units above the ground, for a humpback. Lower than that it pulls up, whatever it is doing
+const STREAM = 0.4; // a current this strong, compared with its own speed, would carry it off from a world if it did not hurry
 
 export function createPilot({ world, swarms, gates, phenomena, life, flight, ways }) {
   const taps = []; // call, spin, rollLeft, rollRight: read and emptied by helm.js
   const plans = createPlans({ world, phenomena, life, flight });
-  const meals = createMeals({ swarms, flight, ways });
+  const meals = createMeals({ swarms, phenomena, flight, ways });
   const errand = createErrand({ world, gates, flight, plans, meals });
   const tricks = createTricks({ flight, taps });
   const escape = createEscape({ flight, plans });
-  const journey = createJourney({ world, flight, ways, errand, meals });
+  const journey = createJourney({ world, phenomena, flight, ways, errand, meals });
   const meetings = createMeetings({ flight, ways, plans, errand, tricks, taps });
   /** what it does when it is there, for each kind of goal. Like the journey they have a step(dt, temper) that gives the stick */
   const visits = {
@@ -50,6 +51,13 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
       x: clamp(stick.x + cos(swing) * habit.wide, -1, 1),
       y: clamp(stick.y + sin(swing * 0.7) * habit.wide * 0.5, -1, 1),
     };
+  }
+  /** a strong current: at a world it has something to do and swims against it, landmarks may carry it wherever they like */
+  function holdOn(stick) {
+    const { animal, velocity, speed } = flight;
+    const flow = to.copy(velocity).addScaledVector(animal.forward, -speed);
+    if (errand.goal.kind !== 'world' || flow.length() < STREAM * speed) return stick;
+    return stick.pace ? { ...stick, pace: stick.pace + max(0, -flow.dot(animal.forward)) } : { ...stick, fast: true };
   }
   /** round the rocks, and never too low */
   function takeCare(stick) {
@@ -120,7 +128,7 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
       const activity = errand.isThere ? visits[errand.goal.kind] : journey;
       const stick = activity.step(dt, temper);
       if (tricks.nextIn <= 0 && !stick.sing && !(meals.swarm && flight.altitude < 60)) tricks.begin(temper, isBusy());
-      return takeCare(weave(stick, temper.weave, dt));
+      return takeCare(weave(holdOn(stick), temper.weave, dt));
     },
   };
   return pilot;

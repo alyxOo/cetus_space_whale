@@ -29,7 +29,7 @@ test('every species wakes the six stars of the story', () => {
 });
 
 /** open space or close to the first world, nothing else around */
-function setUp({ species = 'humpback', at, lookAt, groups = [] } = {}) {
+function setUp({ species = 'humpback', at, lookAt, groups = [], current = (p, out) => out } = {}) {
   Object.assign(state, { species, song: 0, awake: new Set(), visited: new Set() });
   Object.assign(logbook, { worlds: {}, animals: {}, phenomena: {} });
   const world = fakeWorld();
@@ -43,7 +43,7 @@ function setUp({ species = 'humpback', at, lookAt, groups = [] } = {}) {
     world,
     swarms,
     gates: { road: () => [] },
-    phenomena: { list: [] },
+    phenomena: { list: [], current },
     life,
     flight,
     ways: createWays({ world, flight, swarms }),
@@ -167,4 +167,41 @@ test('it does not give up a place because it eats on the way', () => {
   run(20);
   assert.equal(pilot.goal.thing, first, 'and then it goes on');
   assert.notEqual(pilot.scene, 'eat');
+});
+
+/** close to the ground of the first world, which still sleeps, with one swarm always before its nose */
+function setTable(current) {
+  const table = setUp({ at: (first) => first.position.clone().add(new Vector3(0, first.radius + 900, 0)), current });
+  const { pilot, flight, world, swarms, run } = table;
+  const [swarm] = swarms.list;
+  pilot.start();
+  pilot.goTo(world.bodies[0]);
+  const serve = (left, seconds) => {
+    swarm.left = left;
+    let eating = 0;
+    run(seconds, () => {
+      swarm.center.copy(flight.animal.position).addScaledVector(flight.animal.forward, 250);
+      if (pilot.scene === 'eat') eating += DT;
+    });
+    return eating;
+  };
+  return { ...table, serve, first: world.bodies[0] };
+}
+
+test('at a sleeping world it waits for the next bite, but not for ever', () => {
+  const { pilot, first, serve } = setTable();
+  assert.ok(serve(64, 60) > 50, 'it eats');
+  serve(0, 10);
+  assert.equal(pilot.goal.thing, first, 'the next one may turn up any moment');
+  serve(0, 50);
+  assert.notEqual(pilot.goal.thing, first, 'nothing for a minute');
+});
+
+test('it leaves food alone that swims in a strong current', () => {
+  let strength = 400;
+  const { serve } = setTable((p, out) => out.set(strength, 0, 0));
+  assert.equal(serve(64, 10), 0, 'it would only swim on the spot before it');
+  strength = 20;
+  const { serve: again } = setTable((p, out) => out.set(strength, 0, 0));
+  assert.ok(again(64, 10) > 5);
 });

@@ -311,3 +311,40 @@ test('you can hurry at any time, even while the animal naps on autopilot', async
   assert.ok(flight.speed > 60, `${flight.speed} units a second`);
   game.leave();
 });
+
+test('the autopilot comes down on Mira where its tail does not carry it off again, asleep or awake', async () => {
+  // nobody passes by with whom it would rather talk
+  for (const species of Object.keys(texts.species)) logbook.animals[species] = 9;
+  for (const isAwake of [false, true]) {
+    await game.start({ voyage: 'cetus', species: 'humpback', auto: true, fresh: true });
+    const { pilot, rules, world } = game.parts;
+    const mira = placeOf('mira');
+    if (isAwake) rules.wakeUp(mira);
+    // from the side of the next world, and that is where the tail streams
+    putOver(mira, 18000, placeOf('kaffaljidhma').position.clone().sub(mira.position));
+    state.song = 40;
+    pilot.goTo(mira);
+    const height = () => world.altitude(game.player.position, mira) / mira.radius;
+    run(40, () => height() < 0.25);
+    assert.ok(height() < 0.25, `${isAwake ? 'awake' : 'asleep'}, ${height()} radii above it`);
+    if (!isAwake) run(80, () => mira.awake);
+    assert.ok(mira.awake, 'and wakes it');
+    game.leave();
+  }
+});
+
+test('the autopilot sings until a large world is awake, which takes the whole song', async () => {
+  await game.start({ voyage: 'cetus', species: 'humpback', auto: true, fresh: true });
+  const { pilot, swarms } = game.parts;
+  const diphda = placeOf('diphda');
+  putOver(diphda, 300);
+  pilot.goTo(diphda);
+  state.song = 100;
+  // nothing to eat, so that it has to get by with what it has
+  const seconds = run(30, () => {
+    for (const swarm of swarms.list) swarm.left = 0;
+    return diphda.awake;
+  });
+  assert.ok(diphda.awake, `${Math.round(diphda.wake * 100)} percent after ${Math.round(seconds)} s`);
+  game.leave();
+});
