@@ -162,6 +162,9 @@
   font-weight: 800;
   line-height: 1.2;
 }
+#animalCard .trust {
+  display: inline-flex;
+}
 #animalCard b {
   color: var(--teal);
 }

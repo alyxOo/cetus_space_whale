@@ -1,0 +1,88 @@
+// Pointing at a world that is close: at a place on its ground, in its sea or in the clouds of a giant. And at a place in the sea, for whoever is in there already.
+import { max, min, sqrt, v3 } from '../../core/math.js';
+
+const CLOSE = 2.4; // radii from its middle. Farther away a world is meant as a whole
+/**
+ * The way down. deep: that share of the way to the floor of a sea, or of the clouds of a giant. high: it comes down from so many radii. last: so many units ahead for
+ * each one down, and it goes straight to the place, also when that is not beyond the horizon. keeps: once it does, until it is so many times as far away. low: that
+ * close to a ground, in units for a humpback, it steers down at least as hard as press says, so that it keeps no air below it. tries: seconds that it does so past
+ * the place
+ */
+const DOWN = { deep: { water: 0.55, gas: 0.35 }, high: 0.08, last: 3, keeps: 1.6, low: 9, press: -0.4, tries: 4 };
+/** a place in a sea lies so many units before the floor or above the surface, for a humpback. It is looked for in such steps */
+const IN_SEA = { floor: 16, above: 60, step: 9, steps: 90 };
+
+const LOOKS = 3; // times that it looks how high the ground is where a finger points, because a mountain there is closer than the plain
+
+const a = v3();
+const place = v3();
+
+/** @typedef {import('../pointing.js').Goal} Goal */
+
+export function createDepths({ world, flight, ways }) {
+  /** the place on the ground of a world in a direction from its middle, or below that, if its sea or its clouds let anybody in */
+  function placeAt(body, spot) {
+    const position = v3().copy(body.position).addScaledVector(spot, body.radius);
+    if (!body.isOpen?.(position)) return { position: position.addScaledVector(spot, body.ground?.(position) ?? 0), deep: 0 };
+    const deep = body.stuff === 'gas' ? body.deep * DOWN.deep.gas : max(0, -body.floor(position)) * DOWN.deep.water;
+    return { position: position.addScaledVector(spot, -deep), deep };
+  }
+  return {
+    /** the ground of a close world is a place of its own: the one under the finger. A far world is meant as a whole. ray: from the eye @param {Goal} goal */
+    narrow(goal, eye, ray) {
+      const { thing, position, radius } = goal;
+      a.subVectors(eye, position);
+      goal.close = a.length() < radius * CLOSE;
+      goal.spot = v3();
+      const along = a.dot(ray);
+      const beside = a.lengthSq() - along * along;
+      let high = 0;
+      for (let i = 0; i < LOOKS; i++) {
+        const size = radius + high;
+        const far = max(0, -along - sqrt(max(0, size * size - beside)));
+        goal.spot.copy(a).addScaledVector(ray, far).normalize();
+        if (!goal.close) break;
+        high = max(0, thing.ground?.(place.copy(position).addScaledVector(goal.spot, radius)) ?? 0);
+      }
+      if (goal.close) Object.assign(goal, placeAt(thing, goal.spot), { radius: 0 });
+    },
+    /** a place in the sea that it swims in: right before the floor, or a little above the surface @returns {Goal} */
+    spotInSea(direction, eye, body) {
+      const { brisk } = flight;
+      const position = v3().copy(eye);
+      for (let i = 0; i < IN_SEA.steps; i++) {
+        position.addScaledVector(direction, IN_SEA.step * brisk);
+        if (world.sunk(position, body) < -IN_SEA.above * brisk) break;
+        if (world.clearance(position, body) > IN_SEA.floor * brisk) continue;
+        position.addScaledVector(direction, -IN_SEA.step * brisk);
+        break;
+      }
+      return { kind: 'spot', thing: {}, name: '', position, radius: IN_SEA.floor * 1.2 * brisk };
+    },
+    /**
+     * The stick that leads down to a place, on the ground or in the sea. From afar it stays as high as it is and follows the ground, then it goes straight there.
+     * Null when it is there, but as long as the finger is held it goes on @param {Goal} goal
+     */
+    goDown(goal, isHeld) {
+      const { thing, position, deep, age } = goal;
+      const { animal, near, altitude, touch, sunk, brisk } = flight;
+      a.subVectors(position, animal.position);
+      const left = a.length();
+      const isThere = deep ? sunk > deep * 0.8 : touch?.strength > 0.5;
+      if (isThere && !isHeld) return null;
+      if (left < animal.length || (age > 1 && left < thing.radius * 0.8 && a.dot(animal.forward) < 0)) {
+        // it has come by. On a ground only the last bit is missing
+        goal.passedAt ??= age;
+        const isOver = deep || altitude > DOWN.low * 4 * brisk || age - goal.passedAt > DOWN.tries;
+        return isOver ? null : { x: 0, y: DOWN.press };
+      }
+      const height = thing.radius * DOWN.high + 22;
+      if (near !== thing || altitude > thing.radius * 0.5 + height) return { ...ways.head(position, thing), fast: left > 700 };
+      const least = max((altitude + deep) * DOWN.last + 40 * brisk, sqrt(2 * thing.radius * max(0, altitude)));
+      goal.isStraight = left < least * (goal.isStraight ? DOWN.keeps : 1);
+      if (!goal.isStraight) return ways.along(thing, min(height, altitude), position);
+      const stick = flight.toward(a.normalize());
+      return deep || altitude > DOWN.low * brisk ? stick : { ...stick, y: min(stick.y, DOWN.press) };
+    },
+  };
+}

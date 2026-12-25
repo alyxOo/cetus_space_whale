@@ -7,8 +7,8 @@ import { fitting, graphicsNow, picture, quality } from '../../render/graphics.js
 import { canFillScreen } from '../page/fullscreen.js';
 import { fold, optionRow, switchRow } from './options.js';
 
-/** change(key, value) for every option, fullscreen() turns that on and off, redraw(): the page has more to show or less */
-export function createGraphics({ change, fullscreen, redraw }) {
+/** change(key, value) for every option, fullscreen() turns that on and off */
+export function createGraphics({ change, fullscreen }) {
   const words = texts.graphics;
   let isFine = false; // the single options are unfolded
   const isSwitch = (choices) => choices.length === 2 && choices.includes(true);
@@ -51,12 +51,8 @@ export function createGraphics({ change, fullscreen, redraw }) {
     rows() {
       const now = graphicsNow();
       const rows = (table) => Object.entries(table).map(([key, choices]) => row(key, choices, now[key], NOTES[key]?.()));
-      const turned = (isOpen) => {
-        if (isOpen === isFine) return;
-        isFine = isOpen;
-        redraw();
-      };
-      return [qualityRow(), ...rows(TASTES), fullRow(), calmRow(), fold({ label: words.fine, isOpen: isFine, turned }, ...rows(CHOICES))];
+      const fine = { label: words.fine, isOpen: isFine, turned: (isOpen) => (isFine = isOpen) };
+      return [qualityRow(), ...rows(TASTES), fullRow(), calmRow(), fold(fine, ...rows(CHOICES))];
     },
   };
 }
