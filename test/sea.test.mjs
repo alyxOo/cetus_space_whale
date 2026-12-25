@@ -237,7 +237,7 @@ test('the picture does not flicker while somebody swims along the surface or por
 /** what is seen and heard when an animal goes through the surface at so many units a second */
 function goThrough(pond, species, what, speed) {
   const one = swimmer(pond, species, at(0, 0, 2), at(0, 100, 2));
-  const told = { drops: 0, highest: 0, largest: 0, bubbles: 0, foam: 0, sounds: [] };
+  const told = { drops: 0, highest: 0, largest: 0, along: 0, bubbles: 0, foam: 0, sounds: [] };
   const effects = {
     grains(count, { kind }, make) {
       for (let i = 0; i < count; i++) {
@@ -247,6 +247,7 @@ function goThrough(pond, species, what, speed) {
         told.drops++;
         told.highest = Math.max(told.highest, way.dot(up.copy(place).normalize()) ** 2 / 44);
         told.largest = Math.max(told.largest, size);
+        told.along = Math.max(told.along, way.dot(one.animal.forward) / one.flight.speed);
       }
     },
     sparks: (count, make) => count && make(0),
@@ -277,7 +278,8 @@ test('a splash is as large as the animal and as hard as it hits the water', asyn
     assert.ok(goThrough(pond, 'humpback', what, 0).drops === 0, 'nothing splashes when somebody is put there');
   }
   const leap = goThrough(pond, 'humpback', 'breach', 90);
-  assert.ok(leap.highest > 15 && leap.highest < 32, `a fountain of ${leap.highest.toFixed(0)} units`);
+  assert.ok(leap.highest > 8 && leap.highest < 20, `a fountain of ${leap.highest.toFixed(0)} units by itself`);
+  assert.ok(leap.along > 0.8, 'and it rises with whoever leaps');
   assert.deepEqual(goThrough(pond, 'humpback', 'plunge', 0).sounds, [['inSea', true]]);
   assert.deepEqual(goThrough(pond, 'humpback', 'breach', 0).sounds, [['inSea', false]]);
 });

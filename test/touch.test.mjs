@@ -243,7 +243,7 @@ test('what sleeps is frozen hard, its sea and its clouds, and an open sea has a 
   const land = () => 3;
   assert.equal(stuffOf({ ...sea(0), floor: land, exactFloor: land }, land), 'leaves', 'on land');
   assert.equal(stuffOf({ ...sea(0), stuff: 'gas' }), 'snow');
-  const ice = (openAt) => ({ ...sea(1, openAt > 0), stuff: 'ice', level: -1, roof: -3, ice: { openAt: () => openAt } });
+  const ice = (openAt) => ({ ...sea(1, openAt > 0), stuff: 'ice', level: -1, roof: -3, ice: { openAt: () => openAt, levelAt: () => -1 } });
   assert.equal(stuffOf(ice(-Infinity)), 'ice');
   assert.equal(stuffOf(ice(900)), 'sand', 'through a hole one gets to the floor of the hidden sea');
 });

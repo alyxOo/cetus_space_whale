@@ -1,5 +1,5 @@
 // Into a sea and out of it, and how it sounds in there: the slap of the water and the bubbles that rush past, the roar of a leap and the drops that rain down
-// after it, and the dark of the deep, which is more felt than heard.
+// after it, and the dark of the deep, which is more felt than heard. And the thunder in the clouds of a giant.
 import { clamp } from '../../core/math.js';
 import { clicks, BRIGHT } from '../synth.js';
 
@@ -117,6 +117,27 @@ export function createWater({ context, random, noise, gain, filter, swing, play,
       thud({ at, high: 85 * high, low: 38 * high, seconds: 0.45 + 0.3 * power, level: 0.34 * power, to: wet });
       const rain = painted('rain', { seconds: RAIN, rate: BRIGHT, level: 0.12 }, (strip) => paintRain(strip, random));
       play(rain, { at: at + 0.35 + 0.35 * power, speed: 0.85 * high ** 0.6 + 0.1, to: gain(0.5 * power, ...wet) });
+    },
+    /** lightning struck somewhere in the clouds around you, and it rolls away. closeness: 1 right beside you, 0 as far as anybody sees in there */
+    thunder(closeness) {
+      const at = context.currentTime;
+      const level = 0.12 + 0.24 * clamp(closeness);
+      const crack = level * clamp(closeness) ** 2;
+      hiss({
+        at,
+        shape: [
+          [0.015, crack],
+          [0.3, 0],
+        ],
+        pitch: 1500,
+        q: 0.4,
+        to: wet,
+        sweep: [[0.25, 420]],
+      });
+      /** @type {[number, number][]} */
+      const roll = [0.1, 0.55, 0.95, 1.6, 2.1].map((t, i) => [t * random.span(0.8, 1.2), level * (i % 2 ? 0.4 : 1) * random.span(0.7, 1)]);
+      hiss({ at: at + 0.03, shape: [...roll, [4.6, 0]], type: 'lowpass', pitch: 170, q: 0.7, to: wet, sweep: [[3.5, 60]] });
+      thud({ at, high: 62, low: 26, seconds: 1.8, level: level * 0.8, to: wet });
     },
   };
 }

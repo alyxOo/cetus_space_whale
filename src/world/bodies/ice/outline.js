@@ -2,8 +2,9 @@
 // have to agree about it, so it stands here twice, for shaders and for everybody else.
 import { abs, atan2, clamp, cos, floor, hypot, min, sin, TAU, v3 } from '../../../core/math.js';
 import { createRandom } from '../../../core/random.js';
+import { SHAFTS } from '../../../render/water.js';
 
-export const HOLES = 5; // at once in one world
+export const HOLES = SHAFTS; // at once in one world
 export const CORNERS = 18;
 export const EACH = TAU / CORNERS; // from one corner to the next, in radians
 const dice = createRandom(23);

@@ -170,6 +170,33 @@ test('nothing grows in water, and nothing on dry land that lives in the sea', ()
   );
 });
 
+test('what looks for a certain place on the ground is sown nowhere else', () => {
+  const world = worldOf(() => 8);
+  const flower = { ...tree, mask: [0.4, 0.6] };
+  const beds = createBeds(640);
+  // the mask rises from one side of the world to the other
+  beds.settle(world, [flower], (d) => 0.5 + d.x * 6);
+  beds.finish(new Vector3(0, 0, 1).multiplyScalar(R + 10));
+  const places = beds.list.flatMap(({ first, count }) => Array.from({ length: count }, (_, i) => beds.plants[(first + i) * NUMBERS] * 6));
+  assert.ok(places.length > 100, `only ${places.length}`);
+  // a little more on both sides, because the shader looks once more and closely
+  assert.ok(Math.max(...places) < 0.3 && Math.min(...places) > -0.3, `${Math.min(...places)} to ${Math.max(...places)}`);
+});
+
+test('on a shell of ice everything stays where it is in deep valleys, and below the shell there is what lives in the hidden sea', () => {
+  const needle = { kind: { ...tree.kind, reach: 200 }, high: [-1, 1] };
+  const fan = { kind: { ...tree.kind, wet: true, reach: 200 }, high: [-1, 1] };
+  const world = { ...worldOf(() => -60, { deep: 400 }), ice: {}, roof: -80, floor: () => -300 };
+  const grown = (height) => {
+    const beds = createBeds(1024);
+    beds.settle(world, [needle, fan]);
+    beds.finish(new Vector3(0.3, 0.2, 1).setLength(R + height));
+    return [0, 1].map((crop) => beds.list.some((bed) => bed.crop === crop && bed.count));
+  };
+  assert.deepEqual(grown(-50), [true, false], 'ten units over the ice');
+  assert.deepEqual(grown(-200), [false, true], 'in the sea below it');
+});
+
 test('beds are used again, and those that stay are left alone', () => {
   const world = worldOf(() => 8);
   const beds = createBeds(400);

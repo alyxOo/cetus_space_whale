@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { linear, max, v3 } from '../core/math.js';
 import { appear, hideAway } from '../render/appear.js';
 import { forgetCubes, prepareCube } from '../render/bake.js';
+import { opensFor, WISPS } from '../render/fog.js';
 import { scene, shared } from '../render/stage.js';
+import { SHAFTS } from '../render/water.js';
 import '../render/noise.js';
 import { createBody, fetchLooks, prepareWeather } from './bodies.js';
 import { createMarks } from './bodies/marks.js';
@@ -85,13 +87,24 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
   const survey = createSurvey(bodies, clouds);
   const vents = createVents({ voyage, bodies, waves, parent: group });
   const byHeight = bodies.map((body) => ({ body, height: 0 }));
-  const water = {
-    medium: null,
-    deep: 0,
-    up: v3(),
-    middle: null,
-    sun: { position: sun.position, radius: sun.radius, ink: sun.ink?.map(linear) },
-  };
+  const light = { position: sun.position, radius: sun.radius, ink: sun.ink?.map(linear) };
+  const up = v3();
+  const inward = new THREE.Matrix3();
+  const holes = Array.from({ length: SHAFTS }, () => new THREE.Vector4());
+  const hole = v3();
+  /** the holes in the ice of a world, seen from the eye, and their radius */
+  function holesFrom(eye, { ice, own, position, radius }) {
+    holes.forEach((seen, i) => {
+      const { at, wide, level } = ice.holes[i];
+      const { x, y, z } = own
+        .outward(hole.copy(at))
+        .setLength(radius + level)
+        .add(position)
+        .sub(eye);
+      seen.set(x, y, z, wide);
+    });
+    return holes;
+  }
   return {
     voyage,
     group,
@@ -104,14 +117,24 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     first: background,
     openNext,
     ...survey,
-    /** Right before a picture is taken from the place `eye`: what it swims in there, for render/water.js, or null in the open */
+    /**
+     * Right before a picture is taken from the place `eye`: what it swims in there, for render/post.js. { water } in a sea, { mist } in the clouds of a giant and
+     * right above them, and nothing in the open
+     */
     dive(eye) {
       const body = survey.nearest(eye);
-      const deep = survey.sunk(eye, body);
-      for (const one of bodies) one.dive?.(one === body && deep > 0);
-      if (!body.medium || deep <= 0) return null;
-      water.up.subVectors(eye, body.position).normalize();
-      return Object.assign(water, { medium: body.medium, deep, middle: body.position });
+      const { medium, position, radius, deep } = body;
+      const height = -survey.sunk(eye, body); // above the surface
+      const fog = medium?.clouds; // it is a giant
+      const opens = fog ? opensFor(shared.uSize.value) * fog.grown : 0;
+      for (const one of bodies) one.dive?.(one === body && height < opens);
+      if (!medium || height > (fog ? WISPS : 0)) return null;
+      up.subVectors(eye, position).normalize();
+      if (!fog) return { water: { medium, deep: -height, up, middle: position, sun: light, holes: body.ice && holesFrom(eye, body) } };
+      const { uniforms, own, air } = body;
+      const turn = inward.setFromMatrix4(own.group.matrixWorld).transpose();
+      const tones = uniforms.uSharp.value;
+      return { mist: { clouds: fog, height, opens, deep, radius, up, middle: position, turn, tones, air, sun: light.position } };
     },
     /** what stays on the ground where somebody has touched it */
     marks,

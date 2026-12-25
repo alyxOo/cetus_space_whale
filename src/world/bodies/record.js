@@ -24,9 +24,11 @@ import { v3 } from '../../core/math.js';
  * @property {import('../surfaces.js').Stuff} stuff what one touches on its ground
  * @property {number} deep how deep its sea is where it is deepest, or how far one gets into its clouds, in units. 0: neither
  * @property {number} level how high the surface of that is, in units above the radius. Only under a shell of ice it lies a little lower
- * @property {import('../../render/water.js').Medium | null} medium what one swims in there, for the picture
+ * @property {any} medium what one swims in there, for the picture: water as in render/water.js, or { clouds } as in render/fog.js
+ * @property {ReturnType<typeof import('./lightning.js').createLightning> | null} lightning in the clouds of a stormy giant
  * @property {ReturnType<typeof import('./ice.js').createIce> | null} ice the shell over its hidden sea, if it has one
  * @property {number} roof how high the underside of that shell is, in units above the radius, so it is below 0
+ * @property {(p: Vector3) => number} ceiling how high the underside of that ice is over a place, just as it is drawn, in units above the radius. Infinity without ice
  * @property {(p: Vector3) => boolean} isOpen whether one gets through its surface under p: into a sea or into clouds, once it is awake, and through a hole in the ice.
  *   A world that sleeps is frozen hard, its clouds as well
  * @property {{ inner: number, outer: number, axis: Vector3 } | null} ring in units
@@ -43,7 +45,8 @@ import { v3 } from '../../core/math.js';
  *   isReady: () => boolean, readMask: () => Promise<(d: Vector3) => number> }} [own] the world in its own space, which turns: what belongs to `group` turns with it,
  *   inward() and outward() change directions, height() is that of the ground in a direction. Once it isReady(), readMask() resolves to the mask of its recipe.
  *   A star has none of this
- * @property {(isIn: boolean) => void} [dive] the eye is in its sea, or not. Then the surface is seen from below
+ * @property {(isIn: boolean) => void} [dive] the eye is in its sea or in its clouds, or not. Then the surface is seen from below, and nothing painted is left of
+ *   the clouds
  * @property {() => Promise<void>} paint gives it its ground. Until then it is smooth
  * @property {(altitude: number, allowed: boolean) => void} stream tells it how far away you are, in radii above the ground, and whether it may have a sharp surface
  * @property {(faces?: number[]) => Promise<void>} finish paints everything at once, for tests and pictures. faces: only some sides of the cube
@@ -73,8 +76,10 @@ export const createRecord = (spec, { air, awake }) => ({
   deep: 0,
   level: 0,
   medium: null,
+  lightning: null,
   ice: null,
   roof: 0,
+  ceiling: () => Infinity,
   isOpen: () => false,
   ring: null,
   spec,
