@@ -127,3 +127,47 @@ test('the inside of a closed mouth never sticks out through the skin', () => {
     assert.equal(outside, 0, `${species}, ${detail}: ${outside} of ${looked} pieces of its mouth lie outside of its skin`);
   }
 });
+
+test('teeth stand inside the lips, however far the mouth is open', () => {
+  const toothed = SPECIES_IDS.filter((id) => id === 'spermwhale' || SPECIES[id].feeding === 'snap');
+  for (const species of toothed)
+    for (const detail of ['low', 'high']) {
+      const animal = createAnimal(species, { detail });
+      const { position, aI, aJ, uv } = animal.mesh.geometry.attributes;
+      const index = animal.mesh.geometry.index.array;
+      const unit = animal.uniforms.uUnit.value;
+      /** seen from its own jaw a tooth only comes out of hiding while the mouth opens. shown: how far it has come, 0 to 1 */
+      const pointAt = (i, shown) => {
+        const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+        const hidden = (1 - shown) * unit;
+        return [x - (uv.getX(i) - OFF_CHART[0]) * hidden, y - (uv.getY(i) - OFF_CHART[1]) * hidden, z];
+      };
+      // the skin of the head and that of the lower jaw, which goes along with the teeth in it
+      const skins = [[], []];
+      const teeth = [new Set(), new Set()];
+      for (let i = 0; i < index.length; i += 3) {
+        const list = [index[i], index[i + 1], index[i + 2]];
+        const jaw = aJ.getX(list[0]) > 0.5 ? 1 : 0;
+        if (aI.getX(list[0]) === PART.tooth) for (const point of list) teeth[jaw].add(point);
+        if (aI.getX(list[0]) !== PART.body || aI.getZ(list[0]) > 0.4) continue;
+        const places = list.map((point) => [position.getX(point), position.getY(point), position.getZ(point)]);
+        const [across, along] = [0, 2].map((k) => places.map((place) => place[k]));
+        skins[jaw].push({ places, from: [Math.min(...across), Math.min(...along)], to: [Math.max(...across), Math.max(...along)] });
+      }
+      assert.ok(teeth[0].size + teeth[1].size > 100, `${species}: only ${teeth[0].size + teeth[1].size} points of teeth`);
+      let outside = 0;
+      for (const shown of [0.3, 0.6, 1])
+        for (const jaw of [0, 1])
+          for (const point of teeth[jaw]) {
+            const [x, y, z] = pointAt(point, shown);
+            // above it there has to be the skin of the head, or below it that of the lower jaw. Nobody sees a millimetre
+            const isInside = skins[jaw].some(({ places, from, to }) => {
+              if (x < from[0] || x > to[0] || z < from[1] || z > to[1]) return false;
+              const height = meets(places, x, z);
+              return height !== null && (jaw ? y - height : height - y) > -0.0004 * animal.length;
+            });
+            if (!isInside) outside++;
+          }
+      assert.equal(outside, 0, `${species}, ${detail}: ${outside} points of its teeth stand outside of its lips`);
+    }
+});

@@ -9,6 +9,7 @@ import { OFF_CHART, PART } from './parts.js';
 /** beyond this share of its width the floor of a mouth is lip, when the lower jaw is the broader one */
 export const RIM = 0.86;
 const LIP_COLUMNS = 0.72; // the columns beyond this share go to that lip
+const FLAT = 0.93; // between its points the skin is flatter than it is drawn, so there is a little less room under it
 /**
  * There is no room for baleen and teeth in a closed mouth. In place of the picture their points say how far they are from the place where they wait until
  * it opens, across and up. The vertex shader takes them there
@@ -45,7 +46,15 @@ export function buildMouth(build, form, skin, jaws, fine) {
   };
   build.patch(rows, across, addFloor, true);
   if (mouth.baleen) addBaleen(build, mouth, vault, fine.baleen);
-  if (mouth.teeth) addTeeth(build, mouth, vault, floor, fine.teeth);
+  if (mouth.teeth) {
+    // the skin of each jaw, from the lip (0) to the middle of the back or of the belly (1)
+    const above = (s, k) => skin(s, jaws.lip(s) * (1 - k));
+    const jawsWithTeeth = [
+      { count: mouth.teeth.upper, wall: vault, hull: above, way: -1, at: 0.9, first: 0.85, jaw: 0 },
+      { count: mouth.teeth.lower, wall: floor, hull: jaws.below, way: 1, at: mouth.rod ? 0.62 : 0.9, first: 0.35, jaw: 1 },
+    ];
+    for (const row of jawsWithTeeth) addTeeth(build, form, row, fine.teeth);
+  }
 }
 
 /**
@@ -120,28 +129,58 @@ function addBaleen(build, { from, corner, baleen }, vault, cut) {
 }
 
 /**
- * @param {Builder} build
- * @param {Mouth} mouth
- * @param {Wall} vault
- * @param {Wall} floor
+ * How far to the side a jaw reaches at the height y, beside the open mouth as far as its lips
+ * @param {{ hull: (s: number, k: number) => number[], way: number }} row
  */
-function addTeeth(build, { from, corner, rod, teeth }, vault, floor, cut) {
-  const { height, width } = teeth;
-  for (const { count, wall, way, at, first, jaw } of [
-    { count: teeth.upper, wall: vault, way: -1, at: 0.9, first: 0.85, jaw: 0 },
-    { count: teeth.lower, wall: floor, way: 1, at: rod ? 0.62 : 0.9, first: 0.35, jaw: 1 },
-  ])
-    for (const side of [1, -1])
-      for (let i = 0; i < count; i += cut.every) {
-        const along = (i + first) / count;
-        const s = from + (corner - from) * (0.05 + 0.8 * along);
-        const root = wall(s, at * side);
-        const hidden = [root[0] / 2, wall(s, 1)[1]]; // farther in, between the lips
-        const size = 0.62 + 0.38 * sin(PI * min(1, 0.25 + along * 0.85));
-        const tip = [root[0] * 1.04, root[1] + way * height * size, root[2]];
-        root[1] -= way * height * 0.25;
-        addTooth(build, { root, tip, hidden, width: width * size, side, jaw }, cut);
-      }
+function widthAt({ hull, way }, s, y) {
+  let [near, far] = [0, 1];
+  for (let i = 0; i < 12; i++) {
+    const k = (near + far) / 2;
+    if ((hull(s, k)[1] - y) * way > 0) near = k;
+    else far = k;
+  }
+  return min(hull(s, 0)[0], hull(s, near)[0]);
+}
+
+/**
+ * The teeth of one jaw
+ * @param {Builder} build
+ * @param {import('./drawing.js').TubeDrawing} form
+ * @param {object} row
+ * @param {number} row.count  on each side
+ * @param {Wall} row.wall  the gum they stand on
+ * @param {(s: number, k: number) => number[]} row.hull  the skin outside of it
+ * @param {number} row.way  1 up, -1 down
+ * @param {number} row.at  how far from the middle to the lip they stand, if there is room for them
+ * @param {number} row.first  where the first one stands, so that upper and lower ones fit between each other
+ * @param {number} row.jaw  1 if they move with the lower jaw
+ */
+function addTeeth(build, { mouth: { from, corner, teeth }, tube }, row, cut) {
+  const { count, wall, hull, way, at, first, jaw } = row;
+  const { height } = teeth;
+  for (let i = 0; i < count; i += cut.every) {
+    const along = (i + first) / count;
+    const s = from + (corner - from) * (0.05 + 0.8 * along);
+    const size = 0.62 + 0.38 * sin(PI * min(1, 0.25 + along * 0.85));
+    let width = teeth.width * size;
+    const lip = hull(s, 0);
+    const sunk = way * min(height * 0.25, abs(lip[1] - hull(s, 1)[1]) * 0.2);
+    const end = wall(s, at)[1] + way * height * size;
+    // toward the tip the jaw gets so narrow that a root would come out through the lip. There the teeth stand farther in, in an arch
+    let x = at * lip[0];
+    for (let k = 0; k < 5; k++) x = min(x, widthAt(row, max(from, s - width / tube), wall(s, x / lip[0])[1] - sunk) * FLAT - width);
+    // and those of both sides do not touch in the middle
+    const outside = x + width;
+    width = min(width, outside * 0.42);
+    x = outside - width;
+    const [, gum, z] = wall(s, x / lip[0]);
+    for (const side of [1, -1]) {
+      const root = [x * side, gum - sunk, z];
+      const tip = [root[0] * 1.04, end, z];
+      const hidden = [root[0] / 2, lip[1]]; // farther in, between the lips
+      addTooth(build, { root, tip, hidden, width, side, jaw }, cut);
+    }
+  }
 }
 
 function addTooth(build, { root, tip, hidden, width, side, jaw }, { rows, sides }) {
