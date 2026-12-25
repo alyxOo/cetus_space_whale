@@ -36,3 +36,29 @@ test('a ring circles the way its planet turns, forwards or backwards', () => {
     rings.dispose();
   }
 });
+
+test('the rings of Saturn and Uranus are where they really are', () => {
+  /** how dense the ring is so many kilometres from the middle of a planet of this size, on average over a hundred kilometres */
+  const measure = (id, size) => {
+    const { ring } = ringed(id);
+    const { data, width } = ringUniforms(ring, null).uRing.value.image;
+    const pixel = (km) => Math.round(((km / size - ring.inner) / (ring.outer - ring.inner)) * (width - 1));
+    return (km, around = 50) => {
+      let sum = 0;
+      for (let i = pixel(km - around); i <= pixel(km + around); i++) sum += data[i * 4] / 255;
+      return sum / (pixel(km + around) - pixel(km - around) + 1);
+    };
+  };
+  // kilometres from https://pds-rings.seti.org/saturn/saturn_rings_table.html and https://pds-rings.seti.org/uranus/uranus_rings_table.html
+  const saturn = measure('saturn', 60268);
+  for (let km = 78000; km < 91000; km += 1000)
+    assert.ok(saturn(km) > 0.08 && saturn(km) < 0.45, `C ring at ${km}: ${saturn(km).toFixed(2)}`);
+  for (let km = 93000; km < 117000; km += 1000) assert.ok(saturn(km) > 0.45, `B ring at ${km}: ${saturn(km).toFixed(2)}`);
+  for (let km = 118500; km < 121500; km += 500) assert.ok(saturn(km) < 0.2, `Cassini division at ${km}: ${saturn(km).toFixed(2)}`);
+  for (let km = 123500; km < 132500; km += 1000) assert.ok(saturn(km) > 0.35, `A ring at ${km}: ${saturn(km).toFixed(2)}`);
+  assert.ok(saturn(133584, 100) < saturn(132500) * 0.6, 'the Encke gap is somewhere else');
+  const uranus = measure('uranus', 25559);
+  const threads = [41838, 42234, 42571, 44718, 45661, 47176, 47627, 48300, 50024, 51149];
+  for (const km of threads) assert.ok(uranus(km, 15) > 0.08, `there is no ring at ${km}: ${uranus(km, 15).toFixed(2)}`);
+  for (const km of [43500, 45200, 46400, 49100, 50600]) assert.ok(uranus(km, 15) < 0.03, `there is a ring at ${km} that nobody knows`);
+});
