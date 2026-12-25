@@ -61,7 +61,14 @@ float rise(vec3 p){
   vec4 x=textureLod(uExtra,onMap(p),0.);float k=smoothstep(.25,.6,x.g),h=pow(x.r,1.25);
   return k*(.0022+h*.052+ridge(p*23.,6)*h*.030+ridge(p*61.+4.,5)*h*.012+fb(p*47.,4)*.0012);
 }
-vec2 look(vec3 p,float h){float a=land(p);return vec2(HIGH(a<.5?(a-.5)*1.4:h*16.),a);}`,
+// The photograph does not show how deep the oceans are. Round every coast lies a shelf where light reaches the floor, about 150 kilometres wide, which climbs to a
+// beach, and beyond it plains with hills. near, beach: how much land there is around, from smaller pictures, the first with pixels as wide as the shelf
+float drowned(vec3 p){
+  vec2 u=onMap(p);float wide=log2(float(textureSize(uExtra,0).x)/256.);
+  float near=smoothstep(.02,.35,textureLod(uExtra,u,wide).g),beach=smoothstep(.03,.45,textureLod(uExtra,u,max(wide-2.,0.)).g);
+  return mix(mix(.70+.30*fb(p*11.,5),.28+.22*fb(p*37.,5),near),.05,beach);
+}
+vec2 look(vec3 p,float h){float a=land(p);return vec2(HIGH(a<.5?(a-.5)*2.*clamp(drowned(p),.05,.95):h*16.),a);}`,
     colour: `
   vec3 c=chart(uMap,P).rgb;
   if(e<0.){${WATER}
