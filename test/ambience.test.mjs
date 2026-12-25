@@ -10,6 +10,7 @@ import { worldOf } from './standins.mjs';
 
 const { createAmbience } = await import('../src/play/ambience.js');
 const { createHappenings } = await import('../src/play/happenings.js');
+const { createVoice } = await import('../src/play/rules/voice.js');
 const { createArrivals } = await import('../src/play/rules/arrivals.js');
 const { createProgress } = await import('../src/play/rules/progress.js');
 
@@ -96,4 +97,21 @@ test('three breaths, the later ones softer, and none of them in the middle of a 
   rules.voice = true;
   for (let i = 0; i < 3; i++) advanceClock(2.7);
   assert.deepEqual(heard, [1], 'a humpback holds its breath while it sings');
+});
+
+test('your voice rises as you climb, also below a world, and nobody stops a song that has not begun', () => {
+  const asked = [];
+  const audio = { singStart: () => asked.push('start'), singStop: () => asked.push('stop'), singMove: (pitch) => asked.push(pitch) };
+  const [forward, up, position, mouth] = Array.from({ length: 4 }, () => new Vector3(0, -1, 0));
+  const animal = { species: 'orca', seed: 1, spec: { voice: 'nose', view: 1 }, gape: 0, voice: 0, forward, position, mouth };
+  const flight = { animal, up, speed: 0 }; // you are below the world, so up is where everybody else has down
+  const feeding = { hunter: { open: 0 } };
+  const voice = createVoice({ world: { bodies: [] }, flight, feeding, effects: nothing, audio, life: nothing, hud: nothing, onAwake() {} });
+  for (const wanted of [false, undefined, false]) voice.step(1 / 60, wanted);
+  assert.deepEqual(asked, []);
+  voice.step(1 / 60, true);
+  voice.step(1 / 60, false);
+  voice.step(1 / 60, undefined);
+  voice.silence();
+  assert.deepEqual(asked, ['start', 1, 'stop']);
 });
