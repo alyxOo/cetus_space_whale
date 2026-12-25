@@ -25,6 +25,35 @@ mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); // nothing here tak
 
 const KINDS = ['call', 'answer', 'song', 'click', 'buzz', 'whisper'];
 const PLACES = ['blackhole', 'wind', 'ice', 'star', 'pulsar'];
+/** everything the game asks audio.js for, once. Whatever is new in audio.js needs a line here */
+const REQUESTS = {
+  piece: ['solar', 3],
+  layers: [4],
+  mood: ['travel'],
+  inCloud: [true],
+  speed: [400],
+  near: ['star', 0.6, 0.2],
+  voice: ['orca', 'song', { seed: 3, distance: 40 }],
+  prepare: ['orca', 3],
+  singStart: ['orca', 3],
+  singMove: [0.4, 1],
+  singStop: [],
+  gulp: ['bluewhale'],
+  strain: ['bluewhale'],
+  snap: ['dolphin'],
+  suck: [],
+  filterRush: [0.5],
+  blow: ['humpback', { distance: 20, pan: 0.5, strength: 0.8 }],
+  splash: [0.45, false],
+  roll: [],
+  bump: [],
+  gate: [3],
+  awake: [5],
+  friend: [],
+  discover: [],
+  comet: [0.4],
+  pulsar: [0.7],
+};
 
 const between = (value, low, high, what) => assert.ok(value >= low && value <= high, `${what}: ${value}, expected ${low} to ${high}`);
 
@@ -103,18 +132,19 @@ test('music, animals and all other sounds have a fader each, and no sound finds 
     music.layers(6, true);
     for (let t = 0; t < 8; t += 0.2) music.schedule((card.currentTime = t) + 0.22);
   });
-  const sounds = createSounds(engine, () => music);
+  let sounds = null;
   listenTo('effects', () => {
-    for (const name of ['gulp', 'snap', 'suck', 'roll', 'bump', 'discover']) sounds[name]();
-    sounds.gate(3);
-    sounds.splash(1, true);
-    sounds.blow('orca');
+    sounds = createSounds(engine, () => music); // the wind and the water in your mouth run from now on, and wait until somebody opens them
+    for (const [name, options] of Object.entries(REQUESTS)) if (name in sounds && name !== 'blow') sounds[name](...options);
     for (const place of PLACES) sounds.near(place, 1, 0);
+    sounds.blow('orca');
   });
   const voices = createVoices(engine);
   listenTo('voices', () => {
     for (const species of SPECIES_IDS) voices.voice(species, 'call', { distance: 60 });
     sounds.blow('orca', { distance: 60 });
+    voices.singStart('orca', 3);
+    voices.singMove(0.4, 1);
   });
   for (const off of ['music', 'voices', 'effects', 'all']) {
     const before = closedOnes(); // sounds that are over have closed theirs already
@@ -139,27 +169,48 @@ test('inside a cloud of gas everything sounds dull, only what you do yourself st
   const music = createMusic(engine, 'cetus');
   const sounds = createSounds(engine, () => music);
   const voices = createVoices(engine);
-  const isClear = (play) => {
+  /** clear: all of it finds a way past the gas, dull: nothing does */
+  const listenTo = (play) => {
     const before = card.sources.length;
     play();
     // some waves are not heard themselves, they only make others tremble
     const played = card.sources.slice(before).filter((source) => card.isHeard(source));
     assert.ok(played.length > 0, String(play));
-    return played.every((source) => card.isHeard(source, dull));
+    const clear = played.filter((source) => card.isHeard(source, dull)).length;
+    return clear === played.length ? 'clear' : clear ? 'both' : 'dull';
   };
   for (const species of SPECIES_IDS) {
-    assert.ok(
-      isClear(() => voices.voice(species, 'call')),
-      `the call of the ${species} that you are`,
-    );
-    assert.ok(
-      isClear(() => voices.singStart(species, 1)),
-      `your song as ${species}`,
-    );
-    assert.ok(!isClear(() => voices.voice(species, 'call', { distance: 60 })), `the call of another ${species}`);
+    const sayings = {
+      [`the call of the ${species} that you are`]: [() => voices.voice(species, 'call'), 'clear'],
+      [`your song as ${species}`]: [() => voices.singStart(species, 1), 'clear'],
+      [`the call of another ${species}`]: [() => voices.voice(species, 'call', { distance: 60 }), 'dull'],
+    };
+    for (const [what, [play, how]] of Object.entries(sayings)) assert.equal(listenTo(play), how, what);
   }
-  assert.ok(isClear(() => sounds.blow('orca')));
-  assert.ok(!isClear(() => sounds.blow('orca', { distance: 60 })));
+  for (const name of ['gulp', 'strain', 'snap', 'suck', 'splash', 'roll', 'bump'])
+    assert.equal(
+      listenTo(() => sounds[name]()),
+      'clear',
+      name,
+    );
+  for (const place of PLACES)
+    assert.equal(
+      listenTo(() => sounds.near(place, 1)),
+      'dull',
+      place,
+    );
+  assert.equal(
+    listenTo(() => sounds.blow('orca')),
+    'clear',
+  );
+  assert.equal(
+    listenTo(() => sounds.blow('orca', { distance: 60 })),
+    'dull',
+  );
+  assert.equal(
+    listenTo(() => music.schedule(8)),
+    'dull',
+  );
 });
 
 test('every sound ends by itself', () => {
@@ -208,8 +259,8 @@ test('the wind and the water in your mouth stop when nobody asks for them any mo
   assert.equal(open(), silence, 'and then they stop');
 });
 
-test('a place that hums is built once, and only when you come near', () => {
-  const { sounds, sounding, wait } = createDesk();
+test('a place that hums is built once and only when you come near, and it falls silent when you leave', () => {
+  const { card, sounds, sounding, wait } = createDesk();
   for (const place of PLACES) sounds.near(place, 0.01);
   assert.equal(sounding(), 0);
   for (const place of PLACES) {
@@ -217,8 +268,18 @@ test('a place that hums is built once, and only when you come near', () => {
     sounds.near(place, 1, 0.3);
     const after = sounding();
     assert.ok(after > before, `${place} is silent`);
+    const hum = card.sources.slice(before - after);
+    const isHeard = () => {
+      const closed = new Set(card.gains.filter(({ gain }) => gain.goalAt(card.currentTime) === 0));
+      return hum.some((source) => card.isHeard(source, closed));
+    };
+    wait(0.2);
+    assert.ok(isHeard(), `${place} is silent although you are there`);
     wait(2);
+    assert.ok(!isHeard(), `${place} hums on although you have left`);
     sounds.near(place, 0.5, -1);
+    wait(0.2);
+    assert.ok(isHeard(), `${place} is silent when you come back`);
     assert.equal(sounding(), after, `${place} was built twice`);
   }
 });
@@ -326,36 +387,6 @@ test('a song that goes on where it stopped is heard at once', () => {
       card.sounding(); // counts out what is over
     }
 });
-
-/** everything the game asks audio.js for, once. Whatever is new in audio.js needs a line here */
-const REQUESTS = {
-  piece: ['solar', 3],
-  layers: [4],
-  mood: ['travel'],
-  inCloud: [true],
-  speed: [400],
-  near: ['star', 0.6, 0.2],
-  voice: ['orca', 'song', { seed: 3, distance: 40 }],
-  prepare: ['orca', 3],
-  singStart: ['orca', 3],
-  singMove: [0.4, 1],
-  singStop: [],
-  gulp: ['bluewhale'],
-  strain: ['bluewhale'],
-  snap: ['dolphin'],
-  suck: [],
-  filterRush: [0.5],
-  blow: ['humpback', { distance: 20, pan: 0.5, strength: 0.8 }],
-  splash: [0.45, false],
-  roll: [],
-  bump: [],
-  gate: [3],
-  awake: [5],
-  friend: [],
-  discover: [],
-  comet: [0.4],
-  pulsar: [0.7],
-};
 
 /** these go on or are only planned, everything else is heard once */
 const GOES_ON = ['piece', 'layers', 'mood', 'inCloud', 'speed', 'near', 'prepare', 'singStart', 'singMove', 'singStop', 'filterRush'];
