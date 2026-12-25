@@ -12,7 +12,7 @@ import { attend, begin, createGroup, createScene, hear, isBound, meet, merge, se
 import { createAnswers } from '../src/life/life/answers.js';
 import { PAIRS } from '../src/life/social/pairs.js';
 import { feeling, MANNERS, SOCIAL } from '../src/life/social.js';
-import { closeness, createGhost, spinBody } from '../src/life/steering.js';
+import { closeness, createGhost, createOutline, lookAhead, spinBody, trace } from '../src/life/steering.js';
 
 const DT = 1 / 60;
 const planet = { id: 'p', kind: 'planet', position: new Vector3(), radius: 1200 };
@@ -174,6 +174,26 @@ test('two touch side by side and not one above the other, wherever on a planet t
     };
     assert.ok(touches(left), `side by side, up is ${up.toArray()}`);
     assert.ok(!touches(up), `above each other, up is ${up.toArray()}`);
+  }
+});
+
+test('for two that want to touch fins do not count, only bodies', () => {
+  for (const species of ['orca', 'humpback', 'dolphin', 'spermwhale']) {
+    const [a, b] = [createGhost(species), createGhost(species)];
+    const L = a.length;
+    const still = trace(createOutline(a));
+    const comes = createOutline(b);
+    for (const [apart, soon] of [
+      [0.7, false],
+      [0.35, true],
+    ]) {
+      b.position.set(apart * L, 0, 0);
+      const { when } = lookAhead(still, trace(comes, -0.08 * L, 0, 0), 0.01 * L, -L, 2.4);
+      assert.ok(
+        soon ? when > 1 && when < 2.4 : when === Infinity,
+        `${species}: ${apart} lengths apart they are too close in ${when.toFixed(2)} s`,
+      );
+    }
   }
 });
 

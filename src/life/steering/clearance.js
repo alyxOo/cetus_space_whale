@@ -170,7 +170,7 @@ export function lookAhead(a, b, soft, firm, look) {
       const need = both.boxy ? firm : soft;
       const outside = widen(need);
       if (outside <= 0) noteTooClose(need, small);
-      else if (course.when > 0) noteMeeting(outside, look);
+      else if (course.when > 0 && outside < Infinity) noteMeeting(outside, look);
     }
   }
   if (course.when < Infinity) turnBack(a, course);
@@ -179,10 +179,14 @@ export function lookAhead(a, b, soft, firm, look) {
 
 /** the two parts with all the free water around them that they want. w, h, l: 1 divided by half of each axis */
 const wide = { w: 0, h: 0, l: 0 };
-/** puts this water around them. Returns more than 0 if they are still outside of it */
+/**
+ * Puts this water around them. Returns more than 0 if they are still outside of it. Below 0 they may overlap by so much, and Infinity comes back for
+ * those that are thinner than that: they can never be too close
+ */
 function widen(need) {
   const { x, y, z } = both;
   const round = both.boxy ? ROUND : 1;
+  if (round * min(both.w, both.h, both.l) + need <= 0) return Infinity;
   wide.w = 1 / (round * both.w + need);
   wide.h = 1 / (round * both.h + need);
   wide.l = 1 / (round * both.l + need);
