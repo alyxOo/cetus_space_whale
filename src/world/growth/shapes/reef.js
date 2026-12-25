@@ -115,7 +115,7 @@ export function brainCoral(/** @type {Shape} */ s) {
     };
     s.sheet(
       dome,
-      s.pick([14, 32], [9, 20], [5, 11], [2, 6]),
+      s.pick([16, 36], [11, 24], [5, 12], [2, 6]),
       (u, v, place) => ({
         ...{ part: PART.brain, flex: 0, phase: dice(i), lamp: 1 },
         shade: 0.35 + 0.65 * min(1, max(0, place[1] / wide) * 1.4),

@@ -41,8 +41,8 @@ const GROUNDS = {
   ],
   ocean: [
     { kind: KINDS.palm, high: [0.006, 0.12], north: [0, 0.6], grove: { wide: 170, open: 0.06 }, tones: [4, 0, 2, 5, 3] },
-    { kind: KINDS.leafTree, high: [0.03, 0.27], north: [0, 0.78], grove: { wide: 240, open: 0.1 }, tones: [4, 2, 3, 5, 3], glows: 0.7 },
-    { kind: KINDS.grass, high: [0.004, 0.24], north: [0, 0.8], grove: { wide: 60, open: 0.12 }, tones: [2, 2, 3, 5, 3], glows: 0.5 },
+    { kind: KINDS.leafTree, high: [0.03, 0.27], north: [0, 0.78], grove: { wide: 240, open: 0.1 }, tones: [4, 2, 3, 0, 3], glows: 0.8 },
+    { kind: KINDS.grass, high: [0.004, 0.24], north: [0, 0.8], grove: { wide: 60, open: 0.12 }, tones: [2, 2, 3, 0, 5], glows: 0.7 },
     ...reef({ warm: 2, pale: 5, bright: 0, cool: 3, weed: 3 }).slice(0, 5),
   ],
   reef: [

@@ -25,7 +25,10 @@ const SKINS = {
     lit=veins*(.03+.13*u*u)+rim*(.10+.75*beads)*(.75+.25*sin(uT*.8+phase*20.+v*12.));song=.09+veins*1.25+rim*1.4;`,
   frond: `
     u=clamp(u,0.,1.);float ribs=u*130.-abs(v)*15.,rib=.5+.5*cos(ribs)*(1.-smoothstep(.9,2.6,fwidth(ribs))),mid=line(v,.09),tip=smoothstep(.80,1.,u+.10*abs(v));
-    alb=mix(leaf*(.42+.85*u)*(.76+.18*rib+.44*VOL(vec3(u*.9,v*.11,phase*5.)).g),leaf*1.5+.02,mid*.5);rough=.5;gloss=.35;soft=.85;lit=tip*tip*.55+mid*.05;song=.10+mid*.9+tip*1.7+rib*.16;`,
+    alb=mix(leaf*(.42+.85*u)*(.76+.18*rib+.44*VOL(vec3(u*.9,v*.11,phase*5.)).g),leaf*1.5+.02,mid*.5);rough=.5;gloss=.35;soft=.85;lit=tip*tip*.55+mid*.05;song=.10+mid*.9+tip*1.7+.16*VOL(vec3(u*.9,v*.11,phase*5.)).g;`,
+  feather: `
+    u=clamp(u,0.,1.);float own1=0.,gap=leaflet(u,v,lamp,own1),mid=line(v,.045),tip=smoothstep(.72,1.,u+.12*abs(v));
+    alb=mix(leaf*(.40+.72*u)*(.62+.50*own1)*(.80+.40*gap),leaf*1.5+.02,mid*.6);rough=.45;gloss=.4;soft=.9;lit=tip*tip*.55*(.4+.6*own1)+mid*.05;song=.10+mid*1.2+tip*1.3+.25*own1;`,
   thread: `alb=leaf*.45+stem*.2;rough=.8;gloss=0.;lit=lamp*(.18+.52*pow(.5+.5*sin(u*17.+phase*40.-uT*1.1),6.));song=.3+lamp;`,
   lamp: `alb=light*.35;rough=.25;gloss=.8;float core=pow(max(dot(N,V),0.),1.6);lit=(.25+1.5*core)*(.7+.3*sin(uT*1.1+phase*37.))*lamp;song=2.6;`,
   spark: `float r=u*u+v*v;if(r>1.)discard;alb=light*.35;rough=.25;gloss=0.;lit=(1.9*exp(-r*2.2)+.15)*(.7+.3*sin(uT*1.1+phase*37.))*lamp;song=2.6;`,
@@ -33,19 +36,22 @@ const SKINS = {
     u=clamp(u,0.,1.);float vein=.5+.5*cos(v*75.4),rim=smoothstep(.86,1.,u);
     alb=mix(leaf,light*.5+leaf*.5,u)*(.6+.5*vein);rough=.45;gloss=.4;soft=.9;lit=.10+.75*u*u+rim*.8+vein*.12;song=.9+rim*1.6+vein*.3;`,
   spray: `
-    float r=length(vec2(u,v)),turn=atan(v,u)/.8976+phase*7.,finger=floor(turn+.5),a=(turn-finger)*.8976,x=r*cos(a),y=abs(r*sin(a)),long=.80+.20*sin(finger*2.4+phase*30.);
+    // u says how far a place is from the stem of the twig. h: where on that stem the leaf begins which grows there, k: its number, t: how far along it, y: beside its middle
+    float side=abs(u),h=(v+1.-side*.84)/.36+step(0.,u)*.5,k=floor(h),y=abs(h-k-.5)*.276,t=side*1.305,own1=fract(k*.37+phase*5.),reach=(.98-.11*abs(k-1.6))*(.82+.34*own1);
+    float cut=.135*pow(max(sin(3.1416*pow(min(t/reach,1.),.75)),0.),.9)-y,end=.13*pow(max(sin(3.1416*pow(clamp((v-.40)/.6,0.,1.),.75)),0.),.9)-side;
+    if(end>cut){y=side;t=v-.3;reach=.7;}
     // finer than a pixel it gets wider instead of sparkling
-    float wide=.215*pow(max(sin(3.1416*pow(min(x/long,1.),1.3)),0.),.85)+min(fwidth(r)*.7,.12);if(x>long||y>wide)discard;
-    float mid=line(y,.022),tip=smoothstep(.55,1.,x/long);alb=leaf*(.50+.55*phase+.35*tip)*(.85+.5*mid);rough=.5;gloss=.3;soft=.9;
-    lit=(mid*.35+tip*.30)*step(.86,phase);song=.12+mid*1.3+tip*.9;`,
+    float thin=min(fwidth(side)*.8,.10);if(max(cut,end)+thin<0.&&(side>.014+thin||v>.5))discard;
+    float mid=line(y,.014),tip=smoothstep(.45,1.,t/reach);alb=leaf*(.34+.55*phase+.35*own1+.30*tip)*(.88+.45*mid);rough=.5;gloss=.3;soft=.9;
+    lit=tip*tip*.40*step(.74,phase)*step(.4,own1);song=.05+mid*.9+tip*tip*.8;`,
   tuft: `
     float r=length(vec2(u,v)),lump=VOL(N*.42+phase*7.+own*3.).r,leaves=VOL(N*.66+phase*5.+own*7.).g;if(r>.62+.80*(lump-.30)+.55*(leaves-.5))discard;
-    alb=leaf*(.22+1.05*smoothstep(.34,.66,leaves)*(.45+.85*lump)+.30*phase);rough=.6;gloss=.12;soft=.8;
-    float bud=smoothstep(.70,.76,leaves);lit=bud*.35*step(.6,phase);song=.16+bud*1.1+.7*smoothstep(.45,.62,leaves);`,
+    alb=leaf*(.30+.90*smoothstep(.30,.68,leaves)*(.50+.85*lump)+.32*phase);rough=.6;gloss=.12;soft=.8;
+    float bud=smoothstep(.66,.74,leaves);lit=bud*.30*step(.5,phase);song=.07+bud*1.0+.35*smoothstep(.45,.62,leaves);`,
   foliage: `
     float leaves=VOL(vec3(u*3.3+phase,v*2.7,own*3.+phase*5.)).g,fine=VOL(vec3(u*11.,v*9.+phase,own)).g;
     alb=leaf*(.30+.75*leaves+.55*fine);rough=.65;gloss=.22;soft=.7;
-    float bud=smoothstep(.69,.78,VOL(vec3(u*5.+own*3.,v*7.,phase*9.)).g);lit=bud*.55;song=.10+bud*1.9+.30*fine;`,
+    float bud=smoothstep(.69,.78,VOL(vec3(u*5.+own*3.,v*7.,phase*9.)).g);lit=bud*.55*lamp;song=.10+bud*1.9*lamp+.30*fine;`,
   // hollow and clear: bright where you look along the wall
   glass: `
     float ndv=clamp(dot(N,V),0.,1.),wall=pow(1.-ndv,1.5),core=smoothstep(.80,.99,ndv),run=pow(.5+.5*sin(u*8.-uT*1.2+phase*30.),5.);
@@ -69,8 +75,8 @@ const SKINS = {
     alb=mix(leaf*(.55+.6*polyp),leaf*.5+light*.55,lamp*lamp*.8);rough=.6;gloss=.35;soft=.3;lit=lamp*lamp*.5+dots*.06;song=.10+dots*.8+lamp*lamp*1.7;`,
   // furrows that wind over it and never cross
   brain: `
-    vec2 q=vec2(cos(v*6.2832),sin(v*6.2832))*u*4.6+vec2(phase*13.,own*9.);q+=.95*sin(q.yx*1.15+vec2(1.7,.4));q+=.6*sin(q.yx*2.1+vec2(.6,2.3));
-    float maze=sin(q.x*4.2+1.4*sin(q.y*1.9)),wide=fwidth(maze),top=mix(smoothstep(-.42-wide,.12+wide,maze),.6,smoothstep(.7,1.8,wide)),crest=smoothstep(.93,1.,maze)*(1.-smoothstep(.2,.7,wide));
+    vec2 q=vec2(cos(v*6.2832),sin(v*6.2832))*u*11.+vec2(phase*13.,own*9.);q+=1.15*sin(q.yx*.83+vec2(1.7,.4));q+=.62*sin(q.yx*1.9+vec2(.6,2.3));
+    float maze=sin(q.x*3.6+1.5*sin(q.y*1.7)),wide=fwidth(maze),top=mix(smoothstep(-.42-wide,.12+wide,maze),.6,smoothstep(.7,1.8,wide)),crest=smoothstep(.93,1.,maze)*(1.-smoothstep(.2,.7,wide));
     alb=mix(leaf*.34,mix(leaf,stem,.3)*1.1,top)*(1.-.35*crest)*(.82+.36*VOL(vec3(q*.21,phase)).g);rough=.6;gloss=.35;soft=.25;lit=(1.-top)*.22;song=(1.-top)*1.7+.08;`,
   // you see the sky in its sides, and light that is caught inside
   crystal: `
@@ -79,12 +85,12 @@ const SKINS = {
     // as in a geode: brightest at its foot, and planes inside that catch some of it
     float plane=smoothstep(.40,.72,veil);lit=(.07+.55*(1.-u)*(1.-u)+.22*plane*(1.-.6*u))*(.45+.55*ndv)*lamp+edge*.20;song=(.45+.9*plane)*(.4+.6*ndv)*lamp+edge*1.6;`,
   ice: `
-    u=clamp(u,0.,1.);float edge=max(line(v,.06),line(1.-v,.06)),veil=VOL(vec3(u*1.7+phase*5.,v*.3,own*4.)).g,crack=pow(clamp(1.-abs(VOL(vec3(u*2.3,v*.4+phase*3.,own*6.)).g-.5)*12.,0.,1.),2.);
+    u=clamp(u,0.,1.);float edge=max(line(v,.06),line(1.-v,.06)),veil=VOL(vec3(u*1.7+phase*5.,v*.3,own*4.)).g,crack=pow(clamp(1.-abs(VOL(vec3(u*.55,v*.10+phase*3.,own*6.)).g-.5)*9.,0.,1.),3.);
     alb=mix(leaf,vec3(.78,.88,.98),.4)*(.08+.34*veil);rough=.07;gloss=2.6;mirror=.95;soft=.9;tone=mix(light,leaf*1.4,.5-.5*u);
     lit=.02+.40*u*u*u+edge*.16+crack*.22*(1.-u);song=.3+.5*veil+edge*1.1+crack*.9+.6*u*u;`,
   frost: `
-    u=clamp(u,0.,1.);float ribs=u*64.-abs(v)*15.,rib=.5+.5*cos(ribs)*(1.-smoothstep(.9,2.6,fwidth(ribs))),glint=pow(VOL(vec3(u*6.+phase*3.,v*2.,own*7.)).g*1.4,14.),rim=smoothstep(.66,1.,abs(v));
-    alb=mix(leaf,vec3(.86,.93,1.),.45)*(.62+.42*rib);rough=.28;gloss=.8+glint*4.;soft=.95;lit=.02+.12*u*u+rim*.24+rib*.04;song=.3+.6*rib*u+rim*1.3;`,
+    u=clamp(u,0.,1.);float own1=0.,gap=leaflet(u,v,lamp,own1),glint=pow(VOL(vec3(u*6.+phase*3.,v*2.,own*7.)).g*1.4,14.),rim=smoothstep(.62,1.,abs(v)),mid=line(v,.06);
+    alb=mix(leaf,vec3(.86,.93,1.),.45)*(.62+.25*own1+.25*gap);rough=.28;gloss=.8+glint*4.;soft=.95;lit=.02+.12*u*u+rim*.30+mid*.10;song=.2+.3*u+rim*1.2+mid*1.2;`,
   // layers of many years, and light in the folds that run down its sides
   salt: `
     float band=VOL(vec3(phase*.2,u*.62+.015*cos(v*6.2832),own*2.)).r+.22*(VOL(vec3(v*.7,u*3.,own)).g-.5),grain=VOL(vec3(v*2.3,u*5.,own*3.+phase)).g,seam=lamp*lamp*lamp;
@@ -99,6 +105,18 @@ const byNumber = Object.keys(PART).sort((a, b) => PART[a] - PART[b]);
 export const PAINT_PARTS = `
 /** a soft line where x is 0. wide: half of its width. Finer than a pixel it fades instead of sparkling */
 float line(float x,float wide){float w=max(wide,fwidth(x)*1.1);return (1.-smoothstep(w*.35,w,abs(x)))*wide/w;}
+/**
+ * Cuts the leaflets out of a feather. u runs along its middle, v across it. lamp: how many pairs there are, and behind the point how far they are swept to its tip.
+ * Says how far a place is from the edge of its leaflet, 0 to 1. own: the number of that leaflet, 0 to 1
+ */
+float leaflet(float u,float v,float lamp,out float own){
+  own=.5;if(lamp<1.)return 1.;
+  float pairs=floor(lamp+.001),side=abs(v),s=u*pairs-side*(lamp-pairs)*pairs,k=floor(s),y=abs(s-k-.5);
+  // finer than a pixel they grow together instead of sparkling
+  float wide=.45*sqrt(max(1.-side*side*.97,0.))*(1.-.45*side)+min(fwidth(s)*.7,.5);
+  if(y>wide&&side>.05)discard;
+  own=fract(k*.381+step(0.,v)*.5);return 1.-min(y/wide,1.);
+}
 void paintPart(float part,float u,float v,float phase,float own,float lamp,vec3 N,vec3 V,float outside,vec3 stem,vec3 leaf,vec3 light,
   out vec3 alb,out float rough,out float gloss,out float soft,out float mirror,out vec3 tone,out float lit,out float song){
   alb=leaf;rough=.7;gloss=.2;soft=mirror=lit=song=0.;tone=light;

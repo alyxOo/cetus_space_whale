@@ -26,7 +26,7 @@ void main(){
   float c=cos(b.x),s=sin(b.x);mat2 turn=mat2(c,s,-s,c);
   vec3 p=position,n=normal;
   // nothing alive is quite still: leaves nod, each one in its own time
-  float loose=part<.5?0.:part<4.5?aK.y:part>19.5&&part<20.5?1.:0.,nod=sin(uT*uSway[crop].w+aL.z*31.+own*19.)*uSway[crop].z;
+  float loose=part<.5?0.:part<4.5||part>21.5?aK.y:part>19.5&&part<20.5?1.:0.,nod=sin(uT*uSway[crop].w+aL.z*31.+own*19.)*uSway[crop].z;
   p.y+=nod*loose;
   p.xz=turn*p.xz;n.xz=turn*n.xz;
   vec3 q=X*p.x+up*p.y+Z*p.z;
@@ -36,7 +36,7 @@ void main(){
   vec4 m=modelViewMatrix*vec4(P*(uR+stand.x+stand.y),1.);m.xyz+=mat3(modelViewMatrix)*(q*size);
   vec3 N=X*n.x+up*n.y+Z*n.z;
   // a thread and a ball are turned to the eye, and never thinner than a pixel can show
-  bool isThread=part>2.5&&part<3.5,isBall=part>4.5&&part<5.5||part>20.5;
+  bool isThread=part>2.5&&part<3.5,isBall=part>4.5&&part<5.5||part>20.5&&part<21.5;
   if(isThread){vec3 e=normalize(cross(mat3(modelViewMatrix)*N,m.xyz)+1e-6);m.xyz+=e*aK.z*max(aL.x*size,-m.z*.0005);}
   if(isBall)m.xyz+=vec3(aK.yz,.5)*max(aL.x*size,-m.z*.0009);
   if(isThread||isBall)N=-m.xyz*mat3(modelViewMatrix);
@@ -66,7 +66,7 @@ void main(){
   vec3 vW=cameraPosition-vE,V=vE/far,N=normalize(vN),L=normalize(uSunP-cameraPosition);
   float outside=step(0.,dot(N,V));if(outside<.5)N=-N;
   vec3 up=normalize(vW-uCtr);
-  if(vK.x>4.5&&vK.x<5.5||vK.x>20.5){ // a ball
+  if(vK.x>4.5&&vK.x<5.5||vK.x>20.5&&vK.x<21.5){ // a ball
     N=normalize(vec3(vK.yz,sqrt(max(1.-dot(vK.yz,vK.yz),0.)))*mat3(viewMatrix));shade=.45+.55*smoothstep(-.9,.7,dot(N,up));
   }
   // close by nothing is quite smooth
@@ -85,9 +85,11 @@ void main(){
   if(mirror>0.){ // its world in its sides, and once more what shines through it, broken and in its colour
     float fresnel=.06+.94*pow(1.-ndv,4.),day=sun*(1.-night);vec3 ground=(uSunlight*day*max(dot(up,L),0.)+ambient(up,L))*mix(vStem,vLeaf,.5)*.45;
     vec3 outer=around(reflect(-V,N),up,L,day,ground),inner=around(refract(-V,N,.68),up,L,day,ground);
-    c+=mirror*(.3+.7*shade)*(fresnel*outer+(1.-fresnel)*(inner+bright*.05)*(vLeaf*1.6+.06));
+    // the longer the way through it, the more of its colour the light takes on
+    c+=mirror*(.3+.7*shade)*(fresnel*outer+(1.-fresnel)*(inner+bright*.05)*mix(vLeaf*1.6+.06,vLight*1.3+.03,.75*ndv));
   }
-  c+=tone*(lit*vS.w*(.06+.94*night)*1.5+song*vF.x*(1.1+1.4*night));
+  // clear things catch light, so theirs is seen a little by day as well
+  c+=tone*(lit*vS.w*mix(.06+.20*mirror,1.,night)*1.5+song*vF.x*(1.1+1.4*night));
   // asleep it is frozen, as the ground is
   float grey=dot(alb,vec3(.25,.45,.30));
   vec3 z=vec3(.46,.54,.76)*(pow(grey,.8)*.72+.030)*(bright*max(nl,0.)*vec3(.17,.28,.46)+ambient(N,L)*1.55*shade)+uAir*(.05+.20*uHum+.5*vF.x)*pow(1.-ndv,3.4);

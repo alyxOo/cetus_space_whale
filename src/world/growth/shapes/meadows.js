@@ -18,7 +18,7 @@ export function fern(/** @type {Shape} */ s) {
       rise: 1.38 - 0.55 * k,
       droop: 1.6 + 0.4 * dice(i),
       wide: 0.24,
-      pairs: 20,
+      pairs: 26,
       sweep: 0.3,
       phase: k,
     });
@@ -53,7 +53,7 @@ export function glowBells(/** @type {Shape} */ s) {
       const from = stalk(u);
       const size = 0.066 * (1.25 - 0.62 * ((k + 0.5) / bells));
       const phase = dice(k * 3 + i * 11);
-      if (s.fine < 2) {
+      if (!s.fine) {
         s.ball(add3(from, [0, -1, 0], size), size * 0.85, { flex: flexAt(from), phase, lamp: 0.8 });
         continue;
       }
@@ -64,7 +64,7 @@ export function glowBells(/** @type {Shape} */ s) {
       };
       s.sheet(
         bell,
-        s.pick([6, 12], [3, 6], null, null),
+        s.pick([6, 12], [4, 8], [2, 6], null),
         (a) => ({ part: PART.petal, flex: flexAt(from), phase, lamp: 0.25 + 0.75 * a, shade: 0.75 }),
         true,
       );
@@ -113,16 +113,16 @@ export function grass(/** @type {Shape} */ s) {
     ]);
     s.thread(
       way,
-      () => 0.0055,
+      () => 0.0036,
       s.pick(8, 5, 2, 0),
       (u) => ({ part: PART.thread, flex: u ** 1.6, phase: dice(i), lamp: 0.02 }),
     );
-    const seeds = s.pick(9, 6, 2, 0);
+    const seeds = s.pick(11, 7, 2, 0);
     for (let k = 0; k < seeds; k++) {
       const u = 0.66 + (0.34 * (k + 0.5)) / seeds;
       const a = k * GOLDEN;
-      const at = add3(way(u), [cos(a) * 0.016, 0, sin(a) * 0.016]);
-      s.ball(at, s.pick(0.013, 0.015, 0.024, 0), { flex: u ** 1.6, phase: dice(i + k * 3), lamp: 0.55 });
+      const at = add3(way(u), [cos(a) * 0.009, 0, sin(a) * 0.009]);
+      s.ball(at, s.pick(0.0075, 0.009, 0.015, 0) * (1.3 - 0.5 * u), { flex: u ** 1.6, phase: dice(i + k * 3), lamp: 0.55 });
     }
   }
 }
@@ -158,10 +158,10 @@ export function glassReeds(/** @type {Shape} */ s) {
     else
       s.sheet(
         (u, v) => {
-          const wide = r * sin(u * Math.PI) * (0.45 + 0.75 * u);
-          return add3(end, [cos(v * TAU) * wide, r * (1.7 - 3.3 * u), sin(v * TAU) * wide]);
+          const wide = 1.15 * r * sin(u * Math.PI) * sin((u * Math.PI) / 2) ** 1.3;
+          return add3(end, [cos(v * TAU) * wide, r * (1.5 * cos(u * Math.PI) - 0.1), sin(v * TAU) * wide]);
         },
-        s.pick([10, 14], [6, 9], null, null),
+        s.pick([12, 14], [8, 9], null, null),
         (u) => ({ part: PART.glass, phase, flex: flexAt(end), lamp: 0.35 + 0.65 * u, shade: 1 }),
         true,
       );

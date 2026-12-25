@@ -29,8 +29,9 @@ export const PART = {
   frost: 17,
   salt: 18,
   paper: 19, // of a lantern, with the light behind it
-  spray: 20, // seven leaves like the fingers of a hand. u and v run from -1 to 1 over them
+  spray: 20, // a twig with leaves on both sides. u and v run from -1 to 1 over it, and v along it
   tuft: 21, // a cloud of leaves from farther away, a ball as a spark is one
+  feather: 22, // long, with leaflets on both sides of its middle
 };
 
 /** the corners of a square */
@@ -103,6 +104,8 @@ export function createShape(fine) {
       lights.push(shade, lamp, phase);
       return places.length / 3 - 1;
     },
+    /** how many corners there are so far */
+    count: () => places.length / 3,
     /** three corners each */
     triangles: (...corners) => index.push(...corners),
     /**

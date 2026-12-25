@@ -5,7 +5,7 @@ import { NUMBERS } from './beds.js';
 import { FINE } from './shape.js';
 
 // So many times its own height away a plant is still drawn with its finest shape, and with the next ones
-const FARTHEST = { closest: 1.35, near: 3.4, middle: 9 };
+const FARTHEST = { closest: 1.25, near: 3.1, middle: 8 };
 const SLACK = 0.09; // how much wider than the picture it looks, because the camera turns before the picture is drawn
 const TURNS = 1.6; // and so many times as far as it has turned since the last one
 

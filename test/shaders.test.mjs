@@ -63,6 +63,12 @@ function doubles(code) {
   }
   return [...twice];
 }
+/** words that GLSL keeps for itself. No graphics card builds a shader in which one of them is a name */
+const RESERVED =
+  'active asm cast class coherent common double enum extern external filter fixed goto half inline input interface long namespace noinline noperspective output packed partition patch public readonly resource restrict sample short sizeof static subroutine superp template this typedef union unsigned using volatile writeonly'.split(
+    ' ',
+  );
+const reserved = (code) => RESERVED.filter((word) => new RegExp(`\\b${word}\\b`).test(code));
 /** reads the two shaders of a material. who: whose it is, for the message */
 function check(material, who) {
   if (!material?.fragmentShader) return;
@@ -70,12 +76,11 @@ function check(material, who) {
   for (const [stage, code] of [
     ['vertex', material.vertexShader],
     ['fragment', material.fragmentShader],
-  ])
-    assert.deepEqual(
-      doubles(preprocess(code, material.defines)).filter((name) => !shared.includes(name)),
-      [],
-      `${who}, ${stage} shader`,
-    );
+  ]) {
+    const used = preprocess(code, material.defines);
+    const twice = doubles(used).filter((name) => !shared.includes(name));
+    assert.deepEqual([...twice, ...reserved(used)], [], `${who}, ${stage} shader`);
+  }
 }
 const checkAll = (object, who) => object.traverse((part) => [part.material].flat().forEach((material) => check(material, who)));
 
@@ -86,9 +91,10 @@ test('the reader finds a name that stands twice, and only where it counts', () =
     '#ifdef SEA\nuniform float uA;\n#else\nuniform vec2 uA;\n#endif\n#if CLOUDS>1\nuniform float uB;\n#endif\nuniform float uB; // uniform float uB;';
   assert.deepEqual(doubles(preprocess(code, { SEA: 1, CLOUDS: 1 })), []);
   assert.deepEqual(doubles(preprocess(code, { CLOUDS: 2 })), ['uB']);
+  assert.deepEqual(reserved('float a=1.,long=2.,longer=3.;'), ['long']);
 });
 
-test('no name is declared twice in any material of any world', () => {
+test('no name is declared twice in any material of any world, and none is a word of GLSL', () => {
   const picture = () => new Texture();
   let count = 0;
   for (const voyage of [VOYAGES.cetus, VOYAGES.solar, createEndless(1), createEndless(2), createEndless(3)])

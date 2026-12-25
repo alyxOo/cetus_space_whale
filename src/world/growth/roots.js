@@ -20,6 +20,8 @@ const PATH = 14; // places on the way of the animal that the plants remember
 const STEP = 0.13; // seconds from one of them to the next
 const REMEMBER = PATH * STEP;
 const BOW = 3.6; // units. So wide is the way that a humpback pushes free
+const NOSE = 5.5; // units from its middle to its nose
+const BOW_WAVE = 0.08; // seconds. So long before the nose arrives the water does
 
 /** For the vertex shader of the plants. plantAt(id) is their pixel, uPlants holds what beds.js knows about them */
 export const ROOTS = `uniform highp sampler2D uPlants,uStand,uLean,uAirs,uSong;
@@ -87,6 +89,15 @@ vec2 pushed(vec3 root,vec3 P,vec3 T,vec3 B,float size,float foot){
   }
   return sum/max(weight,.06);
 }
+/** what is of stone cannot bend, so it sinks into the ground while somebody comes through, and rises again. 1: all of it */
+float ducked(vec3 root,vec3 P,float size,float foot){
+  float most=0.;
+  for(int i=0;i<${PATH}&&uPaths>.5;i++){
+    vec3 v=uPath[i].xyz-root;float up=dot(v,P),wide=uWay[i].w;
+    most=max(most,(1.-smoothstep(.75,1.35,length(v-P*up)/(wide*.8+foot)))*(1.-smoothstep(size*.85,size+wide,up))*(1.-smoothstep(.5,${REMEMBER.toFixed(2)},uPath[i].w)));
+  }
+  return most;
+}
 void main(){
   ivec2 at=ivec2(gl_FragCoord.xy);
   vec4 a=texelFetch(uPlants,ivec2(at.x*2,at.y),0),b=texelFetch(uPlants,ivec2(at.x*2+1,at.y),0);
@@ -123,7 +134,9 @@ void main(){
   vec4 sway=uSway[crop];float phase=dot(root,normalize(vec3(.6,.35,-.7))),t=uT*6.2832/sway.y;
   float gust=.35+.65*(.5+.5*sin(phase*.021-uT*.55+sin(phase*.0073+uT*.13)*2.));
   vec2 wind=vec2(.5+.5*sin(t+phase*.09+own*2.),.7*sin(t*.83+phase*.07+own*6.))*sway.x*gust;
-  vec2 lean=(wind*awake+pushed(root,P,T,B,size,size*uHabit[crop].y))*mix(.25,1.,awake);
+  vec2 lean=wind*awake;
+  if(sway.x>0.)lean=(lean+pushed(root,P,T,B,size,size*uHabit[crop].y))*mix(.25,1.,awake);
+  else size*=1.-.94*ducked(root,P,size,size*uHabit[crop].y*.6);
   float after;vec2 song=songSince(w,after);
   oStand=vec4(floor(height),fract(height),grown*size/a.w,sun);
   oLean=vec4(lean,-slope*(1.-uHabit[crop].w));
@@ -192,8 +205,8 @@ export function createRoots(beds, most, waves) {
   let material = open;
   let sinceStep = 0;
 
-  /** The animal pushes the plants aside. at: where it is, way: where it swims, both in the space of the world */
-  function follow(dt, at, way, size) {
+  /** The animal pushes the plants aside, a little before its nose gets there. at: where it is, way: where it swims, both in the space of the world */
+  function follow(dt, { at, way, velocity, size }) {
     const { value: path } = uniforms.uPath;
     const { value: ways } = uniforms.uWay;
     for (const place of path) place.w += dt;
@@ -203,7 +216,8 @@ export function createRoots(beds, most, waves) {
       path.unshift(path.pop());
       ways.unshift(ways.pop());
     }
-    path[0].set(at.x, at.y, at.z, 0);
+    const ahead = NOSE * size + BOW_WAVE * velocity.length();
+    path[0].set(at.x + way.x * ahead, at.y + way.y * ahead, at.z + way.z * ahead, 0);
     ways[0].set(way.x, way.y, way.z, BOW * size);
   }
 
@@ -250,7 +264,7 @@ export function createRoots(beds, most, waves) {
       uniforms.uHere.value.copy(here);
       uniforms.uSunHere.value.copy(sun);
       uniforms.uPaths.value = animal ? 1 : 0;
-      if (animal) follow(dt, animal.at, animal.way, animal.size);
+      if (animal) follow(dt, animal);
       let last = 0;
       for (const { first } of beds.list) last = max(last, first);
       target.viewport.set(0, 0, WIDE, ceil((last + PLACES) / WIDE));

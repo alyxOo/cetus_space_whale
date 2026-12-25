@@ -35,7 +35,7 @@ export function createGrowth({ bodies, waves, parent }) {
   const shade = createShade({ beds, most: 2 * most * PLACES, roots });
   const picture = createPicture({ roots, parent: ground, most: most * PLACES });
   const spores = createSpores(parent);
-  const sight = createSight({ beds, picture, camera, fineness: byTier(0.7, 1, 1.4) });
+  const sight = createSight({ beds, picture, camera, fineness: byTier(0.65, 0.88, 1.35) });
   const waiting = kindsOf(bodies); // kinds that have no shape yet
   const masks = new Map(); // of the worlds where something looks for a certain place on the ground, see readMask() in bodies/record.js
   let isReady = false;

@@ -86,14 +86,14 @@ export default async ({ game, run, shot, check, log, options }) => {
     );
   log(JSON.stringify(await swim(2.5)));
   const name = `${id}-${species}${day ? '-day' : ''}${asleep ? '-asleep' : ''}`;
-  await shot(name);
+  await shot(name, { bare: true });
   log(`${seconds()} s until the first picture`);
   if (!hold) await game(() => window.game.parts.rules.call());
   let before = 0;
   for (const at of song.split(',').map(Number)) {
     log(at, JSON.stringify(await swim(at - before, !!hold)));
     before = at;
-    await shot(`${name}-${hold ? 'song' : 'call'}${at}`);
+    await shot(`${name}-${hold ? 'song' : 'call'}${at}`, { bare: true });
   }
   const drawn = await game(() => {
     const { parts } = window.game;

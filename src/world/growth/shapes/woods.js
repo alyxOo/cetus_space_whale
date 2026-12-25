@@ -65,7 +65,7 @@ function lotusLeaf(s, trunk, { turn, out, high, wide }, number) {
   const open = number ? 0.35 + 0.55 * high : 1; // the leaves below lie in the shade of those above
   const look = (u) => ({ part: PART.leaf, flex, shade: (0.45 + 0.55 * u) * open, lamp: 1, phase });
   if (!s.fine) return s.fan(at, 7, look, true);
-  s.sheet(at, s.pick([7, 36], [5, 18], [2, 9], null), look, true);
+  s.sheet(at, s.pick([7, 34], [4, 17], [2, 9], null), look, true);
 
   if (number) {
     const bend = add3(add3(root, away, out * 0.5), [0, 1, 0], 0.03);
@@ -73,7 +73,7 @@ function lotusLeaf(s, trunk, { turn, out, high, wide }, number) {
     s.tube(
       stalk,
       (u) => 0.0095 * (1.2 - 0.6 * u),
-      s.pick([8, 8], [4, 5], [2, 3], [1, 3]),
+      s.pick([8, 8], [4, 5], [1, 3], [1, 3]),
       (u, v, place) => ({
         part: PART.bark,
         flex: Math.max(0, place[1]) ** 1.7,
@@ -130,7 +130,7 @@ export function plumeTree(/** @type {Shape} */ s) {
       rise: 1.28 - 1.05 * k,
       droop: 1.35 + 0.5 * k,
       wide: 0.075,
-      pairs: s.pick(24, 24, 0, 0),
+      pairs: 34,
       phase: dice(i + 3),
       stiff: top ** 1.7,
       shade: 1 - 0.5 * k,
@@ -160,7 +160,7 @@ export function palm(/** @type {Shape} */ s) {
       rise: 1.2 - 1.35 * k,
       droop: 1.25 + 0.35 * dice(i),
       wide: 0.1,
-      pairs: s.pick(26, 22, 12, 0),
+      pairs: 38,
       fold: 0.7,
       sweep: 0.75,
       phase: dice(i + 9),
@@ -210,7 +210,7 @@ function spread(i, count) {
   const wide = Math.sqrt(1 - y * y);
   return [cos(i * GOLDEN) * wide, y, sin(i * GOLDEN) * wide];
 }
-/** a cloud of leaves: hands of leaves that stand out from a dark heart. From farther away balls that the shader turns to the eye */
+/** a cloud of leaves: twigs that stand out from a dark heart. From farther away balls that the shader turns to the eye */
 function clump(s, middle, wide, { phase, number }) {
   const flex = middle[1] ** 1.7;
   if (s.fine < 2) {
@@ -279,8 +279,8 @@ export function fir(/** @type {Shape} */ s) {
         long: reach * (1 + 0.25 * dice(i * 9 + j)),
         rise: 0.25 - 0.3 * (1 - k),
         droop: 0.75,
-        wide: 0.034 * (1.1 - 0.4 * k),
-        pairs: s.pick(4, 0, 0, 0),
+        wide: 0.046 * (1.1 - 0.4 * k),
+        pairs: 13,
         fold: 0.55,
         sweep: 0.7,
         phase: k,
