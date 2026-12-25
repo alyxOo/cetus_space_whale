@@ -1,4 +1,4 @@
-// All sounds after each other. usage: node test/lab.mjs lab/audio-sounds.js set=voices|far|eat|breath|news|places|sing
+// All sounds after each other. usage: node test/lab.mjs lab/audio-sounds.js set=voices|far|dolphin|eat|breath|news|places|sing
 import { createEngine } from '../src/audio/engine.js';
 import { createMusic } from '../src/audio/music.js';
 import { createSounds } from '../src/audio/sounds.js';

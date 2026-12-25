@@ -1,4 +1,4 @@
-// contact sheets of the animals. options: species=orca,dolphin shots=views,mouth,seeds,calf,stroke,roll skin=1024
+// contact sheets of the animals. options: species=orca,dolphin shots=views,mouth,seeds,calf,stroke,roll skin=1024 seed=3 glow=1 sunx=, sunz= (where the sun is)
 // shots=together: all of them side by side in their true sizes, with a diver of 1.8 metres and a bar of 10 metres
 import { camera, canvas, done, look, options, renderer, scene, shared, THREE } from './kit.js';
 import { paintCube } from '../src/render/bake.js';
@@ -8,7 +8,7 @@ import { SPECIES_IDS, SPECIES } from '../src/data/species.js';
 const names = (options.species ?? SPECIES_IDS.join()).split(',');
 const shots = (options.shots ?? 'views').split(',');
 const skin = +(options.skin ?? 1024);
-shared.uSunP.value.set(options.sunx ?? 60000, 70000, options.sunz ?? 50000);
+shared.uSunP.value.set(+(options.sunx ?? 60000), 70000, +(options.sunz ?? 50000));
 shared.uSky.value = paintCube(
   64,
   'vec4 paint(vec3 d){return vec4(sqrt(mix(vec3(.02,.02,.09),vec3(.30,.06,.22),smoothstep(-.4,.9,d.y+.3*d.x))),1.);}',
@@ -177,15 +177,6 @@ for (const name of names) {
   }
   animal.dispose();
   if (shots.includes('seeds')) {
-    const cells = [];
-    for (const seed of [11, 24, 57]) {
-      let one;
-      cells.push(() => {
-        one = createAnimal(name, { seed, skin });
-        settle(one);
-        view(0.8, 0.35, 0.3, 0.9)();
-      });
-    }
     // one at a time, so they do not cover each other
     const { draw } = await import('./kit.js');
     copy.width = 1440;

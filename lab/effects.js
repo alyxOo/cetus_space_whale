@@ -1,3 +1,5 @@
+// What water and light do round an animal: the breath of four whales, ribbons, bubbles, a ring and sparks, and the waves of a song.
+// options: speed (how fast you swim, in units a second)
 import { done, look, options, shared, snap, THREE } from './kit.js';
 import { createEffects } from '../src/world/effects.js';
 import { v3, sin, cos } from '../src/core/math.js';

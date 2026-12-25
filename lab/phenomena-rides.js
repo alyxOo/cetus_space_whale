@@ -1,6 +1,7 @@
 // The real flight passes through the landmarks: prints how long it takes and how the current pushes, and takes pictures on the way if you like.
 // The swimmer starts at the rim of a landmark and heads for the far rim, or along the way of a stream.
-// usage: node test/lab.mjs lab/phenomena-rides.js 640 360 id=miraTail shots=4 voyage=cetus. Without an id: all of them, no pictures
+// usage: node test/lab.mjs lab/phenomena-rides.js 640 360 id=miraTail shots=4 every=5 (seconds between the pictures) fast=1 voyage=cetus
+// Without an id: all of them, slow and fast, and no pictures
 import { Quaternion } from 'three';
 import { camera, done, options, shared, snap, THREE } from './kit.js';
 import { drawWorlds, paintSky, setUp } from './phenomena-kit.js';

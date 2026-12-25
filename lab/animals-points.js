@@ -1,4 +1,5 @@
-// little balls must sit on the mouth, the blowholes, the eyes and the fin tips while the animal bends, turns and rolls. Also shows the coarse version
+// little balls must sit on the mouth, the blowholes, the eyes and the fin tips while the animal bends, turns and rolls.
+// options: species=, detail=low (the coarse version)
 import { canvas, done, draw, look, options, renderer, scene, shared, THREE } from './kit.js';
 import { paintCube } from '../src/render/bake.js';
 import { add } from '../src/render/material.js';
@@ -50,7 +51,7 @@ names.forEach((name, i) => {
   look([c.x + D * 0.75, c.y + D * 0.55, c.z + D * 0.55], [c.x, c.y, c.z], 40);
   draw();
   pen.drawImage(canvas, (i % 3) * 480, Math.floor(i / 3) * 270, 480, 270);
-  console.log(name, animal.triangles, 'speed ok, tips', animal.tips.map((p) => p.distanceTo(c).toFixed(1)).join(' '));
+  console.log(name, animal.triangles, 'triangles, tips', animal.tips.map((p) => p.distanceTo(c).toFixed(1)).join(' '));
   animal.dispose();
 });
 await window.saveShot(options.detail ?? 'high', sheet.toDataURL('image/jpeg', 0.92));

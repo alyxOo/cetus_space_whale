@@ -1,5 +1,6 @@
 // Shows one landmark from several sides. The places in `at` are counted from its middle, in units of the map: x,y,z and if you like the angle of the lens and x,y,z to look at.
 // usage: node test/lab.mjs lab/phenomena.js 640 360 id=m77 at='9000,4200,5200;1500,120,700,70,0,0,0' voyage=cetus t=7
+// t: seconds before the first picture, voice=1: you sing, name: a word for the names of the pictures
 import { camera, done, options, shared, snap } from './kit.js';
 import { aim, drawWorlds, paintSky, setUp } from './phenomena-kit.js';
 import { v3 } from '../src/core/math.js';

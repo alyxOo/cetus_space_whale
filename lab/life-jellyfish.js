@@ -1,4 +1,4 @@
-// one portrait of every kind of drifter
+// one portrait of every kind of drifter. options: kind (separated by commas), wake (how brightly it shines, 0 to 1)
 import { done, look, options, scene, shared, snap } from './kit.js';
 import { createJellyfish, JELLY_KINDS } from '../src/life/jellyfish.js';
 import { startSky } from './life-sky.js';

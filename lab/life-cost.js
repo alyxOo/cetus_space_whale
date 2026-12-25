@@ -1,4 +1,4 @@
-// how long it takes to make animals: the first of its kind builds the shape, the next ones only get a skin
+// how long it takes to make animals: the first of its kind builds the shape, the next ones only get a skin. options: kind (species, separated by commas)
 import { done, options, renderer, shared } from './kit.js';
 import { createAnimal } from '../src/life/animal.js';
 import { startSky } from './life-sky.js';
@@ -12,7 +12,7 @@ for (const species of (options.kind ?? 'humpback,dolphin,orca').split(','))
     const times = [];
     for (let i = 0; i < 4; i++) {
       const start = performance.now();
-      const animal = createAnimal(species, { seed: 1 + i * 0, detail });
+      const animal = createAnimal(species, { seed: 1, detail });
       const cpu = performance.now() - start;
       wait();
       times.push(`${cpu.toFixed(0)}+${(performance.now() - start - cpu).toFixed(0)}`);

@@ -1,8 +1,8 @@
-// who comes by within two minutes, without a picture. options: me, speed, seconds
-import { camera, done, options, scene, shared, THREE } from './kit.js';
+// who comes by within two minutes, without a picture. options: me, speed, seconds, call=1 (you call every 14 seconds)
+import { camera, done, options, THREE } from './kit.js';
 import { advanceClock } from '../src/core/clock.js';
 import { createLife } from '../src/life/life.js';
-import { createGhost, spinBody } from '../src/life/steering.js';
+import { spinBody } from '../src/life/steering.js';
 import { createAnimal } from '../src/life/animal.js';
 import { createEffects } from '../src/world/effects.js';
 import { startSky } from './life-sky.js';
@@ -68,7 +68,4 @@ for (let i = 0; i < Number(options.seconds ?? 120) * 30; i++) {
     moods.set(g, now);
   }
 }
-void scene;
-void shared;
-void createGhost;
 done();

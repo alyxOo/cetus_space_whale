@@ -17,7 +17,6 @@ const d = v3()
   .add(v3(0.35, 0.3, 0.7))
   .normalize();
 const eye = v3();
-let sharpAt = 0;
 let lowest = Infinity;
 for (let i = 0; i < 260; i++) {
   const h = 8 * Math.exp(-i / 42) + 0.03;
@@ -26,7 +25,6 @@ for (let i = 0; i < 260; i++) {
   shared.uT.value += 1 / 60;
   world.update(1 / 60, eye);
   lowest = Math.min(lowest, world.altitude(eye, body));
-  if (!sharpAt && world.bodies[0].spec && i > 40) sharpAt = i;
 }
 console.log(
   'lowest altitude',

@@ -1,13 +1,15 @@
 // The interface without the game: paints an old screenshot behind it and plays scenes by name, so that every screen can be looked at quickly.
-// test/ui/look.mjs drives it. window.ui: { scene(name), hud, menus, input, state, events }
+// test/ui/look.mjs drives it. window.ui: { scene(name), scenes, hud, menus, input, state, prefs, paintBackground(address) }, view: what the display is told in
+// every frame, events: what the menus have asked the game for, taps: what the hands have
 import { v3 } from '../src/core/math.js';
 import { prefs } from '../src/core/store.js';
 import { STARS } from '../src/data/constellation.js';
+import { SPECIES } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { createHud } from '../src/play/hud.js';
 import { createInput } from '../src/play/input.js';
 import { createMenus } from '../src/play/menus.js';
-import { isFriend, state } from '../src/play/state.js';
+import { state } from '../src/play/state.js';
 import { chooseGraphics, isGraphics, picture } from '../src/render/graphics.js';
 
 const NAMES = {
@@ -95,7 +97,6 @@ menus.setVoyage(cetus, phenomena);
 
 /** what the rules would hand over in every frame */
 const view = {
-  speed: 420,
   song: 46,
   songNeeded: 100,
   sleeper: 'Baten Kaitos',
@@ -110,9 +111,8 @@ const view = {
 };
 const target = view.target;
 const company = [
-  { name: 'Your calf, newborn', species: 'humpback' },
-  ...Array(3).fill({ name: 'Orca', species: 'orca' }),
-  { name: 'Giant manta ray', species: 'manta' },
+  { name: texts.hud.calf(0), species: 'humpback' },
+  ...['orca', 'orca', 'orca', 'manta'].map((species) => ({ name: SPECIES[species].name, species })),
 ];
 const play = (changes) => {
   Object.assign(view, changes);
@@ -123,7 +123,7 @@ const play = (changes) => {
 const SCENES = {
   loading() {
     menus.show('loading');
-    menus.progress(0.63, 'Painting Menkar');
+    menus.progress(0.63);
   },
   title: () => menus.show('title'),
   voyages: () => (menus.show('title'), menus.show('voyages')),
@@ -163,7 +163,7 @@ const SCENES = {
   full: () => play({ mouth: 'full', song: 34, companions: company.slice(0, 1) }),
   arrival: () => (play({ target: null }), hud.arrive('Kaffaljidhma', 'A world of cracked ice, and something glows in the cracks')),
   talk: () => (
-    play({ song: 100, talk: { name: 'Orca', distance: 90, trust: 0.67, x: 0.1, y: 0 }, target: { ...target, x: 3, y: 0.6 } }),
+    play({ song: 100, talk: { name: 'Orca', trust: 0.67, x: 0.1, y: 0 }, target: { ...target, x: 3, y: 0.6 } }),
     hud.teach('talk')
   ),
   waking: () => play({ singing: true, song: 58, songNeeded: 41, hearing: { name: 'Diphda', wake: 0.59 }, companions: company }),
@@ -189,14 +189,13 @@ async function paintBackground(address) {
   const [w, h] = [picture.width * k, picture.height * k];
   canvas.getContext('2d').drawImage(picture, (innerWidth - w) / 2, (innerHeight - h) / 2, w, h);
 }
-let running = true;
 let last = performance.now();
 (function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   last = now;
   window.ui.taps.push(...input.takeTaps());
-  if (running && state.mode === 'play') hud.update(dt, view);
+  if (state.mode === 'play') hud.update(dt, view);
 })(
   last,
   (window.ui = {
@@ -208,10 +207,8 @@ let last = performance.now();
     view,
     events,
     prefs,
-    isFriend,
     paintBackground,
     scene: (name) => SCENES[name](),
     scenes: Object.keys(SCENES),
-    stop: () => (running = false),
   }),
 );

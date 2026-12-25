@@ -1,6 +1,7 @@
 // How a wild group swims, seen as the player sees it, a few moments one after the other.
-// options: them, me, mood, shape, count, young, seconds before the first picture, every seconds, shots, zoom, high (how far above), side, low (1: less detail)
-import { camera, done, look, options, renderer, scene, shared, snap, THREE } from './kit.js';
+// options: them, me, mood, shape, count, young, seed, seconds before the first picture, every seconds, shots, zoom, high (how far above),
+// side=1 (from the side), low=1 (less detail)
+import { done, look, options, shared, snap, THREE } from './kit.js';
 import { advanceClock } from '../src/core/clock.js';
 import { createAnimal } from '../src/life/animal.js';
 import { createCalf } from '../src/life/calf.js';
@@ -87,7 +88,4 @@ for (let k = 0; k < number('shots', 4); k++) {
   }
   await snap([them, mood, ...(bound ? [me] : []), k].join('-'));
 }
-void camera;
-void renderer;
-void scene;
 done();
