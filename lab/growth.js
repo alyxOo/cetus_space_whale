@@ -1,6 +1,6 @@
 // What grows on a world, on its real ground. Options: world (an id from the voyages, thetaCeti), or ground (a recipe) with radius and seed.
 // views (separated by commas): low, wide or above, over the first crop or the one whose number stands behind it, or close for a portrait, and then -night, -dusk,
-// -asleep or -song with the seconds since it began, for example close2-night-song0.8. all: a portrait of each crop by day and by night.
+// -asleep, -wake with how far the wave of colour has come, or -song with the seconds since it began, for example close2-night-song0.8. all: a portrait of each crop by day and by night.
 // sun (degrees above the horizon, else 35), h (units above the ground), turn (degrees round the spot), away (close: how many times its height), spot (another
 // place, a number), count=1 (what is drawn), hills=0.2 (gentle hills, so high above the shore, instead of the real ground), plain=1 (without glow)
 import { camera, done, draw, look, marks, options, renderer, scene, shared, THREE, waves } from './kit.js';
@@ -182,7 +182,9 @@ for (const view of wanted) {
     .crossVectors(up, v3(0.2, 1, 0.1))
     .normalize();
   const ahead = side.clone().applyAxisAngle(up, (has('turn', 60) * Math.PI) / 180);
-  body.wake = how.includes('asleep') ? 0 : 1;
+  const wave = how.find((word) => word.startsWith('wake'));
+  body.wake = how.includes('asleep') ? 0 : wave ? Number(wave.slice(4)) : 1;
+  body.wakeFrom.copy(up).applyAxisAngle(side, 0.9);
   setSun(up, side, how.includes('night') ? -40 : how.includes('dusk') ? 4 : has('sun', 35));
   waves.update(100);
   if (song) {

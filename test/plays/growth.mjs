@@ -1,8 +1,9 @@
 // Low over worlds on which something grows: what it looks like from behind the animal, how plants bend before it, and what a song does to them.
-// options: worlds (thetaCeti, or some of them with commas), when (night,day,asleep), species, height (units above the ground or above the floor of a sea, 24),
-// under=1 (in the sea), swim (seconds before the call, 2.5), song (seconds after the call at which pictures are taken), hold=1 (a long song instead of one call)
+// options: worlds (thetaCeti, or some of them with commas, and with :under behind it in its sea), when (night,day,asleep), species, height (units above the ground or
+// above the floor of a sea, 24), swim (seconds before the call, 2.5), song (seconds after the call at which pictures are taken), hold=1 (a long song instead of one
+// call), cost=1 (what the plants add to a picture and to a step)
 export default async ({ game, shot, check, log, options }) => {
-  const { worlds = 'thetaCeti', when = 'night', species = 'humpback', song = '0.35,0.9,1.8,3.2', under, hold } = options;
+  const { worlds = 'thetaCeti', when = 'night', species = 'humpback', song = '0.35,0.9,1.8,3.2', hold, cost } = options;
   const height = Number(options.height ?? 24);
   const began = Date.now();
   const tell = (what, value = '') => log(`${((Date.now() - began) / 1000).toFixed(0)} s ${what} ${JSON.stringify(value)}`);
@@ -18,7 +19,7 @@ export default async ({ game, shot, check, log, options }) => {
   tell('the voyage is ready');
 
   /** goes to where the most plants stand, on the dark or on the bright side of a world */
-  const visit = (id, time) =>
+  const visit = (id, time, under) =>
     game(
       async ({ id, time, height, under }) => {
         const { parts, tick, player } = window.game;
@@ -104,13 +105,66 @@ export default async ({ game, shot, check, log, options }) => {
       return { plants: sum(([many]) => many), corners: sum(([many, corners]) => many * corners), rings: world.waves.uniforms.uSongs.value };
     });
 
-  for (const id of worlds.split(','))
+  /**
+   * Milliseconds for the same picture with and without the plants, and for one step of theirs: by itself, and until the graphics card is through with it. Without a
+   * card only the shares count
+   */
+  const measure = () =>
+    game(() => {
+      const { renderer, draw, parts, tick } = window.game;
+      const { world } = parts;
+      const gl = renderer.getContext();
+      const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // until it is really drawn
+      const plants = [];
+      world.group.traverse((o) => o.visible && o.geometry?.getAttribute?.('aK') && plants.push(o));
+      const spent = { with: 0, without: 0 };
+      const calls = {};
+      renderer.info.autoReset = false;
+      // in turns, because other programs run on this machine as well
+      for (let i = 0; i < 6; i++) {
+        const which = i % 2 ? 'without' : 'with';
+        for (const mesh of plants) mesh.visible = which === 'with';
+        draw();
+        wait();
+        renderer.info.reset();
+        const began = performance.now();
+        draw();
+        wait();
+        spent[which] += (performance.now() - began) / 3;
+        calls[which] = renderer.info.render.calls;
+      }
+      for (const mesh of plants) mesh.visible = true;
+      renderer.info.autoReset = true;
+      const { growth } = world;
+      const { update } = growth;
+      let asked = [];
+      growth.update = (...what) => update(...(asked = what));
+      tick(1 / 60);
+      growth.update = update;
+      const step = { alone: 0, drawn: 0 };
+      for (let i = 0; i < 30; i++) {
+        wait();
+        const began = performance.now();
+        update(...asked);
+        step.alone += (performance.now() - began) / 30;
+        wait();
+        step.drawn += (performance.now() - began) / 30;
+      }
+      const round = (number) => +number.toFixed(2);
+      return {
+        ...{ picture: Math.round(spent.with), without: Math.round(spent.without), calls: calls.with - calls.without },
+        ...{ step: round(step.alone), untilDrawn: round(step.drawn) },
+      };
+    });
+
+  for (const [id, under] of worlds.split(',').map((one) => one.split(':')))
     for (const time of when.split(',')) {
       const name = `${id}-${species}-${time}${under ? '-under' : ''}`;
-      const place = await visit(id, time);
+      const place = await visit(id, time, under);
       check(`something grows on ${name}`, place.beds > 20, place);
       tell('swims', await swim(Number(options.swim ?? 2.5)));
       await shot(name, { bare: true });
+      if (cost) tell('milliseconds', { ...(await measure()), ...(await count()) });
       if (!hold) await game(() => window.game.parts.rules.call());
       let before = 0;
       for (const at of song.split(',').filter(Boolean).map(Number)) {
