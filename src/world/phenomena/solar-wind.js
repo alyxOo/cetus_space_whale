@@ -62,14 +62,15 @@ export function solarWind({ reach, scale }, { random, world }) {
   const position = v3();
   /** the stream next to p: r and at are the distance and the angle of its middle, y its height, distance how far away it is, wide how far it reaches */
   const nearest = (p) => {
-    const r = min(reach, max(START, hypot(p.x, p.z)));
+    const far = hypot(p.x, p.z);
+    const r = min(reach, max(START, far));
     const b = atan2(p.z, p.x);
     const turn = -WIND * log(r / START) + shared.uT.value * SPIN;
     const k = round(((b - turn) / TAU) * STREAMS);
     const at = (k * TAU) / STREAMS + turn;
     const y = liftOf(r, ((k % STREAMS) + STREAMS) % STREAMS);
     const off = b - at - TAU * floor((b - at + PI) / TAU);
-    return { r, at, y, distance: hypot(off * r, p.y - y), wide: girthOf(r) };
+    return { r, at, y, distance: hypot(off * r, p.y - y, far - r), wide: girthOf(r) }; // beyond its reach the stream is over
   };
   return {
     group,

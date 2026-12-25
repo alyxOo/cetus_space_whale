@@ -43,3 +43,23 @@ test('wherever a landmark is dense there are grains or stones around you', () =>
     assert.ok(isGrainy(comet), `no grains in the tail of the comet, ${far} units from its core`);
   }
 });
+
+test('the solar wind blows as far as it can be seen, and no farther', () => {
+  const { phenomena, see, find } = visit('solar');
+  const wind = find('solarWind');
+  const { reach, scale } = SOLAR_LANDMARKS.find(({ id }) => id === 'solarWind');
+  const pushAt = (p) => phenomena.current(p, v3()).length();
+  for (const share of [0.2, 0.5, 0.9]) {
+    see(v3(reach * scale * share, 0, 0));
+    assert.ok(pushAt(wind.position) > 900, `no wind in the middle of a stream, ${share} of the way out`);
+  }
+  // its streams wander round the Sun. In an hour each planet beyond them had one of them in its direction
+  for (let minute = 0; minute < 60; minute += 0.25) {
+    for (const id of ['saturn', 'uranus', 'neptune']) {
+      const { at, radius } = VOYAGES.solar.bodies.find((body) => body.id === id);
+      const p = at.clone().add(v3(0, radius * 1.6, 0));
+      assert.equal(pushAt(p), 0, `a wind that nobody sees blows at ${id} after ${minute} minutes`);
+    }
+    see(v3(), 15);
+  }
+});
