@@ -47,9 +47,10 @@ function readModule(file) {
 const modules = new Map([...codeOf.keys()].map((file) => [file, readModule(file)]));
 const layerOf = (file) => LAYERS.indexOf(LAYER_OF[file.slice(4)] ?? file.split('/')[1]);
 
-test('every module only uses layers below it', () => {
+test('every module only uses layers below it, and nothing from outside of src', () => {
+  const isBelow = (use, file) => sources.includes(use) && layerOf(use) <= layerOf(file);
   const wrong = sources.flatMap((file) =>
-    modules.get(file).uses.flatMap((use) => (layerOf(use.file) > layerOf(file) ? [`${file} uses ${use.file}`] : [])),
+    modules.get(file).uses.flatMap((use) => (isBelow(use.file, file) ? [] : [`${file} uses ${use.file}`])),
   );
   assert.deepEqual(wrong, []);
   assert.deepEqual(
@@ -98,6 +99,7 @@ test('what depends on how strong the machine is, is asked for when it is needed'
     [...atOnce(programOf(file))].some((node) => node.type === 'CallExpression' && node.callee.name === 'byTier'),
   );
   assert.deepEqual(early, []);
+  assert.ok(sources.filter((file) => /byTier\(/.test(codeOf.get(file))).length > 9, 'it has another name now');
 });
 
 test('every module says in its first line what it is for', () => {
