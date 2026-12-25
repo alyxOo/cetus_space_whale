@@ -143,5 +143,12 @@ export function createLogbook({ screens, setCourse, resume }) {
     at('logbookTabs').replaceChildren(...TABS.map(makeTab));
     drawEntries();
   }
-  return { draw, closeAll: () => (reading.id = null) };
+  return {
+    draw,
+    /** another voyage: no entry is open any more, so on a phone the list is there again */
+    closeAll() {
+      reading.id = null;
+      at('book').classList.remove('reading');
+    },
+  };
 }
