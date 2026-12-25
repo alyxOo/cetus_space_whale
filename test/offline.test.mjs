@@ -1,0 +1,98 @@
+// The service worker without a browser: fresh pages, playing offline, a server in trouble, and a new version beside an old one.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { beforeEach, test } from 'node:test';
+import vm from 'node:vm';
+
+const HOME = 'https://whale.test/game/';
+const code = readFileSync(new URL('../src/sw.js', import.meta.url), 'utf8').replace('__FILES__', '["./", "icons/192.png"]');
+const settle = () => new Promise((go) => setImmediate(go));
+const full = (address) => new URL(address.url ?? address, HOME).href;
+
+let stores; // what the browser keeps: name -> address -> text
+let net; // address -> answer, or null without a connection
+let asked; // what went over the net
+
+const caches = {
+  async open(name) {
+    if (!stores.has(name)) stores.set(name, new Map());
+    const held = stores.get(name);
+    return {
+      match: async (request) => (held.has(full(request)) ? new Response(held.get(full(request))) : undefined),
+      put: async (request, answer) => void held.set(full(request), await answer.text()),
+      addAll: async (list) => {
+        for (const address of list) held.set(full(address), await (await fetch(address)).text());
+      },
+    };
+  },
+  keys: async () => [...stores.keys()],
+  delete: async (name) => stores.delete(name),
+};
+async function fetch(request) {
+  asked.push(full(request));
+  if (!net) throw new TypeError('no connection');
+  return net(full(request));
+}
+/** a version of the game takes over the page. Returns how it answers a request */
+async function install(version) {
+  const handlers = {};
+  const self = { addEventListener: (name, handler) => (handlers[name] = handler), skipWaiting() {}, clients: { async claim() {} } };
+  vm.runInNewContext(code.replace('__VERSION__', JSON.stringify(version)), { self, caches, fetch, URL, Response, location: new URL(HOME) });
+  for (const name of ['install', 'activate']) {
+    let done;
+    handlers[name]({ waitUntil: (work) => (done = work) });
+    await done;
+  }
+  return async (address) => {
+    let answer = null;
+    handlers.fetch({ request: { url: full(address), method: 'GET' }, respondWith: (given) => (answer = given) });
+    const text = await (await answer)?.text();
+    await settle();
+    return text;
+  };
+}
+const page = (text) => (address) => new Response(address.includes('maps/') ? `map for ${text}` : text);
+
+beforeEach(() => {
+  stores = new Map([['somebody-else', new Map()]]);
+  asked = [];
+  net = page('first');
+});
+
+test('with a connection the page is always the newest, without one the last that was seen', async () => {
+  const open = await install('one');
+  net = page('second');
+  assert.equal(await open('./'), 'second');
+  net = null;
+  assert.equal(await open('./'), 'second');
+  assert.equal(await open('index.html?from=somewhere'), 'second', 'every address leads to the game');
+});
+
+test('an error of the server does not take the place of the game, but a redirect is followed', async () => {
+  const open = await install('one');
+  net = () => new Response('out of order', { status: 503 });
+  assert.equal(await open('./'), 'first');
+  assert.equal(await open('never-seen.txt'), 'out of order', 'what was never there is not made up');
+  net = () => ({ ok: false, status: 0, type: 'opaqueredirect', text: async () => 'over there' });
+  assert.equal(await open('./'), 'over there', 'or nobody would find a game that has moved');
+});
+
+test('the maps are fetched once and outlive a new version', async () => {
+  const open = await install('one');
+  assert.equal(await open('maps/io.jpg'), 'map for first');
+  const before = asked.length;
+  assert.equal(await open('maps/io.jpg'), 'map for first');
+  assert.equal(asked.length, before);
+  const next = await install('two');
+  net = null;
+  assert.equal(await next('maps/io.jpg'), 'map for first');
+});
+
+test('a new version throws away the old page and nothing that belongs to others', async () => {
+  await install('one');
+  net = page('second');
+  const open = await install('two');
+  assert.deepEqual([...stores.keys()], ['somebody-else', 'cetus-two']);
+  net = null;
+  assert.equal(await open('./'), 'second');
+});
