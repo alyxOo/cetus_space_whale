@@ -63,6 +63,7 @@ const REQUESTS = {
   crack: [1, 0.3],
   shatter: [1],
   pulsar: [0.7],
+  thunder: [0.7],
   chimes: [[{ rings: 'glass', wait: 0.4, size: 0.5, distance: 80, pan: 0.3, strength: 1 }]],
 };
 
@@ -220,6 +221,8 @@ test('every sound ends by itself', () => {
     ['speed', 9000],
     ['filterRush', 0],
     ['filterRush', 1],
+    ['thunder', 0],
+    ['thunder', 1],
   ];
   for (const [name, ...options] of list) {
     sounds[name](...options);

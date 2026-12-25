@@ -107,7 +107,7 @@ function createSlope(roomAt) {
   return (flight) => {
     const { animal, touch, near } = flight;
     touch.up.copy(out);
-    if (roomAt(animal.position, near) > animal.length) return null;
+    if (near.ice && roomAt(animal.position, near) > animal.length) return null; // the banks of a river do turn the nose
     along.copy(animal.forward).addScaledVector(out, -animal.forward.dot(out)).normalize();
     side.crossVectors(along, out);
     const climbs = slopeAlong(flight, along, animal.length * 0.36);

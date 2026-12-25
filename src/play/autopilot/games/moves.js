@@ -1,12 +1,14 @@
 // How the autopilot carries out each of its games with a world, step by step and with the stick: down to the floor of a sea, out of it again, over the
 // ground on its back, through the ice, up with a geyser.
-import { clamp, max, v3 } from '../../../core/math.js';
+import { clamp, max, min, v3 } from '../../../core/math.js';
 import { chance } from '../../../core/random.js';
 
 const DOWN = 0.95; // how steep it goes down: so much down for each part ahead
 const FLOOR = 1.1; // body lengths above the floor of a sea, where it swims along
 const AFTER = 2.2; // seconds that a leap goes on once it is out
-const WAY_OUT = 14; // seconds in which it looks for the hole in the ice. Then it makes another one
+const WAY_OUT = 20; // seconds in which it looks for the hole in the ice. Then it makes another one
+const BELOW = { fast: 90, slow: 9, brakes: 0.6 }; // units a second for a humpback on the way there. The closer it is the slower it swims, or it would circle round it
+const RUN_UP = 38; // units for a humpback, from which it breaks the ice from below
 const RIDE = { sings: 300, calls: 9, waits: 26, foot: 0.16, top: 0.72 }; // from so many units it sings to a geyser, calls: seconds of that song, waits: seconds until
 // it gives up. foot, top: shares of its height, where it swims in and from where on it has had its fun
 
@@ -26,6 +28,7 @@ const RIDE = { sings: 300, calls: 9, waits: 26, foot: 0.16, top: 0.72 }; // from
  * @property {number} [again]  how many leaps are left
  * @property {number} [outside]  seconds since it came out
  * @property {number} [height]  units above the ice from which it comes down
+ * @property {boolean} [rises]  it breaks the ice from below, and has got far enough away from it for that
  * @property {number} [tries]  how often it still rams it
  * @property {any} [vent]  the geyser
  * @property {number} [sung]  seconds that it has sung to it
@@ -56,15 +59,32 @@ export function createMoves({ world, flight, ways, taps }) {
       game.outside = (game.outside ?? 0) + game.dt;
       return game.outside > AFTER || !isLively ? null : { ...lean(0.1), fast: true };
     }
-    return { ...(throughHole(game) ?? lean(isLively ? 2.2 : 0.7)), fast: isLively };
+    if (game.body.ice) return throughHole(game) ?? breakOut(game);
+    return { ...lean(isLively ? 2.2 : 0.7), fast: isLively };
   }
-  /** under a shell of ice there is one way out. Null if there is no such shell, or once the hole is right above it */
+  /** Under a shell of ice there is one way out: first it swims below the hole, and then straight up. Null if there is none any more, or if it takes too long */
   function throughHole({ body, since }) {
-    const hole = body.ice?.holes.reduce((widest, other) => (other.wide > widest.wide ? other : widest));
-    if (!hole?.wide || since > WAY_OUT) return null;
-    body.own.outward(way.copy(hole.at).multiplyScalar(body.radius)).add(body.position);
-    const far = way.distanceTo(flight.animal.position);
-    return far < hole.wide * 1.5 ? null : lean(clamp(1 - far / 120, 0, 0.8), way);
+    const hole = body.ice.holes.reduce((widest, other) => (other.wide > widest.wide ? other : widest));
+    if (!hole.wide || since > WAY_OUT) return null;
+    const { animal, brisk } = flight;
+    body.own.outward(out.copy(hole.at)).normalize();
+    way.copy(out).multiplyScalar(body.radius + hole.rim + animal.length);
+    ahead.copy(way.add(body.position)).sub(animal.position);
+    const high = ahead.dot(out);
+    const aside = way.copy(ahead).addScaledVector(out, -high).length();
+    // so far beside the middle of the hole it would be where the ice begins
+    if (aside * (hole.rim - body.roof + animal.length) < 0.5 * hole.wide * high) return flight.toward(ahead.normalize());
+    const pace = clamp((aside / brisk) * BELOW.brakes, BELOW.slow, BELOW.fast) * brisk;
+    return { ...lean(0, way.add(animal.position)), pace };
+  }
+  /** and whoever does not find it takes a run-up and breaks the ice from below */
+  function breakOut(game) {
+    const { animal, near, touch, brisk } = flight;
+    const below = near.radius + near.roof - animal.position.distanceTo(near.position);
+    const room = below + max(0, clearance() - FLOOR * animal.length);
+    if (below > min(RUN_UP * brisk, room * 0.8)) game.rises = true;
+    else if (touch.strength > 0.2 && game.since % 1 > 0.5) game.rises = false; // that was not hard enough
+    return { ...lean(game.rises ? 6 : -0.9), fast: true };
   }
 
   return {
