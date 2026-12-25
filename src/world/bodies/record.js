@@ -30,7 +30,10 @@ import { v3 } from '../../core/math.js';
  * @property {(p: Vector3) => boolean} isOpen whether one gets through its surface under p: into a sea or into clouds, once it is awake, and through a hole in the ice.
  *   A world that sleeps is frozen hard, its clouds as well
  * @property {{ inner: number, outer: number, axis: Vector3 } | null} ring in units
+ * @property {number} [weather] where its clouds come from, see COVER in clouds.js
+ * @property {Record<string, { value: any }>} [uniforms] what the shaders know about it, for whatever stands on it
  * @property {Vector3} [axis] toward its north pole
+ * @property {(v: Vector3) => Vector3} [inward] turns a direction in space, or a way from its middle, into the space of the world, which turns. Stars have none
  * @property {any} spec its description in data/voyages.js
  * @property {(p: Vector3) => number} ground how high the ground is under the place p, in units above the radius. Beside a steep wall it is as high as the wall
  * @property {(p: Vector3) => number} exactGround the same just as it is drawn, for whoever touches it. Only close to the eye, elsewhere it is ground()

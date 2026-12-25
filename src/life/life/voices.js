@@ -15,6 +15,7 @@ const ANSWERS = [12, 30]; // the same once it is old enough to call
 const CRUMBS = 3; // sparks that fly when a calf has caught something
 const FAINT = { every: [70, 190], from: 900, to: 2600 }; // voices from far away: seconds between two of them, and how far away in units
 const SILENT = new Set(['rest', 'hunt']);
+const ECHOES = { within: 700, strength: 0.4, count: 4 }; // units from you. What the song of others does to the ground below them, compared with yours
 
 const ear = v3();
 const from = v3();
@@ -28,7 +29,7 @@ const bornIn = (body) => (body.seed - 1) % 7;
 const sizeOf = (body) => body.length / 12.6;
 
 /** scene: the one that all groups share, see createScene in life/groups.js */
-export function createVoices({ scene, groups, effects, audio, chance }) {
+export function createVoices({ world, scene, groups, effects, audio, chance }) {
   const tints = Object.fromEntries(SPECIES_IDS.map((id) => [id, linear(SOCIAL[id].tint)]));
   let whisperAt = 0;
   let faintIn = chance.span(...FAINT.every);
@@ -53,6 +54,7 @@ export function createVoices({ scene, groups, effects, audio, chance }) {
       const pod = group.kin ? yours() : bornIn(body);
       const place = () => placeInEar(body); // a song goes on while you turn and swim past
       audio.voice(body.species, kind, { seed: body.seed, distance, pan, strength, calf: false, to, pod, wait, place });
+      if (distance < ECHOES.within) audio.chimes(world.echo(body.position, { ...ECHOES, strength: ECHOES.strength * strength }));
     },
     ring(body, power) {
       const s = sizeOf(body);

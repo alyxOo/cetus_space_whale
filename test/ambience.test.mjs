@@ -111,12 +111,24 @@ test('three breaths, the later ones softer, and none of them in the middle of a 
 
 test('your voice rises as you climb, also below a world, and nobody stops a song that has not begun', () => {
   const asked = [];
-  const audio = { singStart: () => asked.push('start'), singStop: () => asked.push('stop'), singMove: (pitch) => asked.push(pitch) };
+  const audio = {
+    ...{ singStart: () => asked.push('start'), singStop: () => asked.push('stop'), singMove: (pitch) => asked.push(pitch) },
+    chimes() {},
+  };
   const [forward, up, position, mouth] = Array.from({ length: 4 }, () => new Vector3(0, -1, 0));
   const animal = { species: 'orca', seed: 1, spec: { voice: 'nose', view: 1 }, gape: 0, voice: 0, forward, position, mouth };
   const flight = { animal, up, speed: 0 }; // you are below the world, so up is where everybody else has down
   const feeding = { hunter: { open: 0 } };
-  const voice = createVoice({ world: { bodies: [] }, flight, feeding, effects: nothing, audio, life: nothing, hud: nothing, onAwake() {} });
+  const voice = createVoice({
+    world: { bodies: [], echo: () => [] },
+    flight,
+    feeding,
+    effects: nothing,
+    audio,
+    life: nothing,
+    hud: nothing,
+    onAwake() {},
+  });
   for (const wanted of [false, undefined, false]) voice.step(1 / 60, wanted);
   assert.deepEqual(asked, []);
   voice.step(1 / 60, true);

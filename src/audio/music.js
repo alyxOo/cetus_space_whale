@@ -91,6 +91,8 @@ export function createMusic(engine, pieceId, { seed = 1 } = {}) {
     degree,
     /** a note that always fits: step k of the five-note scale */
     sweet: (k) => noteOf(piece.sweet, k),
+    /** the first sixteenth from a time on, for whatever wants to sound in time with it */
+    onBeat: (at) => next - floor((next - at) / sixteenth) * sixteenth,
     /** the chord that is sounding. step has moved on already, after the last sixteenth of a part to the beginning of the next one */
     chord: () => passage?.chords[((step + STEPS - 1) % STEPS) >> 4].notes ?? A_MINOR,
     stop: (seconds = 1.5) => mixer.close(seconds),

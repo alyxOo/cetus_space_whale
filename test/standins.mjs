@@ -69,6 +69,7 @@ export function fakeWorld() {
       return world.altitude(p, b);
     },
     gasAt: () => 0,
+    echo: () => [],
   };
   return world;
 }
@@ -97,6 +98,7 @@ export function worldOf(voyage, awake = true) {
     altitude,
     exactAltitude: altitude,
     exactRoom: altitude,
+    echo: () => [],
     clearance: altitude,
     headroom: () => Infinity,
     sunk: () => -Infinity,

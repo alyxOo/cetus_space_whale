@@ -45,6 +45,7 @@ export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
     const close = closeTo(vent);
     if (event === 'ride') {
       audio.lift();
+      hud.learned('ride');
       view.shake(0.45);
       flight.boost = Math.max(flight.boost, LIFT);
     } else if (close > 0) {

@@ -3,14 +3,31 @@ import { state } from '../state.js';
 
 const HUNGRY = 40; // percent. With less of a song it is worth learning how to eat
 const SMELLS = 700; // units to the middle of a swarm
+const LOW = 0.16; // radii above the ground of a world. So close it is worth learning what one can do with it
+const HEARS = 420; // units. A geyser this close hears your song
+const ROLLS = 0.5; // how much it rolls about on the ground, see flight.touch
 
 /** voice: see voice.js */
-export function createLessons({ flight, swarms, hud, voice }) {
+export function createLessons({ world, flight, swarms, hud, voice }) {
   /** food that is close, and how you eat it */
   function findFood() {
     const { position, spec } = flight.animal;
     const swarm = state.song < HUNGRY && swarms.nearest(position, SMELLS);
     return swarm && { way: spec.feeding, food: swarm.food.kind };
+  }
+  /** the world right below you, if it is awake */
+  function ground() {
+    const { near, altitude } = flight;
+    return near?.wake >= 1 && altitude < near.radius * LOW ? near : null;
+  }
+  const isOpen = ({ deep, ice }) => deep > 0 && !ice;
+  const hasGeyser = () => world.vents.list.some(({ place, power }) => power < 0.1 && place.distanceTo(flight.animal.position) < HEARS);
+  /** what you have tried with a world */
+  function notice() {
+    const { sea, touch } = flight;
+    if (sea?.ice) hud.learned('ram');
+    else if (sea) hud.learned('dive');
+    if (touch.rub > ROLLS) hud.learned('rub');
   }
   /** the lessons in their order, and when it is time for each of them. Some also tell what they are about */
   const lessons = {
@@ -19,6 +36,10 @@ export function createLessons({ flight, swarms, hud, voice }) {
     look: () => state.seconds > 24,
     feed: findFood,
     sing: () => !!voice.hearing && state.song > 30,
+    dive: () => !!ground() && isOpen(ground()) && !flight.sea,
+    ram: () => !!ground()?.ice && !flight.sea,
+    ride: () => !!ground() && hasGeyser(),
+    rub: () => flight.touch.strength > 0.3,
     call: () => state.seconds > 45,
     roll: () => state.seconds > 70,
     autopilot: () => state.seconds > 110,
@@ -27,6 +48,7 @@ export function createLessons({ flight, swarms, hud, voice }) {
   return {
     step() {
       if (state.alone) return;
+      notice();
       for (const name of names) {
         const now = lessons[name]();
         if (now) hud.teach(name, now === true ? null : now);

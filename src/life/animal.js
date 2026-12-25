@@ -119,15 +119,15 @@ export function createAnimal(species, options = {}) {
       animal.right.set(-1, 0, 0).applyQuaternion(animal.heading);
       return animal;
     },
-    /** moves the body for dt seconds. yaw: nose to the left, lift: nose up (rad/s), fast 0..1, effort -1 braking .. 1 pushing off */
-    swim(dt, { yaw = 0, lift = 0, fast = 0, effort = 0 } = {}) {
+    /** moves the body for dt seconds. yaw: nose to the left, lift: nose up (rad/s), fast 0..1, effort -1 braking .. 1 pushing off, touch: see play/flight.js */
+    swim(dt, { yaw = 0, lift = 0, fast = 0, effort = 0, touch = null } = {}) {
       let target = null;
       if (animal.look) {
         inverse.copy(mesh.quaternion).invert();
         target = local.copy(animal.look).sub(animal.position).applyQuaternion(inverse);
       }
       pose.uBlink.value = watch(dt, target, uniforms.uGaze.value, animal.gaze);
-      move(animal, dt, { yaw, lift, fast, effort });
+      move(animal, dt, { yaw, lift, fast, effort, touch });
       ease(dt);
       return animal;
     },
