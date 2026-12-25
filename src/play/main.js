@@ -180,7 +180,7 @@ function begin(auto) {
 }
 
 function pause(on) {
-  if (state.mode !== 'play' && state.mode !== 'paused') return;
+  if (lost || (state.mode !== 'play' && state.mode !== 'paused')) return;
   state.mode = on ? 'paused' : 'play';
   g.rules.silence();
   if (on) {
@@ -323,6 +323,7 @@ addEventListener('resize', () => {
   }, 90);
 });
 document.addEventListener('visibilitychange', () => {
+  if (lost) return;
   if (document.hidden) {
     if (state.mode === 'play') pause(true);
     else audio.sleep();
