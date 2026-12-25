@@ -113,6 +113,7 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
         if (isGas) audio.inCloud(true);
         else audio.inSea(true);
         Object.assign(left, { off: 0, bubbles: 0, sigh: chance.span(...SIGHS) });
+        struck = body.lightning?.count ?? 0; // every giant has a count of its own, and what struck before is not heard now
         if (!speed) return;
         const hard = strengthOf(speed, trip().flight.brisk);
         splash.look(body);

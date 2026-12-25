@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { shapeOf } from './bodies.mjs';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
+import { advanceClock } from '../src/core/clock.js';
 import { createCamera } from '../src/play/camera.js';
 import { createWaters } from '../src/play/happenings/waters.js';
 import { strengthOf } from '../src/play/happenings/splash.js';
@@ -299,4 +300,43 @@ test('a splash is as large as the animal and as hard as it hits the water', asyn
   assert.ok(leap.along > 0.8, 'and it rises with whoever leaps');
   assert.deepEqual(goThrough(pond, 'humpback', 'plunge', 0).sounds, [['inSea', true]]);
   assert.deepEqual(goThrough(pond, 'humpback', 'breach', 0).sounds, [['inSea', false]]);
+});
+
+test('thunder follows a flash that was seen in these clouds, and nothing thunders by itself in the next giant', () => {
+  const silent = new Proxy({}, { get: () => () => {} });
+  const giant = () => ({ stuff: 'gas', medium: {}, isOpen: () => true, lightning: { count: 0, far: 0 } });
+  const [baten, epsilon] = [giant(), giant()];
+  const flight = { sea: null };
+  const heard = [];
+  const audio = new Proxy({}, { get: (known, name) => (value) => name === 'thunder' && heard.push(value) });
+  const player = () => ({ position: up });
+  const { on, update } = createWaters({ trip: () => ({ flight }), player, effects: silent, audio, blowSoon() {} });
+  const dive = (body) => on.plunge((flight.sea = body), 0);
+  const stay = (seconds) => {
+    for (let t = 0; t < seconds; t += DT) {
+      advanceClock(DT);
+      update(DT);
+    }
+  };
+  const flash = ({ lightning }, far) => Object.assign(lightning, { count: lightning.count + 1, far });
+  dive(baten);
+  stay(3);
+  assert.deepEqual(heard, [], 'no lightning, no thunder');
+  for (const far of [150, 300]) {
+    flash(baten, far);
+    stay(0.25);
+    assert.equal(heard.length, far === 150 ? 0 : 1, 'the light is faster');
+    stay(2);
+  }
+  assert.ok(heard.length === 2 && heard[0] > heard[1], `${heard}: the closer, the louder`);
+  dive(epsilon);
+  stay(3);
+  assert.equal(heard.length, 2, 'thunder without lightning in the clouds of another giant');
+  flash(baten, 200); // the eye was still in there after the animal had left
+  dive(baten);
+  stay(3);
+  assert.equal(heard.length, 2, 'thunder of a flash from long ago');
+  flash(baten, 200);
+  stay(3);
+  assert.equal(heard.length, 3);
 });
