@@ -44,16 +44,18 @@ async function visit({ size = [1200, 700], ...options } = {}) {
   lab.page.on('filechooser', () => {}); // playwright only catches these dialogs once somebody listens, and a key is faster than that
   return lab.page;
 }
-const row = (page, screen = '#settings') => {
-  const group = page.locator(screen).getByRole('radiogroup', { name: 'Save file' });
+/** what stands on the page about the save file. The scene "file" opens it on the title, "kept" in a pause */
+const row = (page) => {
+  const box = page.locator('#settingsPage');
+  const group = box.getByRole('radiogroup', { name: 'Save file' });
   return {
     automatic: group.getByRole('radio', { name: 'Automatic' }),
     off: group.getByRole('radio', { name: 'Off' }),
-    now: page.locator(screen).getByRole('button', { name: 'Download now' }),
-    load: page.locator(screen).getByRole('button', { name: 'Load a file' }),
-    note: page.locator(screen + ' .below p'),
-    text: page.locator(screen + ' textarea'),
-    copy: page.locator(screen).getByRole('button', { name: 'Copy the text' }),
+    now: box.getByRole('button', { name: 'Download now' }),
+    load: box.getByRole('button', { name: 'Load a file' }),
+    note: box.locator('.below p'),
+    text: box.locator('textarea'),
+    copy: box.getByRole('button', { name: 'Copy the text' }),
   };
 };
 const scene = (page, name) => page.evaluate((name) => ui.scene(name), name);
@@ -74,7 +76,7 @@ const drop = (page, text, name = NAME) =>
 
 test('the button downloads everything that the browser holds', { skip }, async () => {
   const page = await visit({ saved: PROGRESS });
-  await scene(page, 'settings');
+  await scene(page, 'file');
   const [download] = await Promise.all([page.waitForEvent('download'), row(page).now.click()]);
   assert.equal(download.suggestedFilename(), NAME);
   assert.deepEqual(unpack(await read(download)).entries, PROGRESS);
@@ -85,19 +87,20 @@ test('switched on in a pause it downloads at once, and the next pause brings no 
   const page = await visit({ saved: PROGRESS });
   const files = [];
   page.on('download', (download) => files.push(download));
-  await scene(page, 'pause');
-  assert.ok(await isOn(row(page, '#pause').off));
-  await row(page, '#pause').automatic.click();
+  await scene(page, 'kept');
+  assert.ok(await isOn(row(page).off));
+  await row(page).automatic.click();
   await page.waitForTimeout(500);
-  assert.ok(await isOn(row(page, '#pause').automatic));
+  assert.ok(await isOn(row(page).automatic));
   assert.equal(files.length, 1);
   assert.deepEqual(unpack(await read(files[0])).entries, PROGRESS);
   await page.keyboard.press('Escape');
-  await scene(page, 'pause');
+  await page.keyboard.press('Escape');
+  await scene(page, 'kept');
   await page.waitForTimeout(500);
   assert.equal(files.length, 1);
-  await row(page, '#pause').off.click();
-  assert.ok(await isOn(row(page, '#pause').off));
+  await row(page).off.click();
+  assert.ok(await isOn(row(page).off));
 });
 
 test('something new is downloaded by the next pause, the way back to the title or the finale', { skip }, async () => {
@@ -129,10 +132,10 @@ test('a chosen file is on the title and in the logbook at once', { skip }, async
   const page = await visit();
   await scene(page, 'title');
   assert.equal(await page.textContent('#start'), 'Start swimming');
-  await scene(page, 'settings');
+  await scene(page, 'file');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), row(page).load.click()]);
   await chooser.setFiles(FILE);
-  await page.waitForFunction(() => document.querySelector('#settings .below p').textContent.startsWith('Loaded'));
+  await page.waitForFunction(() => document.querySelector('#settingsPage .below p').textContent.startsWith('Loaded'));
   assert.equal(await row(page).note.textContent(), 'Loaded: 3 worlds awake, 1 friend');
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => ui.menus.open), 'title');
@@ -140,13 +143,13 @@ test('a chosen file is on the title and in the logbook at once', { skip }, async
   assert.equal(await page.textContent('#titleLine'), '3 of 14 worlds awake');
   assert.equal(await page.textContent('#pickAnimal b'), 'Orca');
   await page.click('[data-show="logbook"]');
-  assert.deepEqual(await page.locator('#logbookTabs span').allTextContents(), ['3 of 14', '3 of 9', '1 of 3']);
+  assert.deepEqual(await page.locator('#logbookTabs small').allTextContents(), ['3 of 14', '3 of 9', '1 of 3']);
   assert.equal(await page.locator('#entries .bright').count(), 3);
   // the same file once more, the chooser must not be tired of it
-  await scene(page, 'settings');
+  await scene(page, 'file');
   const [again] = await Promise.all([page.waitForEvent('filechooser'), row(page).load.click()]);
   await again.setFiles({ ...FILE, buffer: Buffer.from('A letter to my grandmother') });
-  await page.waitForFunction(() => document.querySelector('#settings .below p').textContent.startsWith('This is not'));
+  await page.waitForFunction(() => document.querySelector('#settingsPage .below p').textContent.startsWith('This is not'));
 });
 
 test('a file can be dropped on the title, and a wrong one changes nothing', { skip }, async () => {
@@ -165,7 +168,7 @@ test('a file can be dropped on the title, and a wrong one changes nothing', { sk
   assert.equal(await page.textContent('#live'), 'Loaded: 3 worlds awake, 1 friend', 'a screen reader hears it');
   assert.equal(await page.textContent('#start'), 'Keep swimming');
   assert.deepEqual(await page.evaluate(() => ui.events.filter(([name]) => name === 'swimAs')), [['swimAs', 'orca']]);
-  await scene(page, 'settings');
+  await scene(page, 'file');
   await page.keyboard.press('Escape');
   assert.equal(await page.textContent('#titleLine'), '3 of 14 worlds awake', 'the news is gone when the title comes back');
   // while you swim a file does nothing, but the browser must not leave the game to show it either
@@ -224,7 +227,7 @@ test('the game hears of a loaded save at once, and then everything goes on as us
   assert.deepEqual(await events(), ['start']);
   await scene(page, 'pause');
   await drop(page, pack({ ...PROGRESS, last: { voyage: 'solar', seed: 1, species: 'humpback' } }));
-  await page.waitForFunction(() => document.querySelector('#pause .below p').textContent.startsWith('Loaded'));
+  await page.waitForFunction(() => document.getElementById('pauseLine').textContent.startsWith('Loaded'));
   assert.deepEqual(await events(), ['restored'], 'in a pause you stay who you are');
   await page.locator('#pause [data-do="resume"]').click();
   assert.deepEqual(await events(), ['resume']);
@@ -256,7 +259,7 @@ test('inside an artifact the row lights up when the host is there, and asks righ
   const saves = () => frame.evaluate(() => window.saves.map(({ filename, data, during }) => ({ filename, data, during })));
   const { automatic, off, now, load, note, text } = row(frame);
 
-  await scene(frame, 'settings');
+  await scene(frame, 'file');
   assert.equal(await note.textContent(), 'Files cannot be saved here. Copy this text to keep it, or paste one to load it.');
   assert.deepEqual([await text.count(), await now.count(), await load.count()], [1, 0, 1]);
   assert.ok(await isOn(off), 'it does not work yet');
@@ -274,7 +277,7 @@ test('inside an artifact the row lights up when the host is there, and asks righ
   assert.deepEqual([first.filename, first.during], [NAME, 'click']);
   assert.deepEqual(unpack(first.data).entries, PROGRESS);
   await frame.evaluate(() => window.saves[0].done({ status: 'saved' }));
-  await frame.waitForFunction(() => document.querySelector('#settings .below p').textContent === 'Saved to your downloads.');
+  await frame.waitForFunction(() => document.querySelector('#settingsPage .below p').textContent === 'Saved to your downloads.');
   assert.ok(await isOn(automatic));
 
   // something new, and then back to the title
@@ -286,12 +289,12 @@ test('inside an artifact the row lights up when the host is there, and asks righ
   await frame.waitForFunction(() => document.getElementById('titleLine').textContent === 'No file was saved, so the save file is off now.');
   assert.equal(await frame.evaluate(() => localStorage.getItem('cetus2-download')), '{"at":0,"owed":true}');
 
-  await scene(frame, 'settings');
+  await scene(frame, 'file');
   assert.ok(await isOn(off));
   await now.click();
   assert.equal((await saves())[2].during, 'click');
   await frame.evaluate(() => window.saves[2].fail({ code: 'declined' }));
-  await frame.waitForFunction(() => document.querySelector('#settings .below p').textContent === 'No file was saved.');
+  await frame.waitForFunction(() => document.querySelector('#settingsPage .below p').textContent === 'No file was saved.');
   await now.click();
   await frame.evaluate(() => window.saves[3].fail({ code: 'unavailable' }));
   await text.waitFor();
@@ -304,7 +307,7 @@ test('keys alone reach everything in the row', { skip }, async () => {
     [1280, 720],
   ]) {
     const page = await visit({ size, saved: PROGRESS });
-    await scene(page, 'settings');
+    await scene(page, 'file');
     const focused = () => page.evaluate(() => document.activeElement.textContent);
     const isInRow = () => page.evaluate(() => document.activeElement.dataset.id?.startsWith('save'));
     for (let i = 0; i < 12 && !(await isInRow()); i++) await page.keyboard.press('ArrowDown');
@@ -336,18 +339,18 @@ test('in a frame that forbids everything the save goes out and in as text', { sk
   const frame = page.frames().at(-1);
   await frame.waitForFunction(() => window.ui);
   assert.equal(await frame.evaluate(() => origin), 'null');
-  await scene(frame, 'settings');
+  await scene(frame, 'file');
   const { automatic, off, note, text, copy } = row(frame);
   await automatic.click();
   assert.ok(await isOn(off));
   assert.equal(await note.textContent(), 'Files cannot be saved here. Copy this text to keep it, or paste one to load it.');
   await text.fill('A letter to my grandmother');
-  await frame.waitForFunction(() => document.querySelector('#settings .below p').textContent.startsWith('This is not a save'));
+  await frame.waitForFunction(() => document.querySelector('#settingsPage .below p').textContent.startsWith('This is not a save'));
   await text.fill(pack(PROGRESS));
-  await frame.waitForFunction(() => document.querySelector('#settings .below p').textContent === 'Loaded: 3 worlds awake, 1 friend');
+  await frame.waitForFunction(() => document.querySelector('#settingsPage .below p').textContent === 'Loaded: 3 worlds awake, 1 friend');
   assert.deepEqual(unpack(await text.inputValue()).entries, PROGRESS, 'and now it shows the new state');
   await copy.click();
-  await frame.waitForFunction(() => /Copied|marked/.test(document.querySelector('#settings .below p').textContent));
+  await frame.waitForFunction(() => /Copied|marked/.test(document.querySelector('#settingsPage .below p').textContent));
   await page.keyboard.press('Escape');
   assert.equal(await frame.textContent('#start'), 'Keep swimming');
 });
@@ -383,7 +386,7 @@ test('a browser that holds nothing asks for an old file first, because the dialo
   const { page } = await visitWithDialog();
   const asked = () => page.evaluate(() => window.asked.length);
   await scene(page, 'title');
-  await scene(page, 'settings');
+  await scene(page, 'file');
   await row(page).automatic.click();
   assert.equal(await page.evaluate(() => ui.menus.open), 'question');
   assert.equal(await page.textContent('#questionText'), 'Do you have a save file from before? Load it first. A new one could replace it.');
@@ -395,45 +398,50 @@ test('a browser that holds nothing asks for an old file first, because the dialo
   await row(page).automatic.click();
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
   await chooser.setFiles(FILE);
-  await page.waitForFunction(() => document.querySelector('#settings .below p').textContent.startsWith('Loaded'));
+  await page.waitForFunction(() => document.querySelector('#settingsPage .below p').textContent.startsWith('Loaded'));
   assert.equal(await asked(), 0);
   await row(page).automatic.click();
-  await page.waitForFunction(() => document.querySelector('#settings .below p').textContent.includes('always in'));
+  await page.waitForFunction(() => document.querySelector('#settingsPage .below p').textContent.includes('always in'));
   assert.equal(await asked(), 1, 'with progress of its own there is no question');
   // the other questions still have their own words
   await scene(page, 'question');
   assert.deepEqual(await page.locator('#question button').allTextContents(), ['No, keep it', 'Yes, start over']);
 });
 
-test('what the row has to say can be seen, also on a phone that lies on its side', { skip }, async () => {
+test('what has happened to a file can be seen wherever it was dropped, also on a phone that lies on its side', { skip }, async () => {
   const { page } = await visitWithDialog();
   await page.setViewportSize({ width: 844, height: 390 });
-  const isInSight = async () => {
-    const { y, height } = await page.locator('#pause .below p').boundingBox();
-    return y > 60 && y + height < 390;
+  const isInSight = async (selector) => {
+    const { y, height } = await page.locator(selector).boundingBox();
+    return y >= 0 && y + height < 390;
   };
-  await scene(page, 'pause');
-  assert.ok(!(await isInSight()), 'the row is further down');
-  await drop(page, 'A letter to my grandmother', 'letter.txt');
-  await page.waitForFunction(() => document.querySelector('#pause .below p').textContent.startsWith('This is not'));
-  assert.ok(await isInSight());
+  for (const [name, selector] of [
+    ['title', '#titleLine'],
+    ['pause', '#pauseLine'],
+    ['graphics', '#settingsPage .below p'], // the page about the save file comes to the front
+  ]) {
+    await scene(page, name);
+    await drop(page, 'A letter to my grandmother', 'letter.txt');
+    await page.waitForFunction((selector) => document.querySelector(selector)?.textContent.startsWith('This is not'), selector);
+    assert.ok(await isInSight(selector), name);
+  }
   for (const button of ['No, make a new one', 'Load a file']) {
-    await scene(page, 'pause');
-    await row(page, '#pause').off.click();
-    await row(page, '#pause').automatic.click();
+    await scene(page, 'kept');
+    await row(page).off.click();
+    await row(page).automatic.click();
     await page.locator('#question').getByRole('button', { name: button }).click();
     await page.waitForTimeout(400);
-    assert.ok(await isInSight(), button);
+    assert.ok(await isInSight('#settingsPage .below p'), button);
   }
 });
 
 test('one file is chosen once, survives a reload, and the browser is only asked by a click on start', { skip }, async () => {
   const { page, file } = await visitWithDialog();
   await scene(page, 'title');
-  await scene(page, 'settings');
+  await scene(page, 'file');
   await row(page).automatic.click();
   await page.getByRole('button', { name: 'No, make a new one' }).click();
-  await page.waitForFunction(() => document.querySelector('#settings .below p').textContent.includes('always in'));
+  await page.waitForFunction(() => document.querySelector('#settingsPage .below p').textContent.includes('always in'));
   assert.ok(await isOn(row(page).automatic));
   assert.deepEqual(unpack(await file()).entries, {});
   // main.js keeps the settings, the lab does not
@@ -449,7 +457,7 @@ test('one file is chosen once, survives a reload, and the browser is only asked 
   await scene(page, 'title');
   await page.waitForTimeout(600);
   assert.deepEqual(await page.evaluate(() => window.asked), [], 'never without a click');
-  await scene(page, 'settings');
+  await scene(page, 'file');
   assert.equal(await row(page).note.textContent(), 'Your browser asks for the file again when you start swimming.');
   await page.keyboard.press('Escape');
   await page.click('#start');

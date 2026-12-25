@@ -1,16 +1,6 @@
 // Every graphics option in the real game: a picture of each, what it costs, and a change of detail in the middle of a voyage.
-// options: quick=1 leaves out the single options
-const SINGLE = [
-  'resolution0.5',
-  'resolution1.5',
-  'cloudslow',
-  'cloudsfinest',
-  'edgesoff',
-  'glowoff',
-  'shaftsfalse',
-  'filmfalse',
-  'brightness1.8',
-];
+// options: quick=1 leaves out the single options. Each of them stands for a button, those without a value turn something off
+const SINGLE = ['resolution0.5', 'resolution1.5', 'cloudslow', 'cloudsfinest', 'edgesoff', 'glowoff', 'shafts', 'film', 'brightness1.8'];
 
 export default async ({ page, game, complete, run, shot, check, log, options }) => {
   await complete();
@@ -24,7 +14,8 @@ export default async ({ page, game, complete, run, shot, check, log, options }) 
       await window.game.complete;
       window.game.hold(true);
     }, selector);
-  const choose = (id) => press(`#graphics [data-id="${id}"]`);
+  const choose = (id) => press(`#settings [data-id="${id}"]`);
+  const graphics = () => press('#settingsTabs [data-tab="graphics"]');
   /** milliseconds for one picture, until the graphics card is really through */
   const cost = () =>
     game(() => {
@@ -38,12 +29,12 @@ export default async ({ page, game, complete, run, shot, check, log, options }) 
       return Math.round((performance.now() - began) / 3);
     });
   const look = async (name) => {
-    const notes = await page.locator('#graphicsRows .below').allInnerTexts();
+    const notes = await page.locator('#settingsPage .note').allInnerTexts();
     log(`${name.padEnd(14)} ${String(await cost()).padStart(6)} ms  ${notes.filter((note) => /pixels right|mix/.test(note)).join(' / ')}`);
     await shot(name);
   };
-  await press('[data-show="settings"]');
-  await press('#settings [data-id="graphics"]');
+  await press('#title [data-show="settings"]');
+  await graphics();
   await look('title');
   for (const id of options.quick ? [] : SINGLE) {
     await choose('qualityauto');
@@ -55,7 +46,6 @@ export default async ({ page, game, complete, run, shot, check, log, options }) 
   await choose('qualityauto');
 
   // on the way, far from the start
-  await press('#graphics [data-back]');
   await press('#settings [data-back]');
   await press('#watch');
   await run(40);
@@ -69,7 +59,7 @@ export default async ({ page, game, complete, run, shot, check, log, options }) 
     });
   const before = await where();
   await game(() => (window.game.hold(false), window.game.pause(true), window.game.hold(true)));
-  await press('#pause [data-id="graphics"]');
+  await press('#pause [data-show="settings"]');
   const first = {}; // what each level had on the graphics card the first time
   for (const level of ['high', 'low', 'mid', 'low', 'mid']) {
     await choose('detail' + level);
@@ -99,7 +89,7 @@ export default async ({ page, game, complete, run, shot, check, log, options }) 
     check('    and nothing is left over from before', isClean, `${textures} textures, ${geometries} shapes`);
     await look('detail-' + level);
   }
-  await press('#graphics [data-back]');
+  await press('#settings [data-back]');
   await press('#pause [data-do="resume"]');
   await run(5);
   const after = await where();

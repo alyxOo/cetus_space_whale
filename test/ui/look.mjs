@@ -33,7 +33,7 @@ const SAVED = {
   },
   last: { voyage: 'cetus', seed: 1, species: 'orca' },
 };
-const [scenes, sizes = 'laptop', background = 'title.jpg', fresh] = process.argv.slice(2);
+const [scenes, sizes = 'laptop', background = 'swimming.jpg', fresh] = process.argv.slice(2);
 const problems = [];
 await claimSlot();
 const html = await createPage();
@@ -49,7 +49,7 @@ for (const size of sizes.split(',')) {
     const flaws = await page.evaluate(() => {
       const list = [];
       for (const e of document.querySelectorAll('#hud *, #menus *')) {
-        if (!e.checkVisibility({ checkOpacity: true }) || e.closest('.away, svg, .marker')) continue;
+        if (!e.checkVisibility({ checkOpacity: true }) || e.closest('.away, svg, .marker, #panel, #panelEdge')) continue;
         const box = e.getBoundingClientRect();
         if (box.width && (box.left < -1 || box.right > innerWidth + 1))
           list.push(`${e.tagName} ${e.id || e.className} from ${Math.round(box.left)} to ${Math.round(box.right)}`);

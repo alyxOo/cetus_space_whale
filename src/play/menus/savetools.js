@@ -1,23 +1,18 @@
-// The row about the save file in the settings: a switch, a sentence about what happens, and buttons. What it does stands in play/savefile.js.
+// The page about the save file in the settings: a switch, a sentence about what happens, and buttons. What it does stands in play/savefile.js.
 import { texts } from '../../data/texts.js';
 import { at, make } from '../page/elements.js';
 import { optionRow } from './options.js';
 
 const DROP_SCREENS = ['title', 'settings', 'pause']; // where a save file may be dropped onto the page
 
-export function createSaveTools({ saving, screens, ask }) {
+/** see(): brings this page to the front, if the settings are open, because here it says what has happened. Other screens say it in a line of their own */
+export function createSaveTools({ saving, screens, ask, see }) {
   const words = texts.save;
   const chooser = at('chooseSave');
   const load = () => chooser.click();
-  /** brings the row into view, because there it says what happened */
-  const seeRow = () => at(screens.open)?.querySelector('.below')?.parentElement.scrollIntoView({ block: 'center' });
-  const thenSee = (action) => () => {
-    seeRow();
-    action();
-  };
   function turn(on) {
     if (!on || !saving.couldReplace) return void saving.turn(on);
-    ask(words.question, { yes: thenSee(() => saving.turn(true)), no: thenSee(load) }, { yes: words.makeNew, no: words.load });
+    ask(words.question, { yes: () => saving.turn(true), no: load }, { yes: words.makeNew, no: words.load });
   }
   /** where files do not work, the save goes out and in as text */
   function textField(text) {
@@ -29,7 +24,7 @@ export function createSaveTools({ saving, screens, ask }) {
     return field;
   }
   async function copyText() {
-    const field = at(screens.open).querySelector('.setting textarea');
+    const field = at('settingsPage').querySelector('textarea');
     const isCopied = await navigator.clipboard?.writeText(field.value).then(
       () => true,
       () => false,
@@ -39,13 +34,13 @@ export function createSaveTools({ saving, screens, ask }) {
   }
   function below() {
     const { text } = saving;
-    const button = (id, label, onclick) => make('button', { class: 'plain', 'data-id': id, onclick }, label);
+    const button = (id, label, onclick) => make('button', { class: 'plate', 'data-id': id, onclick }, make('span', {}, label));
     const buttons = [
       text && button('saveCopy', words.copy, copyText),
       !saving.isStuck && button('saveNow', words.now, saving.download),
       button('saveLoad', words.load, load),
     ];
-    return make('div', { class: 'below' }, make('p', {}, saving.note), text && textField(text), make('div', {}, ...buttons));
+    return make('div', { class: 'below' }, make('p', {}, saving.note), text && textField(text), make('div', { class: 'row' }, ...buttons));
   }
 
   chooser.onchange = () => {
@@ -59,7 +54,7 @@ export function createSaveTools({ saving, screens, ask }) {
       e.preventDefault();
       const isWelcome = DROP_SCREENS.includes(screens.open);
       e.dataTransfer.dropEffect = isWelcome ? 'copy' : 'none';
-      if (type === 'drop' && isWelcome && e.dataTransfer.files[0]) saving.load(e.dataTransfer.files[0]).then(seeRow);
+      if (type === 'drop' && isWelcome && e.dataTransfer.files[0]) saving.load(e.dataTransfer.files[0]).then(see);
     });
   return {
     row() {

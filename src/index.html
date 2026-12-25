@@ -41,15 +41,11 @@
         <p><b></b> <span></span></p>
         <div id="mainStars" aria-hidden="true"></div>
       </div>
-      <div id="corner">
+      <div id="corner" class="corner">
         <button class="plate" data-tap="camera" hidden><span data-text="hud.film"></span></button>
         <button class="plate auto" data-tap="auto" data-label="hud.autopilot"><span data-text="hud.auto"></span></button>
-        <button class="plate icon" data-tap="mute" data-label="hud.sound" id="soundButton">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" />
-            <path class="waves" d="M15.5 9a4.3 4.3 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11" />
-            <path class="cross" d="m16 9.5 5 5m0-5-5 5" />
-          </svg>
+        <button class="plate icon sound" data-tap="mute" data-label="hud.sound" id="soundButton">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-sound" /><use class="waves" href="#icon-waves" /><use class="cross" href="#icon-cross" /></svg>
         </button>
         <button class="plate icon" data-tap="pause" data-label="hud.pause">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke-width="3.2" /></svg>
@@ -115,8 +111,12 @@
       </div>
     </div>
 
-    <!-- the menus, filled by play/menus.js. One screen is open at a time -->
-    <div id="menus">
+    <!-- the menus, filled by play/menus.js. One screen is open at a time. Those of the class "sheet" are pages on one leaning panel, and the picture of the
+         game moves aside for it, see play/camera/room.js -->
+    <div id="menus" data-panel="none">
+      <div id="panel" aria-hidden="true"></div>
+      <i id="panelEdge" aria-hidden="true"></i>
+
       <section id="loading" class="screen">
         <svg class="logo" viewBox="0 0 640 236" aria-hidden="true"><use href="#logo" /></svg>
         <div class="middle">
@@ -150,88 +150,66 @@
           <nav class="links">
             <button data-show="logbook" data-text="title.logbook"></button>
             <button data-show="settings" data-text="title.settings"></button>
-            <button id="titleSound" aria-pressed="true"></button>
             <button data-show="credits" data-text="title.credits"></button>
             <button id="quit" data-text="title.quit" hidden></button>
           </nav>
         </div>
-      </section>
-
-      <section id="voyages" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="voyagesHeading" hidden>
-        <div class="inner">
-          <header>
-            <button class="back" data-back data-text="common.back"></button>
-            <h2 id="voyagesHeading" data-text="voyages.heading"></h2>
-          </header>
-          <div id="voyageList"></div>
+        <div class="corner">
+          <button class="plate icon sound" id="titleSound" data-label="hud.sound" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-sound" /><use class="waves" href="#icon-waves" /><use class="cross" href="#icon-cross" /></svg>
+          </button>
+          <button class="plate icon" id="titleFull" data-label="title.fullscreen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5v-5h5M14.5 4.5h5v5M19.5 14.5v5h-5M9.5 19.5h-5v-5" /></svg>
+          </button>
         </div>
       </section>
 
+      <section id="voyages" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="voyagesHeading" hidden>
+        <header>
+          <button class="back" data-back data-label="common.back"></button>
+          <h2 id="voyagesHeading" data-text="voyages.heading"></h2>
+        </header>
+        <div class="page" id="voyageList"></div>
+      </section>
+
       <section id="animals" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="animalsHeading" hidden>
-        <div class="inner">
-          <header>
-            <button class="back" data-back data-text="common.back"></button>
-            <h2 id="animalsHeading" data-text="animals.heading"></h2>
-            <p data-text="animals.line"></p>
-          </header>
+        <header>
+          <button class="back" data-back data-label="common.back"></button>
+          <h2 id="animalsHeading" data-text="animals.heading"></h2>
+        </header>
+        <div class="page">
           <div id="animalList"></div>
+          <div id="animalCard" aria-live="polite"></div>
         </div>
       </section>
 
       <section id="logbook" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="logbookHeading" hidden>
-        <div class="inner">
-          <header>
-            <button class="back" data-back data-text="common.back"></button>
-            <h2 id="logbookHeading" data-text="logbook.heading"></h2>
-            <div id="logbookTabs" role="tablist"></div>
-          </header>
-          <div id="book" role="tabpanel">
-            <ul id="entries"></ul>
-            <article id="entry" tabindex="-1"></article>
-          </div>
+        <header>
+          <button class="back" data-back data-label="common.back"></button>
+          <h2 id="logbookHeading" data-text="logbook.heading"></h2>
+          <div id="logbookTabs" class="tabs" role="tablist" aria-labelledby="logbookHeading"></div>
+        </header>
+        <div id="book" role="tabpanel">
+          <div id="entries"></div>
+          <article id="entry" tabindex="-1"></article>
         </div>
       </section>
 
       <section id="settings" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="settingsHeading" hidden>
-        <div class="inner narrow">
-          <header>
-            <button class="back" data-back data-text="common.back"></button>
-            <h2 id="settingsHeading" data-text="settings.heading"></h2>
-          </header>
-          <div class="settings"></div>
-          <h3 data-text="pause.controls"></h3>
-          <table class="controls"></table>
-        </div>
-      </section>
-
-      <section id="volume" class="screen sheet beside" role="dialog" aria-modal="true" aria-labelledby="volumeHeading" hidden>
-        <div class="inner">
-          <header>
-            <button class="back" data-back data-text="common.back"></button>
-            <h2 id="volumeHeading" data-text="volume.heading"></h2>
-          </header>
-          <div id="volumeRows"></div>
-        </div>
-      </section>
-
-      <!-- it leaves a part of the picture free, so that you see what you change -->
-      <section id="graphics" class="screen sheet beside" role="dialog" aria-modal="true" aria-labelledby="graphicsHeading" hidden>
-        <div class="inner">
-          <header>
-            <button class="back" data-back data-text="common.back"></button>
-            <h2 id="graphicsHeading" data-text="graphics.heading"></h2>
-          </header>
-          <div id="graphicsRows"></div>
-          <div id="tasteRows"></div>
-        </div>
+        <header>
+          <button class="back" data-back data-label="common.back"></button>
+          <h2 id="settingsHeading" data-text="settings.heading"></h2>
+          <div id="settingsTabs" class="tabs" role="tablist" aria-labelledby="settingsHeading"></div>
+        </header>
+        <div class="page" id="settingsPage" role="tabpanel"></div>
       </section>
 
       <section id="credits" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="creditsHeading" hidden>
-        <div class="inner narrow">
-          <header>
-            <button class="back" data-back data-text="common.back"></button>
-            <h2 id="creditsHeading" data-text="credits.heading"></h2>
-          </header>
+        <header>
+          <button class="back" data-back data-label="common.back"></button>
+          <h2 id="creditsHeading" data-text="credits.heading"></h2>
+        </header>
+        <div class="page">
           <p data-text="credits.line"></p>
           <dl id="creditList"></dl>
           <p data-text="credits.changes"></p>
@@ -239,27 +217,24 @@
       </section>
 
       <section id="pause" class="screen sheet" role="dialog" aria-modal="true" aria-labelledby="pauseHeading" hidden>
-        <div class="inner">
-          <header>
+        <header>
+          <div>
             <h2 id="pauseHeading" data-text="pause.heading"></h2>
-            <p id="pauseWhere"></p>
-          </header>
-          <div class="columns">
-            <nav class="ways">
-              <button class="go" data-do="resume" data-first><span data-text="pause.resume"></span></button>
-              <button data-show="animals" data-text="pause.animal"></button>
-              <button data-show="logbook" data-text="pause.logbook"></button>
-              <button data-do="restart" data-text="pause.restart"></button>
-              <button data-do="leave" data-text="pause.leave"></button>
-              <claude-share hidden><button data-text="common.share"></button></claude-share>
-            </nav>
-            <div>
-              <div class="settings"></div>
-              <h3 data-text="pause.controls"></h3>
-              <table class="controls"></table>
-            </div>
+            <p id="pauseVoyage"></p>
+            <p id="pauseLine"></p>
           </div>
-        </div>
+          <div id="pauseSun" aria-hidden="true"></div>
+        </header>
+        <nav class="page ways">
+          <button data-do="resume" data-first data-text="pause.resume"></button>
+          <button data-do="other" id="pauseOther"></button>
+          <button data-show="animals"><span data-text="pause.animal"></span><small id="pauseAnimal"></small></button>
+          <button data-show="logbook"><span data-text="pause.logbook"></span><small id="pauseFound"></small></button>
+          <button data-show="settings" data-text="title.settings"></button>
+          <button data-do="restart" class="lesser" data-text="pause.restart"></button>
+          <button data-do="leave" class="lesser" data-text="pause.leave"></button>
+          <claude-share hidden><button class="lesser" data-text="common.share"></button></claude-share>
+        </nav>
       </section>
 
       <section id="finale" class="screen" role="dialog" aria-labelledby="finaleHeading" hidden>
@@ -274,24 +249,22 @@
         </div>
       </section>
 
-      <section id="lost" class="screen sheet" role="alertdialog" aria-labelledby="lostHeading" aria-describedby="lostText" hidden>
-        <div class="inner narrow">
-          <!-- these words stand here too, because the game may not get far enough to write them -->
-          <h2 id="lostHeading" data-text="lost.heading">The picture is gone</h2>
-          <p id="lostText">This game needs WebGL 2, and it could not start here. Try a current Firefox, Chrome, Edge or Safari.</p>
-          <button class="go" data-do="reload" data-first onclick="location.reload()">
-            <span data-text="lost.reload">Load the page again</span>
-          </button>
-        </div>
+      <section id="lost" class="screen" role="alertdialog" aria-labelledby="lostHeading" aria-describedby="lostText" hidden>
+        <!-- these words stand here too, because the game may not get far enough to write them -->
+        <h2 id="lostHeading" data-text="lost.heading">The picture is gone</h2>
+        <p id="lostText">This game needs WebGL 2, and it could not start here. Try a current Firefox, Chrome, Edge or Safari.</p>
+        <button class="go" data-do="reload" data-first onclick="location.reload()">
+          <span data-text="lost.reload">Load the page again</span>
+        </button>
       </section>
 
       <section id="question" class="screen sheet" role="alertdialog" aria-modal="true" aria-labelledby="questionText" hidden>
-        <div class="inner narrow">
+        <div class="page">
           <h2 id="questionText"></h2>
-          <div class="row">
-            <button class="go" data-answer="no" data-first><span data-text="common.no"></span></button>
-            <button class="plate" data-answer="yes"><span data-text="common.yes"></span></button>
-          </div>
+          <nav class="ways">
+            <button data-answer="no" data-first></button>
+            <button data-answer="yes"></button>
+          </nav>
         </div>
       </section>
     </div>
@@ -322,6 +295,12 @@
           <stop offset=".5" stop-color="#8fe6ff" />
           <stop offset="1" stop-color="#ffc2e4" />
         </linearGradient>
+        <linearGradient id="sunrise" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="152">
+          <stop offset="0" stop-color="#ffe27a" />
+          <stop offset=".45" stop-color="#ff7a48" />
+          <stop offset="1" stop-color="#ff2f92" />
+        </linearGradient>
+        <clipPath id="disc"><circle cx="120" cy="78" r="74" /></clipPath>
         <linearGradient id="sunset" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stop-color="#ffd85f" />
           <stop offset=".55" stop-color="#ff7a48" />
@@ -354,6 +333,9 @@
           </g>
         </g>
       </defs>
+      <symbol id="icon-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /></symbol>
+      <symbol id="icon-waves" viewBox="0 0 24 24"><path d="M15.5 9a4.3 4.3 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11" /></symbol>
+      <symbol id="icon-cross" viewBox="0 0 24 24"><path d="m16 9.5 5 5m0-5-5 5" /></symbol>
       <!-- the nine animals, nose to the right -->
       <symbol id="shape-humpback" viewBox="0 14 240 88">
         <path

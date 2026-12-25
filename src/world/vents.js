@@ -23,9 +23,9 @@ const RIDE = { strong: 0.3, again: 4 }; // it carries somebody from so much of i
 /** what a world has, and on which ground they look for a place */
 function specsFor({ spec }, isReal) {
   if (isReal) return { specs: REAL_VENTS[spec.id] ?? [], ground: 'real' };
-  const { kind, count } = INVENTED_VENTS[spec.surface] ?? { kind: null, count: 0 };
+  const { kind, count, lamp } = INVENTED_VENTS[spec.surface] ?? { kind: null, count: 0 };
   return {
-    specs: /** @type {import('../data/vents.js').VentSpec[]} */ (Array.from({ length: count }, () => ({ kind }))),
+    specs: /** @type {import('../data/vents.js').VentSpec[]} */ (Array.from({ length: count }, () => ({ kind, lamp }))),
     ground: spec.surface,
   };
 }
