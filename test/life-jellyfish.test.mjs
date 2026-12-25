@@ -1,18 +1,20 @@
-// Where the drifters are: whether they wait for you, and keep out of the ground. Without a picture.
+// Where the drifters are: whether they wait for you, keep out of the ground, and see a song coming. Without a picture.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, Vector3 } from 'three';
 import './bodies.mjs'; // takes the place of the two modules that need a picture
 
+const { FLIGHT } = await import('../src/config.js');
 const { createJellyfish } = await import('../src/life/jellyfish.js');
 
 const DT = 1 / 30;
 const SEEN = 2080; // units, up to here drifters are drawn. Siphonophores a little farther
 /** you, somewhere, and the drifters around you */
 function dive(world, at) {
-  const jellyfish = createJellyfish(world, new Group());
+  const parent = new Group();
+  const jellyfish = createJellyfish(world, parent);
   const eye = new Vector3(...at);
-  const s = { ...jellyfish, eye };
+  const s = { ...jellyfish, eye, meshes: parent.children[0].children };
   s.rest = (seconds) => {
     for (let t = 0; t < seconds; t += DT) jellyfish.update(DT, eye);
   };
@@ -61,5 +63,35 @@ test('near a world up is away from its ground, on every side of it', () => {
       assert.ok(position.length() > radius, `a ${name} is in the ground, you at ${x} ${y} ${z}`);
       assert.ok(axis.dot(position) > 0, `a ${name} swims toward the ground, you at ${x} ${y} ${z}`);
     }
+  }
+});
+
+test('a long song lights up those far away too, and nobody goes dark while it lasts', () => {
+  const s = dive({ bodies: [], clouds: [] }, [0, 0, 0]);
+  const { uCall, uCalled } = s.meshes[0].material.uniforms;
+  /** what answer() in life/jellyfish/light.js works out */
+  const light = (at, now) =>
+    Math.max(
+      ...uCall.value.map((call, i) => {
+        const since = now - call.w - at.distanceTo(new Vector3(call.x, call.y, call.z)) / FLIGHT.soundSpeed;
+        return since < 0 ? 0 : uCalled.value[i] * Math.exp(-since * 0.75);
+      }),
+    );
+  for (const away of [100, 700, 1300, 2000]) {
+    const at = new Vector3(away, 0, 0);
+    const arrives = away / FLIGHT.soundSpeed;
+    let next = 0;
+    for (let now = 0; now < 8; now += DT) {
+      // play/rules/voice.js repeats a song so often
+      if (now >= next) {
+        s.hear(new Vector3(), now);
+        next += 1.1;
+      }
+      const lit = light(at, now);
+      if (now < arrives - DT) assert.ok(lit < 0.01, `${away} units away it is lit before the song arrives`);
+      if (now > arrives + DT) assert.ok(lit > 0.35, `${away} units away it is dark after ${now.toFixed(1)} s of singing`);
+    }
+    s.hear(new Vector3(), -999); // it has been quiet for long
+    for (let i = 0; i < uCall.value.length; i++) s.hear(new Vector3(), -999);
   }
 });

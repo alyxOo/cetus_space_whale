@@ -28,6 +28,7 @@ export function createJellyfish(world, parent, { places = [] } = {}) {
   const { list } = drifters;
   const q = v3();
   let turn = 0;
+  let heard = 0; // sounds so far
 
   /**
    * Drifters that are far out of sight turn up again near the next cloud or world. Where there is none they stay where they were, or nobody would be
@@ -58,8 +59,9 @@ export function createJellyfish(world, parent, { places = [] } = {}) {
     chains,
     /** a sound left `from`: they light up one after the other as it reaches them */
     hear(from, time, strength = 1) {
-      call.uCall.value.set(from.x, from.y, from.z, time);
-      call.uCalled.value = clamp(strength);
+      const i = heard++ % call.uCall.value.length;
+      call.uCall.value[i].set(from.x, from.y, from.z, time);
+      call.uCalled.value[i] = clamp(strength);
     },
     /** the closest one, for calves that like to play */
     nearest(position, range) {
