@@ -1,5 +1,6 @@
 // The touch of a ground, as you see and hear it: sand, snow, ash or sparks fly up, and something stays behind.
-import { clamp, lerp } from '../../core/math.js';
+import { clamp, lerp, v3 } from '../../core/math.js';
+import { createIceWork } from './grounds/ice.js';
 import { createPlumes } from './grounds/plumes.js';
 import { createTrail } from './grounds/trail.js';
 
@@ -12,7 +13,9 @@ const GLOWS = 1.5; // how much more its skin shines while it rolls about and lik
 /** trip(): the voyage that is loaded. player(): the animal that you are */
 export function createGrounds({ trip, player, effects, audio }) {
   const plumes = createPlumes(effects);
+  const ice = createIceWork({ trip, player, effects, audio });
   let step = 0; // seconds since the last picture
+  const middle = v3(); // the way from the middle of the world to the animal
   const trail = createTrail({
     world: () => trip().world,
     onDrag: (place) => plumes.drag(player(), trip().flight.touch, place, step),
@@ -25,6 +28,7 @@ export function createGrounds({ trip, player, effects, audio }) {
         const { brisk } = trip().flight;
         const power = clamp((touch.hit / brisk - LANDS.soft) / (LANDS.hard - LANDS.soft));
         const { view } = player().spec;
+        if (touch.stuff === 'ice' && ice.blow(touch)) return; // there is no ground left to land on
         plumes.land(player(), touch, power);
         if (power < HEARD) return;
         audio.land(touch.stuff, power, view);
@@ -38,13 +42,16 @@ export function createGrounds({ trip, player, effects, audio }) {
       const animal = player();
       step = dt;
       if (near) world.marks.shade(animal, near, altitude);
+      if (near?.ice) near.ice.stir(middle.subVectors(animal.position, near.position), middle.length() - near.radius, animal.length / 2);
+      ice.update(dt);
       plumes.stir(animal, touch, dt);
       const { strength, stuff, rub } = touch;
       animal.uniforms.uGlow.value = 1 + GLOWS * rub * strength;
       if (strength <= 0) return trail.stop();
       trail.draw(animal, touch);
-      const { view } = animal.spec;
-      audio.scrape(stuff, { strength, pace: flight.speed / (USUAL * flight.brisk), size: view, rub });
+      const pace = flight.speed / (USUAL * flight.brisk);
+      ice.press(touch, pace, dt);
+      audio.scrape(stuff, { strength, pace, size: animal.spec.view, rub });
     },
   };
 }
