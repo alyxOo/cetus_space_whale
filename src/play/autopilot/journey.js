@@ -18,7 +18,10 @@ export function createJourney({ world, phenomena, flight, ways, errand, meals })
   function isStuck(far, dt) {
     const { goal } = errand;
     goal.stuck = far < goal.closest - min(STUCK.closer, goal.closest * STUCK.share) ? 0 : goal.stuck + dt;
-    if (!goal.stuck) goal.closest = far;
+    if (!goal.stuck) {
+      goal.closest = far;
+      if (!goal.wasThere) goal.age = 0; // slow swimmers need five minutes and more from one end of the sky to the other
+    }
     return goal.stuck > STUCK.seconds;
   }
   /** close to things it swims fast and slowly in turns */
