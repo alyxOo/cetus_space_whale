@@ -130,7 +130,7 @@ import { createTrack } from './track.js';
  * notes of life.js
  * @property {boolean} [dressed]  they have drawn bodies
  * @property {number} together  since when two groups swim as one
- * @property {any} guests       where the second of them belongs
+ * @property {any} guests       how many the second of them are, and where they belong
  * @property {number} buzzAt    until then nobody hears them catch anything
  */
 

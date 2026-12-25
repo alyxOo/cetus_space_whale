@@ -7,6 +7,7 @@ import { logbook } from '../src/play/state.js';
 
 const { createGroup, repliers } = await import('../src/life/groups.js');
 const { closestStranger } = await import('../src/life/life/eyes.js');
+const { mingle } = await import('../src/life/life/herds.js');
 const { createHosts } = await import('../src/life/life/hosts.js');
 const { feeling, MANNERS, SOCIAL } = await import('../src/life/social.js');
 const { createDisplay } = await import('../src/play/rules/display.js');
@@ -85,4 +86,30 @@ test('small fish do not jump from one manta to the next while a train of them sw
   a.position.z = b.position.z = -300;
   serve(2);
   assert.ok(hosts.length === 2 && hosts[1] === c, 'the one that is close now has none');
+});
+
+test('two groups of a kind that have met part again as they came: a male that travels alone goes on alone', () => {
+  const home = { position: camera.position, radius: 300 };
+  const who = ({ members }) => members.map(({ body }) => body.seed);
+  for (const species of ['humpback', 'spermwhale', 'orca', 'dolphin'])
+    for (const count of [2, 5]) {
+      const groups = [count, 1, 1].map((n, i) => createGroup({ species, count: n, young: i ? 0 : 1, home, seed: 5 + i }));
+      const [family, male, other] = groups;
+      for (const group of groups) Object.assign(group, { far: 0, dressed: true, mood: 'travel' });
+      male.centre.copy(family.centre);
+      other.centre.copy(family.centre);
+      const before = groups.map(who);
+      const scene = { time: 1 };
+      mingle(groups, scene);
+      assert.deepEqual(groups.map(who), [[before[0], before[1]].flat(), before[2]], `${species}: one guest at a time`);
+      // they swim as one for a while, and the other one is far away by then
+      other.centre.x += 5000;
+      scene.time += 60;
+      mingle(groups, scene);
+      assert.equal(groups.length, 2);
+      scene.time += 60;
+      mingle(groups, scene);
+      assert.deepEqual(groups.map(who), [before[0], before[2], before[1]], species);
+      assert.ok(family.members[0].calf, 'the calf stays with its mother');
+    }
 });

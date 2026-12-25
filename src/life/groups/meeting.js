@@ -1,6 +1,6 @@
 // What happens when two wild groups meet: kin join, hunters are chased off, whoever is hunted flees. And how a group that has grown too large goes
 // two ways.
-import { ceil, max } from '../../core/math.js';
+import { floor, max } from '../../core/math.js';
 import { feeling } from '../social.js';
 import { centreOn } from './frame.js';
 import { createGroup } from './group.js';
@@ -78,15 +78,16 @@ export function merge(a, b) {
 }
 
 /**
- * A group that has grown too large, or has been together long enough, goes two ways. Returns the half that leaves
+ * A group that has grown too large, or has been together long enough, goes two ways. Returns those who leave
  * @param {Group} group
+ * @param {number} [count]  how many that are: the last ones who have come. Half of them if nobody says it
  */
-export function split(group) {
+export function split(group, count = floor(group.members.length / 2)) {
   const { members, species, home, seed, contact } = group;
   // two that touch let go of each other, or one would trail after the other into its new group
   if (contact) contact.b.close = contact.b.halves = 0;
   group.contact = null;
-  const leaving = members.splice(ceil(members.length / 2));
+  const leaving = members.splice(members.length - count);
   // the new group is made with one animal, and those that leave take its place
   const other = createGroup({ species, count: 1, home, seed: (seed * 7 + leaving.length) | 0 });
   other.members = leaving;

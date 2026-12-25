@@ -16,7 +16,8 @@ export function mingle(groups, scene) {
       const b = groups[j];
       if (a.far > EARSHOT && b.far > EARSHOT) continue;
       if (meet(a, b, scene) !== 'merge' || !a.dressed || !b.dressed) continue;
-      a.guests = waysOf(b);
+      if (a.guests || b.guests) continue; // one after the other, or nobody would know any more who came with whom
+      a.guests = { count: b.members.length, ways: waysOf(b) };
       merge(a, b);
       groups.splice(j--, 1);
       a.together = scene.time;
@@ -25,15 +26,12 @@ export function mingle(groups, scene) {
     if (other) groups.push(other);
   }
 }
-/** returns those who leave a group, or null */
+/** The guests of a group leave it again, all of them and nobody else: a male that travels alone goes on alone. Returns them, or null */
 function part(group, scene) {
+  const { guests } = group;
   const isLarge = group.members.length > group.social.largest;
-  const isOver = group.together && scene.time - group.together > TOGETHER;
-  if (!(isLarge || isOver) || isBound(group) || group.members.length <= 3) return null;
-  group.together = 0;
-  const other = split(group);
-  if (!other) return null;
-  Object.assign(other, group.guests ?? waysOf(group), { dressed: group.dressed });
+  const isOver = scene.time - group.together > TOGETHER;
+  if (!guests || !(isLarge || isOver) || isBound(group)) return null;
   group.guests = null;
-  return other;
+  return Object.assign(split(group, guests.count), guests.ways, { dressed: group.dressed });
 }
