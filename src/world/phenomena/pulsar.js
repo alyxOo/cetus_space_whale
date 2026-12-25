@@ -6,7 +6,7 @@ import { byTier } from '../../render/stage.js';
 import { createBeam } from './parts/beam.js';
 import { createGlow } from './parts/glow.js';
 import { createGrains } from './parts/grains.js';
-import { addPart, createGroup, disposeGroup } from './parts/space.js';
+import { addPart, createGroup, disposeGroup, keepOut } from './parts/space.js';
 
 const RADIUS = 52;
 const TURNS = 0.31; // turns a second, slow enough to look at
@@ -173,8 +173,8 @@ export function pulsar({ position, scale }, { random }) {
       const { d, angle } = angleTo(p);
       if (d > WIND_REACH) return out;
       const near = 1 - smoothstep(900, WIND_REACH, d);
-      const push = 520 * exp(-((angle / 0.2) ** 2)) + 26 + (d < 260 ? 260 * (1 - d / 260) : 0);
-      return out.addScaledVector(q, push * near);
+      const push = 520 * exp(-((angle / 0.2) ** 2)) + 26;
+      return keepOut(p, { radius: 260, speed: 260, solid: RADIUS }, out.addScaledVector(q, push * near));
     },
     room: (p) => max(540, p.length() - 700),
     dispose: () => disposeGroup(group),

@@ -9,7 +9,8 @@ import { LINKS, STARS } from '../src/data/constellation.js';
 import { VOYAGES } from '../src/data/voyages.js';
 import { placeOfPlanet } from '../src/data/voyages/solar/planets.js';
 import { SOLAR_LANDMARKS } from '../src/data/phenomena/solar.js';
-import { worldOf } from './standins.mjs';
+import { createFlight } from '../src/play/flight.js';
+import { fakeAnimal, worldOf } from './standins.mjs';
 
 const { createConstellation } = await import('../src/world/constellation.js');
 const { createPhenomena } = await import('../src/world/phenomena.js');
@@ -22,7 +23,8 @@ const DT = 1 / 30;
 /** the landmarks of a voyage. see(p): everything moves on for a moment, with your eye at p */
 function visit(id) {
   const voyage = VOYAGES[id];
-  const world = { ...worldOf(voyage), sun: voyage.sun };
+  const world = { ...worldOf(voyage), sun: voyage.sun, gasAt: () => 0 };
+  world.room = (p) => Math.max(0, world.altitude(p, world.nearest(p)));
   for (const body of world.bodies) body.axis = body.spec.axis ?? v3(0, 1, 0);
   shared.uSunP.value.copy(voyage.sun.position);
   const phenomena = createPhenomena(voyage, world);
@@ -31,7 +33,7 @@ function visit(id) {
     phenomena.update(dt, p, null);
   };
   see(v3());
-  return { phenomena, see, find: (name) => phenomena.list.find((item) => item.id === name) };
+  return { world, phenomena, see, find: (name) => phenomena.list.find((item) => item.id === name) };
 }
 
 test('wherever a landmark is dense there are grains or stones around you', () => {
@@ -172,9 +174,51 @@ test('no current and no free space changes from one moment to the next', () => {
           free: room(group.worldToLocal(place.clone())),
         }));
         const where = `${name}, ${Math.round(p.distanceTo(middle) / scale)} from its middle`;
-        assert.ok(a.flow.distanceTo(b.flow) < 25, `${where}: the current jumps from ${a.flow.length()} to ${b.flow.length()}`);
+        // before something solid it grows quickly, but never at once
+        assert.ok(a.flow.distanceTo(b.flow) < 60, `${where}: the current jumps from ${a.flow.length()} to ${b.flow.length()}`);
         assert.ok(Math.abs(a.free - b.free) < 2.5, `${where}: the free space jumps from ${a.free} to ${b.free}`);
       }
     }
   }
+});
+
+test('nobody swims into something solid, however fast', () => {
+  const { world, phenomena, see, find } = visit('cetus');
+  const silent = new Proxy({}, { get: () => () => {} });
+  const middleOf = (name) => () => find(name).thing.group.position;
+  const planets = find('nursery').thing.group.children.filter((part) => part.scale.x > 1);
+  assert.equal(planets.length, 3);
+  const solid = [
+    ['earendel', 64, middleOf('earendel')],
+    ['nursery', 95, middleOf('nursery')],
+    ['flower', 26, middleOf('flower')],
+    ['visitor', 52, middleOf('visitor')],
+    ['comet', 45, middleOf('comet')],
+    ...planets.map((planet) => ['nursery', planet.scale.x, () => planet.getWorldPosition(v3())]),
+  ];
+  for (const [name, size, place] of solid)
+    for (const [species, pictures] of [
+      ['humpback', 60],
+      ['dolphin', 20], // small ones are quicker for their size, and at 20 pictures a second every step is a large one
+    ]) {
+      const { radius, scale } = find(name);
+      const flight = createFlight({ world, phenomena, on: silent });
+      const animal = fakeAnimal(species);
+      flight.take(animal);
+      const target = place().clone();
+      flight.put(target.clone().add(v3(0.3, 0.8, 0.5).setLength(radius * 0.4)), target);
+      let least = Infinity;
+      for (let i = 0; i < 25 * pictures; i++) {
+        flight.boost = 1; // as after some gates
+        see(animal.position, 1 / pictures);
+        target.copy(place());
+        flight.step(1 / pictures, { ...flight.toward(v3().subVectors(target, animal.position).normalize()), fast: true });
+        least = Math.min(least, animal.position.distanceTo(target) / scale);
+      }
+      assert.ok(
+        least > size,
+        `a ${species} comes ${least.toFixed(0)} units close to the middle of something in ${name} that is ${size} large`,
+      );
+      assert.ok(least < size * 4 + 60, `it never got near: ${name}, ${least.toFixed(0)}`);
+    }
 });

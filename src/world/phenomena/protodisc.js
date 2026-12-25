@@ -13,6 +13,7 @@ import { STONE } from './parts/stones.js';
 
 const OUTER = 2500;
 const INNER = 210;
+const STAR = 95; // radius of the star
 const LASTS = 60; // seconds until a pattern in the dust is wound up so far that a fresh one has taken its place
 /** GLSL: the colour of the dust at distance r from the star */
 const WARM = 'mix(mix(vec3(1.,.70,.38),vec3(1.,.26,.10),smoothstep(200.,900.,r)),vec3(.62,.05,.34),smoothstep(800.,2300.,r))';
@@ -60,7 +61,7 @@ function addDust(dust, parent) {
 /** the star, with two short jets as young stars have them */
 function addStar(parent) {
   addPart(
-    new THREE.SphereGeometry(95, 64, 40),
+    new THREE.SphereGeometry(STAR, 64, 40),
     {
       vs: 'varying vec3 vN,vE,vW;void main(){vN=normal;vE=position-uEye;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fs: 'varying vec3 vN,vE,vW;void main(){vec3 n=normalize(vN);float g=VOL(n*1.1+vec3(0.,uT*.006,0.)).r*.6+VOL(n*3.7-uT*.01).g*.4,v=clamp(-dot(n,normalize(vE)),0.,1.);SOLID(mix(vec3(1.,.36,.08),vec3(1.,.80,.46),smoothstep(.34,.66,g))*(.5+.5*sqrt(v))*2.7);}',
@@ -131,6 +132,7 @@ export function protodisc({ position, scale }, { random }) {
 
   addStar(group);
   const worlds = planets.map((planet, i) => ({ ...planet, mesh: addPlanet(planet, 7 + i * 3, group) }));
+  const from = v3();
   return {
     group,
     update() {
@@ -139,13 +141,14 @@ export function protodisc({ position, scale }, { random }) {
         mesh.position.set(cos(a) * r, 0, sin(a) * r);
       }
     },
-    /** the dust turns around the star and takes you along a little. The star itself keeps you away */
+    /** the dust turns around the star and takes you along a little. The star itself and the planets keep you away */
     current(p, out) {
       const d = p.length();
       if (d > OUTER * 1.1) return out;
       const r = max(1, hypot(p.x, p.z));
       out.set(p.z / r, 0, -p.x / r).multiplyScalar(26 * (1 - smoothstep(60, 60 + d * 0.12, abs(p.y))));
-      return keepOut(p, 260, 190, out);
+      for (const { mesh, size } of worlds) keepOut(from.subVectors(p, mesh.position), { radius: size * 2, speed: 90, solid: size }, out);
+      return keepOut(p, { radius: 260, speed: 190, solid: STAR }, out);
     },
     room: (p) => 500 + max(0, p.length() - OUTER),
     dispose: () => disposeGroup(group),

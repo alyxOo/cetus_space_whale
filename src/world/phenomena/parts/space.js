@@ -27,10 +27,17 @@ export function wrapInto(box, v) {
   v.z -= floor(v.z / box) * box;
 }
 
-/** nobody swims through something solid in the middle: the deeper p is inside the radius, the harder it pushes outward. speed: units a second */
-export function keepOut(p, radius, speed, out) {
+// Before something solid begins a wall, so many units or half its radius away from it. For every unit that you are deeper in there it pushes you back by so
+// many units a second. With more than that you would tremble at 20 pictures a second
+const WALL = { thick: 34, push: 20 };
+/**
+ * Nobody swims through something solid in the middle: the deeper p is inside the radius, the harder it pushes outward, with up to `speed` units a second.
+ * solid: the radius of the thing itself. Before that stands a wall for those who come faster
+ */
+export function keepOut(p, { radius, speed, solid }, out) {
   const d = p.length();
-  return d < radius ? out.addScaledVector(p, (speed * (1 - d / radius)) / max(d, 1)) : out;
+  const push = speed * max(0, 1 - d / radius) + WALL.push * max(0, solid + max(solid / 2, WALL.thick) - d);
+  return out.addScaledVector(p, push / max(d, 1));
 }
 
 const inverse = new THREE.Matrix4();
