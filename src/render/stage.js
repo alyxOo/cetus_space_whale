@@ -20,9 +20,10 @@ const chip = (() => {
   const names = gl.getExtension('WEBGL_debug_renderer_info');
   return String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
 })();
-// graphics that share the memory and the heat of the processor
+// graphics that share the memory and the heat of the processor. Those of AMD are called "Radeon Graphics", "Radeon Vega 8 Graphics" or "Radeon 780M". Firefox
+// says "Radeon HD 3200 Graphics, or similar" for the first of these
 const shared3d =
-  /intel|iris|uhd|hd graphics|mali|adreno|powervr|llvmpipe|swiftshader|software|basic render|radeon(\(tm\))? (vega )?(\d+ )?graphics/i.test(
+  /intel|iris|uhd|hd graphics|mali|adreno|powervr|llvmpipe|swiftshader|software|basic render|radeon(\(tm\))? ((hd |(rx )?vega )?(\d+m? )?graphics|\d{3}m)/i.test(
     chip,
   );
 /** what the machine can probably take */
