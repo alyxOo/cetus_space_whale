@@ -128,6 +128,10 @@ test('a finale that was missed comes the next time', async () => {
   menus.handlers.resume();
   run(20);
   assert.deepEqual([state.mode, state.finished], ['play', true], 'and only once');
+  assert.ok(game.shared.uLife.value > 0.9, 'the sky is full of light now');
+  game.leave();
+  await game.start({ voyage: 'endless', seed: 8 });
+  assert.equal(game.shared.uLife.value, 0, 'and dark again where everybody sleeps');
   game.leave();
 });
 
@@ -264,4 +268,26 @@ test('a whale holds its breath while it sings', async () => {
   run(60, () => blows() > 3);
   assert.ok(blows() > 3, 'and then it breathes again');
   game.leave();
+});
+
+test('whoever comes back to a world hears something about it, in every voyage', async () => {
+  for (const [voyage, id] of Object.entries({ cetus: 'diphda', solar: 'mars' })) {
+    await game.start({ voyage, fresh: true });
+    const place = placeOf(id);
+    if (place.sleeps) game.parts.rules.wakeUp(place);
+    putOver(place, 300);
+    run(12);
+    putOver(place, place.radius * 5);
+    run(160);
+    events.length = 0;
+    putOver(place, 300);
+    run(12);
+    const said = events.filter(([what]) => what === 'say').map(([, text]) => text);
+    assert.ok(events.some(([what, name]) => what === 'arrive' && name === place.name));
+    assert.ok(
+      place.facts.some((fact) => said.includes(fact)),
+      `${place.name}: ${said.join(', ')}`,
+    );
+    game.leave();
+  }
 });

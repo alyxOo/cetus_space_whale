@@ -15,7 +15,8 @@ export function createArrivals({ flight, phenomena, audio, hud, progress, course
   const greeted = new Map(); // when you came to each place last
   let here = null; // the place you are at
 
-  const tellFact = (fact, seconds) => later(seconds, () => hud.say(fact, FACT.stays));
+  /** nobody knows anything about the worlds of an endless sky */
+  const tellFact = (fact, seconds) => fact && later(seconds, () => hud.say(fact, FACT.stays));
   /** Some landmarks lie right above the ground of a world, such as the northern lights. So the smaller of the two is the place that you are at */
   function placeAt(p) {
     const { near, altitude } = flight;
@@ -33,11 +34,9 @@ export function createArrivals({ flight, phenomena, audio, hud, progress, course
       return tellFact(fact, FACT.sight);
     }
     if (isNew) state.visited.add(place.id);
-    if (place.sleeps && place.awake) {
-      if (fact) tellFact(fact, FACT.world);
-    } else if (isNew && place.sleeps) {
-      later(4.5, () => place.awake || hud.say(texts.news.asleep(place.name), 5));
-    } else if (isNew) discover(place, fact);
+    if (isNew && !place.sleeps) discover(place, fact);
+    else if (place.awake) tellFact(fact, FACT.world);
+    else if (isNew) later(4.5, () => place.awake || hud.say(texts.news.asleep(place.name), 5));
   }
   /** a world that never sleeps counts as done when you have been there */
   function discover(place, fact) {
