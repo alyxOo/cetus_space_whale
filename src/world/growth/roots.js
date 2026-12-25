@@ -39,7 +39,7 @@ uniform sampler2D uMap;uniform float uDim;
 uniform vec4 uPlace[${CROPS}],uMask[${CROPS}],uNorth[${CROPS}],uHabit[${CROPS}],uSway[${CROPS}];
 uniform vec4 uPath[${PATH}],uWay[${PATH}],uBare[${BARE}];uniform float uPaths;
 ${RELIEF}${CHART}${AIR}${WAVES}
-const float HALF=3.14159265;
+const float HALF=3.14159265,BOW=${BOW.toFixed(2)};
 /** how high the ground is there, as a share of the radius. wet: that of the floor of a sea, else open water is flat */
 float heightAt(vec3 d,float gap,bool wet){
   float red=ground(d,gap).r;return wet?solid(red):max(lifted(red),uHasSea>.5?0.:-1.);
@@ -74,20 +74,27 @@ float covered(vec3 p){
   if(uWeatherOf<1.5)return smoothstep(.66-uCover*.6,1.02-uCover*.6,dot(textureCube(uWeather,uDrift*p),uKind));
   return uWeatherOf<2.5?ground(p,0.).a:smoothstep(.06,.88,textureLod(uExtra,onMap(p),0.).b);
 }
-/** wherever the animal has been a moment ago the plants were pushed aside, and swing back. size: of the plant, foot: how far it reaches to the side, both in units */
+/**
+ * Who comes through: the places on the way of the animal, and at last the eye behind it, or leaves would hang before it. Gives the place, and how many seconds ago.
+ * wide: how wide a way it needs
+ */
+vec4 passerBy(int i,out float wide){
+  if(i<${PATH}){wide=uWay[i].w;return uPath[i];}
+  wide=uPaths*BOW;return vec4(uHere,0.);
+}
+/** They push the plants aside, which swing back later. size: of the plant, foot: how far it reaches to the side, both in units */
 vec2 pushed(vec3 root,vec3 P,vec3 T,vec3 B,float size,float foot){
-  vec2 sum=vec2(0.);float weight=0.;
-  if(uPaths<.5)return sum;
-  float slow=sqrt(max(size,.5)*.1);
-  for(int i=0;i<${PATH};i++){
-    vec3 v=uPath[i].xyz-root;float up=dot(v,P),wide=uWay[i].w;
+  vec2 sum=vec2(0.);float weight=0.,slow=sqrt(max(size,.5)*.1);
+  if(uPaths<=0.)return sum;
+  for(int i=0;i<=${PATH};i++){
+    float wide;vec4 one=passerBy(i,wide);vec3 v=one.xyz-root;float up=dot(v,P);
     if(up>size*1.1+wide)continue;
     vec2 aside=vec2(dot(v,T),dot(v,B));float far=length(aside),room=wide*1.25+foot*.6;
     float near=(1.-smoothstep(.25,1.,far/room))*(1.-smoothstep(size,size*1.1+wide,up));
     if(near<=0.)continue;
-    vec2 way=vec2(dot(uWay[i].xyz,T),dot(uWay[i].xyz,B))*room*.4-aside;
+    vec3 along=uWay[i%${PATH}].xyz;vec2 way=vec2(dot(along,T),dot(along,B))*room*.4-aside;
     // the lower it is hit, the farther its top has to go
-    float bend=min((room-far)/size/max(pow(clamp(up/size,.35,1.),1.7),.17),.95),age=uPath[i].w,swing=exp(-age*1.7/slow)*cos(age*5.2/slow);
+    float bend=min((room-far)/size/max(pow(clamp(up/size,.35,1.),1.7),.17),.95),swing=exp(-one.w*1.7/slow)*cos(one.w*5.2/slow);
     sum+=near*near*normalize(way+1e-4)*bend*swing;weight+=near*near;
   }
   return sum/max(weight,.06);
@@ -95,9 +102,9 @@ vec2 pushed(vec3 root,vec3 P,vec3 T,vec3 B,float size,float foot){
 /** what is of stone cannot bend, so it sinks into the ground while somebody comes through, and rises again. 1: all of it */
 float ducked(vec3 root,vec3 P,float size,float foot){
   float most=0.;
-  for(int i=0;i<${PATH}&&uPaths>.5;i++){
-    vec3 v=uPath[i].xyz-root;float up=dot(v,P),wide=uWay[i].w;
-    most=max(most,(1.-smoothstep(.75,1.35,length(v-P*up)/(wide*.8+foot)))*(1.-smoothstep(size*.85,size+wide,up))*(1.-smoothstep(.5,${REMEMBER.toFixed(2)},uPath[i].w)));
+  for(int i=0;i<=${PATH}&&uPaths>0.;i++){
+    float wide;vec4 one=passerBy(i,wide);vec3 v=one.xyz-root;float up=dot(v,P);
+    most=max(most,(1.-smoothstep(.75,1.35,length(v-P*up)/(wide*.8+foot)))*(1.-smoothstep(size*.85,size+wide,up))*(1.-smoothstep(.5,${REMEMBER.toFixed(2)},one.w)));
   }
   return most;
 }
@@ -192,7 +199,7 @@ export function createRoots(beds, most, waves) {
     uSway: { value: fours(CROPS) }, // how far and how slow it sways, and the same for its leaves
     uPath: { value: fours(PATH) }, // where the animal was, and how many seconds ago
     uWay: { value: fours(PATH) }, // which way it went there, and how wide a way it needs
-    uPaths: { value: 0 },
+    uPaths: { value: 0 }, // how large the animal is, or 0 while it is far away
     uBare: { value: fours(BARE) }, // the direction of each of them, and how wide it is in units
   };
   const program = (defines) =>
@@ -279,7 +286,7 @@ export function createRoots(beds, most, waves) {
       uniforms.uSpace.value.copy(group.matrixWorld);
       uniforms.uHere.value.copy(here);
       uniforms.uSunHere.value.copy(sun);
-      uniforms.uPaths.value = animal ? 1 : 0;
+      uniforms.uPaths.value = animal ? animal.size : 0;
       if (animal) follow(dt, animal);
       clear(dt, vents);
       let last = 0;
