@@ -1,4 +1,4 @@
-// The first minute as a player sees it. options: species, voyage, touch
+// The first minute as a player sees it. options: species, voyage
 export default async ({ page, game, run, shot, log, options }) => {
   const { species = 'humpback', voyage = 'cetus' } = options;
   await shot('title');
@@ -25,7 +25,7 @@ export default async ({ page, game, run, shot, log, options }) => {
       ({ seconds, how }) => {
         const { game } = window;
         const { parts } = game;
-        const { flight, world, swarms } = parts;
+        const { flight, swarms } = parts;
         for (let t = 0; t < seconds; t += 1 / 30) {
           const p = game.player.position;
           let goal = parts.rules.target.position;
@@ -40,7 +40,6 @@ export default async ({ page, game, run, shot, log, options }) => {
           game.tick(1 / 30);
           Object.defineProperty(game.input, 'steer', old);
         }
-        void world;
         return { altitude: flight.altitude, near: flight.near.name, song: game.state.song, mouth: parts.feeding.mouth };
       },
       { seconds, how },

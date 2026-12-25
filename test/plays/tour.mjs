@@ -1,4 +1,5 @@
-// Lets the autopilot swim and takes a picture now and then. options: voyage, seed, species, minutes, every (seconds between pictures)
+// Lets the autopilot swim and takes a picture now and then. options: voyage, seed, species, minutes, every (seconds between pictures),
+// shots (pictures at most)
 export default async ({ game, run, shot, log, options }) => {
   const { voyage = 'cetus', species = 'humpback', minutes = 4, every = 20, seed = 7, shots = 12 } = options;
   await game(() => {
@@ -15,8 +16,6 @@ export default async ({ game, run, shot, log, options }) => {
   await shot('title');
   await game(
     async ({ voyage, species, seed }) => {
-      const { logbook } = await Promise.resolve(window.game);
-      void logbook;
       window.game.logbook.animals[species] = 9;
       await window.game.start({ voyage, seed: Number(seed), species, auto: true });
       window.game.hold(true);

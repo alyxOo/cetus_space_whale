@@ -1,4 +1,5 @@
-// Where is the animal in the picture while the film camera runs? Takes bare pictures of moments when it is out of sight
+// Where is the animal in the picture while the film camera runs? Takes bare pictures of moments when it is out of sight.
+// options: species, voyage, seconds, shots (pictures at most)
 export default async ({ game, run, shot, log, options }) => {
   const { species = 'humpback', seconds = 60, shots = 6, voyage = 'cetus' } = options;
   await game(

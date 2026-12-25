@@ -1,5 +1,6 @@
-// Close pictures of the player with its calf in the real light: from the side toward the sun, and lit from the front. options: species, voyage
-export default async ({ game, run, log, options, page }) => {
+// Close pictures of the player with its calf in the real light: from the side toward the sun, and lit from the front.
+// options: list (species, separated by commas), voyage
+export default async ({ game, run, log, options }) => {
   const { voyage = 'cetus', list = 'humpback,dolphin,narwhal,whaleshark,orca,spermwhale' } = options;
   await game(
     async ({ voyage, list }) => {
@@ -44,5 +45,4 @@ export default async ({ game, run, log, options, page }) => {
     }
     log(species);
   }
-  void page;
 };
