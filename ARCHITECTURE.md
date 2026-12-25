@@ -82,7 +82,8 @@ All of it comes from studies, see [research/animals.md](research/animals.md).
 ## Food
 
 `eats` in `data/species.js` says what a species eats and how often it meets it. `world/swarms.js` puts swarms near worlds and in clouds, ahead of you, and counts them in portions, 64 to a swarm. From afar a portion is a light. Close by, `swarms/singles.js` draws it as a few animals
-that live the way `swarms/habits.js` says. `play/feeding.js` holds one way of eating for each kind of mouth (`lunge`, `filter`, `snap`, `suction`). Nothing disappears before it is deep in the throat, and nothing here may ever stop you from steering, singing or rolling.
+that live the way `swarms/habits.js` says. `play/feeding.js` holds one way of eating for each kind of mouth (`lunge`, `filter`, `snap`, `suction`). When there are too many animals to draw, `swarms/room.js` lets those far away or behind you shrink back into lights, portion by portion.
+Nothing disappears before it is deep in the throat, and nothing here may ever stop you from steering, singing or rolling.
 
 ## Swimming
 
