@@ -326,8 +326,8 @@ document.addEventListener('visibilitychange', () => {
   if (lost) return;
   if (document.hidden) {
     if (state.mode === 'play') pause(true);
-    else audio.sleep();
-  } else if (state.mode === 'title' || state.mode === 'finale') audio.start();
+    else audio.sleep(); // a voyage that is still loading may begin before anybody looks again
+  } else if (!['loading', 'paused'].includes(state.mode) || menus.open === 'volume') audio.start();
 });
 addEventListener('pagehide', () => state.mode === 'play' && saveVoyage());
 canvas.addEventListener('webglcontextlost', (event) => {
