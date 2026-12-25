@@ -151,3 +151,17 @@ test('the mouse can be seen beside a menu, however long nobody had touched it', 
   await page.evaluate(() => ui.scene('pause'));
   assert.equal(await cursor(), 'auto', 'and there is nothing to click on in the picture');
 });
+
+test('nobody can press a button of the display while it is away, as before the page of the finale', { skip }, async () => {
+  const pressed = () =>
+    page.evaluate(() => {
+      const { left, top, width, height } = document.getElementById('soundButton').getBoundingClientRect();
+      return document.elementFromPoint(left + width / 2, top + height / 2).closest('button')?.id;
+    });
+  await page.evaluate(() => (ui.scene('steer'), ui.hud.show(true)));
+  assert.equal(await pressed(), 'soundButton');
+  await page.evaluate(() => ui.hud.show(false));
+  assert.equal(await pressed(), undefined);
+  await page.evaluate(() => ui.scene('steer'));
+  assert.equal(await pressed(), 'soundButton', 'and it comes back');
+});

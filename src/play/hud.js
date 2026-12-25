@@ -71,6 +71,7 @@ export function createHud() {
     forget,
     show(on) {
       setClass(hud, 'away', !on);
+      hud.inert = !on; // nobody presses what cannot be seen
       if (!on) forget();
     },
     /** every frame while playing @param {number} dt @param {View} view */
