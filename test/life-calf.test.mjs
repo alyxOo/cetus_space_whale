@@ -88,6 +88,34 @@ for (const species of Object.keys(SPECIES).filter((s) => SOCIAL[s].calf))
       assert.ok(Number.isFinite(calf.animal.position.x));
     });
 
+test('while its mother lies on the ground it swims beside her and not in the ground, also when she rolls about there', () => {
+  for (const species of Object.keys(SPECIES).filter((s) => SOCIAL[s].calf))
+    for (const seed of [3, 7, 11, 19]) {
+      const mother = createGhost(species);
+      const calf = createCalf(mother, createGhost(species, { age: 'calf' }), { seed, age: 0.2 });
+      const dt = 1 / 60;
+      let deepest = 0; // of its belly in the ground, in half heights
+      let inside = Infinity;
+      let below = 0; // seconds that it is under her once she has got up again
+      mother.speed = 30;
+      for (let t = 0; t < 90; t += dt) {
+        // she comes down, lies there for almost a minute and gets up again
+        const high = mother.depth * (1 + 9 * Math.max(0, 1 - Math.max(0, t - 8) / 2, Math.min(1, (t - 60) / 2)));
+        mother.position.set(0, high, mother.position.z + mother.speed * dt);
+        if (t > 20 && t < 50 && Math.floor(t / 5) !== Math.floor((t - dt) / 5)) mother.turnOver(1, 1);
+        mother.swim(dt);
+        calf.update(dt, { high });
+        const { position, depth } = calf.animal;
+        if (t > 11 && t < 60) deepest = Math.max(deepest, (depth - position.y) / depth);
+        if (t > 62 && position.y < high - mother.depth) below += dt;
+        inside = Math.min(inside, depthInside(mother, calf.animal));
+      }
+      assert.ok(deepest < 0.35, `${species} ${seed}: ${deepest.toFixed(2)} of half its height in the ground`);
+      assert.ok(inside > 0.95, `${species} ${seed}: inside her body, ${inside.toFixed(2)}`);
+      assert.ok(below >= 0);
+    }
+});
+
 test('it hurries back when called and hides from danger', () => {
   const mother = createGhost('orca');
   mother.speed = 30;

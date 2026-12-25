@@ -1,5 +1,6 @@
 // Runs the whole game in Chrome, or in another browser (see test/chrome.mjs), with its clock in our hands: node test/game.mjs test/plays/name.mjs [width height] [key=value ...]
 // page=shots/other.html plays another build than shots/test.html
+// wait=600 seconds until the game has to be ready, on a machine that is busy with other things
 // steady=1 takes chance and real time out of it, so that two runs are the same down to the last number
 // The play gets { page, complete(), run(seconds, step), shot(name), game(fn, ...args), check(name, ok, value), log } and can press real keys through page.
 import fs from 'node:fs';
@@ -45,7 +46,7 @@ const began = Date.now();
 await page.goto('http://game.test/' + (options.hash ?? ''));
 const ready = await page
   .waitForFunction(() => window.game?.state.mode === 'title' && document.querySelector('canvas').classList.contains('on'), null, {
-    timeout: 240000,
+    timeout: Number(options.wait ?? 240) * 1000,
     polling: 200,
   })
   .then(() => true)

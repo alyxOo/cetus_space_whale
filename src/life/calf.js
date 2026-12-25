@@ -2,7 +2,7 @@
 // is up to (mind, games), how its body follows (swimmer), and what it learns from her (rolls, voice). Where the calves of each species like to be stands
 // in social.js, and how all of that changes while it grows up in calf/growing.js. No drawing, so all of it runs in node too.
 import { Vector3 } from 'three';
-import { abs, clamp, damp, lerp, sin } from '../core/math.js';
+import { abs, clamp, damp, lerp, max, sin } from '../core/math.js';
 import { createRandom } from '../core/random.js';
 import { createBerth } from './calf/berth.js';
 import { createGames } from './calf/games.js';
@@ -114,12 +114,14 @@ export function createCalf(mother, body, { seed = 1, age = ageOf(seed), onBreath
    * danger: something to hide from is near. prey: a world position worth chasing or null.
    * haven: a safe place among the others, for the wheel of the sperm whales
    * cruise: units a second that count as calm swimming for the mother. range: 1 it may play as far away as it dares, less in a crowd
+   * high: units from the middle of the mother to the ground below her
    */
-  function update(dt, { danger = false, haven = null, prey = null, cruise = 95, resting = false, range = 1 } = {}) {
+  function update(dt, { danger = false, haven = null, prey = null, cruise = 95, resting = false, range = 1, high = Infinity } = {}) {
     clock += dt;
     games.dares = habits.bold * temper.dares * range * L;
     mind.think(clock, dt, { danger, resting, prey, cruise, behind: swimmer.behind });
     const { mode } = mind;
+    berth.keepOver(high);
     const left = berth.glide(dt, danger || mode === 'hurry' ? 1.8 : 1, 1 + sin(clock * 0.7 + seed));
     pair.turnAlong(dt);
 
@@ -128,6 +130,7 @@ export function createCalf(mother, body, { seed = 1, age = ageOf(seed), onBreath
     const playing = mode === 'play' || games.nerve > 0.01;
     if (playing) goal.add(games.roam);
     if (danger && haven) pair.seen(haven, goal);
+    goal.y = max(goal.y, 1.4 * pair.body.depth - high); // above the ground, whatever it is up to
     goal.add(swimmer.giveWay(calf.dodgeGoal.add(calf.pushGoal), dt));
     calf.dodgeGoal.set(0, 0, 0);
     calf.pushGoal.set(0, 0, 0);
