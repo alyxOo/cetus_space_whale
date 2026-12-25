@@ -133,7 +133,7 @@ export function createSplash({ trip, player, effects }) {
       const { spec, position, girth } = player();
       const { velocity } = trip().flight;
       const size = spec.view;
-      const how = { up, push: a.copy(velocity).multiplyScalar(0.7), size: size ** 0.8 * 0.55, around: girth * 1.6 };
+      const how = { up, push: a.copy(velocity).multiplyScalar(0.7), size: size ** 0.8 * 0.55, around: girth * 1.6, top: spot };
       effects.bubbles(position, round(8 + 44 * strength), how);
       effects.sparks(round(3 + 9 * strength), () => [
         chance

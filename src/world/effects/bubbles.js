@@ -1,6 +1,6 @@
 // Bubbles, for the nets that humpback whales blow round their prey, and for whoever dives into a sea or breathes out in there: glassy spheres that wobble
 // upward.
-import { pow, UP, v3 } from '../../core/math.js';
+import { max, min, pow, sqrt, UP, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 import { byTier, shared } from '../../render/stage.js';
 import { createPool } from './pool.js';
@@ -34,23 +34,29 @@ export function createBubbles() {
   });
   const { aShape, aUp, aPush } = pool.slots;
   const p = v3();
+  const torn = v3();
   return {
     mesh: pool.mesh,
     /**
      * @param {import('three').Vector3} position
      * @param {number} count
-     * @param {{ up?: import('three').Vector3, push?: import('three').Vector3, size?: number, around?: number }} [how]  up: where they rise to. push: units a
-     *   second at which they are torn along at first. size: 1 is the breath of a humpback. around: units, how far apart they begin
+     * @param {{ up?: import('three').Vector3, push?: import('three').Vector3, size?: number, around?: number, top?: import('three').Vector3 }} [how]  up: where
+     *   they rise to. push: units a second at which they are torn along at first. size: 1 is the breath of a humpback. around: units, how far apart they begin.
+     *   top: a place on the surface of the water, where they burst. Out in space there is none
      */
-    add(position, count, { up = UP, push = STILL, size = 1, around = AROUND } = {}) {
+    add(position, count, { up = UP, push = STILL, size = 1, around = AROUND, top } = {}) {
       for (let n = 0; n < count; n++) {
         const i = pool.next();
         chance.ball(p).multiplyScalar(around).add(position);
         pool.place(i, p, shared.uT.value + chance() * 0.12);
-        // mostly small ones. Radius, seconds, and a number of its own
-        aShape.setXYZW(i, 0.12 + pow(chance(), 3) * 0.75, chance.span(4, 8), chance(), size);
+        const radius = 0.12 + pow(chance(), 3) * 0.75; // mostly small ones
+        torn.set(push.x * chance.span(0.5, 1), push.y * chance.span(0.5, 1), push.z * chance.span(0.5, 1));
+        // the way that is left for it, and how fast it rises there, as in the shader
+        const room = top ? up.dot(top) - up.dot(p) - up.dot(torn) / HELD : Infinity;
+        const seconds = min(chance.span(4, 8), max(0, room) / ((2.2 + radius * 2.6) * sqrt(size)));
+        aShape.setXYZW(i, radius, seconds, chance(), size);
         aUp.setXYZW(i, up.x, up.y, up.z, 0);
-        aPush.setXYZW(i, push.x * chance.span(0.5, 1), push.y * chance.span(0.5, 1), push.z * chance.span(0.5, 1), 0);
+        aPush.setXYZW(i, torn.x, torn.y, torn.z, 0);
       }
       pool.changed();
     },

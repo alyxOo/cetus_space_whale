@@ -62,10 +62,10 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
     left.sigh -= dt;
     const fresh = TRAIL.bubbles * strength * max(0, left.bubbles / TRAIL.seconds) ** 2;
     const count = share(fresh + TRAIL.usual * trip().flight.fast, dt);
-    if (count) effects.bubbles(onBody(), count, { up, push: torn(0.35), size: size * 0.38, around: girth * 0.3 });
+    if (count) effects.bubbles(onBody(), count, { up, push: torn(0.35), size: size * 0.38, around: girth * 0.3, top: spot });
     if (left.sigh > 0 || !blowholes?.length) return;
     left.sigh = chance.span(...SIGHS);
-    effects.bubbles(blowholes[0], 9, { up, push: torn(0.6), size: size * 0.7, around: girth * 0.25 });
+    effects.bubbles(blowholes[0], 9, { up, push: torn(0.6), size: size * 0.7, around: girth * 0.25, top: spot });
   }
   /** whoever glides along the surface cuts through it: drops to both sides of the head, and a trail of foam */
   function skim(body, dt) {

@@ -59,3 +59,28 @@ test('below the ice somebody hears the deep and breathes bubbles, as in an open 
     assert.ok(told.sounds.filter(([name]) => name === 'sea').length > 1000, `${surface}: the deep is not heard`);
   }
 });
+
+test('no bubble rises out of the water', async () => {
+  const pond = await openWorld('eyeball', () => -130);
+  const { waters, pool } = watch(pond, at(0, 0, -9), at(0, 100, -9));
+  waters.on.plunge(pond.body, 70);
+  const { aPlace, aShape, aUp, aPush } = pool.mesh.geometry.attributes;
+  const p = new Vector3();
+  const [push, up] = [new Vector3(), new Vector3()];
+  let count = 0;
+  for (let i = 0; i < aShape.count; i++) {
+    const [radius, seconds, , size] = aShape.array.subarray(i * 4);
+    if (!size || !seconds) continue;
+    count++;
+    // as the shader moves them, without the wobbling to the sides
+    for (let t = 0; t < seconds; t += 0.1) {
+      p.fromBufferAttribute(aPlace, i).addScaledVector(push.fromBufferAttribute(aPush, i), (1 - Math.exp(-2.6 * t)) / 2.6);
+      p.addScaledVector(up.fromBufferAttribute(aUp, i), t * (2.2 + radius * 2.6) * Math.sqrt(size));
+      assert.ok(
+        p.length() < R + 0.6,
+        `one is ${(p.length() - R).toFixed(1)} units above the water after ${t.toFixed(1)} of ${seconds.toFixed(1)} s`,
+      );
+    }
+  }
+  assert.ok(count > 40, `only ${count} bubbles`);
+});
