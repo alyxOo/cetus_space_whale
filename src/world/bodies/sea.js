@@ -48,7 +48,7 @@ export function createSea(spec, recipe, radius) {
         return vault.at(ownOf(p), open);
       };
     },
-    /** mesh: that of the ground. look: { uniforms, defines, geometry, parent } of it */
+    /** mesh: that of the ground. look: { uniforms, defines, geometry, trim, parent } of it */
     draw(mesh, look) {
       ground = mesh;
       if (medium && !clouds) underside = vault ? createCeiling(look) : createUnderside(look);

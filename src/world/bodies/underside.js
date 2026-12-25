@@ -46,10 +46,11 @@ const fragment = `varying vec3 vP,vW,vE;
 ${FROM_BELOW}
 void main(){vec3 P=normalize(vP);float far=length(vE);SOLID(fromBelow(P,normalize(mat3(modelMatrix)*P),vE/far,far));}`;
 
-/** uniforms and defines: all those of the world, geometry: what the ground is drawn with at the moment */
-export function createUnderside({ uniforms, defines, geometry, parent }) {
+/** uniforms and defines: all those of the world, geometry: what the ground is drawn with at the moment, trim: see dome.js */
+export function createUnderside({ uniforms, defines, geometry, trim, parent }) {
   const material = createMaterial({ uniforms, defines, side: THREE.BackSide, vs: vertex, fs: fragment });
   const mesh = add(new THREE.Mesh(geometry, material), 0, parent);
+  mesh.onBeforeRender = trim;
   mesh.visible = false;
   return {
     show: (isIn) => (mesh.visible = isIn),

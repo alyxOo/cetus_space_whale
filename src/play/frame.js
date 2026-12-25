@@ -57,8 +57,9 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     animal.swim(dt, { yaw: flight.yaw, lift: flight.lift, fast: flight.fast, effort: flight.effort, touch: flight.touch });
     animal.place();
   }
-  function moveWorld(dt) {
-    const { world, flight, feeding, swarms, gates, rocks, phenomena, life, constellation } = trip();
+  /** everything that swims, drifts and circles around */
+  function moveOthers(dt) {
+    const { feeding, swarms, gates, rocks, phenomena, life } = trip();
     const animal = player();
     const eye = camera.position;
     swarms.update(dt, eye, state.mode === 'play' ? feeding.hunter : null);
@@ -66,6 +67,12 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     rocks.update(dt, eye, animal.forward);
     phenomena.update(dt, eye, animal);
     life.update(dt, animal);
+  }
+  /** The worlds, and the light on what moves. They are drawn just for the place where the camera is, so it has to be there already */
+  function moveWorlds(dt) {
+    const { world, flight, constellation } = trip();
+    const animal = player();
+    const eye = camera.position;
     swimmer.position.copy(animal.position);
     swimmer.velocity.copy(flight.velocity);
     swimmer.size = animal.spec.view;
@@ -115,8 +122,9 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
       taps();
       (STEPS[state.mode] ?? hang)(dt);
       moveAnimal(dt);
-      moveWorld(dt);
+      moveOthers(dt);
       moveCamera(dt);
+      moveWorlds(dt);
       if (state.mode === 'play') {
         trip().rules.display(dt);
         showHover();

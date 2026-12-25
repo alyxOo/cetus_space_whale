@@ -62,7 +62,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   parent.add(spin.group);
 
   const waking = createWaking(record);
-  const dome = createDome(radius, lift);
+  const dome = createDome(radius, lift, spin.inward);
   const clouds = createClouds(spec, recipe, lift);
   const photographs = maps && createPhotographs(spec, maps);
   const relief = createRelief(paintCode(spec.surface), {
@@ -100,9 +100,10 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   const defines = definesFor(recipe, { clouds: clouds.source, air: spec.air, ring: spec.ring, shell });
 
   const ground = add(new THREE.Mesh(dome.geometry, createGroundMaterial(recipe, { uniforms, defines })), 0, spin.group);
-  sea.draw(ground, { uniforms, defines, geometry: dome.geometry, parent: spin.group });
+  ground.onBeforeRender = dome.trim;
+  sea.draw(ground, { uniforms, defines, geometry: dome.geometry, trim: dome.trim, parent: spin.group });
   ice?.draw({ uniforms, defines, parent: spin.group }, { ink: (spec.fallback ?? spec).ink, air: spec.air ? air.colour : v3() });
-  clouds.addShell({ uniforms, defines, geometry: dome.geometry, parent: spin.group });
+  clouds.addShell({ uniforms, defines, geometry: dome.geometry, trim: dome.trim, parent: spin.group });
   air.addShell(uniforms, radius, spin.group);
   const { stand, sense } = spin;
   const rings = spec.ring ? createRings(spec.ring, { radius, position, stand, sense, uniforms, parent }) : null;
@@ -144,7 +145,7 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
       const distance = toEye.copy(eye).sub(position).length();
       spin.inward(toEye).normalize();
       waking.update(spin.group.quaternion);
-      ground.geometry = dome.aim(toEye, distance);
+      ground.geometry = dome.aim(toEye, distance, eye);
       sea.update(dt, { eye, wake: record.wake });
       clouds.update(time, distance, ground.geometry, waking.uniforms.uWake.value > 0);
       relief.update(dt, distance / radius, toEye);

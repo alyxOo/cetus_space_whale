@@ -92,9 +92,10 @@ function createDisc() {
 }
 
 /** The same as createUnderside() for a sea under ice. uniforms and defines: all those of the world, geometry: what the ground is drawn with at the moment */
-export function createCeiling({ uniforms, defines, geometry, parent }) {
+export function createCeiling({ uniforms, defines, geometry, trim, parent }) {
   const draw = (code, shape, side) => add(new THREE.Mesh(shape, createMaterial({ uniforms, defines, ...code, side })), 0, parent);
   const ice = draw(dome, geometry, THREE.BackSide);
+  ice.onBeforeRender = trim;
   const water = draw(window, createDisc(), THREE.DoubleSide);
   const show = (isIn) => {
     ice.visible = isIn;

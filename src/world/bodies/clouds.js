@@ -81,8 +81,8 @@ export function createClouds({ radius, seed = 1, clouds: look }, recipe, lift) {
   return {
     source,
     uniforms,
-    /** all: every uniform of the world. geometry: the mesh of the ground, the shell has the same */
-    addShell({ uniforms: all, defines, geometry, parent }) {
+    /** all: every uniform of the world. geometry: the mesh of the ground, the shell has the same. trim: see dome.js */
+    addShell({ uniforms: all, defines, geometry, trim, parent }) {
       if (!source) return;
       const material = createMaterial({
         ...VEIL,
@@ -97,6 +97,7 @@ export function createClouds({ radius, seed = 1, clouds: look }, recipe, lift) {
         fs: fragment(recipe.map),
       });
       shell = add(new THREE.Mesh(geometry, material), 3, parent);
+      shell.onBeforeRender = trim;
     },
     /** distance: from the eye to the middle of the world. geometry: what the ground is drawn with. awake: a world that sleeps has no clouds */
     update(time, distance, geometry, awake) {
