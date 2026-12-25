@@ -11,6 +11,7 @@ import { texts } from '../src/data/texts.js';
 const { createSwarms } = await import('../src/world/swarms.js');
 const { createFeeding } = await import('../src/play/feeding.js');
 const { FOODS } = await import('../src/world/swarms/habits.js');
+const { findPlace } = await import('../src/world/swarms/places.js');
 
 const silent = new Proxy({}, { get: () => () => 0 });
 const FAR = 150000; // out there the numbers are rough
@@ -105,6 +106,26 @@ test('a hunter meets everything that it eats, as often as it should, and nothing
   assert.deepEqual(Object.keys(met).sort(), Object.keys(eats).sort());
   assert.ok(met.cod > met.halibut && met.halibut > met.squid, JSON.stringify(met));
   s.swarms.dispose();
+});
+
+test('food floats just above the ground, whether you are over a basin or over a mountain', () => {
+  for (const below of [-90, 0, 108]) {
+    // the ground is high or deep where the eye is, and level everywhere else
+    const eye = new Vector3(FAR, 160, 0);
+    const position = new Vector3(FAR, -3600, 0);
+    const ground = (p) => (p.distanceTo(eye) < 220 ? below : 0);
+    const planet = { kind: 'planet', position, radius: 3600, ground };
+    const altitude = (p, b) => p.distanceTo(b.position) - b.radius - b.ground(p);
+    const world = { nearest: () => planet, altitude, clouds: [] };
+    const place = new Vector3();
+    let [low, high] = [Infinity, -Infinity];
+    for (let i = 0; i < 400; i++) {
+      assert.ok(findPlace(place, world, eye, new Vector3(0, 0, 1)));
+      const height = altitude(place, planet);
+      [low, high] = [Math.min(low, height), Math.max(high, height)];
+    }
+    assert.ok(low > 33 && high < 285, `${low.toFixed(0)} to ${high.toFixed(0)} units above the ground, ${below} below the eye`);
+  }
 });
 
 const MEALS = SPECIES_IDS.flatMap((species) => Object.keys(SPECIES[species].eats).map((food) => [species, food]));

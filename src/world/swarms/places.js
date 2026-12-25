@@ -15,10 +15,10 @@ const up = v3();
 const way = v3();
 const spot = v3();
 
-/** over the ground. height: how far the eye is above it */
-function overGround(out, body, eye, forward, height) {
-  const distance = height + body.radius;
-  up.subVectors(eye, body.position).divideScalar(distance);
+/** over the ground */
+function overGround(out, body, eye, forward) {
+  const distance = up.subVectors(eye, body.position).length();
+  up.divideScalar(distance);
   chance.ball(way).addScaledVector(forward, AHEAD);
   way.addScaledVector(up, -way.dot(up)).normalize();
   const angle = chance.span(...AWAY) / distance;
@@ -44,7 +44,7 @@ function inCloud(out, cloud, eye) {
 export function findPlace(out, world, eye, forward) {
   const body = world.nearest(eye);
   const height = body ? world.altitude(eye, body) : Infinity;
-  if (body && height < body.radius * CLOSE) overGround(out, body, eye, forward, height);
+  if (body && height < body.radius * CLOSE) overGround(out, body, eye, forward);
   else {
     const cloud = world.clouds.find((c) => c.position.distanceTo(eye) < c.radius * 1.4);
     if (!cloud) return false;
