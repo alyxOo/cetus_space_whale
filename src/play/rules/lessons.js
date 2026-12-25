@@ -25,7 +25,8 @@ export function createLessons({ world, flight, swarms, hud, voice }) {
     const { position, length } = flight.animal;
     return deep > 0 && !ice && -floor(position) > length;
   }
-  const hasGeyser = () => world.vents.list.some(({ place, power }) => power < 0.1 && place.distanceTo(flight.animal.position) < HEARS);
+  const hasGeyser = () =>
+    world.vents.list.some(({ kind, place, power }) => kind === 'geyser' && power < 0.1 && place.distanceTo(flight.animal.position) < HEARS);
   /** what you have tried with a world */
   function notice() {
     const { sea, touch } = flight;

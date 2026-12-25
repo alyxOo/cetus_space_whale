@@ -53,7 +53,11 @@ test('every lesson is taught at some moment, and learned by doing it', () => {
   step();
   assert.ok(taught.has('dive') && !taught.has('ram') && !taught.has('ride') && !taught.has('rub'));
   flight.near = { ...sea, ice: {} };
-  world.vents.list.push({ place: new Vector3(200, 0, 0), power: 0.03 });
+  const vent = { place: new Vector3(200, 0, 0), power: 0.03, kind: '' };
+  world.vents.list.push(vent);
+  for (vent.kind of ['volcano', 'sparks', 'whirl']) step();
+  assert.ok(!taught.has('ride'), 'it speaks of geysers');
+  vent.kind = 'geyser';
   flight.touch.strength = 0.5;
   step();
   // and an animal that listens
