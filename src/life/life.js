@@ -66,6 +66,11 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
     if (species !== 'orca' && groups.some((g) => g.species === 'orca' && g.far < FRIGHT)) return true;
     return pits.some((pit) => pit.position.distanceTo(position) < pit.radius * 0.45);
   }
+  /** units from the middle of an animal down to what stops it there. Stars are far below everybody */
+  function heightOf({ position }) {
+    const body = world.nearest(position);
+    return body && body.kind !== 'star' ? (world.exactRoom ?? world.altitude)(position, body) : Infinity;
+  }
   /** the first time you see one of its kind */
   function greet(group) {
     if (!group.near || group.kin || met.has(group.species)) return;
@@ -161,7 +166,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
       if (calf) {
         const toy = jellyfish.nearest(player.position, player.length * 4);
         const resting = player.speed < player.length; // whoever swims less than its own length in a second takes a nap
-        calf.update(dt, { danger: isDangerous(player), resting, prey: toy?.position ?? null });
+        calf.update(dt, { danger: isDangerous(player), resting, prey: toy?.position ?? null, high: heightOf(player) });
         calf.animal.look = lookFor(calf.animal, calf, dt);
       }
       family.update(dt);

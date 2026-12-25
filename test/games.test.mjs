@@ -17,6 +17,7 @@ const { Group } = await import('three');
 
 const eye = new Vector3();
 const DEEP = 110;
+const LARGE = 8400; // the radius of a large world
 const floor = (x, y) => -DEEP + 10 * Math.sin(x / 70) * Math.cos(y / 90);
 
 /** What the grounds of the game do when somebody touches them. sounds: everything that is heard of it, only who breaks the ice is real here */
@@ -117,6 +118,16 @@ test('into the clouds of a giant and out again', async () => {
       species,
     );
     assert.equal(flight.sea, null, species);
+  }
+});
+
+test('it also gets into a sea from where it usually swims along above a world', async () => {
+  const pond = await openWorld('eyeball', floor);
+  for (const species of Object.keys(SPECIES)) {
+    const from = at(0, -300, TEMPER[species].low * LARGE + 24);
+    const { heard, flight, seconds } = await play(pond, species, 'dive', { from });
+    assert.ok(heard[0]?.what === 'plunge' && !flight.sea, `${species}: ${heard.map(({ what }) => what)} in ${seconds.toFixed(0)} s`);
+    assert.ok(heard[0].at < 30, `${species} took ${heard[0].at.toFixed(0)} s to the water`);
   }
 });
 
