@@ -32,6 +32,7 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
       chance.span(1.2, 2.8),
       cloud.light,
       chance.span(4, 11) * s,
+      true,
     ]);
   }
   return {
