@@ -73,7 +73,7 @@ const sun = v3().copy(voyage.sun.position).sub(body.position).normalize();
 const across = v3()
   .crossVectors(sun, v3(0, 1, 0))
   .normalize();
-let up = v3();
+const up = v3();
 let side = 0;
 for (let i = 0; i < 72; i++) {
   across.applyAxisAngle(sun, i ? degrees(5) : degrees(round));
@@ -138,7 +138,7 @@ const how = {
   look: { x: 0, y: 0, zoom: 1, held: false },
   scene: 'go',
 };
-let eyes = v3().copy(start);
+const eyes = v3().copy(start);
 function step(stick) {
   advanceClock(DT);
   flight.step(DT, { x: 0, y: 0, ...stick });
