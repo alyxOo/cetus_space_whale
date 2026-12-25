@@ -152,6 +152,23 @@ test('the clouds of a giant let everybody in, not deeper than they are, and carr
   }
 });
 
+test('lightning strikes only around whoever is in the clouds, and no flash goes on shining for an eye that has left them', async () => {
+  const { body } = await openWorld('storms');
+  const { flash } = body.medium.clouds;
+  const live = (seconds, isIn, until = () => false) => {
+    for (let t = 0; t < seconds && !until(); t += DT) {
+      body.dive(isIn);
+      body.update(DT, at(0, 0, isIn ? -40 : 200), 0);
+    }
+  };
+  for (let i = 0; i < 5; i++) {
+    live(60, true, () => flash.w > 0.3);
+    assert.ok(flash.w > 0.3, 'nothing strikes within a minute');
+    live(1, false);
+    assert.equal(flash.w, 0, 'it still shines after a second');
+  }
+});
+
 test('whoever is put somewhere else out of a sea is out of it without a splash', async () => {
   const pond = await openWorld(SEA, () => -DEEP);
   const one = swimmer(pond, 'humpback', at(0, 0, -40), at(0, 100, -40));

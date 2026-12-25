@@ -63,7 +63,9 @@ export function createSea(spec, recipe, radius) {
     show(inside) {
       isIn = inside;
       underside?.show(inside);
-      if (clouds) ground.visible = !inside;
+      if (!clouds) return;
+      ground.visible = !inside;
+      if (!inside) clouds.flash.w = 0; // or it would shine on beside whoever leaves in the middle of a flash
     },
     dispose: () => underside?.dispose(),
   };
