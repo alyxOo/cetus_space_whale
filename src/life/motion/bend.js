@@ -60,7 +60,7 @@ export const BEND = `
       float k=(uPouch.x+uJaw.x*.30)*aJ.y,q=uVoice*aJ.y*(.05+.035*sin(uT*5.3));
       p.y-=(k+q)*uPouch.y;
       p.x*=1.+(k*.75+q*.6);
-      n=normalize(n+vec3(0.,-.3*k,0.));
+      n=normalize(n/vec3(1.,1.+k,1.)); // the sides of a throat that hangs down are steep
     }
     if(uJaw.w>0.&&aJ.x<=0.&&(part<.5||part>5.5)){
       float a=-uJaw.w*uJaw.x*smoothstep(uJaw.z,uForm.x,p.z);
