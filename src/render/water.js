@@ -5,6 +5,7 @@ import { asin, clamp, cos, exp, floor, max, smoothstep, sqrt, v3 } from '../core
 
 const BENDS = 1.33; // how much slower light is in water than in air
 const DUSK = [-0.12, 0.4]; // the sine of how high the sun stands: below the first it is night in there, from the second on full day
+const NIGHT = 0.6; // so much of the colour of the deep is there by night as well
 const LEFT = 0.16; // in the deep so much of its light is left for whoever swims there
 const WHITE = [v3(1, 0.93, 0.84), v3(1, 0.96, 0.9), v3(1, 1, 1)]; // a sun without colours of its own, from its foot to its top
 const RIM = 0.006; // radians. So soft is the edge of the sun
@@ -113,8 +114,8 @@ export function dive({ medium, deep, up, middle, sun }, eye, light) {
   SEA.uSeaTop.value.copy(glow).addScaledVector(top, day);
   SEA.uSeaDark.value
     .copy(glow)
-    .multiplyScalar(0.35)
-    .addScaledVector(dark, 0.12 + 0.88 * day);
+    .multiplyScalar(0.3)
+    .addScaledVector(dark, NIGHT + (1 - NIGHT) * day);
   SEA.uSeaThick.value.copy(thick);
   SEA.uSeaFade.value.copy(fade);
   const { x: red, y: green, z: blue } = fade;

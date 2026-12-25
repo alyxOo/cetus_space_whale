@@ -46,7 +46,7 @@ const BRIGHT = 0.2; // how light water is just below the surface, unless the tab
 const FAR = { of: 0.62, least: 46, most: 150 }; // how far one sees for each unit of depth, and in units: from there a third of the light arrives
 const DIM = 0.4; // of the depth. So far down a third of the light is left
 const PICKY = 1.5; // how much sooner the colours get lost that this water does not have
-const SHINES = 0.05; // how strongly the water glows by itself at night
+const SHINES = 0.045; // how strongly the water glows by itself at night
 
 const strongest = ({ x, y, z }) => max(x, y, z, 1e-4);
 

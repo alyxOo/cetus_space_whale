@@ -14,7 +14,10 @@ export const SEABED = {
 #endif
 ${SWELL}`,
   code: `
-  if(uUnder>.5&&(e<0.||SHELLED)){
+  if(uUnder<.5){
+    // from above it is the water of the recipe, but right below the eye one sees its waves
+    if(e<0.&&!SHELLED&&far<420.){vec3 w=swell(P*uR,far)*.55*(1.-smoothstep(120.,420.,far));fine=fine*.5+w;}
+  }else if(e<0.||SHELLED){
     if(far>7.5/min(uSeaThick.x,min(uSeaThick.y,uSeaThick.z))){SOLID(vec3(0.));return;} // nobody sees so far
     vec3 q=P*uR,side=normalize(cross(vec3(0.,1.,0.),P)+1e-5),ahead=cross(P,side);
     float wide=max(1.6/uR,far/uR*.004),here=solid(ground(P,0.).r),deep=-here*uR;
@@ -32,6 +35,11 @@ ${SWELL}`,
     rough=.9;gloss=.05;wet=0.;
     float lit=exp(-deep*uSeaFade.b);
     shade*=lit*mix(1.,.35+.75*dancing(q+Lo*deep*.7,P),(1.-smoothstep(90.,320.,far))*(1.-smoothstep(60.,240.,deep)*.6));
-    glow=uFloor[3]*night*(.03+.9*(.25+grown)*smoothstep(.62,.76,VOL(q*.055+.2).g));
+    // By night the crests of the ripples shine where something small is stirred, in bands that wander over the sand, light gathers at the foot of the rocks, and
+    // colonies on them breathe
+    float stirred=smoothstep(.50,.66,VOL(q*.0125+vec3(uT*.0045,-uT*.003,uT*.002)).r),crest=pow(.5+.5*cos(wave-1.2),7.)*(1.-rocky)*tiny;
+    float foot=1.-abs(rocky*2.-1.),breath=.6+.4*sin(uT*.7+patches*50.),colony=smoothstep(.56,.74,VOL(q*.11+.2).g)*smoothstep(.45,.62,VOL(q*.021).r)*rocky;
+    vec3 other=mix(uFloor[3],uFloor[2]*1.8,smoothstep(.44,.58,patches));
+    glow=night*(uFloor[3]*(crest*stirred*2.6+.015)+other*(foot*foot*(.25+1.1*stirred)+colony*breath)*(.4+.6*tiny));
   }`,
 };

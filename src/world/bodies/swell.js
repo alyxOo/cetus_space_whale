@@ -31,15 +31,15 @@ const angle = ({ way, k, pace, phase }) =>
  */
 export const SWELL = `
 vec3 swell(vec3 q,float far){
-  vec4 n=vec4(VOL(q*.0043).rg,VOL(q*.0117+.3).rg);float off=(n.r-.5)*3.2+(n.a-.5)*1.1;vec3 s=vec3(0.);
+  vec4 n=vec4(VOL(q*.0043).rg,VOL(q*.0117+.3).rg);float off=(n.r-.5)*5.2+(n.a-.5)*2.6;vec3 s=vec3(0.);
 ${WAVES.map(
   (wave) =>
     `  s+=${vector(wave.way.map((x) => x * wave.steep))}*cos(${angle(wave)})*(1.-smoothstep(${number(wave.length * SHARP[0])},${number(wave.length * SHARP[1])},far));`,
 ).join('\n')}
-  return s*(.45+1.1*n.b);
+  return s*(.35+1.3*n.b);
 }
 float dancing(vec3 q,vec3 up){
-  float off=(VOL(q*.0043).r-.5)*3.2,p;vec3 a=normalize(cross(up,vec3(.31,.89,.33))),b=cross(up,a),h=vec3(0.);vec2 w;
+  float off=(VOL(q*.0043).r-.5)*5.2,p;vec3 a=normalize(cross(up,vec3(.31,.89,.33))),b=cross(up,a),h=vec3(0.);vec2 w;
 ${WAVES.slice(GATHER.first, GATHER.last)
   .map(
     (wave) =>

@@ -88,6 +88,7 @@ const VIEWS = {
   floor: [-7, 5, -far, 0, -8, 10],
   edge: [-7, 3, -far, 0, 3, 30],
   sun: [2, -3, far, 0, 3, -10],
+  above: [-7, 5, -far, 3, 0, 20], // with a sink below 0
 };
 for (const view of views.split(',')) {
   const [x, y, z, ax, ay, az] = VIEWS[view];
