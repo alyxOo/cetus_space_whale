@@ -1,5 +1,6 @@
 // A small world, food and an animal without any picture, to try out steering and the autopilot in Node.
 import { Quaternion, Vector3 } from 'three';
+import { chance } from '../src/core/random.js'; // the same dice as in the game, so that a test that is given a seed throws them the same way again
 import { SPECIES } from '../src/data/species.js';
 import { STARS } from '../src/data/constellation.js';
 import { GROWTH } from '../src/data/scale.js';
@@ -109,11 +110,11 @@ export function fakeSwarms(world, eye) {
       const h = world.altitude(eye, body);
       if ((!s.left || s.center.distanceTo(eye) > 1600) && h < body.radius * 1.5) {
         const up = v().subVectors(eye, body.position).normalize();
-        const way = v(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5)
+        const way = v(chance() - 0.5, chance() - 0.5, chance() - 0.5)
           .normalize()
           .addScaledVector(forward, 0.75);
         way.addScaledVector(up, -way.dot(up)).normalize();
-        const angle = (260 + Math.random() * 740) / (h + body.radius);
+        const angle = (260 + chance() * 740) / (h + body.radius);
         s.center
           .copy(body.position)
           .addScaledVector(up, Math.cos(angle) * (body.radius * (body.kind === 'star' ? 1.14 : 1) + 100))
@@ -177,14 +178,14 @@ export function fakeRocks(world, animal) {
       const rock = list[(k = (k + 1) % list.length)];
       if (rock.radius && rock.position.distanceTo(animal.position) < 2900) return;
       rock.position
-        .set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5)
+        .set(chance() - 0.5, chance() - 0.5, chance() - 0.5)
         .normalize()
         .addScaledVector(animal.forward, 0.8)
         .normalize()
-        .multiplyScalar(500 + Math.random() * 2000)
+        .multiplyScalar(500 + chance() * 2000)
         .add(animal.position);
       const height = world.altitude(rock.position, world.nearest(rock.position));
-      rock.radius = height > 40 && height < 3000 ? 3 + Math.random() * 14 : 0;
+      rock.radius = height > 40 && height < 3000 ? 3 + chance() * 14 : 0;
     },
   };
 }
