@@ -4,8 +4,9 @@ import { abs, clamp, max, min, v3 } from '../../../core/math.js';
 import { chance } from '../../../core/random.js';
 
 const DOWN = 0.95; // how steep it goes down: so much down for each part ahead
-/** seconds at most down to the water and down in it. Small animals are slow and take most of them. fast: from so many units up, for a humpback, it hurries */
-const SINKS = { above: 34, below: 24, fast: 130 };
+/** seconds at most down to the water and down in it, for a dive and for a leap. Small animals are slow and take most of them. fast: from so many units up, for a
+ * humpback, it hurries */
+const SINKS = { above: 34, below: 24, leap: 9, fast: 130 };
 const FLOOR = 1.1; // body lengths above the floor of a sea, where it swims along
 const NEARLY = { off: 30, counts: 0.3 }; // so many units for a humpback above that it is not there yet, and a second counts only so much of its time down there
 const AFTER = 2.2; // seconds that a leap goes on once it is out
@@ -109,11 +110,19 @@ export function createMoves({ world, flight, ways, taps }) {
     if (sea || since > SINKS.above || left < max(0, altitude) + 40 * brisk) return null;
     return { ...ways.along(near, max(altitude, 40 * brisk), spot), fast: left > 400 * brisk };
   }
+  /** Down to that place, fast from high up, and on into the deep, so steep. below: seconds at most in the water. Null when it takes longer, or on a shore */
+  function sink(game, steep, below) {
+    const { animal, altitude, sea, brisk, touch } = flight;
+    if (sea) game.sinks = (game.sinks ?? 0) + game.dt;
+    if (sea ? game.sinks > below : game.since > SINKS.above || touch.strength > 0.5) return null;
+    const isAhead = !sea && way.subVectors(game.spot, animal.position).normalize().dot(animal.forward) > 0;
+    return { ...(isAhead ? flight.toward(way) : lean(-steep)), fast: !sea && altitude > SINKS.fast * brisk };
+  }
 
   return {
     /** down to the floor of a sea, or into the clouds, a while along there and up again */
     dive(game) {
-      const { animal, sunk, sea, brisk, altitude } = flight;
+      const { animal, sunk, sea, brisk } = flight;
       const low = FLOOR * animal.length;
       if (game.phase === 'go') {
         const stick = overWater(game);
@@ -121,10 +130,9 @@ export function createMoves({ world, flight, ways, taps }) {
         next(game, 'down');
       }
       if (game.phase === 'down') {
-        if (sea) game.sinks = (game.sinks ?? 0) + game.dt;
-        const isLate = sea ? game.sinks > SINKS.below : game.since > SINKS.above;
-        if (sunk > game.depth || (sea && clearance() < low) || isLate) next(game, 'along');
-        return { ...lean(-DOWN), fast: !sea && altitude > SINKS.fast * brisk };
+        const stick = sink(game, DOWN, SINKS.below);
+        if (!stick || sunk > game.depth || (sea && clearance() < low)) next(game, 'along');
+        return stick ?? lean(0);
       }
       if (game.phase === 'along') {
         const missing = game.isGas ? sunk - game.depth : low - clearance();
@@ -142,14 +150,14 @@ export function createMoves({ world, flight, ways, taps }) {
         next(game, 'down');
       }
       if (game.phase === 'down') {
-        if (flight.sunk > game.depth || game.since > 9) next(game, 'up');
-        return { ...lean(-0.8), fast: flight.sunk > 0 };
+        const stick = sink(game, 0.8, SINKS.leap);
+        if (!stick || flight.sunk > game.depth) next(game, 'up');
+        return { ...(stick ?? lean(0)), fast: flight.sunk > 0 || !!stick?.fast };
       }
       const stick = comeUp(game, true);
       if (stick) return stick;
       if (--game.again <= 0) return null;
-      game.outside = 0;
-      next(game, 'down');
+      Object.assign(next(game, 'down'), { outside: 0, sinks: 0 });
       return lean(-0.4);
     },
     /** down to the ground, over on its back, and along like that */

@@ -7,9 +7,9 @@ import { createMoves } from './games/moves.js';
 const LONGEST = 95; // seconds on top of those at the bottom. No game takes longer, whatever happens
 /** a dive: a share of the way to the floor, but at most so many units for a humpback. A leap: so many body lengths */
 const DEPTH = { dive: [0.45, 0.9], most: 380, leap: [2.2, 3.6] };
-/** Below it there may be land. It looks for water in circles around it, so many units away for a humpback, ahead first and at last behind. least: how deep it is
- * for a dive */
-const WATER = { least: 46, rings: [260, 560, 1000, 1600], turns: [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.14] };
+/** There may be land where it would come down. It looks for water in circles around it, so many units farther away than that for a humpback, ahead first and at last
+ * behind. least: how deep it is for a dive */
+const WATER = { least: 46, rings: [0, 260, 560, 1000, 1600], turns: [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.14] };
 const RUBS = [5, 9]; // seconds on its back, at least and at most
 const RAM = { height: [70, 110], tries: 3 }; // units above the ice from which it comes down, for a humpback, and how often it tries
 const REACH = 2600; // units. So far it swims for a geyser
@@ -35,7 +35,7 @@ export function createGames({ world, flight, ways, taps }) {
   const aside = v3();
   /** the closest place on the surface of a sea that is so deep there, or null. The clouds of a giant are deep everywhere */
   function findWater(body, deep) {
-    const { animal, brisk } = flight;
+    const { animal, brisk, altitude } = flight;
     const isDeep = (p) => body.stuff === 'gas' || -body.floor(p) > deep;
     const spot = v3();
     const land = (far, turn) => {
@@ -51,8 +51,8 @@ export function createGames({ world, flight, ways, taps }) {
     aside.crossVectors(up, animal.forward);
     if (aside.lengthSq() < 0.01) aside.crossVectors(up, animal.up);
     ahead.crossVectors(aside.normalize(), up);
-    if (land(0, 0)) return spot;
-    for (const far of WATER.rings) for (const turn of WATER.turns) if (land(far * max(0.5, brisk), turn)) return spot;
+    const slope = max(0, altitude); // so far ahead it comes down, see moves.js
+    for (const far of WATER.rings) for (const turn of WATER.turns) if (land(slope + far * max(0.5, brisk), turn)) return spot;
     return null;
   }
   /** What each of them needs, or null where it cannot be played. @type {Record<string, (body: any, seconds: number) => object | null>} */

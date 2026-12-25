@@ -146,6 +146,24 @@ test('it also gets into a sea from where it usually swims along above a world', 
     assert.ok(heard[0]?.what === 'plunge' && !flight.sea, `${species}: ${heard.map(({ what }) => what)} in ${seconds.toFixed(0)} s`);
     assert.ok(heard[0].at < 30, `${species} took ${heard[0].at.toFixed(0)} s to the water`);
   }
+  // and nobody who comes down for a leap turns round right before the water
+  for (const species of Object.keys(TEMPER).filter((id) => TEMPER[id].games.leap)) {
+    const from = at(0, -300, TEMPER[species].low * LARGE + 24);
+    const { heard, seconds } = await play(pond, species, 'leap', { from });
+    const leaps = heard.filter(({ what }) => what === 'breach').length;
+    assert.ok(leaps >= (SPECIES[species].length < 6 ? 3 : 1), `${species}: ${leaps} leaps in ${seconds.toFixed(0)} s`);
+  }
+});
+
+test('from high up it comes down on the water, not on the land that lies ahead of it', async () => {
+  // a pond right below, and a sea farther on
+  const land = (x, y) => (Math.hypot(x, y + 300) < 130 || y > 700 ? -DEEP : 20);
+  const pond = await openWorld('eyeball', land);
+  for (const species of ['humpback', 'orca'])
+    for (const name of ['dive', 'leap']) {
+      const { heard, seconds } = await play(pond, species, name, { from: at(0, -300, 420) });
+      assert.equal(heard[0]?.what, 'plunge', `${species} ${name}: nothing in ${seconds.toFixed(0)} s`);
+    }
 });
 
 test('whoever rams the ice breaks it with the first blow, swims about below it and gets out again, everybody who likes that', async () => {
