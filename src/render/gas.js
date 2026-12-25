@@ -13,6 +13,14 @@ float gas(vec3 p,vec3 q,float kind){float r=dot(q,q);vec3 u=p*${GRAIN.toFixed(9)
 float thinGas(vec3 p,vec3 q,float kind){float r=dot(q,q);return clamp(shape(q,kind,(VOL(p*${GRAIN.toFixed(9)}).r-.5)*2.7)*(1.-smoothstep(.62,1.,r))*1.55,0.,1.);}
 `;
 
+/**
+ * A black hole stands in a picture of its own, which hides all that lies behind it, gas as well, and melts away toward its rim. See world/phenomena/galaxy/black-hole.js.
+ * GLSL: hidden(miss, ahead, far), 0..1, how much of that picture a ray meets. It passes the middle at `miss`, `ahead` units away from the eye, which is `far` from the middle.
+ * All of them count in radii of the picture. Below 0 the middle lies behind you, and nothing of it is in the way
+ */
+export const HIDDEN =
+  'float hidden(float miss,float ahead,float far){return (1.-smoothstep(.42,.97,miss))*(far<1.?smoothstep(-.042,.293,ahead):step(0.,ahead));}';
+
 /** density of the gas at p, 0..1 */
 export function gasAt(clouds, p) {
   let densest = 0;

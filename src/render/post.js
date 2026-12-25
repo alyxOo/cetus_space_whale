@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { max, min, PI, round, smoothstep, tan, v3 } from '../core/math.js';
 import { drawPass, FLAT } from './bake.js';
-import { GAS, MAX_CLOUDS } from './gas.js';
+import { GAS, HIDDEN, MAX_CLOUDS } from './gas.js';
 import { COMMON } from './glsl.js';
 import { camera, renderer, scene, shared } from './stage.js';
 
@@ -24,16 +24,18 @@ const style = { uGlowing: { value: 1 }, uFilm: { value: 1 }, uBright: { value: 1
 let hasShafts = true;
 const N = MAX_CLOUDS,
   vecs = () => ({ value: Array.from({ length: N }, () => v3()) });
-// march through the clouds, nearest first, and stop at whatever stands in the way
+// march through the clouds, nearest first, and stop at whatever stands in the way. Behind a black hole they fade away as its own picture takes over
 const gas = pass(
   COMMON +
     GAS +
-    `uniform sampler2D uMain;uniform int uCount;uniform float uKind[${N}];uniform vec3 uCam,uRt,uUp,uFw;uniform vec2 uTan;uniform vec4 uN[${N}];uniform vec3 uNs[${N}],uNa[${N}],uNb[${N}];uniform float uSteps;
+    HIDDEN +
+    `uniform sampler2D uMain;uniform vec4 uHole;uniform int uCount;uniform float uKind[${N}];uniform vec3 uCam,uRt,uUp,uFw;uniform vec2 uTan;uniform vec4 uN[${N}];uniform vec3 uNs[${N}],uNa[${N}],uNb[${N}];uniform float uSteps;
         void main(){vec3 rd=normalize(uFw+uRt*(vU.x*2.-1.)*uTan.x+uUp*(vU.y*2.-1.)*uTan.y),C=vec3(0.);float T=1.,far=texture2D(uMain,vU).a*1000.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      vec3 h=uHole.xyz-uCam;float R=uHole.w,hole=dot(h,rd),left=R>0.?1.-hidden(length(h-rd*hole)/R,hole/R,length(h)/R):1.;
       for(int c=0;c<uCount;c++){if(T<.03)break;vec3 k=uNs[c]/uN[c].w,o=(uCam-uN[c].xyz)*k,d=rd*k;float A=dot(d,d),B=dot(o,d),D=B*B-A*(dot(o,o)-1.);if(D<=0.)continue;D=sqrt(D);float t0=max((-B-D)/A,0.),t1=min((-B+D)/A,far);if(t1<=t0)continue;
         vec3 L=normalize(uSunP-uN[c].xyz),s1=L*uN[c].w*.12,s2=L*uN[c].w*.34;float dt=(t1-t0)/uSteps,t=t0+dt*j,fw=pow(max(dot(rd,L),0.),6.);
-        for(float i=0.;i<uSteps;i++){vec3 p=uCam+rd*t,q=o+d*t;float g=gas(p,q,uKind[c])*smoothstep(12.,uN[c].w*.16,t);
-          if(g>.004){float sh=exp(-thinGas(p+s1,q+s1*k,uKind[c])*2.3-thinGas(p+s2,q+s2*k,uKind[c])*2.1),al=1.-exp(-g*dt*4.1/uN[c].w);
+        for(float i=0.;i<uSteps;i++){float seen=t>hole?left:1.;if(seen<.004)break;vec3 p=uCam+rd*t,q=o+d*t;float g=gas(p,q,uKind[c])*smoothstep(12.,uN[c].w*.16,t);
+          if(g>.004){float sh=exp(-thinGas(p+s1,q+s1*k,uKind[c])*2.3-thinGas(p+s2,q+s2*k,uKind[c])*2.1),al=seen*(1.-exp(-g*dt*4.1/uN[c].w));
             vec3 e=uNb[c]*(.60+.9*(1.-sh))+uNa[c]*SUNLIGHT*sh*(.13+.34*fw)+uNa[c].zxy*.09*g;e+=uNa[c]*pow(g,3.)*.16;C+=T*al*e;T*=1.-al;if(T<.03)break;}
           t+=dt;}}
       gl_FragColor=vec4(C,T);}`,
@@ -51,6 +53,7 @@ const gas = pass(
     uSteps: { value: 18 },
     uCount: { value: 0 },
     uKind: { value: new Array(N).fill(0) },
+    uHole: { value: new THREE.Vector4() },
     ...shared,
   },
 );
@@ -182,8 +185,11 @@ export function rehearse(object) {
   for (const geometry of empty) geometry.instanceCount = 0;
 }
 
-/** clouds: the gas clouds of the world. rush: 0..1, how fast it feels. crisp: sharpen a picture that is drawn smaller than the screen */
-export function drawPicture({ clouds, rush, crisp }) {
+/**
+ * clouds: the gas clouds of the world. blackHole: { position, radius } of the picture around it, if there is one. rush: 0..1, how fast it feels. crisp: sharpen a
+ * picture that is drawn smaller than the screen
+ */
+export function drawPicture({ clouds, blackHole = null, rush, crisp }) {
   renderer.setRenderTarget(main);
   renderer.clear();
   renderer.render(scene, camera);
@@ -209,6 +215,8 @@ export function drawPicture({ clouds, rush, crisp }) {
     g.uNb.value[i].copy(c.shade);
     g.uKind.value[i] = c.kind;
   });
+  g.uHole.value.w = 0;
+  if (blackHole) g.uHole.value.set(...blackHole.position.toArray(), blackHole.radius);
   drawPass(gas, gasRaw);
   let u = soft.uniforms;
   u.uMain.value = main.texture;

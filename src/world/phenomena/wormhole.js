@@ -1,7 +1,6 @@
 // Two mouths of one tunnel. Each shows the real surroundings of the other one, bent like in a crystal ball. Swim into one and you come out of the other.
 import * as THREE from 'three';
 import { max, smoothstep, v3 } from '../../core/math.js';
-import { VEIL } from '../../render/material.js';
 import { byTier, renderer, scene } from '../../render/stage.js';
 import { createGlow } from './parts/glow.js';
 import { addPart, createGroup, disposeGroup } from './parts/space.js';
@@ -37,17 +36,15 @@ function createMouth(at, tunnel, random) {
   addPart(
     new THREE.SphereGeometry(RADIUS, 64, 40),
     {
-      ...VEIL,
-      depthWrite: true,
       side: THREE.DoubleSide, // so that the other side stays before your eyes when you are inside already, until you come out there
       uniforms,
-      vs: 'varying vec3 vE,vN;void main(){vN=normal;vE=position-uEye;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      vs: 'varying vec3 vE,vN,vW;void main(){vN=normal;vE=position-uEye;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       // straight through the middle nothing is bent, toward the rim the whole sky of the other side is squeezed in
-      fs: `uniform samplerCube uView;varying vec3 vE,vN;void main(){vec3 d=normalize(vE),c=-uEye;float b=length(c-d*dot(c,d))/${RADIUS.toFixed(1)};vec3 axis=cross(d,c);float l=length(axis);axis=l>1e-3?axis/l:vec3(0.,1.,0.);
+      fs: `uniform samplerCube uView;varying vec3 vE,vN,vW;void main(){vec3 d=normalize(vE),c=-uEye;float b=length(c-d*dot(c,d))/${RADIUS.toFixed(1)};vec3 axis=cross(d,c);float l=length(axis);axis=l>1e-3?axis/l:vec3(0.,1.,0.);
         float a=2.2*b*b*b/(1.06-min(b,1.))*.42,ca=cos(a),sa=sin(a);vec3 e=d*ca+cross(axis,d)*sa+axis*dot(axis,d)*(1.-ca);vec3 s=textureCube(uView,e).rgb;float rim=smoothstep(.72,1.,b),n=VOL(normalize(vN)*1.4+uT*.02).g;
-        s=min(s,vec3(9.))+mix(vec3(.10,.65,1.),vec3(1.,.10,.55),n)*pow(max(rim,1e-4),3.)*1.1;gl_FragColor=whole(vec4(s,1.-smoothstep(.985,1.,b)));}`,
+        s=min(s,vec3(9.))+mix(vec3(.10,.65,1.),vec3(1.,.10,.55),n)*pow(max(rim,1e-4),3.)*1.1;SOLID(s);}`,
     },
-    4,
+    0,
     mouth,
   );
   // the bright ring around the mouth

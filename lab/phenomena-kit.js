@@ -1,6 +1,6 @@
 // For the scenes lab/phenomena*.js: the landmarks of a real voyage at their real places, with plain balls instead of the worlds.
 import { camera, options, shared, THREE } from './kit.js';
-import { VOYAGES } from '../src/data/voyages.js';
+import { createEndless, VOYAGES } from '../src/data/voyages.js';
 import { add, createMaterial } from '../src/render/material.js';
 import { paintCube } from '../src/render/bake.js';
 import { createPhenomena } from '../src/world/phenomena.js';
@@ -21,7 +21,7 @@ export function paintSky() {
         depthTest: false,
         depthWrite: false,
         vs: 'varying vec3 vD;void main(){vD=position;gl_Position=(projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.)).xyww;}',
-        fs: 'varying vec3 vD;uniform samplerCube uSky;void main(){vec3 d=normalize(vD),t=textureCube(uSky,d).rgb;vec3 g=d*140.,i=floor(g),f=g-i-.5;gl_FragColor=vec4(glow(d,normalize(uSunP-cameraPosition))+t*t+step(.995,h21(i.xy+i.z*17.31))*exp(-dot(f,f)*50.),60.);}',
+        fs: 'varying vec3 vD;uniform samplerCube uSky;void main(){vec3 d=normalize(vD),t=textureCube(uSky,d).rgb;vec3 g=d*140.,i=floor(g),f=g-i-.5;gl_FragColor=vec4(glow(d,normalize(uSunP-cameraPosition))+t*t+step(.995,h21(i.xy+i.z*17.31))*exp(-dot(f,f)*50.),500.);}',
       }),
     ),
     -100,
@@ -69,9 +69,9 @@ export function drawWorlds({ bodies }) {
   }
 }
 
-/** a whole voyage. option voyage: cetus or solar */
+/** a whole voyage. option voyage: cetus, solar or endless, and that with a seed */
 export function setUp() {
-  const voyage = VOYAGES[options.voyage ?? 'cetus'];
+  const voyage = options.voyage === 'endless' ? createEndless(+(options.seed ?? 1)) : VOYAGES[options.voyage ?? 'cetus'];
   shared.uSunP.value.copy(voyage.sun.position);
   shared.uSunlight.value.copy(voyage.sun.light);
   const world = standIns(voyage);

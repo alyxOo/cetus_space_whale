@@ -1,6 +1,7 @@
 // How the picture is put together, without a graphics card: windows of any size, a machine that struggles, and surfaces that are painted while you swim.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Vector3 } from 'three';
 import './bodies.mjs'; // brings a stand-in for the graphics card
 
 const { canvas, renderer, shared } = await import('../src/render/stage.js');
@@ -15,7 +16,7 @@ Object.assign(renderer, {
 });
 Object.assign(globalThis, { innerWidth: 1920, innerHeight: 1080, devicePixelRatio: 1, document: { hidden: false } });
 const { startCube } = await import('../src/render/bake.js');
-const { drawPicture, dressPicture, resizePictures } = await import('../src/render/post.js');
+const { drawPicture, dressPicture, pictureMaterials, resizePictures } = await import('../src/render/post.js');
 const { crispness, frameDrawn, keepPace, resetPace, resize, view } = await import('../src/render/quality.js');
 const { createWaking } = await import('../src/play/rules/waking.js');
 const { state } = await import('../src/play/state.js');
@@ -35,6 +36,15 @@ test('a window may be as small as it likes', () => {
         dressPicture({ smooth: true, glow, shafts, film: true, brightness: 1 });
         assert.doesNotThrow(() => drawPicture({ clouds: [], rush: 0, crisp: 0 }), `${width} x ${height}, glow ${glow}, shafts ${shafts}`);
       }
+});
+
+test('the gas knows where a black hole hides it, and that there is none in the next sky', () => {
+  const { uHole } = pictureMaterials[0].uniforms;
+  resizePictures({ width: 64, height: 36, outWidth: 64, outHeight: 36, samples: 4, gasScale: 0.4, steps: 20 });
+  drawPicture({ clouds: [], blackHole: { position: new Vector3(1, 2, 3), radius: 4 }, rush: 0, crisp: 0 });
+  assert.deepEqual(uHole.value.toArray(), [1, 2, 3, 4]);
+  drawPicture({ clouds: [], blackHole: null, rush: 0, crisp: 0 });
+  assert.equal(uHole.value.w, 0);
 });
 
 test('a surface that is given up half painted leaves nothing on the graphics card', () => {
