@@ -9,6 +9,7 @@ import { at, openWorld, R } from './card.mjs';
 const { camera } = await import('../src/render/stage.js');
 const { attend, begin, createGroup, createScene, lift, settle, updateGroup } = await import('../src/life/groups.js');
 const { chooseGoal } = await import('../src/life/groups/goals.js');
+const { createKin } = await import('../src/life/life/kin.js');
 const { createVoices } = await import('../src/life/life/voices.js');
 const { createShoals } = await import('../src/life/shoals.js');
 const { createGhost, spinBody } = await import('../src/life/steering.js');
@@ -318,4 +319,17 @@ test('a calf holds its breath in a sea, as everybody else does', () => {
   assert.deepEqual(blows, [], '40 units below the surface');
   young.onBreath(Object.assign(calf, { position: at(0, 0, 12) }));
   assert.deepEqual(blows, ['seen', 'heard']);
+});
+
+test('a calf that comes of age down in a sea makes no splash at its surface', () => {
+  const { scene, player, heard } = stage(pond);
+  scene.follow(DT, Object.assign(player, { position: at(0, 0, -60) }), null);
+  const groups = [];
+  const kin = createKin({ scene, groups, voices: { ring() {}, sound() {} }, lengthOf: ({ length }) => length });
+  kin.farewell(Object.assign(createGhost('humpback', { scale: 0.8 }), { position: at(9, 0, -60) }));
+  for (let i = 0; i < 30; i++) {
+    scene.follow(DT, player, null);
+    updateGroup(groups[0], DT, scene);
+  }
+  assert.deepEqual(heard, []);
 });

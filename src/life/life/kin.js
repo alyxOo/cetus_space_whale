@@ -3,7 +3,7 @@
 import { later } from '../../core/clock.js';
 import { abs, min, PI, round, TAU, v3 } from '../../core/math.js';
 import { growTo } from '../calf/growing.js';
-import { attend, createGroup, measure, merge } from '../groups.js';
+import { attend, createGroup, isUnder, measure, merge } from '../groups.js';
 import { waysOf } from './herds.js';
 import { turnHeads } from './reactions.js';
 
@@ -42,6 +42,7 @@ export function createKin({ scene, groups, voices, lengthOf }) {
       body.axes();
       velocity.set(0, 0, 0);
       member.turnedBy = halvesOf(body); // it may have rolled on its back beside you. From now on it gets up by itself
+      member.isUnder = isUnder(scene.world, body.position, scene.planet); // or it would dive in with a splash where it is already
     });
     group.centre.copy(poses[0].position);
     group.heading.copy(poses[0].heading);
