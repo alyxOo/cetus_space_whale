@@ -111,9 +111,10 @@ export function createSplash({ trip, player, effects }) {
     },
     /** rings that run over the water, and foam that stays for a while */
     stirSurface(body, strength) {
-      const { spec, girth, forward } = player();
+      const { spec, girth, forward, length } = player();
       const wide = between(FOAM, strength) * spec.view;
-      trip().world.marks.add(body, spot, { kind: 'foam', wide, strength: 0.35 + 0.65 * strength, along: forward });
+      const along = a.copy(forward).multiplyScalar(length * 0.3);
+      trip().world.marks.add(body, spot, { kind: 'foam', wide, strength: 0.35 + 0.65 * strength, along });
       const place = v3()
         .copy(spot)
         .addScaledVector(up, 0.12 * spec.view);

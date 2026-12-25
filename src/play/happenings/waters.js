@@ -70,7 +70,7 @@ export function createWaters({ trip, player, effects, audio, blowSoon }) {
     const fast = clamp(flight.speed / (60 * flight.brisk));
     if ((left.foam -= dt) < 0) {
       left.foam = SKIM.every;
-      const look = { wide: SKIM.foam * size * (0.6 + 0.6 * fast), strength: 0.3 + 0.4 * fast, along: forward };
+      const look = { wide: SKIM.foam * size * (0.5 + 0.5 * fast), strength: 0.3 + 0.4 * fast, along: torn(SKIM.every) };
       world.marks.add(body, spot, { kind: 'foam', ...look });
     }
     const lift = splash.speedFor(SKIM.high * size) * fast;
