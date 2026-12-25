@@ -5,7 +5,7 @@ import { clamp } from '../../core/math.js';
 /** the blast at the beginning. body: how deep it is, in Hz, bright: where the hiss goes, loud: how loud the two are */
 const BLASTS = {
   geyser: { body: [82, 34], hiss: [700, 5200], loud: [0.34, 0.3], seconds: 1.9 },
-  volcano: { body: [64, 22], hiss: [260, 900], loud: [0.62, 0.42], seconds: 3.2 },
+  volcano: { body: [64, 22], hiss: [260, 900], loud: [0.45, 0.32], seconds: 3.2 },
   sparks: { body: [130, 60], hiss: [2400, 7800], loud: [0.16, 0.1], seconds: 1.5 },
   whirl: { body: [70, 40], hiss: [240, 760], loud: [0.1, 0.16], seconds: 2.4 },
 };

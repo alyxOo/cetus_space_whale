@@ -50,14 +50,18 @@ ${SHELL ? ICE.code : ''}
   vec4 m=uSharpen>.999?textureCube(uSharp,P):uSharpen>.001?mix(textureCube(uBase,P),textureCube(uSharp,P),uSharpen):textureCube(uBase,P);
   vec2 s=m.gb*2.-1.;
   vec3 D=P*uFine*(1.+vRise),alb=vec3(.2),glow=vec3(0.),fine=vec3(0.);
-  float e=high(m.r),grit=.5+(VOL(D*11.).g-.5)*.62*mid,rough=.7,gloss=.2,shade=1.,wet=0.;
+  float e=high(m.r),grit=.5,rough=.7,gloss=.2,shade=1.,wet=0.;
+  bool isFloor=${SEA || SHELL ? SEABED.isFloor : 'false'}; // it paints itself, so none of this would be seen
+  if(!isFloor){
+    grit+=(VOL(D*11.).g-.5)*.62*mid;
 #ifdef SOLID_GROUND
-  grit+=(VOL(D*47.).g-.5)*.60*nearer+(VOL(D*190.).g-.5)*.60*close;
-  if(near>0.)fine+=slope(D*13.)*1.5*near;
-  if(nearer>0.)fine+=slope(D*41.)*1.5*nearer;
-  if(close>0.)fine+=slope(D*150.)*1.1*close;
+    if(near>0.)fine+=slope(D*13.)*1.5*near;
+    if(nearer>0.){grit+=(VOL(D*47.).g-.5)*.60*nearer;fine+=slope(D*41.)*1.5*nearer;}
+    if(close>0.){grit+=(VOL(D*190.).g-.5)*.60*close;fine+=slope(D*150.)*1.1*close;}
 #endif
-  {${colour}}
+  }
+  // a photograph is read everywhere, for it needs to know what lies beside each point
+  ${map ? '' : 'if(!isFloor)'}{${colour}}
 #if defined(SEA)||defined(SHELL)
   ${SEABED.code}
 #endif
@@ -96,8 +100,12 @@ ${SHELL ? ICE.code : ''}
     z=z*(1.-.25*here+.9*snow)+vec3(.40,.62,1.)*(cracks*.9+snow*.10)*(SUNLIGHT*nl*vec3(.05,.10,.17)*shade+ambient(N,L)*.9+uAir*(.03+.25*uHum));
   }
 #endif
-  float ragged=VOL(P*.9+.2).r*.65+VOL(P*3.1).g*.25+VOL(D*17.).g*.10,d=acos(clamp(dot(P,uDir),-1.,1.))/3.14159+(ragged-.5)*.34;
-  float front=uWake*1.36-.18,on=1.-smoothstep(front-.030,front+.004,d),edge=exp(-pow(abs(d-front)/.026,2.))*step(.002,uWake)*(1.-step(.999,uWake));
+  // the wave that wakes it. Before it comes and after it has gone there is nothing to work out
+  float on=step(.5,uWake),edge=0.;
+  if(uWake>0.&&uWake<1.){
+    float ragged=VOL(P*.9+.2).r*.65+VOL(P*3.1).g*.25+VOL(D*17.).g*.10,d=acos(clamp(dot(P,uDir),-1.,1.))/3.14159+(ragged-.5)*.34,front=uWake*1.36-.18;
+    on=1.-smoothstep(front-.030,front+.004,d);edge=exp(-pow(abs(d-front)/.026,2.))*step(.002,uWake)*(1.-step(.999,uWake));
+  }
   c=mix(z,c,on)+edge*(uAir*1.8+vec3(.5,.25,.5));
 #ifdef AIR
   if(uUnder<.5){

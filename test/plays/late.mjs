@@ -83,7 +83,7 @@ export default async ({ game, complete, check, log, options }) => {
             for (let i = 0; i < 12 && pilot.isPlaying; i++) swim(2, () => pilot.step(1 / 30));
           }
         } else {
-          const { at, radius = 500 } = phenomena.list[place];
+          const { position: at, radius = 500 } = phenomena.list[place];
           const beside = at.clone().add({ x: radius * 0.4, y: 0, z: radius * 0.4 });
           land(beside, at.clone().sub(beside).normalize());
           swim(8, () => ({ x: 0, y: 0, sing: true }));

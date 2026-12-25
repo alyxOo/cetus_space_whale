@@ -31,7 +31,9 @@ void main(){
   float wide=max(1.2,far*.004),here=vaultAt(P,open),near=1.-smoothstep(30.,190.,far),close=1.-smoothstep(5.,30.,far);
   vec2 s=vec2(vaultAt(normalize(P+side*wide/uR),open)-here,vaultAt(normalize(P+over*wide/uR),open)-here)/wide;
   // hollows that the water has melted into it, one beside the other
-  vec3 fine=slope(q*.031)*1.7*near+slope(q*.12)*.8*near+slope(q*.6)*.45*close;
+  vec3 fine=vec3(0.);
+  if(near>0.)fine+=slope(q*.031)*1.7*near+slope(q*.12)*.8*near;
+  if(close>0.)fine+=slope(q*.6)*.45*close;
   vec3 N=normalize(mat3(modelMatrix)*(-P+side*s.x+over*s.y-fine));
   vec4 m=painted(P,0.);
   float thick=max(lifted(m.r)*uR-here,.5),day=smoothstep(-.10,.30,dot(G,L)),crack=m.a;

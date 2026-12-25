@@ -6,6 +6,7 @@ import { clicks, BRIGHT } from '../synth.js';
 const RAIN = 3.2; // seconds for which drops fall after a leap
 const HUM = { shallow: 0.035, deep: 0.075 }; // how loud the dark is, right below the surface and far down
 const BY_SIZE = 0.35; // how much higher the splash of a small animal sounds
+const LOUD = 0.8; // of a splash with all its force
 
 /** Drops that fall back: every one of them a small, bright plop, many at first and then fewer and fewer */
 function paintRain(strip, random) {
@@ -52,7 +53,8 @@ export function createWater({ context, random, noise, gain, filter, swing, play,
       const at = context.currentTime;
       const power = clamp(strength, 0.12, 1);
       const high = size ** -BY_SIZE;
-      const slap = 0.42 * power;
+      const loud = (LOUD * power ** 0.8) / high ** 0.4;
+      const slap = 0.42 * loud;
       hiss({
         at,
         shape: [
@@ -69,8 +71,8 @@ export function createWater({ context, random, noise, gain, filter, swing, play,
       hiss({
         at: at + 0.05,
         shape: [
-          [0.09, 0.4 * power],
-          [0.45, 0.2 * power],
+          [0.09, 0.4 * loud],
+          [0.45, 0.2 * loud],
           [0.8 + 0.9 * power, 0],
         ],
         type: 'lowpass',
@@ -79,19 +81,20 @@ export function createWater({ context, random, noise, gain, filter, swing, play,
         to: wet,
         sweep: [[0.7, 210]],
       });
-      thud({ at, high: 105 * high, low: 33 * high, seconds: 0.5 + 0.6 * power, level: 0.55 * power, to: wet });
-      bubbles(at + 0.16, 4 + Math.round(12 * power), 1.5, 0.034 * (0.5 + 0.5 * power));
+      thud({ at, high: 105 * high, low: 33 * high, seconds: 0.5 + 0.6 * power, level: 0.55 * loud, to: wet });
+      bubbles(at + 0.16, 4 + Math.round(12 * power), 1.5, 0.025 * (0.5 + 0.5 * power));
     },
     /** out of the water. The ears come up into the open, and what was carried up with it falls back */
     breach(strength = 1, size = 1) {
       const at = context.currentTime;
       const power = clamp(strength, 0.12, 1);
       const high = size ** -BY_SIZE;
+      const loud = LOUD * power ** 0.8;
       hiss({
         at,
         shape: [
-          [0.07, 0.42 * power],
-          [0.4, 0.2 * power],
+          [0.07, 0.42 * loud],
+          [0.4, 0.2 * loud],
           [0.8 + 1.1 * power, 0],
         ],
         type: 'lowpass',
@@ -106,7 +109,7 @@ export function createWater({ context, random, noise, gain, filter, swing, play,
       hiss({
         at: at + 0.03,
         shape: [
-          [0.12, 0.2 * power],
+          [0.12, 0.2 * loud],
           [0.9 * power + 0.3, 0],
         ],
         pitch: 760 * high,
@@ -114,9 +117,9 @@ export function createWater({ context, random, noise, gain, filter, swing, play,
         to: wet,
         sweep: [[0.5, 1500 * high]],
       });
-      thud({ at, high: 85 * high, low: 38 * high, seconds: 0.45 + 0.3 * power, level: 0.34 * power, to: wet });
+      thud({ at, high: 85 * high, low: 38 * high, seconds: 0.45 + 0.3 * power, level: 0.34 * loud, to: wet });
       const rain = painted('rain', { seconds: RAIN, rate: BRIGHT, level: 0.12 }, (strip) => paintRain(strip, random));
-      play(rain, { at: at + 0.35 + 0.35 * power, speed: 0.85 * high ** 0.6 + 0.1, to: gain(0.5 * power, ...wet) });
+      play(rain, { at: at + 0.35 + 0.35 * power, speed: 0.85 * high ** 0.6 + 0.1, to: gain(0.5 * loud, ...wet) });
     },
     /** lightning struck somewhere in the clouds around you, and it rolls away. closeness: 1 right beside you, 0 as far as anybody sees in there */
     thunder(closeness) {

@@ -40,18 +40,24 @@ function createEcho({ gain, filter, panner, delay }, water, reverb) {
   return { echo, follow };
 }
 
+/** A soft limit for many sounds at once: what is louder than the threshold grows only a third as fast, and it lets go slowly, so nobody hears it breathe */
+const CROWD = { threshold: -14, knee: 0, ratio: 3, attack: 0.004, release: 0.5 };
+/** Browsers make up for a part of what a compressor may take, as the standard says, also for what it never touches. This takes it back, so soft sounds stay as they are */
+const MAKES_UP = 10 ** ((0.6 * CROWD.threshold * (1 - 1 / CROWD.ratio)) / 20);
+
 /**
  * A part of the sound that has a fader of its own: the music, the voices of the animals or everything else. Its ways lead through the water, clear
- * through your own body, into the reverb and into the echo, and the fader is on all of them
+ * through your own body, into the reverb and into the echo, and the fader is on all of them. enter(fader): what stands before the fader
  * @template {string} Way
  * @param {{ context: BaseAudioContext, gain: (value: number, target: AudioNode) => GainNode }} tools
  * @param {Record<Way, AudioNode>} ways
+ * @param {(fader: GainNode) => AudioNode} [enter]
  */
-function createPart({ context, gain }, ways) {
-  const faders = /** @type {Record<Way, GainNode>} */ ({});
-  for (const way of /** @type {Way[]} */ (Object.keys(ways))) faders[way] = gain(1, ways[way]);
-  const all = /** @type {GainNode[]} */ (Object.values(faders));
-  return Object.assign(faders, {
+function createPart({ context, gain }, ways, enter = (fader) => fader) {
+  const names = /** @type {Way[]} */ (Object.keys(ways));
+  const all = names.map((way) => gain(1, ways[way]));
+  const doors = /** @type {Record<Way, AudioNode>} */ (Object.fromEntries(names.map((way, i) => [way, enter(all[i])])));
+  return Object.assign(doors, {
     /** value: 0 silent, 1 as loud as it should be */
     fade: (value, seconds) => all.forEach((fader) => fader.gain.setTargetAtTime(value, context.currentTime, seconds / 3)),
   });
@@ -84,7 +90,7 @@ export function createEngine(context, { light = false } = {}) {
   const out = {
     music: createPart(desk, { water: gain(0.5, aside), reverb, echo }),
     voices: createPart(desk, { water, clear, reverb, echo }),
-    effects: createPart(desk, { water, clear, reverb, echo }),
+    effects: createPart(desk, { water, clear, reverb, echo }, (fader) => press(context, CROWD, gain(MAKES_UP, fader))),
   };
 
   let presence = 0; // how strongly an animal is speaking right now, 0..1

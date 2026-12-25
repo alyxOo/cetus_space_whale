@@ -27,8 +27,8 @@ export function createSwimming({ context, gain, filter, panner, play, whileAsked
       hiss({
         at,
         shape: [
-          [0.01, 0.42 * power],
-          [seconds * 0.3, 0.14 * power],
+          [0.01, 0.31 * power],
+          [seconds * 0.3, 0.1 * power],
           [seconds, 0],
         ],
         type: 'lowpass',
@@ -37,8 +37,8 @@ export function createSwimming({ context, gain, filter, panner, play, whileAsked
         to,
         sweep: [[0.5, up ? 7000 : 340]],
       });
-      thud({ at, high: 95, low: 31, seconds: 1, level: 0.52 * power, to });
-      if (up) bubbles(at + 0.2, 8, 0.9, 0.04 * min(1, power / FOAMS), to);
+      thud({ at, high: 95, low: 31, seconds: 1, level: 0.38 * power, to });
+      if (up) bubbles(at + 0.2, 8, 0.9, 0.03 * min(1, power / FOAMS), to);
     },
     roll() {
       hiss({
