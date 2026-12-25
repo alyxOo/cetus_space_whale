@@ -79,6 +79,10 @@ export function createGames({ world, flight, ways, taps }) {
       }
       return false;
     },
+    /** Somebody who steered has let go below the ice of a world. Now it looks for the hole, or breaks out, as at the end of a game */
+    surface(body) {
+      game = { name: 'ram', body, phase: 'back', since: 0, seconds: 0, dt: 0, stays: 0, tries: 0 };
+    },
     /** the stick for the one that is going on, or null when it has just ended */
     step(dt) {
       game.dt = dt;

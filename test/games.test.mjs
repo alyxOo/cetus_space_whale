@@ -149,6 +149,32 @@ test('whoever rams the ice breaks it with the first blow, swims about below it a
   }
 });
 
+test('whoever is left alone below the ice gets out again, through the hole or through a new one', async () => {
+  for (const hasHole of [true, false])
+    for (const species of ['humpback', 'dolphin', 'bluewhale']) {
+      const pond = await openWorld('ice', () => -140);
+      const sounds = [];
+      let grounds = null;
+      const one = swimmer(pond, species, at(0, -90, -95), at(0, 200, -95), { touch: (touch) => grounds.on.touch(touch) });
+      grounds = groundsFor(pond, () => one, sounds);
+      const { flight, animal } = one;
+      if (hasHole) pond.body.ice.open(at(0, 40), Math.max(animal.length * 1.4, 14));
+      const ways = createWays({ world: pond.world, flight, rocks: null, swarms: null });
+      const games = createGames({ world: pond.world, flight, ways, taps: [] });
+      await pond.update(eye.copy(animal.position));
+      flight.look();
+      games.surface(pond.body);
+      for (let stick = {}; stick && one.clock.t < 60;) {
+        stick = games.step(DT);
+        if (stick) one.steer(stick);
+        grounds.update(DT);
+        await pond.update(eye.copy(animal.position).addScaledVector(animal.forward, -22 * SPECIES[species].view));
+      }
+      const name = `${species}, ${hasHole ? 'a hole' : 'no hole'}: at ${(animal.position.length() - R).toFixed(0)} after ${one.clock.t.toFixed(0)} s`;
+      assert.ok(!flight.sea && animal.position.length() - R > 0, name);
+    }
+});
+
 test('whoever rubs lies on the ground with its back for some seconds and gets up again, everybody who likes that', async () => {
   const dunes = await openWorld('dunes', (x, y) => 14 + 8 * Math.sin(x / 60) * Math.cos(y / 80));
   for (const species of Object.keys(TEMPER).filter((id) => TEMPER[id].games.rub)) {
