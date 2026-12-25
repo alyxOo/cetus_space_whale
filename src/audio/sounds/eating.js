@@ -63,12 +63,12 @@ export function createEating(engine, { wet, ping, bubbles }, painted) {
       const at = context.currentTime;
       const size = MOUTH[species];
       const seconds = 0.7 + size * 0.8;
-      thud({ at: at + 0.05, high: 120 / size ** 0.4, low: 30 / size ** 0.3, seconds: seconds * 1.1, level: 0.52, to: wet });
+      thud({ at: at + 0.05, high: 120 / size ** 0.4, low: 30 / size ** 0.3, seconds: seconds * 1.1, level: 0.24, to: wet });
       hiss({
         at,
         shape: [
-          [0.12, 0.24],
-          [seconds * 0.5, 0.3],
+          [0.12, 0.13],
+          [seconds * 0.5, 0.16],
           [seconds, 0],
         ],
         type: 'lowpass',
@@ -83,14 +83,14 @@ export function createEating(engine, { wet, ping, bubbles }, painted) {
       hiss({
         at: at + 0.1,
         shape: [
-          [seconds * 0.3, 0.09],
+          [seconds * 0.3, 0.06],
           [seconds * 1.2, 0],
         ],
         pitch: 2600,
         q: 0.6,
         to: wet,
       });
-      bubbles(at + seconds * 0.5, 9, seconds * 0.8, 0.05);
+      bubbles(at + seconds * 0.5, 9, seconds * 0.8, 0.032);
     },
     /** water pressed out through the baleen, then the last drops */
     strain(species = 'humpback') {

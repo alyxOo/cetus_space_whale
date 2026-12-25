@@ -275,7 +275,9 @@ test('the world turns, and the food in its sea goes along: no hill grows through
     assert.equal(swarm.born, born, 'still the same swarm');
     assert.ok(Math.abs(overFloor(swarm) - high) < 4, `${high.toFixed(0)} units over the floor, and then ${overFloor(swarm).toFixed(0)}`);
   }
-  // those that are seen one by one drift along, nobody has to swim after its swarm
+  // those that are seen one by one drift along, nobody has to swim after its swarm. By now it may have drifted out of sight, so the eye goes where it is
+  eye.copy(center);
+  await live(4);
   const { n, mx, my, mz } = swarms.singlesOf('krill').wild.crowd;
   assert.ok(n > 100, `only ${n} are seen one by one`);
   let pace = 0;
