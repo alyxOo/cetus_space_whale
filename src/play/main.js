@@ -257,7 +257,7 @@ async function rebuild() {
     g.view.jump();
     settle();
     menus.show('pause');
-  } else menus.show('title');
+  } else for (const name of ['title', 'settings']) menus.show(name); // so that the way back is the same as before
   menus.show('graphics');
 }
 function fullscreen() {
