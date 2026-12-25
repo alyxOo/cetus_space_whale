@@ -184,7 +184,7 @@ export const swimming = {
     awake: (world) => `${world} is awake`,
     /** what has changed for you there: its sea, its clouds or its ice are frozen hard as long as it sleeps */
     thawed: {
-      sea: 'Everything has thawed. You can dive in now',
+      sea: 'The waters have thawed. You can dive in now',
       gas: 'The clouds let you in now',
       ice: 'The ice can be broken now, and there is a sea below',
     },
