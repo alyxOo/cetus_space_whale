@@ -6,28 +6,31 @@ import { unpack } from '../../src/play/savefile.js';
 
 export default async ({ page, options, game, run, shot, log }) => {
   const width = page.viewportSize().width;
-  const picture = async (name, screen) => {
-    await page.locator(`${screen} .below`).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const picture = async (name) => {
     await page.waitForTimeout(300);
     await shot(`${name}-${width}`);
   };
   const press = (target) => (options.touch ? target.tap() : target.click());
   const wait = (test, value) => page.waitForFunction(test, value, { timeout: 240000 });
-  const row = (screen) => {
-    const group = page.locator(screen).getByRole('radiogroup', { name: 'Save file' });
-    return {
-      automatic: group.getByRole('radio', { name: 'Automatic' }),
-      off: group.getByRole('radio', { name: 'Off' }),
-      now: page.locator(screen).getByRole('button', { name: 'Download now' }),
-      load: page.locator(screen).getByRole('button', { name: 'Load a file' }),
-      note: page.locator(screen + ' .below p'),
-      text: page.locator(screen + ' textarea'),
-    };
+  const box = page.locator('#settingsPage');
+  const group = box.getByRole('radiogroup', { name: 'Save file' });
+  const row = {
+    automatic: group.getByRole('radio', { name: 'Automatic' }),
+    off: group.getByRole('radio', { name: 'Off' }),
+    load: box.getByRole('button', { name: 'Load a file' }),
+    text: box.locator('textarea'),
   };
+  /** the page about the save file, from the title or from a pause, and back again */
+  const openRow = async (screen) => {
+    await press(page.locator(`${screen} [data-show="settings"]`));
+    await press(page.locator('#settingsTabs [data-tab="file"]'));
+  };
+  const goBack = () => press(page.locator('#settings [data-back]'));
   const isOn = async (radio) => (await radio.getAttribute('aria-checked')) === 'true';
-  const says = async (screen, start) => {
-    await wait(([s, start]) => document.querySelector(s + ' .below p').textContent.startsWith(start), [screen, start]);
-    log('  the row says:', await row(screen).note.textContent());
+  /** what has happened to the file stands in its row, and on the title and in the pause in a line of its own */
+  const says = async (start, where = '#settingsPage .below p') => {
+    await wait(([where, start]) => document.querySelector(where).textContent.startsWith(start), [where, start]);
+    log('  it says:', await page.locator(where).textContent());
   };
   const wake = (id) => game((id) => window.game.parts.rules.wakeUp(window.game.parts.world.bodies.find((b) => b.id === id)), id);
   /** which worlds are awake in the state and which ones look it */
@@ -55,13 +58,13 @@ export default async ({ page, options, game, run, shot, log }) => {
   page.setDefaultTimeout(120000);
   await game(() => window.game.hold(true));
 
-  await press(page.locator('#title [data-show="settings"]'));
-  await picture('1-settings', '#settings');
-  await press(row('#settings').automatic);
-  await says('#settings', 'When you pause');
-  assert.ok(await isOn(row('#settings').automatic));
+  await openRow('#title');
+  await picture('1-settings');
+  await press(row.automatic);
+  await says('When you pause');
+  assert.ok(await isOn(row.automatic));
   assert.equal(files.length, 0, 'there is nothing to keep yet');
-  await press(page.locator('#settings [data-back]'));
+  await goBack();
 
   log('swim, and wake two worlds');
   await start(page.locator('#start'));
@@ -77,8 +80,8 @@ export default async ({ page, options, game, run, shot, log }) => {
   await settled();
   assert.equal(files.length, 1, 'the pause brings a file');
   assert.equal(files[0].suggestedFilename(), 'cetus-space-whale-save.json');
-  await says('#pause', 'Saved to your downloads');
-  await picture('2-pause', '#pause');
+  await says('Saved to your downloads', '#pauseLine');
+  await picture('2-pause');
   if (options.look) return;
   const path = await files[0].path();
   const text = fs.readFileSync(path, 'utf8');
@@ -97,17 +100,17 @@ export default async ({ page, options, game, run, shot, log }) => {
   assert.deepEqual(await awake(), { state: [], bodies: [] });
 
   log('and the file brings it back');
-  await press(page.locator('#title [data-show="settings"]'));
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), press(row('#settings').load)]);
+  await openRow('#title');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), press(row.load)]);
   await chooser.setFiles(path);
-  await says('#settings', 'Loaded: 2 worlds awake, 1 friend');
-  await picture('3-loaded', '#settings');
-  await press(page.locator('#settings [data-back]'));
+  await says('Loaded: 2 worlds awake, 1 friend');
+  await picture('3-loaded');
+  await goBack();
   assert.equal(await page.textContent('#start'), 'Keep swimming');
   assert.match(await page.textContent('#titleLine'), /^2 of \d+ worlds awake$/);
   await shot(`4-title-${width}`);
   await press(page.locator('#title [data-show="logbook"]'));
-  assert.match(await page.locator('#logbookTabs span').first().textContent(), /^[2-9] of/);
+  assert.match(await page.locator('#logbookTabs small').first().textContent(), /^[2-9] of/);
   assert.equal(await page.locator('#entries .bright').count(), 2);
   await press(page.locator('#logbook [data-back]'));
   await start(page.locator('#start'));
@@ -130,9 +133,11 @@ export default async ({ page, options, game, run, shot, log }) => {
     });
   });
   const written = async () => (await game(() => window.written)).map(({ at, text }) => ({ at, ...unpack(text).entries['voyage-cetus'] }));
-  await press(row('#pause').automatic);
-  await says('#pause', 'Your progress is always in cetus-space-whale-save.json');
+  await openRow('#pause');
+  await press(row.automatic);
+  await says('Your progress is always in cetus-space-whale-save.json');
   assert.equal((await written()).length, 1, 'at once');
+  await goBack();
   await start(page.locator('#pause [data-do="resume"]'));
   await wake('mira');
   await settled();
@@ -150,37 +155,37 @@ export default async ({ page, options, game, run, shot, log }) => {
 
   log('nothing works');
   await pause();
-  await press(row('#pause').off);
+  await openRow('#pause');
+  await press(row.off);
   await game(() => {
     delete window.showSaveFilePicker;
     URL.createObjectURL = () => {
       throw new TypeError('not in this browser');
     };
   });
-  await press(row('#pause').automatic);
-  await says('#pause', 'When you pause'); // the last file has everything, so nothing is tried yet
+  await press(row.automatic);
+  await says('When you pause'); // the last file has everything, so nothing is tried yet
+  await goBack();
   await start(page.locator('#pause [data-do="resume"]'));
   await wake('batenKaitos');
   await pause();
-  await says('#pause', 'Files cannot be saved here');
-  assert.ok(await isOn(row('#pause').off));
-  assert.deepEqual(unpack(await row('#pause').text.inputValue()).entries['voyage-cetus'].awake, [
-    'diphda',
-    'tauCeti',
-    'mira',
-    'batenKaitos',
-  ]);
-  await picture('6-text', '#pause');
+  await says('Files cannot be saved here', '#pauseLine');
+  await openRow('#pause');
+  await says('Files cannot be saved here');
+  assert.ok(await isOn(row.off));
+  assert.deepEqual(unpack(await row.text.inputValue()).entries['voyage-cetus'].awake, ['diphda', 'tauCeti', 'mira', 'batenKaitos']);
+  await picture('6-text');
+  await goBack();
   await start(page.locator('#pause [data-do="resume"]'));
 
   log('a file from elsewhere, loaded in a pause');
   await pause();
+  await openRow('#pause');
   const more = structuredClone(entries);
   more['voyage-cetus'].awake = ['menkar'];
-  await row('#pause').text.fill(
-    JSON.stringify({ format: 'cetus-space-whale-save', version: 1, date: new Date().toISOString(), entries: more }),
-  );
-  await says('#pause', 'Loaded: 1 world awake, 1 friend');
+  await row.text.fill(JSON.stringify({ format: 'cetus-space-whale-save', version: 1, date: new Date().toISOString(), entries: more }));
+  await says('Loaded: 1 world awake, 1 friend');
+  await goBack();
   await start(page.locator('#pause [data-do="resume"]'));
   const everyone = ['batenKaitos', 'diphda', 'menkar', 'mira', 'tauCeti'];
   assert.deepEqual(await awake(), { state: everyone, bodies: everyone });

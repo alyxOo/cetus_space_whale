@@ -1,118 +1,113 @@
-/* Settings, graphics, pause, credits, the finale and questions */
+/* The rows on the pages of the settings, and the table of the keys */
 
-/* ---- settings and controls ---- */
-.settings {
-  margin-bottom: 30px;
-}
 .setting {
   display: flex;
   flex-wrap: wrap;
   gap: 0 16px;
   align-items: center;
   justify-content: space-between;
-  min-height: 54px;
+  min-height: 56px;
+  padding: 5px 0;
   border-bottom: 1px solid var(--line);
 }
-.setting div {
-  display: flex;
-  margin-left: auto;
-}
-.setting button {
-  min-height: 46px;
-  padding: 0 15px;
-  color: var(--mist);
-  white-space: nowrap;
-}
-.setting button:hover {
-  color: var(--ice);
-}
-.setting button[aria-checked='true'] {
+.setting > span {
   font-weight: 700;
-  color: var(--ice);
-  background: linear-gradient(90deg, var(--sun), var(--coral), var(--magenta)) 50% calc(100% - 8px) / calc(100% - 26px) 3px no-repeat;
 }
-/* the save file has a sentence and buttons below its switch */
-.setting .below {
+.note {
   flex: 1 0 100%;
-  flex-wrap: wrap;
-  gap: 0 16px;
-  align-items: center;
-  padding-bottom: 6px;
-}
-.below p {
-  flex: 1 1 17em;
+  padding-bottom: 4px;
   font-size: 15px;
   line-height: 1.4;
   color: var(--mist);
 }
-.below textarea {
-  flex: 1 0 100%;
-  margin-top: 8px;
-  padding: 8px 12px;
-  font-size: 16px; /* with less an iPhone zooms in */
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-  resize: none;
-  background: rgb(11 4 36 / 0.7);
-  box-shadow: inset 0 0 0 1.5px rgb(63 233 255 / 0.6);
-  -webkit-user-select: text;
-  user-select: text;
-}
-.controls {
-  width: 100%;
-  margin-top: 8px;
-  border-collapse: collapse;
-  font-size: 16px;
-}
-.controls th,
-.controls td {
-  padding: 8px 0;
-  vertical-align: baseline;
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-}
-.controls th {
-  width: 44%;
-  padding-right: 14px;
-  font-weight: 700;
-}
-.controls td {
-  color: var(--mist);
-}
 
-/* a row that leads to another screen */
-.setting .leads {
+/* ---- on or off ---- */
+.switch {
   position: relative;
-  margin-left: auto;
-  padding-right: 34px;
-  font-weight: 700;
-  color: var(--ice);
+  flex: none;
+  width: 66px;
+  height: 46px;
+  margin-right: 4px;
 }
-.setting .leads::after {
+.switch::before,
+.switch::after {
   content: '';
   position: absolute;
   top: 50%;
-  right: 17px;
-  width: 8px;
-  height: 8px;
-  margin-top: -5px;
-  border: solid var(--teal);
-  border-width: 2.5px 2.5px 0 0;
-  transform: rotate(45deg);
+  height: 26px;
+  margin-top: -13px;
+  transform: skewX(var(--lean));
+}
+.switch::before {
+  inset-inline: 4px;
+  background: rgb(207 192 245 / 0.16);
+  box-shadow: inset 0 0 0 1.5px rgb(207 192 245 / 0.4);
+}
+.switch::after {
+  left: 8px;
+  width: 23px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--mist);
+  transition: translate 0.18s ease-out;
+}
+.switch[aria-checked='true']::before {
+  background: var(--sunset);
+  box-shadow: none;
+}
+.switch[aria-checked='true']::after {
+  background: #fff;
+  translate: 27px 0;
+}
+.switch:hover::after {
+  background: var(--ice);
 }
 
-/* a row with a fader */
-.setting.fader {
-  padding: 6px 0;
+/* ---- a few values to choose from ---- */
+.choices {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+  padding-right: 4px;
+}
+.choices button {
+  flex: none;
+  min-height: 46px;
+  padding: 0;
+}
+.choices span {
+  display: block;
+  padding: 5px 13px;
+  font-size: 16px;
+  color: var(--mist);
+  white-space: nowrap;
+  background: rgb(207 192 245 / 0.1);
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); /* it leans, but its word does not */
+}
+.choices button:hover span {
+  color: var(--ice);
+  background: rgb(63 233 255 / 0.22);
+}
+.choices button[aria-checked='true'] span {
+  font-weight: 700;
+  color: #23063f;
+  background: var(--sunset);
+}
+
+/* ---- a fader ---- */
+.fader > span {
+  flex: 0 0 104px;
 }
 .fader div {
-  flex: 0 1 290px;
+  display: flex;
+  flex: 1 1 260px;
   gap: 14px;
   align-items: center;
 }
 .fader output {
   flex: 0 0 3.2em;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .fader input {
@@ -149,206 +144,97 @@
   border-radius: 0;
   transform: skewX(var(--lean));
 }
-.fader p {
-  font-size: 15px;
+
+/* ---- rows that are out of the way ---- */
+.fold summary {
+  position: relative;
+  min-height: 56px;
+  padding: 14px 40px 10px 0;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold summary::after {
+  content: '';
+  position: absolute;
+  top: 19px;
+  right: 14px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--teal);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+  transition: rotate 0.2s;
+}
+.fold[open] summary::after {
+  top: 25px;
+  rotate: 180deg;
+}
+.fold summary:hover {
+  color: var(--teal);
+}
+
+/* ---- the save file ---- */
+.below {
+  flex: 1 0 100%;
+  padding-bottom: 8px;
+}
+.below p {
+  margin: 4px 0 14px;
+  color: var(--mist);
+}
+.below .row {
+  padding-left: 5px;
+}
+.below textarea {
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  font-size: 16px; /* with less an iPhone zooms in */
   line-height: 1.4;
+  overflow-wrap: anywhere;
+  resize: none;
+  background: rgb(11 4 36 / 0.7);
+  box-shadow: inset 0 0 0 1.5px rgb(63 233 255 / 0.6);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---- keys ---- */
+.controls {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.controls th,
+.controls td {
+  padding: 9px 0;
+  vertical-align: baseline;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.controls th {
+  width: 43%;
+  padding-right: 14px;
+  font-weight: 700;
+}
+.controls td {
   color: var(--mist);
 }
 
-/* ---- volume and graphics: beside the picture, so that you see what you change ---- */
-.beside {
-  right: auto;
-  width: min(620px, 62vw);
-  background: linear-gradient(90deg, rgb(12 4 38 / 0.94), rgb(20 7 56 / 0.86) 74%, rgb(20 7 56 / 0));
-}
-.beside .inner {
-  padding-right: 74px;
-}
-.beside header {
-  margin: 0 -74px 12px calc(-4px - var(--left));
-  padding-right: 0;
-  padding-left: calc(var(--left) + 4px);
-  background: linear-gradient(rgb(12 4 38) 70%, rgb(12 4 38 / 0));
-  mask: linear-gradient(90deg, #000 74%, transparent);
-}
-.beside .setting {
-  min-height: 50px;
-}
-.beside .setting button {
-  padding: 0 11px;
-}
-.beside .below {
-  margin-top: -6px;
-  padding-bottom: 10px;
-}
-#tasteRows {
-  margin-top: 34px;
-}
-/* on a phone it stands below the picture */
-@media (max-width: 700px) {
-  .beside {
-    top: 34%;
-    right: 0;
-    width: auto;
-    background: linear-gradient(rgb(12 4 38 / 0.9), rgb(24 8 66 / 0.94) 30%);
-  }
-  .beside .inner {
-    padding-right: calc(var(--right) + 4px);
-  }
-  .beside header {
-    margin-right: calc(-4px - var(--right));
-    padding-top: 6px;
-    background: linear-gradient(rgb(12 4 38 / 0.96) 80%, rgb(12 4 38 / 0));
-    mask: none;
-  }
-  .beside .setting button {
-    padding: 0 9px;
-  }
-}
-@media (max-width: 360px) {
-  .beside .setting button {
-    padding: 0 6px;
-  }
-}
+/* ---- pictures a second ---- */
 #rate {
   position: fixed;
   z-index: 5;
   top: calc(var(--top) + 52px);
-  left: var(--left);
+  right: calc(var(--right) + 4px);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--teal);
   text-shadow: var(--rim);
   pointer-events: none;
-}
-
-/* ---- pause ---- */
-.columns {
-  display: grid;
-  grid-template-columns: minmax(260px, 340px) 1fr;
-  gap: 60px;
-  align-items: start;
-}
-.ways {
-  display: grid;
-  gap: 2px;
-}
-.ways .go {
-  margin: 0 6px 14px;
-}
-.ways button:not(.go) {
-  width: 100%;
-  min-height: 50px;
-  padding: 0 14px;
-  font-size: 18px;
-  font-weight: 700;
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-}
-.ways button:not(.go):hover {
-  background: rgb(63 233 255 / 0.1);
-}
-
-/* ---- credits ---- */
-#creditList {
-  margin: 20px 0;
-}
-#creditList div {
-  padding: 11px 0;
-  border-top: 1px solid var(--line);
-}
-#creditList dt {
-  font-weight: 700;
-}
-#creditList dd {
-  color: var(--mist);
-}
-
-/* ---- finale, question, lost ---- */
-#finale {
-  display: grid;
-  align-items: end;
-  overflow: auto;
-  pointer-events: none;
-  background: linear-gradient(rgb(11 4 36 / 0) 38%, rgb(11 4 36 / 0.86) 78%);
-}
-#finale .foot {
-  display: grid;
-  gap: 12px;
-  justify-items: center;
-  padding: var(--top) var(--right) calc(var(--bottom) + 2vh) var(--left);
-  text-align: center;
-  text-shadow: var(--rim);
-  pointer-events: auto;
-}
-#finale h2 {
-  font:
-    400 clamp(46px, 7.5vw, 92px) / 1.15 'Mr Dafoe',
-    'Brush Script MT',
-    cursive;
-  color: #ffe9f6;
-  text-shadow:
-    0 0 3px #ff4fa6,
-    0 0 14px var(--magenta),
-    0 0 40px var(--magenta),
-    0 3px 0 #7c0f58;
-}
-#finale p {
-  max-width: 46ch;
-  text-wrap: balance;
-}
-#finaleStats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 38px;
-  justify-content: center;
-}
-#finaleStats div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-#finaleStats dt {
-  font-size: 15px;
-  color: var(--mist);
-}
-#finaleStats dd {
-  font-size: 25px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-#finale .row {
-  justify-content: center;
-  margin-top: 6px;
-}
-#lost,
-#question {
-  display: grid;
-  align-content: safe center;
-}
-#lost {
-  background: #05020f radial-gradient(110vmax 60vmax at 50% 118%, #ff7a48 0, #c22c80 18%, #5a1470 38%, #170a3c 62%, #05020f 88%);
-}
-#lost .inner,
-#question .inner {
-  display: grid;
-  gap: 18px;
-  justify-items: start;
-  padding-top: var(--top);
-}
-#question h2 {
-  font-size: clamp(22px, 3.4vw, 30px);
-  font-weight: 700;
-  font-style: normal;
-  line-height: 1.3;
-  text-wrap: balance;
-}
-#question .row,
-#lost .go {
-  margin-left: 6px;
-}
-@media (max-width: 760px) {
-  .fader div {
-    flex: 1 0 100%;
-  }
 }

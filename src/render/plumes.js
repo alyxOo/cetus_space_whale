@@ -111,7 +111,7 @@ void plumes(vec3 rd,float far,float j,inout vec3 C,inout float T){
       vec3 p=o+rd*t,s=vec3(dot(p,ex),dot(p,up),dot(p,ez));float d=plumeAt(i,s,kind,wide,own,1.)*smoothstep(0.,.05,t);
       if(d>.004){
         float al=1.-exp(-d*dt*thick),sh=kind>2.5?1.:exp(-plumeAt(i,s+l*.055,kind,wide,own,0.)*1.5-plumeAt(i,s+l*.15,kind,wide,own,0.)*1.1),up1=exp(-max(s.y,0.)*(kind>3.5?2.2:kind>.5&&kind<1.5?4.2:7.5))*risen(i,s.y*.5);
-        vec3 e=ink*(SUNLIGHT*day*sh*fw*.62+vec3(.13,.15,.24)*(.28+.72*day)*(.65+.35*s.y))+glowing*up1*(kind>3.5?5.5:kind>.5&&kind<1.5?2.4*(1.3-d):.75);
+        vec3 e=ink*(SUNLIGHT*day*sh*fw*.62+vec3(.13,.15,.24)*(.28+.72*day)*(.65+.35*s.y))+glowing*up1*(kind>3.5?5.5:kind>.5&&kind<1.5?2.4*(1.3-d):mix(1.9,.8,day)*(1.35-d));
         C+=T*al*e;T*=1.-al;if(T<.03)break;
       }
       t+=dt;

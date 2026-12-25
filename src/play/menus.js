@@ -5,9 +5,9 @@ import { texts } from '../data/texts.js';
 import { createAnimals } from './menus/animals.js';
 import { drawCredits, drawFinale } from './menus/ending.js';
 import { createFocus } from './menus/focus.js';
-import { createGraphics } from './menus/graphics.js';
 import { createLoading } from './menus/loading.js';
-import { createLogbook } from './menus/logbook.js';
+import { countFound, createLogbook } from './menus/logbook.js';
+import { createPause } from './menus/pause.js';
 import { createProgress } from './menus/progress.js';
 import { createQuestion } from './menus/question.js';
 import { createSaveTools } from './menus/savetools.js';
@@ -15,7 +15,6 @@ import { createScreens } from './menus/screens.js';
 import { createSettings } from './menus/settings.js';
 import { VOYAGE_IDS } from './menus/skies.js';
 import { createTitle } from './menus/title.js';
-import { createVolume } from './menus/volume.js';
 import { anySky, createVoyages } from './menus/voyages.js';
 import { allOf, at, fillTexts } from './page/elements.js';
 import { here } from './page/voyage.js';
@@ -47,7 +46,8 @@ function whyLost() {
  * @property {(part: string) => void} tryVolume lets you hear something of this part
  * @property {(isOpen: boolean) => void} listen the volumes have come on the screen or gone from it
  * @property {(species: string) => void} swimAs also on the title
- * @property {() => void} fullscreen
+ * @property {() => void} fullscreen turns it on, or off again
+ * @property {(place: { x?: number, y?: number } | null) => void} makeRoom where the animal should be in the picture, see camera/room.js
  * @property {(on: boolean) => void} setAuto
  * @property {() => void} restored a loaded save file has brought more, so wake its worlds
  * @property {(id: string) => void} [setCourse] offers "Swim there" in the logbook
@@ -73,9 +73,7 @@ export function createMenus(handlers) {
       animals: () => animals.draw(),
       logbook: () => logbook.draw(),
       settings: () => settings.draw(),
-      volume: () => volume.draw(),
-      graphics: () => graphics.draw(),
-      pause: drawPause,
+      pause: () => pause.draw(),
       finale: drawFinale,
       lost: () => (at('lostText').textContent = whyLost()),
     },
@@ -83,8 +81,9 @@ export function createMenus(handlers) {
       if (next === 'title') here.position = null;
       saving.hush();
     },
+    makeRoom: handlers.makeRoom,
     onOpen(name, { isFirst, isBack }) {
-      listen(name === 'volume');
+      if (name !== 'settings') listen(false);
       if (isFirst) saving.begin();
       else if (!isBack && ['pause', 'title', 'finale'].includes(name)) saving.moment();
     },
@@ -101,14 +100,18 @@ export function createMenus(handlers) {
     handlers.change(key, value);
     refresh();
   };
-  const title = createTitle({ choice, progress, screens, start, change, news: () => saving.news });
+  const news = () => saving.news;
+  const title = createTitle({ choice, progress, screens, start, change, fullscreen: handlers.fullscreen, news });
+  const pause = createPause({ progress, news, found: countFound });
   const voyages = createVoyages({ choice, progress, screens, ask: question.ask, start });
   const animals = createAnimals({ choice, screens, swimAs: handlers.swimAs, isPlaying: () => screens.cameFrom('pause') });
   const logbook = createLogbook({ screens, setCourse: handlers.setCourse && setCourse, resume });
-  const saveTools = createSaveTools({ saving, screens, ask: question.ask });
-  const settings = createSettings({ handlers, screens, saveRow: saveTools.row, refresh });
-  const volume = createVolume(handlers);
-  const graphics = createGraphics({ change });
+  const saveTools = createSaveTools({ saving, screens, ask: question.ask, see: () => screens.open === 'settings' && turnTo('file') });
+  const settings = createSettings({ handlers: { ...handlers, listen }, change, saveRow: saveTools.row });
+  function turnTo(tab) {
+    settings.turnTo(tab);
+    refresh();
+  }
 
   /** every button that sets you swimming ends here or in resume() */
   function start(wish) {
@@ -142,18 +145,19 @@ export function createMenus(handlers) {
     handlers.restored();
     screens.redraw();
   }
-  function drawPause() {
-    at('pauseWhere').textContent = [progress.nameOf(state.voyage, state.seed), progress.lineNow()].filter(Boolean).join(', ');
-    settings.draw();
-  }
   function refresh() {
     document.body.classList.toggle('calm', prefs.calm);
     title.drawSound();
-    if (['title', 'settings', 'volume', 'graphics', 'pause'].includes(screens.open)) screens.redraw();
+    if (['title', 'settings', 'pause'].includes(screens.open)) screens.redraw();
   }
 
   const actions = {
     resume,
+    /** the autopilot takes over, or gives back the helm */
+    other() {
+      handlers.setAuto(!state.auto);
+      resume();
+    },
     restart: () => question.ask(texts.voyages[state.voyage].startOver, { yes: handlers.restart, no: null }),
     leave: handlers.leave,
     reload: () => location.reload(),
@@ -172,8 +176,17 @@ export function createMenus(handlers) {
     get choice() {
       return { ...choice };
     },
-    /** names: loading, title, voyages, animals, logbook, settings, volume, graphics, credits, pause, finale, lost */
+    /** the volumes are on the screen, so there has to be something to hear */
+    get isListening() {
+      return isListening;
+    },
+    /** names: loading, title, voyages, animals, logbook, settings, credits, pause, finale, lost */
     show: screens.show,
+    /** opens the settings with one of their tabs: controls, graphics, sound or file */
+    showSettings(tab) {
+      settings.turnTo(tab);
+      screens.show('settings');
+    },
     hide() {
       listen(false);
       screens.hide();

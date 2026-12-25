@@ -28,7 +28,8 @@ export const isMissing = BROWSER === 'chrome' && !hasChrome && 'needs Chrome';
  */
 export function launch({ real = false, loud = real } = {}) {
   if (BROWSER === 'chrome') {
-    const args = real ? ['--use-angle=vulkan', '--enable-gpu', '--ignore-gpu-blocklist'] : [];
+    // Without a graphics card the first world takes about 15 seconds to build, and after so long Chrome takes the picture away, because it thinks that it hangs
+    const args = real ? ['--use-angle=vulkan', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] : [];
     if (loud) args.push('--autoplay-policy=no-user-gesture-required');
     return playwright.chromium.launch({ ...place, args });
   }

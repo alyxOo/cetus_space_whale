@@ -10,6 +10,7 @@
  * @property {boolean} [always] it never rests
  * @property {import('../render/plumes.js').PlumeKind} [cloud] what hangs over it, else what belongs to its kind
  * @property {string[]} [ink] its colours: what flies up, and its glow. Else those that belong to its kind
+ * @property {number} [lamp] which ink of its world glows in its mouth, if the ground around it has a light of its own
  */
 
 /** the real ones. What the game says about them, and where it comes from, stands in research/space.md */
@@ -54,14 +55,14 @@ export const REAL_VENTS = /** @type {Record<string, VentSpec[]>} */ ({
   ],
 });
 
-/** and the invented ones: how many of which kind stand on which ground */
-export const INVENTED_VENTS = /** @type {Record<string, { kind: VentKind, count: number }>} */ ({
+/** and the invented ones: how many of which kind stand on which ground, and which ink glows there, see world/surfaces/ */
+export const INVENTED_VENTS = /** @type {Record<string, { kind: VentKind, count: number, lamp?: number }>} */ ({
   ocean: { kind: 'geyser', count: 7 },
   forest: { kind: 'geyser', count: 7 },
   reef: { kind: 'geyser', count: 7 },
   haze: { kind: 'geyser', count: 6 },
   eyeball: { kind: 'geyser', count: 8 },
-  ice: { kind: 'geyser', count: 12 },
+  ice: { kind: 'geyser', count: 12, lamp: 3 },
   city: { kind: 'geyser', count: 9 },
   lava: { kind: 'volcano', count: 12 },
   crystal: { kind: 'sparks', count: 11 },

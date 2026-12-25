@@ -95,12 +95,28 @@ Around the eye it is read back from the sharp map, a few tiles at a time. Where 
 
 - `helm.js` decides who has the stick. Hands and fingers always win, the autopilot steps aside and goes on four seconds later, with the place in mind that you were heading for
 - `input.js` only knows what is pressed. Keys and the left stick steer like an aeroplane: W dives, S climbs, the setting "invert" turns that round. A mouse never steers. Dragging turns the camera, and a click marks a place
-- `pointing.js` finds what is meant by a finger or a click, also a little beside it: animals and food first, then gates, landmarks and worlds. It leads a finger there. A click hands the place to `rules/course.js`, and the autopilot swims there
+- `pointing.js` finds what is meant by a finger or a click, also a little beside it: animals and food first, then gates, landmarks and worlds. It leads a finger there. A click hands the place to `rules/course.js`, and the autopilot swims there. On a world that is close a place on its ground is meant, or one in its sea (`pointing/depths.js`)
 - `ways.js` knows how to get somewhere: round worlds and rocks, along a height, into a swarm, beside an animal
 - `autopilot.js` uses the same stick. Each thing it can do has a file: `journey` on the way, `worlds`, `landmarks` and `meetings` when it is there, `meals`, `escape` and `tricks` in between. `errand.js` holds what it is up to,
   `plans.js` picks what comes next: the story first, anything else has to be worth its detour in seconds. `temper.js` holds the habits of each species
 
 `camera.js` picks the view, the views stand in `camera/`: `chase` behind the animal, `film` on autopilot, `free` when you turn it yourself, `stage` on the title. It glides from one to the next and swims along meanwhile, so nothing jumps.
+
+## Worlds that answer
+
+What a world is like for whoever comes close stands in one record, `world/bodies/record.js`: what its ground is made of (`stuff`), how high that is, how deep its sea or its clouds are, whether they let anybody in, and its shell of ice. Everybody asks there: the flight, the camera, the autopilot, plants, wild animals.
+A world that sleeps is frozen hard, its clouds as well. To wake it is to open it.
+
+There is one map of heights for everything. What the recipe paints is what you see, what you touch and what plants stand on, and below the level of a sea it goes on as the floor, in finer steps. So nothing hovers and nothing is stuck in the ground.
+
+- **Seas.** `bodies/sea.js` tells what one can dive into: an open sea, the clouds of a giant, a hidden sea below ice. `medium.js` gives the colours, `render/water.js` and `render/fog.js` are the passes that let things sink into them, `underside.js` and `swell.js` the surface from below and its light on the floor (`seabed.js`). `flight.sea` is the world whose sea you are in, and `play/happenings/waters.js` everything that splashes
+- **Ice.** `bodies/ice.js` keeps the holes in a shell, how they break, well up and freeze over. The outline of a hole and the vault below the ice are one function each (`ice/outline.js`, `ice/vault.js`), written once for the eye and once for the body, so one swims through what one sees. `flight/ceiling.js` is the ice for whoever is below it
+- **Touch.** `flight/contact.js` lays the body on the ground and tells about it in `flight.touch`: how strongly, where, on what, and whether it rolls about. `play/happenings/grounds/` makes the grains, the trail and the cracks of it, `audio/sounds/ground.js` the sound. Furrows, cracks, foam and embers stay behind in `bodies/marks.js`, a small map around the eye that the ground reads
+- **Songs.** `world/echo.js` sends a ring of light over the ground (`bodies/waves.js`), and every shader that can shine asks it with `songAt()`. The ears hear a few of the plants on its way (`growth/answers.js`, `audio/sounds/chimes.js`)
+- **What grows.** `world/growth.js` covers the world below you: `grid.js` and `beds.js` say where something may stand, `grounds.js` what grows on which ground, `kinds.js` and `shapes/` what it looks like. `roots.js` lets the graphics card find out where every plant stands and how it bends. Nothing of this is stored, the same place always has the same plants
+- **Geysers and volcanoes.** `data/vents.js` has the real ones, `world/vents/places.js` finds a place for the invented ones. Their steam and ash is marched through together with the gas of the nebulas (`render/plumes.js`)
+
+The autopilot plays with all of that: `autopilot/games.js`, and `temper.js` says what each species likes. Wild animals rub on the ground (`life/groups/rubbing.js`), and those who swim with you come along into the sea.
 
 ## The rules
 
@@ -121,16 +137,23 @@ Around the eye it is read back from the sharp map, a few tiles at a time. Where 
 
 Only `play/hud/`, `play/menus/`, `play/page/` and `play/input/` touch the page. Texts stand in `data/texts/` (`[Space]` in a text becomes a key cap), the elements in `src/index.html`, the look in `src/styles/`. The display gets one plain object in every frame and never asks the game.
 
+One screen is open at a time (`menus/screens.js`), and the trail remembers the way back. Those of the class `sheet` are pages on one leaning panel: `styles/panel.css` says how it looks and what all pages share, `styles/sizes.css` how it stands on a phone, where it comes from below. `menus/panel.js` measures what the panel leaves free, and `play/camera/room.js` moves the picture there, so that the animal swims beside every page. A few things look the same everywhere: `menus/tabs.js` for tabs, `menus/options.js` for switches, choices and faders, `.ways` for a list of things to do, where the focus lies on a plate of the sunset. `menus/sun.js` draws the sun of the pause, with one stripe for every world.
+
 ## How to add something
 
 - **A world**: one entry in its voyage in `data/voyages/`. `surface` picks a recipe from `world/surfaces/`, `seed` and `ink` (six colours) make it its own
-- **A kind of ground**: a recipe in `world/surfaces/`: `paint` gives height, slopes and a mask, `colour` turns them into a surface
+- **A kind of ground**: a recipe in `world/surfaces/`: `paint` gives height, slopes and a mask, `colour` turns them into a surface, `stuff` says what one touches. What grows there is a line in `world/growth/grounds.js`
+- **Something new to touch**: a name in `Stuff` in `world/surfaces.js`, how it holds a body in `play/flight/contact.js`, what flies up in `play/happenings/grounds/plumes.js`, how a furrow looks in `world/bodies/marks.js`, its sound in `audio/sounds/ground.js`
+- **A plant**: an entry in `world/growth/kinds.js`, a shape in `world/growth/shapes/`, and a line for every ground on which it grows
+- **A geyser or a volcano**: an entry in `data/vents.js`
+- **A game of the autopilot with a world**: its moves in `play/autopilot/games/moves.js`, what it needs in `games.js`, and who likes it in `temper.js`
 - **A voyage**: a file of the same shape in `data/voyages/`, a list in `data/phenomena/`, its texts in `data/texts/menus.js`, a piece of music in `audio/music/`
 - **A landmark**: an entry in `data/phenomena/` and a maker for its `kind` in `world/phenomena/`
 - **An animal**: the same id in `data/species.js`, `life/species/` (shape, skin, gait), `life/social.js` and `life/social/pairs.js` (groups, distances, moods), `life/groups/company.js`, `life/steering/ghost.js` and `outline.js`,
   `audio/calls/` (voice), `audio/sounds/eating.js` and `audio/sounds/breathing.js` (size of its mouth and its breath), `play/autopilot/temper.js` (habits) and `data/texts/animals.js`
 - **A kind of food**: its habits in `world/swarms/habits.js`, its body in `world/prey.js`, its movement and skin in `world/swarms/singles/picture.js`, its name in `data/texts/swimming.js`, and somebody who `eats` it
 - **A shape, a mood or a whim of a group**: an entry in `life/groups/shapes.js` (`feeding.js` when they eat), `moods.js` or `whims.js`, and its name in `life/social.js`. A test tells you if one is missing
+- **A page of the settings**: a file in `play/menus/` that gives its rows, an entry in `settings.js`, its words in `data/texts/menus.js`
 - **A graphics option**: an entry in `data/graphics.js`, its words in `data/texts/menus.js`, and whoever draws asks `graphicsNow()`
 - **How it feels**: the numbers in `src/config.js`
 
@@ -144,7 +167,7 @@ What runs without a browser needs nothing but `npm install`. The others need Pla
 - `node test/audio-voices.mjs [folder]` writes the voices as sound files, `lab/audio-*.js` the music and sounds
 - `node test/swim.mjs orca 15` lets the autopilot swim through a sky of stand-ins for 15 minutes and tells what it did
 - `node build.mjs --test`, then `node test/game.mjs test/plays/<name>.mjs [width height] [key=value]` plays the whole game with its clock in our hands: `keys` real keys and the mouse, `touch` a finger (`390 844 touch=1`), `graphics` every option, `places` the solar system in pictures,
-  `save` the save file, `flow` menus, voyages and finale, `away` what happens while nobody looks: hidden tabs, dark screens and a lost picture, `film` and `tour` the autopilot, `pilot` what it decides and why, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs
+  `surface` what an animal does with a world (`at=diphda do=dive+leap+ride`), `dive` seas and clouds in pictures, `growth` woods, reefs and songs, `cost` what all of that costs, `save` the save file, `menus` every page of the menus over the real picture, `flow` voyages and finale, `away` what happens while nobody looks: hidden tabs, dark screens and a lost picture, `film` and `tour` the autopilot, `pilot` what it decides and why, `everyone` all nine species, `looks` the first minute, `portrait` close pictures, `profile` and `budget` what it costs
 - **Did I change anything?** `node test/game.mjs test/plays/same.mjs steady=1` writes down what the game does in numbers, second by second. Do it before and after tidying up: if both say the same, it still is the same game. `test/plays/same.mjs` tells how
 - `node test/release.mjs` opens the finished page the way a visitor does
 - **Firefox and Safari.** With `BROWSER=firefox` or `BROWSER=webkit`, the engine of Safari, in front of them the plays, the tests of the pages and `test/release.mjs` run there. On GitHub **Actions**, **browsers**, **Run workflow** does all of it in both, or only the plays that you name, in Chrome too (`.github/workflows/browsers.yml`). At the end of its log stand the pictures

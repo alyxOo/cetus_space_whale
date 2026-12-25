@@ -1,17 +1,21 @@
 // One screen is open at a time, and the trail remembers the way back.
-import { at } from '../page/elements.js';
+import { allOf, at } from '../page/elements.js';
+import { createPanel } from './panel.js';
 
 /** these belong to another screen and lead back to it. Whoever opens one of the others begins a new trail */
-const BELOW = new Set(['voyages', 'animals', 'logbook', 'settings', 'volume', 'graphics', 'credits', 'question']);
+const BELOW = new Set(['voyages', 'animals', 'logbook', 'settings', 'credits', 'question']);
 const SCREENS = ['loading', 'title', ...BELOW, 'pause', 'finale', 'lost'];
+/** what the panel does, see panel.js. Beside the picture, if nothing else stands here */
+const PANEL = { logbook: 'wide', ...Object.fromEntries(['loading', 'title', 'finale', 'lost'].map((name) => [name, 'none'])) };
 
 /**
- * draw: { name: () => void } fills a screen before it is shown. onOpen(name, { isFirst, isBack }) hears of every screen that was opened,
- * onLeave(name) of the change right before it
+ * draw: { name: () => void } fills a screen. onOpen(name, { isFirst, isBack }) hears of every screen that was opened,
+ * onLeave(name) of the change right before it. makeRoom: see panel.js
  */
-export function createScreens({ draw, onLeave, onOpen }) {
+export function createScreens({ draw, onLeave, onOpen, makeRoom }) {
   const canvas = at('view');
   const hud = at('hud');
+  const panel = createPanel(makeRoom);
   const trail = [];
   let open = null;
 
@@ -21,13 +25,14 @@ export function createScreens({ draw, onLeave, onOpen }) {
     onLeave(name);
     if (!BELOW.has(name)) trail.length = 0;
     else if (open && open !== name && !isBack) trail.push(open);
-    draw[name]?.();
     for (const id of SCREENS) at(id).hidden = id !== name;
+    draw[name]?.(); // now that it is there, it can measure itself
     if (name !== 'loading' && name !== 'lost') canvas.classList.add('ready');
     open = name;
     hud.inert = true;
+    panel.move(PANEL[name] ?? 'side');
     const screen = at(name);
-    screen.scrollTop = 0;
+    for (const part of [screen, ...allOf('.page', screen)]) part.scrollTop = 0;
     (screen.querySelector('[data-first]:not(:disabled)') ?? screen.querySelector('button'))?.focus({ preventScroll: true });
     onOpen(name, { isFirst, isBack });
   }
@@ -50,6 +55,7 @@ export function createScreens({ draw, onLeave, onOpen }) {
       open = null;
       trail.length = 0;
       hud.inert = false;
+      panel.move('none');
       canvas.classList.add('ready');
       canvas.focus({ preventScroll: true });
     },

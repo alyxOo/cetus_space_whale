@@ -16,7 +16,7 @@ export function createQuestion(screens) {
     ask(question, { yes, no }, words = texts.common) {
       replies = { yes, no };
       at('questionText').textContent = question;
-      for (const button of allOf('[data-answer]')) button.firstElementChild.textContent = words[button.dataset.answer];
+      for (const button of allOf('[data-answer]')) button.textContent = words[button.dataset.answer];
       screens.show('question');
     },
     close: () => answer(),

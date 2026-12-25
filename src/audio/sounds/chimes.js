@@ -66,7 +66,7 @@ const BODIES = {
     ],
   },
 };
-const LOUD = 0.085; // one of them right beside you. Your own voice is five times as loud
+const LOUD = 0.1; // one of them right beside you. Your own voice is four to five times as loud
 const NEAR = 130; // units after which it is half as loud
 const FAINTEST = 0.004;
 

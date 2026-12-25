@@ -63,7 +63,7 @@ test('Something true is said about every real place and every animal', () => {
 test('The page only asks for texts that exist', () => {
   const page = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
   const asked = [...page.matchAll(/data-(?:text|label)="([^"]+)"/g)].map(([, path]) => path);
-  assert.ok(asked.length > 50, 'the page names its texts in another way now');
+  assert.ok(asked.length > 35, 'the page names its texts in another way now');
   for (const path of asked) {
     const text = path.split('.').reduce((at, key) => at?.[key], texts);
     assert.equal(typeof (text?.keys ?? text), 'string', path); // some are different on every device

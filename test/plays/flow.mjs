@@ -40,7 +40,7 @@ export default async ({ page, game, run, shot, check, complete, log }) => {
   await game(() => window.game.hold(false));
   await page.waitForTimeout(700);
   await expect('two worlds are awake in the pause', 'paused cetus humpback, open: pause, 2 worlds awake');
-  await page.getByText('Swim as another animal').click();
+  await page.getByText('Change animal').click();
   await page.waitForTimeout(500);
   await open('animals');
   await shot('6-pause-animals');

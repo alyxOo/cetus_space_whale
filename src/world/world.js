@@ -157,8 +157,8 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
         body.stream(height, i < SHARP);
         body.update(dt, eye, shared.uT.value);
       }
-      growth.update(dt, eye, swimmer);
       vents.update(dt, eye, swimmer);
+      growth.update(dt, eye, swimmer, vents.list);
     },
     /** paints what is near p with all its detail at once. For tests and pictures */
     async sharpen(p, faces) {

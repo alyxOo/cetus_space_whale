@@ -58,47 +58,12 @@
   animation: glad 1.2s;
 }
 
-#corner {
-  position: absolute;
-  top: var(--top);
-  right: calc(var(--right) + 4px);
-  display: flex;
-  gap: 8px;
-}
-#corner .plate {
-  min-height: 46px;
-  padding: 0 14px;
-  font-size: 16px;
-  text-shadow: none;
-}
-#corner .icon {
-  width: 48px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-}
-#corner svg {
-  width: 24px;
-  height: 24px;
-}
-#corner svg,
 #pads svg {
   fill: none;
   stroke: var(--ice);
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-#corner .auto[aria-pressed='true'] {
-  color: #23063f;
-  background: var(--sunset);
-}
-#soundButton .cross,
-#soundButton[aria-pressed='false'] .waves {
-  display: none;
-}
-#soundButton[aria-pressed='false'] .cross {
-  display: inline;
 }
 
 #lesson,
@@ -669,6 +634,12 @@
   bottom: calc(var(--bottom) + 88px);
 }
 
+/* the news stays clear of the names of those who swim with you */
+@media (max-width: 1100px) {
+  #news {
+    max-width: max(300px, 100vw - 500px);
+  }
+}
 @media (max-width: 1000px) {
   #lesson,
   #badge {
@@ -747,6 +718,7 @@
 [data-device='touch'] #hud.film #news {
   top: calc(var(--top) + 118px);
   bottom: auto;
+  max-width: min(90vw, 40em);
 }
 @media (max-width: 380px) {
   #corner {

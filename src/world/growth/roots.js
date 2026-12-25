@@ -2,7 +2,7 @@
 // They say how high its ground is, exactly as that is drawn, how it leans, what light and what air there is, and which song has just passed it. So all of this
 // is worked out once for each plant and not for each of its corners.
 import * as THREE from 'three';
-import { ceil, max, TAU, v3 } from '../../core/math.js';
+import { ceil, max, min, TAU, v3 } from '../../core/math.js';
 import { compilePasses, drawPass, FLAT } from '../../render/bake.js';
 import { AIR } from '../../render/glsl.js';
 import { createMaterial } from '../../render/material.js';
@@ -20,6 +20,11 @@ const PATH = 14; // places on the way of the animal that the plants remember
 const STEP = 0.13; // seconds from one of them to the next
 const REMEMBER = PATH * STEP;
 const BOW = 3.6; // units. So wide is the way that a humpback pushes free
+const NOSE = 5.5; // units from its middle to its nose
+const BOW_WAVE = 0.08; // seconds. So long before the nose arrives the water does
+
+const BARE = 12; // places on a world where nothing grows, the mouths of geysers and volcanoes
+const OPENS = 9; // units a second. When a world wakes up its mouths open, and what stood there makes room
 
 /** For the vertex shader of the plants. plantAt(id) is their pixel, uPlants holds what beds.js knows about them */
 export const ROOTS = `uniform highp sampler2D uPlants,uStand,uLean,uAirs,uSong;
@@ -32,9 +37,9 @@ uniform mat3 uPole,uDrift;uniform float uPow,uGap,uSectors,uR,uFine,uHasSea,uWea
 uniform samplerCube uWeather;uniform sampler2D uExtra;
 uniform sampler2D uMap;uniform float uDim;
 uniform vec4 uPlace[${CROPS}],uMask[${CROPS}],uNorth[${CROPS}],uHabit[${CROPS}],uSway[${CROPS}];
-uniform vec4 uPath[${PATH}],uWay[${PATH}];uniform float uPaths;
+uniform vec4 uPath[${PATH}],uWay[${PATH}],uBare[${BARE}];uniform float uPaths;
 ${RELIEF}${CHART}${AIR}${WAVES}
-const float HALF=3.14159265;
+const float HALF=3.14159265,BOW=${BOW.toFixed(2)};
 /** how high the ground is there, as a share of the radius. wet: that of the floor of a sea, else open water is flat */
 float heightAt(vec3 d,float gap,bool wet){
   float red=ground(d,gap).r;return wet?solid(red):max(lifted(red),uHasSea>.5?0.:-1.);
@@ -69,23 +74,39 @@ float covered(vec3 p){
   if(uWeatherOf<1.5)return smoothstep(.66-uCover*.6,1.02-uCover*.6,dot(textureCube(uWeather,uDrift*p),uKind));
   return uWeatherOf<2.5?ground(p,0.).a:smoothstep(.06,.88,textureLod(uExtra,onMap(p),0.).b);
 }
-/** wherever the animal has been a moment ago the plants were pushed aside, and swing back. size: of the plant, foot: how far it reaches to the side, both in units */
+/**
+ * Who comes through: the places on the way of the animal, and at last the eye behind it, or leaves would hang before it. Gives the place, and how many seconds ago.
+ * wide: how wide a way it needs
+ */
+vec4 passerBy(int i,out float wide){
+  if(i<${PATH}){wide=uWay[i].w;return uPath[i];}
+  wide=uPaths*BOW;return vec4(uHere,0.);
+}
+/** They push the plants aside, which swing back later. size: of the plant, foot: how far it reaches to the side, both in units */
 vec2 pushed(vec3 root,vec3 P,vec3 T,vec3 B,float size,float foot){
-  vec2 sum=vec2(0.);float weight=0.;
-  if(uPaths<.5)return sum;
-  float slow=sqrt(max(size,.5)*.1);
-  for(int i=0;i<${PATH};i++){
-    vec3 v=uPath[i].xyz-root;float up=dot(v,P),wide=uWay[i].w;
+  vec2 sum=vec2(0.);float weight=0.,slow=sqrt(max(size,.5)*.1);
+  if(uPaths<=0.)return sum;
+  for(int i=0;i<=${PATH};i++){
+    float wide;vec4 one=passerBy(i,wide);vec3 v=one.xyz-root;float up=dot(v,P);
     if(up>size*1.1+wide)continue;
     vec2 aside=vec2(dot(v,T),dot(v,B));float far=length(aside),room=wide*1.25+foot*.6;
     float near=(1.-smoothstep(.25,1.,far/room))*(1.-smoothstep(size,size*1.1+wide,up));
     if(near<=0.)continue;
-    vec2 way=vec2(dot(uWay[i].xyz,T),dot(uWay[i].xyz,B))*room*.4-aside;
+    vec3 along=uWay[i%${PATH}].xyz;vec2 way=vec2(dot(along,T),dot(along,B))*room*.4-aside;
     // the lower it is hit, the farther its top has to go
-    float bend=min((room-far)/size/max(pow(clamp(up/size,.35,1.),1.7),.17),.95),age=uPath[i].w,swing=exp(-age*1.7/slow)*cos(age*5.2/slow);
+    float bend=min((room-far)/size/max(pow(clamp(up/size,.35,1.),1.7),.17),.95),swing=exp(-one.w*1.7/slow)*cos(one.w*5.2/slow);
     sum+=near*near*normalize(way+1e-4)*bend*swing;weight+=near*near;
   }
   return sum/max(weight,.06);
+}
+/** what is of stone cannot bend, so it sinks into the ground while somebody comes through, and rises again. 1: all of it */
+float ducked(vec3 root,vec3 P,float size,float foot){
+  float most=0.;
+  for(int i=0;i<=${PATH}&&uPaths>0.;i++){
+    float wide;vec4 one=passerBy(i,wide);vec3 v=one.xyz-root;float up=dot(v,P);
+    most=max(most,(1.-smoothstep(.75,1.35,length(v-P*up)/(wide*.8+foot)))*(1.-smoothstep(size*.85,size+wide,up))*(1.-smoothstep(.5,${REMEMBER.toFixed(2)},one.w)));
+  }
+  return most;
 }
 void main(){
   ivec2 at=ivec2(gl_FragCoord.xy);
@@ -106,8 +127,9 @@ void main(){
   fits*=smoothstep(mask.x-mask.z,mask.x+mask.z,m.a)*(1.-smoothstep(mask.y-mask.z,mask.y+mask.z,m.a));
   vec4 north=uNorth[crop];fits*=smoothstep(north.x-.03,north.x+.03,abs(P.y)+.001)*(1.-smoothstep(north.y-.04,north.y,abs(P.y)));
   if(north.z>.5){vec2 green=seen(P);fits*=north.z<1.5?green.x:green.y;}
+  for(int i=0;i<${BARE};i++)if(uBare[i].w>0.)fits*=smoothstep(.75,1.25,distance(P,uBare[i].xyz)*uR/uBare[i].w);
   if(fits<.1)return;
-  size*=mix(.5,1.,smoothstep(.1,.8,fits));
+  size*=smoothstep(.1,.3,fits)*mix(.5,1.,smoothstep(.1,.8,fits));
   if(wet)size=min(size,-height*.9); // nothing stands out of the water
   // light and air, once for the whole plant
   vec3 w=(uSpace*vec4(root+P*size*.5,1.)).xyz;float gl=dot(P,uSunHere);
@@ -123,7 +145,9 @@ void main(){
   vec4 sway=uSway[crop];float phase=dot(root,normalize(vec3(.6,.35,-.7))),t=uT*6.2832/sway.y;
   float gust=.35+.65*(.5+.5*sin(phase*.021-uT*.55+sin(phase*.0073+uT*.13)*2.));
   vec2 wind=vec2(.5+.5*sin(t+phase*.09+own*2.),.7*sin(t*.83+phase*.07+own*6.))*sway.x*gust;
-  vec2 lean=(wind*awake+pushed(root,P,T,B,size,size*uHabit[crop].y))*mix(.25,1.,awake);
+  vec2 lean=wind*awake;
+  if(sway.x>0.)lean=(lean+pushed(root,P,T,B,size,size*uHabit[crop].y))*mix(.25,1.,awake);
+  else size*=1.-.94*ducked(root,P,size,size*uHabit[crop].y*.6);
   float after;vec2 song=songSince(w,after);
   oStand=vec4(floor(height),fract(height),grown*size/a.w,sun);
   oLean=vec4(lean,-slope*(1.-uHabit[crop].w));
@@ -175,7 +199,8 @@ export function createRoots(beds, most, waves) {
     uSway: { value: fours(CROPS) }, // how far and how slow it sways, and the same for its leaves
     uPath: { value: fours(PATH) }, // where the animal was, and how many seconds ago
     uWay: { value: fours(PATH) }, // which way it went there, and how wide a way it needs
-    uPaths: { value: 0 },
+    uPaths: { value: 0 }, // how large the animal is, or 0 while it is far away
+    uBare: { value: fours(BARE) }, // the direction of each of them, and how wide it is in units
   };
   const program = (defines) =>
     createMaterial({
@@ -192,8 +217,8 @@ export function createRoots(beds, most, waves) {
   let material = open;
   let sinceStep = 0;
 
-  /** The animal pushes the plants aside. at: where it is, way: where it swims, both in the space of the world */
-  function follow(dt, at, way, size) {
+  /** The animal pushes the plants aside, a little before its nose gets there. at: where it is, way: where it swims, both in the space of the world */
+  function follow(dt, { at, way, velocity, size }) {
     const { value: path } = uniforms.uPath;
     const { value: ways } = uniforms.uWay;
     for (const place of path) place.w += dt;
@@ -203,8 +228,19 @@ export function createRoots(beds, most, waves) {
       path.unshift(path.pop());
       ways.unshift(ways.pop());
     }
-    path[0].set(at.x, at.y, at.z, 0);
+    const ahead = NOSE * size + BOW_WAVE * velocity.length();
+    path[0].set(at.x + way.x * ahead, at.y + way.y * ahead, at.z + way.z * ahead, 0);
     ways[0].set(way.x, way.y, way.z, BOW * size);
+  }
+
+  /** nothing grows in the mouth of a geyser. vents: those of this world, see world/vents.js */
+  function clear(dt, vents) {
+    uniforms.uBare.value.forEach((place, i) => {
+      const vent = vents[i];
+      if (!vent || vent.kind === 'whirl') return void (place.w = 0);
+      const { direction, wide } = vent;
+      place.set(direction.x, direction.y, direction.z, min(wide * 1.5 + 4, place.w + dt * OPENS));
+    });
   }
 
   return {
@@ -237,20 +273,22 @@ export function createRoots(beds, most, waves) {
         uniforms.uSway.value[i].set(kind.sway.far, kind.sway.slow, kind.nod.far, TAU / kind.nod.slow);
       });
       for (const place of uniforms.uPath.value) place.set(0, 0, 0, REMEMBER * 9);
+      for (const place of uniforms.uBare.value) place.w = 0;
     },
     /**
-     * Once in every frame, when the world has moved. here: the eye, sun: the direction of the sun, both in the space of the world. animal: { at, way, size }, or
-     * null while it is far away
+     * Once in every frame, when the world has moved. here: the eye, sun: the direction of the sun, both in the space of the world. animal: { at, way, velocity,
+     * size } in the same space, or null while it is far away. vents: those of this world
      */
-    update(dt, { group, here, sun, animal }) {
+    update(dt, { group, here, sun, animal, vents }) {
       for (const { first } of beds.fresh) plants.addUpdateRange(first * NUMBERS, PLACES * NUMBERS);
       if (beds.fresh.length) plants.needsUpdate = true;
       beds.fresh.length = 0;
       uniforms.uSpace.value.copy(group.matrixWorld);
       uniforms.uHere.value.copy(here);
       uniforms.uSunHere.value.copy(sun);
-      uniforms.uPaths.value = animal ? 1 : 0;
-      if (animal) follow(dt, animal.at, animal.way, animal.size);
+      uniforms.uPaths.value = animal ? animal.size : 0;
+      if (animal) follow(dt, animal);
+      clear(dt, vents);
       let last = 0;
       for (const { first } of beds.list) last = max(last, first);
       target.viewport.set(0, 0, WIDE, ceil((last + PLACES) / WIDE));

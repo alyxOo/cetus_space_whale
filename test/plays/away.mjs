@@ -34,15 +34,15 @@ export default async ({ page, game, run, check }) => {
 
   // everything is built anew when the detail changes, and the way back stays the same
   await game(() => {
-    for (const name of ['title', 'settings', 'graphics']) window.game.menus.show(name);
-    const levels = [...document.querySelectorAll('#graphicsRows [data-id^="detail"]')];
+    window.game.menus.show('title');
+    window.game.menus.showSettings('graphics');
+    const levels = [...document.querySelectorAll('#settingsPage [data-id^="detail"]')];
     levels.find((button) => button.getAttribute('aria-checked') !== 'true').click();
   });
-  await page.waitForFunction(() => window.game.menus.open === 'graphics' && window.game.parts, null, { timeout: 400000, polling: 300 });
+  await page.waitForFunction(() => window.game.menus.open === 'settings' && window.game.parts, null, { timeout: 400000, polling: 300 });
+  check('the page with the graphics is open again', await game(() => !!document.querySelector('#settingsPage [data-id="qualityauto"]')));
   await page.keyboard.press('Escape');
-  check('from the graphics back to the settings', (await open()) === 'settings');
-  await page.keyboard.press('Escape');
-  check('and to the title', (await open()) === 'title');
+  check('from there back to the title', (await open()) === 'title');
 
   const began = game(() => window.game.start({ voyage: 'endless', seed: 4711, auto: false }));
   await wait(300);

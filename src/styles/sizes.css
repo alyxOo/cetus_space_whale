@@ -27,53 +27,6 @@
   .pick b {
     font-size: 17px;
   }
-  #voyageList {
-    grid-template-columns: 1fr;
-    gap: 30px;
-  }
-  .voyage {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 6px 24px;
-    align-items: start;
-  }
-  .voyage .sky {
-    grid-row: 1 / 7;
-  }
-  .voyage > :not(.sky) {
-    grid-column: 2;
-  }
-  #animalList {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-/* one thing after the other, except on a phone that lies on its side */
-@media (max-width: 640px), (max-width: 900px) and (min-height: 561px) {
-  .columns {
-    grid-template-columns: 1fr;
-    gap: 30px;
-  }
-  .ways {
-    max-width: 440px;
-  }
-  #book {
-    display: block;
-  }
-  #logbookTabs {
-    width: 100%;
-    margin-left: -14px;
-  }
-  #book:not(.reading) #entry,
-  #book.reading #entries {
-    display: none;
-  }
-  .to-list {
-    display: inline-block;
-    margin-bottom: 8px;
-  }
-  #entry {
-    position: static;
-  }
 }
 @media (max-width: 600px) {
   body {
@@ -88,48 +41,6 @@
   }
   .links button {
     padding: 0 10px;
-  }
-  #logbookTabs {
-    justify-content: space-between;
-    width: auto;
-    margin: 0 -8px;
-    flex: 1 0 100%;
-  }
-  #logbookTabs button {
-    padding: 4px 10px 8px;
-    line-height: 1.25;
-  }
-  #logbookTabs button span {
-    display: block;
-    margin: 0;
-    font-size: 15px;
-  }
-  .voyage {
-    display: flex;
-    gap: 8px;
-  }
-  #animalList {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-  .beast {
-    grid-template-columns: 108px 1fr;
-    grid-template-rows: auto;
-    gap: 0 16px;
-    align-content: center;
-    min-height: 88px;
-  }
-  .beast svg {
-    grid-row: 1 / 5;
-    align-self: center;
-    height: 56px;
-  }
-  .setting {
-    min-height: 0;
-    padding: 6px 0;
-  }
-  .controls th {
-    width: 46%;
   }
 }
 @media (max-height: 560px) {
@@ -148,9 +59,241 @@
   #finale h2 {
     font-size: 48px;
   }
+}
+
+/* ---- the panel on a screen that stands upright: it comes from below, and the picture stays free above it ---- */
+@media (orientation: portrait), (max-width: 640px) {
+  #menus {
+    --low: 30vh; /* where it begins at the left edge. To the right it rises by 5 degrees */
+    --start: calc(var(--left) + 2px);
+    --column: min(640px, 100vw - var(--left) - var(--right) - 4px);
+  }
+  /* the logo leaves room for the buttons in the corner */
+  #title {
+    padding-top: calc(var(--top) + 58px);
+  }
+  #panel {
+    inset: 100% auto auto 0;
+    width: 100vw;
+    height: 140vh;
+    background: linear-gradient(rgb(33 11 84 / 0.9), rgb(14 5 44 / 0.97) 46vh);
+    transform: translateY(12vw) skewY(-5deg);
+    transform-origin: 0 0;
+  }
+  #panel::after {
+    inset: 0 0 auto;
+    width: auto;
+    height: 3px;
+    background: linear-gradient(90deg, var(--sun), var(--coral) 45%, var(--magenta));
+  }
+  [data-panel='side'] #panel,
+  [data-panel='wide'] #panel {
+    transform: translateY(calc(var(--low) - 100vh)) skewY(-5deg);
+  }
+  [data-panel='wide'] {
+    --low: -14px !important;
+  }
+  #panelEdge {
+    top: calc(var(--low) - 4.375vw);
+    left: 0;
+  }
+  .sheet,
+  #logbook {
+    top: var(--low);
+    bottom: 0;
+    width: 100vw;
+    padding-top: 16px;
+  }
   .sheet header {
-    margin-bottom: 10px;
-    padding-top: var(--top);
+    gap: 12px 16px;
+    padding-bottom: 12px;
+  }
+  .sheet h2 {
+    font-size: clamp(32px, 7vw, 46px);
+  }
+  .page {
+    width: min(100vw - var(--start) + 8px, var(--column) + 24px);
+    padding-right: min(16px, calc(var(--right) + 2px));
+  }
+  .tabs {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .tabs button {
+    flex: 1 1 auto;
+    padding: 0 8px 4px;
+  }
+
+  #pause header {
+    align-items: start;
+    width: var(--column);
+    margin-top: 0;
+  }
+  #pauseSun {
+    width: clamp(130px, 40vw, 230px);
+    margin-top: -26px;
+  }
+
+  #logbook {
+    padding-top: calc(var(--top) + 26px);
+  }
+  #logbook header {
+    width: var(--column);
+    padding-right: 0;
+  }
+  #logbookTabs {
+    flex: 1 0 100%;
+    margin-left: 0;
+  }
+  #logbookTabs small {
+    display: block;
+    margin: 0;
+  }
+  /* one after the other: the list, and over it the entry that is open */
+  #book {
+    grid-template-columns: minmax(0, 1fr);
+    width: calc(100vw - var(--start));
+  }
+  #entries,
+  #entry {
+    padding-right: calc(var(--right) + 2px);
+  }
+  #book:not(.reading) #entry,
+  #book.reading #entries {
+    display: none;
+  }
+  .to-list {
+    display: inline-block;
+    margin-bottom: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .voyage {
+    grid-template-columns: 112px 1fr;
+    gap: 4px 14px;
+  }
+  .beast {
+    grid-template-rows: 46px 38px 14px;
+    padding: 8px 8px 6px;
+  }
+  .beast svg {
+    height: 42px;
+  }
+  .beast b {
+    font-size: 14px;
+  }
+  .choices {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .choices span {
+    padding: 5px 10px;
+    font-size: 15px;
+  }
+  .controls th {
+    width: 40%;
+  }
+  .fader > span {
+    flex-basis: 86px;
+  }
+}
+@media (max-width: 360px) {
+  .choices span {
+    padding: 5px 7px;
+    font-size: 14px;
+  }
+  .tabs button {
+    padding: 0 5px 4px;
+    font-size: 15px;
+  }
+  .ways button {
+    font-size: 19px;
+  }
+  #pauseAnimal {
+    display: none;
+  }
+}
+/* ---- on a low screen, like a phone on its side, everything moves closer together ---- */
+@media (max-height: 560px) and (orientation: landscape) and (min-width: 641px) {
+  #menus {
+    --column: min(500px, 58vw);
+  }
+  .sheet {
+    padding-top: calc(var(--top) - 4px);
+  }
+  .sheet header {
+    flex-wrap: nowrap;
+    gap: 14px;
+    padding-bottom: 6px;
+  }
+  .sheet h2 {
+    font-size: 29px;
+  }
+  .back {
+    flex: none;
+    height: 42px;
+  }
+  .tabs {
+    flex: 1 1 auto;
+    gap: 0;
+  }
+  .tabs button {
+    flex: 1 1 auto;
+    min-height: 42px;
+    padding: 0 7px 3px;
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  #logbookTabs {
+    flex: 0 1 auto;
+  }
+  #logbookTabs button {
+    padding: 0 14px 3px;
+  }
+  /* two beside each other, below the one that goes on */
+  #pause .ways {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  #pause .ways button:first-child {
+    grid-column: 1 / 3;
+  }
+  #pause .ways small {
+    display: none;
+  }
+  .ways button,
+  .ways .lesser {
+    min-height: 46px;
+    font-size: 18px;
+  }
+  .ways button:not(.lesser) + .lesser {
+    margin-top: 0;
+  }
+  .beast {
+    grid-template-rows: 42px 22px 13px;
+    padding: 8px 10px 7px;
+  }
+  .beast svg {
+    height: 38px;
+  }
+  .beast b {
+    font-size: 14px;
+  }
+  .voyage {
+    grid-template-columns: 150px 1fr;
+  }
+  #pause header {
+    margin-top: 0;
+    padding-bottom: 0;
+  }
+  #pauseSun {
+    width: 116px;
+  }
+  #book {
+    grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+    gap: 26px;
+    padding-right: calc(var(--right) + 40px);
   }
 }
 /* a phone on its side: everything in one row again */
@@ -208,9 +351,16 @@
     font-size: 19px;
   }
   #tally,
-  #corner .plate,
+  .corner .plate,
   #song .phrase > p {
     font-size: 18px;
+  }
+  #menus {
+    --column: 640px;
+  }
+  .ways button {
+    min-height: 58px;
+    font-size: 24px;
   }
   #lesson {
     font-size: 22px;

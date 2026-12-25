@@ -1,0 +1,287 @@
+/* The menus are pages on one panel. Its edge leans like the letters on the title and the plates, and beside it you see the game. When another page is opened
+   the panel stays, or its edge glides to a new place. Here is the panel itself and what all pages share. How it stands on small screens is in sizes.css */
+
+#menus {
+  --slant: 21.256vh; /* so far an edge that leans 12 degrees goes over the height of the screen */
+  --column: min(560px, 100vw - var(--left) - var(--right) - 48px); /* everything on a page */
+  --start: calc(var(--left) + 24px); /* where it begins */
+  --edge: calc(var(--start) + var(--column) + var(--slant) + 26px); /* where the panel ends at the top of the screen */
+}
+#panel {
+  position: fixed;
+  z-index: 1;
+  inset: 0 100% 0 auto;
+  width: 160vw;
+  background: linear-gradient(270deg, rgb(33 11 84 / 0.86), rgb(14 5 44 / 0.95) 46vw);
+  transform: translateX(-60px) skewX(var(--lean));
+  transform-origin: 100% 0;
+  visibility: hidden;
+  transition:
+    transform 0.55s cubic-bezier(0.2, 0.9, 0.25, 1),
+    visibility 0s 0.55s;
+}
+/* the edge is a line of the sunset */
+#panel::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 3px;
+  background: linear-gradient(var(--sun), var(--coral) 45%, var(--magenta));
+  box-shadow:
+    0 0 14px rgb(255 90 120 / 0.8),
+    0 0 56px 6px rgb(255 47 146 / 0.4);
+}
+[data-panel='side'] #panel,
+[data-panel='wide'] #panel {
+  visibility: visible;
+  transform: translateX(var(--edge)) skewX(var(--lean));
+  transition:
+    transform 0.55s cubic-bezier(0.2, 0.9, 0.25, 1),
+    visibility 0s;
+}
+[data-panel='wide'] {
+  --edge: min(100vw + var(--slant) * 0.62, var(--start) + var(--slant) + 1106px) !important;
+}
+/* the middle of the edge, for menus/panel.js */
+#panelEdge {
+  position: fixed;
+  top: 0;
+  left: calc(var(--edge) - var(--slant) / 2);
+}
+
+/* ---- a page ---- */
+.sheet {
+  z-index: 2;
+  right: auto;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: calc(var(--start) + var(--column) + 24px);
+  padding: calc(var(--top) + 14px) 0 0 var(--start);
+  animation: page 0.32s ease-out;
+}
+@keyframes page {
+  from {
+    opacity: 0;
+    translate: -18px 0;
+  }
+}
+.sheet header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+  align-items: center;
+  width: var(--column);
+  padding-bottom: 18px;
+}
+/* chrome, as on the title */
+.sheet h2,
+#lost h2 {
+  padding: 0 0.12em 0.06em 0; /* or the last letter, which leans, would be cut off */
+  font-size: clamp(34px, 3.4vw, 50px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.05;
+  color: transparent;
+  background: linear-gradient(#59c8ff 8%, #eafaff 44%, #fff 52%, #ffc4e4 60%, #ff5fb0 96%);
+  background-clip: text;
+}
+@media (forced-colors: active) {
+  .sheet h2,
+  #lost h2 {
+    color: CanvasText;
+    background: none;
+  }
+}
+/* what is longer than the screen slides under both of its ends */
+.page {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  width: calc(var(--column) + 24px);
+  margin-left: -8px;
+  padding: 6px 16px calc(var(--bottom) + 26px) 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(207 192 245 / 0.35) transparent;
+  mask: linear-gradient(transparent, #000 10px calc(100% - 34px), transparent);
+}
+.back {
+  position: relative;
+  width: 48px;
+  height: 46px;
+  background: rgb(63 233 255 / 0.1);
+  box-shadow: inset 0 -2px rgb(63 233 255 / 0.6);
+  transform: skewX(var(--lean));
+}
+.back::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -6px 0 0 -3px;
+  border: solid var(--teal);
+  border-width: 0 0 3px 3px;
+  transform: skewX(var(--upright)) rotate(45deg);
+}
+.back:hover {
+  background: rgb(63 233 255 / 0.22);
+}
+.sheet .plate {
+  background: rgb(63 233 255 / 0.1);
+}
+.sheet .plate:hover {
+  background: rgb(63 233 255 / 0.22);
+}
+
+/* ---- tabs ---- */
+.tabs {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 4px;
+}
+.tabs button {
+  min-height: 46px;
+  padding: 0 16px 4px;
+  font-weight: 700;
+  color: var(--mist);
+  box-shadow: inset 0 -2px var(--line);
+}
+.tabs button:hover:not(:disabled) {
+  color: var(--ice);
+  background: linear-gradient(rgb(63 233 255 / 0), rgb(63 233 255 / 0.12));
+}
+.tabs button[aria-selected='true'] {
+  color: var(--ice);
+  background: linear-gradient(rgb(255 122 72 / 0), rgb(255 122 72 / 0.22));
+  box-shadow: inset 0 -3px var(--coral);
+}
+.tabs button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tabs small {
+  margin-left: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- a list of things to do, as in the pause. The one that has the focus lies on a plate of the sunset, and the mouse takes it along ---- */
+.ways {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+}
+.ways button {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+.ways button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 3px 0 4px;
+  background: var(--sunset);
+  opacity: 0;
+  transform: skewX(var(--lean)) scaleX(0.94);
+  transform-origin: 0 50%;
+  transition:
+    opacity 0.12s,
+    transform 0.22s ease-out;
+}
+.ways button:focus,
+.ways button:active {
+  outline: none;
+  color: #23063f;
+}
+.ways button:focus::before,
+.ways button:active::before {
+  opacity: 1;
+  transform: skewX(var(--lean));
+}
+.ways small {
+  overflow: hidden;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--mist);
+}
+.ways button:focus small,
+.ways button:active small {
+  color: #4a1240;
+}
+.ways .lesser {
+  min-height: 46px;
+  font-size: 18px;
+  color: var(--mist);
+}
+.ways button:not(.lesser) + .lesser {
+  margin-top: 16px;
+}
+
+/* ---- pause ---- */
+#pause header {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: start;
+  /* it reaches into the room that the leaning edge leaves at the top */
+  width: calc(var(--column) + var(--slant) * 0.55);
+}
+#pause h2 {
+  margin-top: -2px;
+}
+/* handwriting over chrome, as on the title */
+#pauseVoyage {
+  width: max-content;
+  margin: -13px 0 0 46px;
+  font:
+    400 40px/1.2 'Mr Dafoe',
+    'Brush Script MT',
+    cursive;
+  color: #ffe9f6;
+  text-shadow:
+    0 0 3px #ff4fa6,
+    0 0 14px var(--magenta);
+  transform: rotate(-5deg);
+}
+#pauseLine {
+  margin-top: 7px;
+  color: var(--mist);
+  text-wrap: balance;
+}
+#pauseSun {
+  flex: none;
+  width: 240px;
+  margin-top: -14px;
+}
+.sun {
+  display: block;
+  overflow: visible;
+}
+.sun rect {
+  fill: rgb(207 192 245 / 0.17);
+}
+.sun .lit {
+  fill: url(#sunrise);
+}
+.sun g {
+  filter: drop-shadow(0 0 14px rgb(255 74 130 / 0.45));
+}
+.sun use {
+  fill: #0a0320;
+  stroke: var(--teal);
+  stroke-width: 1.6;
+  paint-order: stroke;
+}

@@ -1,8 +1,9 @@
 // Pointing at the picture with a finger or a click: the animal swims to the place that is meant. Thumbs are wide and animals are small, so it catches on
 // to what is worth the way: animals, food, gates, landmarks and worlds. The small thing in front wins over the large one behind it.
-import { abs, acos, asin, clamp, hypot, max, min, sqrt, v3 } from '../core/math.js';
+import { abs, acos, asin, clamp, hypot, max, min, v3 } from '../core/math.js';
 import { SPECIES } from '../data/species.js';
 import { texts } from '../data/texts.js';
+import { createDepths } from './pointing/depths.js';
 
 const CATCH = { finger: 60, mouse: 26 }; // pixels around the point in which it catches on to something
 const GRIP = 1.5; // what it has caught already holds this much longer
@@ -36,6 +37,9 @@ const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
  * @property {number} [age]  seconds since it was picked
  * @property {boolean} [close]  a world: not the whole of it is meant, but the ground right there
  * @property {import('three').Vector3} [spot]  a world: from its middle to the ground that was meant
+ * @property {number} [deep]  a close world: so many units below the surface of its sea or of its clouds. 0: on the ground
+ * @property {boolean} [isStraight]  a close world: it goes straight down to that place by now
+ * @property {number} [passedAt]  a close world: the age at which it had come by
  */
 
 /** a place in the open sky, but not beyond its end @returns {Goal} */
@@ -47,9 +51,11 @@ function spotAlong(direction, eye, { room, edge }) {
 
 /** view: { eye, ray(x, y, out), pixel (its angle) }, see play/camera.js */
 export function createPointing({ world, swarms, gates, phenomena, life, flight, ways, view }) {
+  const depths = createDepths({ world, flight, ways });
   /** @type {Goal | null} */
   let goal = null; // what it swims to
   let free = null; // a direction in space, when a finger found nothing to catch
+  let isHeld = false; // the finger is still there, so nothing is over yet
 
   /** everything the finger could mean, as [kind, thing, radius] */
   function* around() {
@@ -58,7 +64,8 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     for (const swarm of swarms.list) if (swarm.left > 12) yield ['food', swarm, swarm.radius];
     for (const gate of gates.list) yield ['gate', gate, gate.radius];
     for (const sight of phenomena.list) yield ['sight', sight, sight.radius];
-    for (const body of world.bodies) yield ['world', body, body.radius];
+    // whoever is in a sea has its world all around, and points at a place in there
+    for (const body of world.bodies) if (body !== flight.sea) yield ['world', body, body.radius];
   }
   const placeOf = (kind, thing) => (kind === 'food' ? thing.center : thing.position);
 
@@ -98,25 +105,13 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     return best;
   }
 
-  /** the ground of a close world is a place of its own: the one under the finger. A far world is meant as a whole */
-  function narrow(place) {
-    const { position, radius } = place;
-    a.subVectors(view.eye, position);
-    place.close = a.length() < radius * 2.4;
-    const along = a.dot(ray);
-    const inside = along * along - a.lengthSq() + radius * radius;
-    place.spot = a
-      .clone()
-      .addScaledVector(ray, -along - (inside > 0 ? sqrt(inside) : 0))
-      .normalize();
-    if (place.close) Object.assign(place, { position: v3().copy(position).addScaledVector(place.spot, radius), radius: 0 });
-  }
-
   /** Each gives the stick that leads there, or null when it has arrived @type {Record<string, (goal: any) => object | null>} */
   const steer = {
-    world({ thing, spot, close, age }) {
+    world(place) {
+      const { thing, spot, close, age } = place;
+      if (close && thing.kind !== 'star') return depths.goDown(place, isHeld);
       const { animal, near, altitude } = flight;
-      const height = thing.radius * (thing.kind === 'star' ? 0.15 : close ? 0.025 : 0.08) + 22;
+      const height = thing.radius * (thing.kind === 'star' ? 0.15 : 0.08) + 22;
       a.copy(thing.position).addScaledVector(spot, thing.radius + height);
       const left = a.distanceTo(animal.position);
       if (near !== thing || altitude > thing.radius * 0.5 + height) return { ...ways.head(a, thing), fast: left > 700 };
@@ -165,13 +160,15 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     },
     /** the finger is here, x and y from 0 to 1. Once per frame while it touches. Tells whether it caught something new */
     at(x, y) {
+      isHeld = true;
       view.ray(x, y, ray);
-      const { thing: before, age } = goal ?? {};
+      const before = goal;
       goal = find(view.eye, ray, CATCH.finger * view.pixel);
-      if (goal?.kind === 'world') narrow(goal);
-      if (goal) goal.age = before === goal.thing ? age : 0;
+      if (goal?.kind === 'world') depths.narrow(goal, view.eye, ray);
+      const isSame = !!goal && goal.thing === before?.thing;
+      if (goal) Object.assign(goal, isSame ? { age: before.age, isStraight: before.isStraight } : { age: 0 });
       free = goal ? null : (free ?? v3()).copy(ray);
-      return !!goal && goal.thing !== before;
+      return !!goal && !isSame;
     },
     /** what a mouse would catch here, or null. Nothing sets out for it */
     look(x, y) {
@@ -182,8 +179,8 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     mark(x, y) {
       free = null;
       goal = pointing.look(x, y);
-      if (goal?.kind === 'world') narrow(goal);
-      goal ??= spotAlong(ray, view.eye, flight);
+      if (goal?.kind === 'world') depths.narrow(goal, view.eye, ray);
+      goal ??= flight.sea ? depths.spotInSea(ray, view.eye, flight.sea) : spotAlong(ray, view.eye, flight);
       goal.age = 0;
       return goal;
     },
@@ -207,6 +204,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
         if (hypot(stick.x, stick.y) < 0.06) stick = null;
       }
       if (!stick) goal = free = null;
+      isHeld = false;
       return stick ?? { x: 0, y: 0 };
     },
     stop() {

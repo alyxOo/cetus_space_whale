@@ -1,7 +1,7 @@
 // The picture is drawn in several passes: the solid world with distances in alpha, the gas clouds marched through it,
 // a soft glow in seven sizes, shafts of light from the sun, colours, and smooth edges at the end.
 import * as THREE from 'three';
-import { max, min, PI, round, smoothstep, tan, v3 } from '../core/math.js';
+import { max, min, round, smoothstep, v3 } from '../core/math.js';
 import { drawPass, FLAT } from './bake.js';
 import { enterFog, FOG, FOG_FROM, isShut } from './fog.js';
 import { GAS, HIDDEN, MAX_CLOUDS } from './gas.js';
@@ -153,6 +153,7 @@ const options = {
 };
 const scratch = v3();
 const toSun = v3();
+const forward = v3();
 let main = null,
   corner = null, // a tiny copy of the main picture, for rehearse()
   gasRaw = null,
@@ -239,13 +240,18 @@ export function drawPicture({ clouds: all, plumes = [], water = null, mist = nul
   const clouds = isAlone ? [] : all;
   const g = gas.uniforms,
     e = camera.matrixWorld.elements,
-    t = tan((camera.fov * PI) / 360);
+    p = camera.projectionMatrix.elements;
   view.uMain.value = main.texture;
   view.uCam.value.copy(camera.position);
   view.uRt.value.set(e[0], e[1], e[2]);
   view.uUp.value.set(e[4], e[5], e[6]);
-  view.uFw.value.set(-e[8], -e[9], -e[10]);
-  view.uTan.value.set(t * camera.aspect, t);
+  view.uTan.value.set(1 / p[0], 1 / p[5]);
+  // through the middle of the picture. That is straight ahead, unless a menu has moved the picture aside
+  forward.set(-e[8], -e[9], -e[10]);
+  view.uFw.value
+    .copy(forward)
+    .addScaledVector(view.uRt.value, p[8] / p[0])
+    .addScaledVector(view.uUp.value, p[9] / p[5]);
   // nearest cloud first
   const near = clouds
     .map((cloud) => ({ cloud, far: cloud.position.distanceTo(camera.position) - cloud.radius }))
@@ -299,7 +305,7 @@ export function drawPicture({ clouds: all, plumes = [], water = null, mist = nul
   u.uFast.value = rush;
   const { x, y, z } = SEA.uSeaSun.value; // from under water the sun stands somewhere else
   const sun = water ? scratch.set(x, y, z).multiplyScalar(1e4).add(camera.position) : scratch.copy(shared.uSunP.value),
-    ahead = toSun.copy(sun).sub(camera.position).normalize().dot(view.uFw.value);
+    ahead = toSun.copy(sun).sub(camera.position).normalize().dot(forward);
   sun.project(camera);
   const seen = water ? SEA.uSeaSun.value.w : 1;
   u.uSunV.value.set(sun.x * 0.5 + 0.5, sun.y * 0.5 + 0.5, hasShafts ? smoothstep(0.35, 0.85, ahead) * seen : 0);

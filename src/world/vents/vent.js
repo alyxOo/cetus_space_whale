@@ -73,6 +73,7 @@ export function createVent(body, spec, { direction, random, time }) {
   const kind = KINDS[spec.kind];
   const { ink: inks, air } = body.spec;
   const [matter, glow] = spec.ink ?? kind.ink;
+  const lamp = spec.lamp ? linear(inks[spec.lamp]) : linear(inks[5] ?? inks[4] ?? inks[0]).lerp(body.air, 0.4);
   const high = spec.high ? spec.high * body.radius : clamp(body.radius * kind.high, ...kind.units) * random.span(0.75, 1.25);
   const isAiry = !!air && (air.thick ?? 1) > THIN;
   return {
@@ -84,7 +85,7 @@ export function createVent(body, spec, { direction, random, time }) {
     push: kind.push,
     idle: kind.idle,
     matter: linear(matter ?? inks[1] ?? '#ffffff'),
-    glow: glow ? linear(glow) : linear(inks[5] ?? inks[4] ?? inks[0]).lerp(body.air, 0.4),
+    glow: glow ? linear(glow) : lamp,
     isAiry,
     cloud: spec.cloud ?? (isAiry || spec.kind === 'whirl' ? kind.cloud : 'fan'),
     always: !!spec.always,

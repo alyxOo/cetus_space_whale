@@ -1,4 +1,4 @@
-// All sounds after each other. usage: node test/lab.mjs lab/audio-sounds.js set=voices|far|dolphin|eat|breath|news|places|sing|ground|ice
+// All sounds after each other. usage: node test/lab.mjs lab/audio-sounds.js set=voices|far|dolphin|eat|breath|news|places|chimes|sing|ground|ice
 import { createEngine } from '../src/audio/engine.js';
 import { createMusic } from '../src/audio/music.js';
 import { createSounds } from '../src/audio/sounds.js';
@@ -26,7 +26,20 @@ const SETS = {
   ice: [(p) => p.sounds.crack(0.2, -0.5), (p) => p.sounds.crack(1, 0.5), (p) => p.sounds.shatter(Number(size)), () => {}],
   places: ['blackhole', 'wind', 'ice', 'star', 'pulsar'].map((name) => (p) => (p.place = name)),
 };
-const every = 3;
+// what a wood, a meadow, a reef and so on answer to one call, as in world/growth/answers.js: every kind first right around you, then from the hills
+SETS.chimes = ['glass', 'wood', 'bowl', 'crystal', 'metal'].flatMap((rings, n) =>
+  [20, 260].map((near) => (p) => {
+    p.voices.voice('humpback', 'call', { seed: n + 3, distance: 12 });
+    const answers = Array.from({ length: 14 }, (_, i) => ({
+      rings,
+      wait: 0.15 + i * 0.17,
+      size: ((i * 7) % 14) / 14,
+      distance: near + i * 25,
+    }));
+    p.sounds.chimes(answers.map((answer, i) => ({ ...answer, pan: ((i % 5) - 2) / 2.5, strength: 1 - i * 0.04 })));
+  }),
+);
+const every = set === 'chimes' ? 7 : 3;
 /** all sounds without the music. steps: [[seconds, action], ...] */
 async function save(seconds, steps) {
   const { buffer, cost } = await render(
@@ -34,7 +47,7 @@ async function save(seconds, steps) {
     (context) => {
       const engine = createEngine(context);
       const music = createMusic(engine, 'cetus');
-      music.stop(0.01);
+      if (set !== 'chimes') music.stop(0.01); // chimes ask it for its chord
       return { voices: createVoices(engine), sounds: createSounds(engine, () => music) };
     },
     steps.sort((a, b) => a[0] - b[0]),
