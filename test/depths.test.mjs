@@ -126,14 +126,9 @@ test('whoever holds a finger on the ground slides along on it', async () => {
     const place = new Vector3();
     await swim(20, () => {
       if (seen.seconds > 18) return;
-      // the finger stays where it is on the screen, a little below the middle
-      look(
-        place
-          .copy(animal.position)
-          .setLength(R)
-          .addScaledVector(animal.forward, 60 * SPECIES[species].view)
-          .setLength(R + 14),
-      );
+      // the finger stays where it is on the screen, a little below the middle, and the eye looks down on it
+      place.copy(animal.position).addScaledVector(animal.forward, 60 * SPECIES[species].view);
+      look(place.setLength(R + pond.body.exactGround(place)), 8 * SPECIES[species].view);
       pointing.at(0, 0);
       if (flight.touch.strength > 0.5) on += DT;
     });
@@ -193,6 +188,19 @@ test('a click marks a place in the sea right before the floor, or one above the 
       species,
     );
   }
+});
+
+test('a hill before the sky is a place on the ground, not one in the sky behind it', async () => {
+  const hill = (x, y) => 40 * Math.exp(-((x - 20) ** 2 + (y - 300) ** 2) / 3200);
+  const pond = await openWorld('dunes', hill);
+  const one = diver(pond, 'humpback', at(0, 0, 25), at(0, 200, 25));
+  one.look(at(20, 285, 34));
+  const goal = one.pointing.mark(0, 0);
+  assert.ok(goal.close, `it takes the hill for ${goal.kind}`);
+  const { x, y } = goal.position;
+  assert.ok(Math.hypot(x - 20, y - 300) < 50 && y < 300, `the place lies at ${x.toFixed(0)}, ${y.toFixed(0)}`); // on the side that one sees
+  await one.swim(60);
+  assert.ok(one.seen.touched && goal.position.distanceTo(one.animal.position) < 50);
 });
 
 /** a place so many units away over the ground, at an angle to the right of the way ahead, seen from (0, 0) */

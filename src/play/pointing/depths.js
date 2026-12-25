@@ -12,7 +12,8 @@ const DOWN = { deep: { water: 0.55, gas: 0.35 }, high: 0.08, last: 3, keeps: 1.6
 /** a place in a sea lies so many units before the floor or above the surface, for a humpback. It is looked for in such steps */
 const IN_SEA = { floor: 16, above: 60, step: 9, steps: 90 };
 
-const LOOKS = 3; // times that it looks how high the ground is where a finger points, because a mountain there is closer than the plain
+/** How a ray feels its way to the ground: each step is a share of its height above it, and at least so many units, until it is so close to it */
+const RAY = { steps: 240, share: 0.6, least: 1, there: 0.4 };
 
 const a = v3();
 const place = v3();
@@ -36,23 +37,36 @@ export function createDepths({ world, flight, ways }) {
     if (left > DOWN.low * 4 * brisk + animal.length && passedAt === undefined) return false;
     return deep ? sunk > deep * 0.8 : touch?.strength > 0.5;
   }
+  const isClose = (body, eye) => eye.distanceTo(body.position) < body.radius * CLOSE;
+  /** units from the eye along a ray to the ground of a close world, or Infinity. Hills stand before the plain behind them, and before the sky */
+  function reach(body, eye, ray) {
+    if (!isClose(body, eye)) return Infinity;
+    const middle = -a.subVectors(eye, body.position).dot(ray); // farther on it leads away from the world
+    let far = 0;
+    let isOut = false; // an eye that is still in the water looks out of it first
+    for (let i = 0; i < RAY.steps; i++) {
+      const height = world.exactAltitude(place.copy(eye).addScaledVector(ray, far), body);
+      if (height < RAY.there && isOut) return far;
+      isOut ||= height > 0;
+      if (far > middle && height > body.highest) break;
+      far += max(RAY.least, height * RAY.share);
+    }
+    return Infinity;
+  }
   return {
+    reach,
     /** the ground of a close world is a place of its own: the one under the finger. A far world is meant as a whole. ray: from the eye @param {Goal} goal */
     narrow(goal, eye, ray) {
       const { thing, position, radius } = goal;
+      goal.close = isClose(thing, eye);
+      const seen = reach(thing, eye, ray);
       a.subVectors(eye, position);
-      goal.close = a.length() < radius * CLOSE;
-      goal.spot = v3();
       const along = a.dot(ray);
-      const beside = a.lengthSq() - along * along;
-      let high = 0;
-      for (let i = 0; i < LOOKS; i++) {
-        const size = radius + high;
-        const far = max(0, -along - sqrt(max(0, size * size - beside)));
-        goal.spot.copy(a).addScaledVector(ray, far).normalize();
-        if (!goal.close) break;
-        high = max(0, thing.ground?.(place.copy(position).addScaledVector(goal.spot, radius)) ?? 0);
-      }
+      const ball = max(0, -along - sqrt(max(0, radius * radius - a.lengthSq() + along * along))); // or the closest place, if it leads right past it
+      goal.spot = v3()
+        .copy(a)
+        .addScaledVector(ray, seen < Infinity ? seen : ball)
+        .normalize();
       if (goal.close) Object.assign(goal, placeAt(thing, goal.spot), { radius: 0 });
     },
     /** a place in the sea that it swims in: right before the floor, or a little above the surface @returns {Goal} */

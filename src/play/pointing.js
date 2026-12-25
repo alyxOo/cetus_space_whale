@@ -94,7 +94,8 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       if (far > (SEEN[kind] ?? Infinity) || far < 1) continue;
       to.divideScalar(far);
       const wide = asin(min(1, radius / far));
-      const beside = max(0, acos(clamp(to.dot(direction), -1, 1)) - wide);
+      const isHill = kind === 'world' && depths.reach(thing, from, direction) < Infinity; // it stands higher than the ball that a world is from afar
+      const beside = isHill ? 0 : max(0, acos(clamp(to.dot(direction), -1, 1)) - wide);
       const held = thing === goal?.thing ? GRIP : 1;
       if (beside > reach * held) continue;
       const score = (beside / (reach * held)) * 0.6 + COST[kind] + min(0.3, wide * 0.4);
