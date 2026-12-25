@@ -127,6 +127,7 @@ export function comet({ path, start = 0, scale }, { random }) {
   return {
     group,
     position,
+    grainsWithin: GAS, // to the end of its tails
     /** events: 'ride' when you come into a tail */
     update(dt, eye, player, tell) {
       share = (share + (SPEED * scale * dt) / whole) % 1;

@@ -47,6 +47,7 @@ export { wormhole } from './wormhole.js';
  * @property {import('three').Group} group
  * @property {Vector3} [position] where it is in the world, for things that travel. The only thing not in the space of the group
  * @property {number} [sight] from farther away nobody sees it any more. Large things do without
+ * @property {number} [grainsWithin] so far from its position there may still be grains or stones around you, for a landmark that is wider than three radii
  * @property {(dt: number, eye: Vector3, player: Swimmer | null, tell: (event: string, details?: object) => void) => void} update
  * @property {(p: Vector3, out: Vector3) => Vector3} [current] writes how fast a swimmer at p is carried along into out, which is 0 0 0 before
  * @property {(p: Vector3) => number} [room] free space at p, so that one slows down near it

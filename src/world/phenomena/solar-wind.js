@@ -10,6 +10,7 @@ const WIND = 1.15; // how strongly the spiral is wound
 const SPIN = 0.0022; // radians a second
 const FLOW = 480; // units a second
 const PUSH = 210; // what a swimmer gets of that
+const RIM = 1.1; // a stream thins out toward its rim and ends there, so many girths from its middle
 
 /** The way of the streams at distance r from the Sun, k is the number of a stream. start: where they leave the Sun. bearing: the angle around the Sun */
 const spiralFrom = (start) =>
@@ -55,7 +56,7 @@ export function solarWind({ reach, scale }, { random, world }) {
     drawn: 60,
     drift,
     inside: `${spiral}float inside(vec3 p){float r=length(p.xz),b=atan(p.z,p.x),best=1e9;for(float k=0.;k<${STREAMS.toFixed(1)};k++){float d=mod(b-bearing(r,k)+3.14159,6.28318)-3.14159;best=min(best,length(vec2(d*r,p.y-lift(r,k))));}
-      return (1.-smoothstep(.4,1.1,best/girth(r)))*smoothstep(${START.toFixed(1)},${(START * 1.2).toFixed(1)},r);}`,
+      return (1.-smoothstep(.4,${RIM},best/girth(r)))*smoothstep(${START.toFixed(1)},${(START * 1.2).toFixed(1)},r);}`,
     colour: 'vec3 grain(float h){return h<.5?vec3(1.,.5,.2):h<.8?vec3(1.,.2,.45):vec3(.5,.6,1.);}',
   });
   const position = v3();
@@ -73,6 +74,7 @@ export function solarWind({ reach, scale }, { random, world }) {
   return {
     group,
     position,
+    grainsWithin: girthOf(reach) * RIM,
     update(dt, eye) {
       const { r, at, y } = nearest(eye);
       group.localToWorld(position.set(cos(at) * r, y, sin(at) * r));
@@ -87,7 +89,7 @@ export function solarWind({ reach, scale }, { random, world }) {
       return out
         .copy(p)
         .normalize()
-        .multiplyScalar(PUSH * (1 - smoothstep(0.4, 1.1, distance / wide)));
+        .multiplyScalar(PUSH * (1 - smoothstep(0.4, RIM, distance / wide)));
     },
     dispose: () => disposeGroup(group),
   };

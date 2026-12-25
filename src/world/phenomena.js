@@ -7,6 +7,7 @@ import * as makers from './phenomena/index.js';
 import { inventLandmarks } from './phenomena/invented.js';
 
 const LEAST_ROOM = 60; // units of free space right in the middle of things
+const GRAINS_WITHIN = 4000; // units from a landmark. So far out at least the grains around the eye are drawn, for large ones three radii
 
 /** the landmark of an entry in the data and what the others need to know about it, or null if the voyage has no place for it */
 function build(entry, number, { seed, world }) {
@@ -46,7 +47,7 @@ export function createPhenomena(voyage, world) {
         // far things are not even asked to draw
         const distance = eye.distanceTo(position);
         if (thing.sight) thing.group.visible = distance < thing.sight * scale;
-        for (const part of grains) part.visible = distance < max(4000, radius * 3);
+        for (const part of grains) part.visible = distance < max(GRAINS_WITHIN, radius * 3, (thing.grainsWithin ?? 0) * scale);
         if (player) inside(item, player.position, playerThere.position);
         thing.update(dt, inside(item, eye, eyeThere), player && playerThere, tellers[i]);
       });
