@@ -199,6 +199,31 @@ test('dolphins flee from an orca, humpbacks go for it, sperm whales close ranks'
   assert.ok(calf.animal.position.distanceTo(middle) < group.L * 0.5, 'the calf is not in the middle');
 });
 
+test('whoever is frightened by others swims away from them, and not from you far behind', () => {
+  for (const [scared, danger, me] of [
+    ['dolphin', 'orca', 'orca'],
+    ['orca', 'humpback', 'humpback'],
+  ]) {
+    const s = stage(scared, me);
+    const { group, scene, player } = s;
+    const { group: others } = stage(danger, me, { seed: 9 });
+    group.centre.set(0, 1500, 0);
+    others.centre.set(-100, 1500, 0);
+    player.position.set(1100, 1500, 0);
+    for (const g of [group, others]) {
+      settle(g);
+      begin(g, 'travel', 1e9);
+    }
+    meet(group, others, scene);
+    assert.ok(['flee', 'wary'].includes(group.mood), `${scared}: ${group.mood}`);
+    // your voice from far behind does not make them turn round
+    if (scared === 'orca') hear(group, { from: player.position, species: 'dolphin', kind: 'call', at: scene.time + 1, answers: false });
+    swim(s, 8, { speed: 0, steer: () => [0, 0] });
+    const far = group.centre.distanceTo(others.centre);
+    assert.ok(far > 130, `${scared} are ${far.toFixed(0)} units away from the ${danger} after 8 seconds`);
+  }
+});
+
 test('groups merge, and split when they are too large', () => {
   const { group: a, scene } = stage('orca', 'humpback', { count: 6 });
   const { group: b } = stage('orca', 'humpback', { count: 6, seed: 9 });

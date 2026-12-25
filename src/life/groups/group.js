@@ -106,7 +106,7 @@ import { createTrack } from './track.js';
  *
  * what they hear, see answering.js
  * @property {Heard | null} heard  the sound that is on its way to them
- * @property {Vector3} from     where the last sound or the danger came from
+ * @property {Vector3} from     where the last danger came from
  * @property {number} replyAt   the time of their answer
  * @property {Member | null} replier  and who gives it
  * @property {number} deaf      until then they do not answer another song

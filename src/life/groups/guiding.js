@@ -88,7 +88,10 @@ function turnToYou(group, { player }) {
   const tells = feeling(group.species, player.species);
   group.eager = false;
   group.restless = random.span(...RESTLESS);
-  if (tells === 'flee' || tells === 'guard') return begin(group, 'wary', 12);
+  if (tells === 'flee' || tells === 'guard') {
+    group.from.copy(player.position);
+    return begin(group, 'wary', 12);
+  }
   attend(group, tells === 'drive' || tells === 'hunt' ? tells : 'curious', random.span(...LOOKS));
 }
 function comeOver(group, dt, scene, pace) {
@@ -106,12 +109,12 @@ function comeOver(group, dt, scene, pace) {
 }
 
 /* ---------------------------------------------------------------- which way */
-/** from you, or from where the sound came that frightened them */
-function swimAway(group, { player }) {
-  const you = !MANNERS[feeling(group.species, player.species)].closer;
+/** from where the danger was that frightened them, or from you if they fear you and you are closer */
+function swimAway({ centre, from, species }, { player }) {
+  const isYou = !MANNERS[feeling(species, player.species)].closer && centre.distanceTo(player.position) < centre.distanceTo(from);
   aim
-    .copy(group.centre)
-    .sub(you ? player.position : group.from)
+    .copy(centre)
+    .sub(isYou ? player.position : from)
     .normalize();
 }
 
