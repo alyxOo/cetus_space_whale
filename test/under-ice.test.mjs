@@ -2,9 +2,10 @@
 // Real worlds and real animals, only the graphics card is a stand-in.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { shapeOf } from './bodies.mjs';
 import { at, DT, openWorld, R, swimmer } from './card.mjs';
+import { createCamera } from '../src/play/camera.js';
 
 const DEEP = 130; // so far below the radius lies the floor. The ice ends at 36, and pouches of it hang down farther
 const EVERYBODY = ['humpback', 'dolphin', 'bluewhale'];
@@ -34,10 +35,10 @@ const toHole = ({ position }, hole, height) =>
     .setLength(R + height)
     .sub(position);
 /** swims for so many seconds, or until it is done. where(seconds): the way. Tells how deep its skin was in the ice at most */
-async function swim(one, seconds, where, { until = () => false, each = () => {} } = {}) {
+async function swim(one, seconds, where, { fast = true, until = () => false, each = () => {} } = {}) {
   let most = -Infinity;
   for (let t = 0; t < seconds && !until(); t += DT) {
-    one.step(where(t), { fast: true });
+    one.step(where(t), { fast });
     await pond.update(eye.copy(one.animal.position).addScaledVector(one.animal.forward, -22));
     most = Math.max(most, inIce(one.animal, one.clock.t));
     each(t);
@@ -112,4 +113,56 @@ test('the walls of a hole hold whoever swims against them, and nobody is thrown 
     assert.ok(one.height < last && jump < 0.5, `${species} was thrown up by ${jump.toFixed(1)} units in one step`);
     heal();
   }
+});
+
+test('the camera comes along through the hole, on both ways, without a jump and without ever looking out of the ice', async () => {
+  const wish = { mode: 'play', singing: false, touch: false, steering: false, look: { x: 0, y: 0, zoom: 1, held: false }, scene: 'go' };
+  for (const species of EVERYBODY)
+    for (const auto of [false, true]) {
+      const one = swimmer(pond, species, at(0, 0, 90), at(0, 0, 0));
+      const { view: size } = one.animal.spec;
+      const hole = openFor(one, at(0, 0));
+      const camera = new PerspectiveCamera(60, 1.6, 1, 1e6);
+      const view = createCamera({ world: pond.world, flight: one.flight, camera, screen: { width: 1600, height: 1000, tall: false } });
+      view.jump();
+      const name = `${species}, ${auto ? 'film' : 'yours'}`;
+      const [last, now] = [new Vector3(), new Vector3()];
+      let isFirst = true;
+      let [deepest, farthest, shaken] = [-Infinity, -Infinity, 0];
+      const heights = [];
+      const each = () => {
+        view.update(DT, { ...wish, auto });
+        const { position } = camera;
+        const height = position.length() - R;
+        heights.push(height);
+        const [top, low] = [body.exactGround(position), body.ceiling(position)];
+        if (height < top && height > low) deepest = Math.max(deepest, Math.min(top - height, height - low, -ice.openAt(position)));
+        now.subVectors(position, one.animal.position);
+        if (!isFirst) shaken = Math.max(shaken, now.distanceTo(last));
+        isFirst = false;
+        last.copy(now);
+        farthest = Math.max(farthest, now.length());
+      };
+      await swim(one, 12, () => toHole(one.animal, hole, -80), { until: () => one.height < -75, each });
+      await swim(one, 1.5, () => ahead(one.animal, 0), { each });
+      assert.ok(heights.at(-1) < body.roof, `${name}: it is still at ${heights.at(-1).toFixed(0)}`);
+      // below the hole first, and then straight up
+      let isUnder = false;
+      const wayOut = () => {
+        toHole(one.animal, hole, -80);
+        const high = way.dot(up.copy(one.animal.position).normalize());
+        isUnder ||= way.addScaledVector(up, -high).length() < 8;
+        return isUnder ? toHole(one.animal, hole, 90) : way.addScaledVector(up, high);
+      };
+      await swim(one, 30, wayOut, { fast: false, until: () => one.height > 45, each });
+      await swim(one, 1.5, () => ahead(one.animal, 0.2), { each });
+      assert.ok(
+        one.height > 40 && heights.at(-1) > 0,
+        `${name}: the animal is at ${one.height.toFixed(0)}, it at ${heights.at(-1).toFixed(0)}`,
+      );
+      assert.ok(deepest < 0.6 * size, `${name}: ${deepest.toFixed(1)} units deep in the ice`);
+      assert.ok(shaken < (auto ? 5 : 3.2) * size + 1.5, `${name}: it jumped by ${shaken.toFixed(1)} units`);
+      assert.ok(farthest < 60 * size, `${name}: ${farthest.toFixed(0)} units behind`);
+      heal();
+    }
 });

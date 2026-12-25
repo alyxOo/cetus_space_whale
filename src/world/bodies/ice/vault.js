@@ -7,8 +7,8 @@ import { noiseAt } from '../../../render/noise.js';
 const TILE = 150; // units after which the pouches come again
 const HANGS = 0.065; // of the depth of the sea. So far down hang the largest of them
 const RIM = [1, 24]; // units from the edge of a hole. There the ice is as thick as its walls are high, and from the second on it hangs down as everywhere else
-const LARGE = 0.62; // the share of the large pouches, the rest are small ones on them
-const SMALL = { scale: 1.7, off: 0.3 };
+const LARGE = 0.76; // the share of the large pouches, the rest are small ones on them
+const SMALL = { scale: 1.1, off: 0.3 };
 const STEEP = 2.8; // how narrow the creases are
 
 /**

@@ -51,6 +51,10 @@ const place = v3();
 const airOver = (body, { animal, brisk }) =>
   max(body.radius * FLIGHT.minAltitude * clamp(brisk, 0.5, 1), animal.girth * 1.6 + 2.5 * animal.spec.view) - animal.girth * 1.2;
 
+/** Over a hole in the ice nobody keeps any air, or its rim would throw up whoever comes out of it. 0 over a hole, 1 a length away from it */
+const awayFromHoles = ({ position, length }, { ice, position: middle }) =>
+  ice ? smoothstep(0, length, -ice.openAt(along.subVectors(position, middle))) : 1;
+
 /**
  * What one touches at a place on the ground. The sea and the clouds of a world that sleeps are frozen hard, in a hole in the ice there is water, and the floor of
  * every sea is sand
@@ -240,7 +244,7 @@ export function createContact({ world, rocks, on }) {
     down.copy(out).negate();
     wish = feelWish(flight, stick, dt);
     const air = airOver(near, flight);
-    hold.air = air * (1 - wish);
+    hold.air = air * (1 - wish) * awayFromHoles(animal, near);
     hold.shell = near.kind === 'star' ? near.radius * STAR : 0;
     const height = animal.position.distanceTo(near.position) - near.radius - hold.shell;
     if (height > near.highest + animal.length + air * 1.7 + 10 * brisk) return leave(flight, dt);
