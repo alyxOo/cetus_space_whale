@@ -27,6 +27,7 @@ export function createRig({ world, flight, camera, screen }) {
   const forward = v3(0, 0, 1);
   const above = v3(0, 1, 0);
   const right = v3(-1, 0, 0);
+  const moved = v3();
   const a = v3();
   let shaking = 0;
   let isBelow = false; // it belongs below the surface
@@ -47,6 +48,14 @@ export function createRig({ world, flight, camera, screen }) {
     return p.addScaledVector(a.subVectors(p, body.position).normalize(), goal - height);
   }
   const leastOver = ({ kind, radius }) => (kind === 'star' ? radius * 0.06 : max(1.4, LEAST.land * rig.size));
+  function moveOut(p, body) {
+    if (body.ice && body.wake >= 1) return shaft.lead(p, body);
+    const deep = world.sunk(p, body);
+    if (deep > -Infinity) return besideSurface(p, body, -deep);
+    const least = leastOver(body);
+    const height = world.exactAltitude(p, body);
+    return height < least ? p.addScaledVector(a.subVectors(p, body.position).normalize(), least - height) : p;
+  }
   function followThrough(dt) {
     const { animal, sunk, altitude, up } = flight;
     const { follows, stays, unless } = SURFACE;
@@ -80,15 +89,16 @@ export function createRig({ world, flight, camera, screen }) {
     /** moves a place out of the world that it is in, and to that side of the surface of a sea where the animal is */
     outside(p) {
       const body = world.nearest(p);
-      if (!body) return p;
-      if (body.ice && body.wake >= 1) return shaft.lead(p, body);
-      const deep = world.sunk(p, body);
-      if (deep > -Infinity) return besideSurface(p, body, -deep);
-      const least = leastOver(body);
-      const height = world.exactAltitude(p, body);
-      if (height < least) p.addScaledVector(a.subVectors(p, body.position).normalize(), least - height);
+      moved.copy(p);
+      if (body) moveOut(p, body);
+      moved.subVectors(p, moved);
       return p;
     },
+    /**
+     * So far outside() had to move the last place of this picture. Whatever glides on from the picture has to begin at the place where the camera wanted to be:
+     * half way through a hole or a surface the same place would be moved once more, and the picture would jump
+     */
+    moved,
     /** the frame turns after the animal. rate: how fast */
     follow(rate, dt) {
       heading.slerp(flight.animal.heading, 1 - exp(-dt * rate));
@@ -125,6 +135,7 @@ export function createRig({ world, flight, camera, screen }) {
     /** once in every frame, before anybody looks */
     settle(dt) {
       shaking *= exp(-dt * CALMS);
+      moved.set(0, 0, 0);
       followThrough(dt);
       shaft.follow(dt);
     },

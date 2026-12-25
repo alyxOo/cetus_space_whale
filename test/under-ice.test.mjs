@@ -156,13 +156,22 @@ test('the camera comes along through the hole, on both ways, without a jump and 
       const view = createCamera({ world: pond.world, flight: one.flight, camera, screen: { width: 1600, height: 1000, tall: false } });
       view.jump();
       const name = `${species}, ${auto ? 'film' : 'yours'}`;
-      const [last, now] = [new Vector3(), new Vector3()];
+      const [last, now, before] = [new Vector3(), new Vector3(), new Vector3()];
       let isFirst = true;
       let [deepest, farthest, shaken] = [-Infinity, -Infinity, 0];
       const heights = [];
+      let steps = 0;
+      let slipped = 0; // units
       const each = () => {
         view.update(DT, { ...wish, auto });
         const { position } = camera;
+        if (++steps % 15 === 0) {
+          // whatever glides on from this picture begins right there, also half way through the hole
+          before.copy(position);
+          view.glide(0.2);
+          view.update(1e-6, { ...wish, auto });
+          slipped = Math.max(slipped, before.distanceTo(position));
+        }
         const height = position.length() - R;
         heights.push(height);
         const [top, low] = [body.exactGround(position), body.ceiling(position)];
@@ -193,6 +202,7 @@ test('the camera comes along through the hole, on both ways, without a jump and 
       assert.ok(deepest < 0.6 * size, `${name}: ${deepest.toFixed(1)} units deep in the ice`);
       assert.ok(shaken < (auto ? 5 : 3.2) * size + 1.5, `${name}: it jumped by ${shaken.toFixed(1)} units`);
       assert.ok(farthest < 60 * size, `${name}: ${farthest.toFixed(0)} units behind`);
+      assert.ok(slipped < 0.1, `${name}: a glide begins ${slipped.toFixed(1)} units beside the last picture`);
       heal();
     }
 });

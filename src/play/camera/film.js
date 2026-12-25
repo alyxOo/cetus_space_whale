@@ -42,7 +42,7 @@ export function createFilm(rig, chase) {
   const c = v3();
 
   function keepPicture() {
-    picture.from.copy(camera.position).sub(flight.animal.position);
+    picture.from.copy(camera.position).sub(rig.moved).sub(flight.animal.position);
     picture.turn.copy(camera.quaternion);
     picture.lens = camera.fov;
   }
@@ -136,7 +136,7 @@ export function createFilm(rig, chase) {
     const before = ease(cut.mix);
     cut.mix = min(1, cut.mix + dt / CUT);
     const t = ease(cut.mix);
-    a.copy(camera.position);
+    a.copy(camera.position).sub(rig.moved);
     camera.position.copy(flight.animal.position).add(cut.from).lerp(a, t);
     rig.outside(camera.position);
     rig.turnOn(cut.turn, before, t);

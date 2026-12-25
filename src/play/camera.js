@@ -36,6 +36,7 @@ export function createCamera({ world, flight, camera, screen }) {
   /** glide from the present picture to whatever comes next */
   function glide(seconds = 2.8) {
     keepPicture();
+    cut.from.sub(rig.moved);
     cut.seconds = seconds;
     cut.mix = 0;
     film.restart();
@@ -45,7 +46,7 @@ export function createCamera({ world, flight, camera, screen }) {
     const before = ease(cut.mix);
     cut.mix = min(1, cut.mix + dt / cut.seconds);
     const t = ease(cut.mix);
-    a.copy(camera.position);
+    a.copy(camera.position).sub(rig.moved);
     camera.position.copy(flight.animal.position).add(cut.from).lerp(a, t);
     rig.outside(camera.position);
     rig.turnOn(cut.turn, before, t);
