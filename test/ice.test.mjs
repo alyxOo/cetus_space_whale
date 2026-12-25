@@ -7,6 +7,9 @@ import { at, DT, openWorld, swimmer } from './card.mjs';
 
 const { renderer } = await import('../src/render/stage.js');
 const { CORNERS, insideOf, REACH } = await import('../src/world/bodies/ice/outline.js');
+const { createWaves } = await import('../src/world/bodies/waves.js');
+const { createBeds } = await import('../src/world/growth/beds.js');
+const { createRoots } = await import('../src/world/growth/roots.js');
 const DEEP = 110;
 const pond = await openWorld('ice', () => -DEEP);
 const { body } = pond;
@@ -164,6 +167,28 @@ test('the floes stay in their hole, come to rest on the water and make way for w
   const closest = Math.min(...floes().map(({ x, y }) => Math.hypot(x, y)));
   assert.ok(closest > 5, `one is still ${closest.toFixed(1)} units from whoever swims there`);
   heal();
+});
+
+test('no plant hangs over a hole, and they come back when it has frozen over', () => {
+  const roots = createRoots(createBeds(1), 1, createWaves());
+  roots.settle(body, []);
+  /** how far around a place in the ice nothing grows, in units */
+  const bareAround = (place) => {
+    let bare;
+    const { render } = renderer;
+    renderer.render = (scene) => (bare = scene.children[0].material.uniforms.uBare.value);
+    roots.update(DT, { group: body.own.group, here: at(0, 0, 40), sun: new Vector3(1, 0, 0), animal: null, vents: [] });
+    renderer.render = render;
+    const out = body.own.inward(new Vector3().copy(place)).normalize();
+    return Math.max(0, ...bare.filter(({ x, y, z }) => out.distanceTo({ x, y, z }) < 1e-3).map(({ w }) => w * 0.75));
+  };
+  const place = at(0, 100);
+  assert.equal(bareAround(place), 0);
+  ice.open(place, 18);
+  assert.ok(bareAround(place) > 18, `only ${bareAround(place)} units`);
+  heal();
+  assert.equal(bareAround(place), 0);
+  roots.dispose();
 });
 
 test('whoever comes down hard enough breaks through and swims on, every size', async () => {
