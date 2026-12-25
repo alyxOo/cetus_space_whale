@@ -62,7 +62,7 @@ function openWindow() {
       preload: path.join(import.meta.dirname, 'preload.cjs'),
       sandbox: true,
       contextIsolation: true,
-      spellcheck: false, // it would load a dictionary from the web
+      spellcheck: false,
     },
   });
   if (isMaximized) win.maximize();
@@ -84,6 +84,7 @@ function openWindow() {
 
 function start() {
   protocol.handle('cetus', answer);
+  session.defaultSession.setSpellCheckerLanguages([]); // or it loads a dictionary from the web, even for a window that checks nothing
   session.defaultSession.setPermissionRequestHandler((contents, permission, decide) => decide(ALLOWED.has(permission)));
   // only a Mac has a menu outside of the window, and there it is needed for Cmd+Q, and for Cmd+C and Cmd+V with the number of a sky
   const menu = ['appMenu', 'editMenu', 'windowMenu'].map((role) => ({ role }));
