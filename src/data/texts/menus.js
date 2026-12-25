@@ -130,7 +130,7 @@ export const menus = {
       rate: onOrOff,
     },
     // a word below some of them
-    fits: (name) => `Fits this device, which is ${name}, and draws fewer pixels when it has to stay smooth.`,
+    fits: (name) => `Picks ${name} for this device, and draws fewer pixels when it has to stay smooth.`,
     own: 'This is your own mix. Pick one of these to go back to a ready one.',
     pixels: (width, height) => `${width} by ${height} pixels right now`,
     rebuilds: 'Worlds, skins and small animals. A change takes a few seconds.',
