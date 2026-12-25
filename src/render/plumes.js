@@ -66,7 +66,8 @@ export const PLUMES = `
     float x=clamp(h/${REACH},0.,.999)*float(LEVELS-1);
     int k=int(x);
     return mix(uPlumeOf[i*LEVELS+k],uPlumeOf[i*LEVELS+k+1],x-float(k));
-  } // how thick it is at the place q above its foot. fine: 0 for the rough shape only, to see how much light gets there
+  }
+  // how thick it is at the place q above its foot. fine: 0 for the rough shape only, to see how much light gets there
   float plumeAt(int i,vec3 q,float kind,float wide,float own,float fine){
     float h=q.y,s=risen(i,h);
     if(s<.004||h<-.02)return 0.;

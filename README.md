@@ -9,6 +9,7 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 ## What there is to do
 
 - **Cetus**: 20 worlds at the real positions of the stars in the constellation of the Whale, and eight invented moons. Six of the worlds tell the story, the others are there to be found.
+- **Nebulae** of seven kinds, after the real ones: pillars of dust with burning edges, blue silk around bright stars, black clouds in which everything that glows is at its most beautiful, the shells of a dying star, webs of glowing threads, an hourglass and a bubble. Swim through them. The Skull Nebula and the Cetus Arc really are in the Whale.
 - **Solar system**: the planets and moons where they really are today, most of them painted from photos taken by space probes. Come back in a month, and they have moved on.
 - **Endless sky**: a new sky from a number. The same number always leads to the same sky, so you can share it.
 - **Worlds that answer**: dive into their seas and into the clouds of giants, leap out again, rub on sand and snow, break through the ice and swim in the sea below it, let a geyser throw you up. Sing low over the ground, and woods, reefs and crystals light up and ring. A world that still sleeps is frozen hard, your song opens it.

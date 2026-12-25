@@ -117,19 +117,19 @@ const { diphda, tauCeti, batenKaitos, mira, kaffaljidhma, menkar } = STARS;
 /** those of the way to the finale lie beside that way or right on it. The first one is what you see behind the title, to the left of the sun */
 const INVENTED = [
   {
-    gas: 'pillars',
-    id: 'pillars',
-    name: 'The burning pillars',
-    position: between(diphda.at, tauCeti.at, 0.31, [0, 1500, 2300]),
-    radius: 3000,
-  },
-  {
     gas: 'silk',
     id: 'silk',
     name: 'The blue silk',
-    position: between(diphda.at, tauCeti.at, 0.72, [500, -600, 1000]),
-    radius: 2500,
-    stretch: [1.2, 0.8, 1],
+    position: between(diphda.at, tauCeti.at, 0.31, [0, 1500, 2300]),
+    radius: 3100,
+    stretch: [1.1, 0.9, 1],
+  },
+  {
+    gas: 'pillars',
+    id: 'pillars',
+    name: 'The burning pillars',
+    position: between(diphda.at, tauCeti.at, 0.7, [300, -300, 500]),
+    radius: 2900,
   },
   {
     gas: 'dark',
@@ -185,8 +185,8 @@ const REAL = [
     gas: 'rings',
     id: 'skull',
     name: 'The Skull Nebula',
-    position: place(11.76, -11.87, -1600),
-    radius: 2600,
+    position: place(11.76, -11.87, 3000), // so high that it is seen behind the title too, at the right
+    radius: 2900,
     stretch: [1, 1.12, 0.94],
     facts: [
       'The shells of a dying star, about 1,600 light-years away. In catalogues it is called NGC 246.',

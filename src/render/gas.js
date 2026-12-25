@@ -12,6 +12,7 @@ const MOST = 8; // in one sky
 const ENDS = [0.72, 0.99]; // radii: from here to there everything fades away, whatever kind it is
 const RAYS = 0.25; // radii from the heart. Closer to it the columns do not get any thinner
 const DENTS = 0.6; // how much the middling noise dents the outline of the dust
+const STEEP = [2.2, 5.4].map((x) => x.toFixed(1)); // so much the coarse and the fine noise change on their way through one tile
 const FULLEST = 1.5; // so much gas a lump has at most
 const NO_DUST = { from: -9, grows: 0, lumps: [0, 0, 0, 0], reach: 1, sharp: 1, opaque: 0, skin: 0, rim: '#000000', burns: 0 };
 
@@ -123,7 +124,8 @@ export const GAS_AT = `
   vec4 ${NAMES.join()};
   void takeGas(int row){
     ${NAMES.map((name, i) => `${name}=texelFetch(uGasLook,ivec2(${i},row),0);`).join('\n  ')}
-  } // how far it is from the heart. In an hourglass its wall is at 1
+  }
+  // how far it is from the heart. In an hourglass its wall is at 1
   float gasFar(vec3 x){
     float h=dot(x,gAxis.xyz);
     h*=h;
@@ -134,18 +136,22 @@ export const GAS_AT = `
     vec2 a=VOL(mix(p,v,min(gSeed.w,1.))*gGrain.x+gSeed.xyz).rg,b=VOL(w*gGrain.y+a.r*.21+gSeed.yzx).rg;
     return vec4(a.r,b.g,VOL(w*gGrain.z+b.g*.3+gSeed.zxy).g,b.r)-.5;
   }
-  float gasWeave(vec4 n){
-    vec2 line=max(1.-abs(n.xy)*gThreads.xz,0.);
-    return clamp(gWeave.x+dot(n,gLumps),0.,${FULLEST})*(gWeave.y+dot(line*line,gThreads.yw));
-  } // above 0 there is dust, from 1 on nothing else
+  // blur: how much the coarse and the fine noise change on the way that is looked at. No thread is drawn finer than that, but fainter
+  float gasWeave(vec4 n,vec2 blur){
+    vec2 soft=1./(1.+gThreads.xz*blur),line=max(1.-abs(n.xy)*gThreads.xz*soft,0.);
+    return clamp(gWeave.x+dot(n,gLumps),0.,${FULLEST})*(gWeave.y+dot(line*line,gThreads.yw*soft));
+  }
+  // above 0 there is dust, from 1 on nothing else
   float gasDust(vec4 n,float s,float r){
     return min(gDust.x+gDust.y*s+dot(n,gDustLumps),gDust.w-r+n.w*${DENTS})*gDust.z;
-  } // a bell curve, and the sum of it from its middle to here
+  }
+  // a bell curve, and the sum of it from its middle to here
   vec2 gasBell(vec2 x){
     vec2 m=inversesqrt(1.+x*x);
     return m*m*m;
   }
-  vec2 gasSum(vec2 x){return x*inversesqrt(1.+x*x);} // how much there is of both shells on a way from s0 to s1
+  vec2 gasSum(vec2 x){return x*inversesqrt(1.+x*x);}
+  // how much there is of both shells on a way from s0 to s1
   vec2 gasShells(float s0,float s1){
     vec2 a=(vec2(s0)-gShells.xz)/gShells.yw,b=(vec2(s1)-gShells.xz)/gShells.yw,d=b-a,level=vec2(lessThan(abs(d),vec2(.02)));
     return mix((gasSum(b)-gasSum(a))/(d+level),gasBell((a+b)*.5),level);
@@ -158,7 +164,7 @@ export const GAS_AT = `
     if(r>=${ENDS[1].toFixed(3)})return 0.;
     vec3 x=q-gHeart.xyz;
     vec4 n=gasNoise(x);
-    float s=gasFar(x)+gGrain.w*n.x,g=gasWeave(n)*dot(gasShells(s,s),gBright.xy);
+    float s=gasFar(x)+gGrain.w*n.x,g=gasWeave(n,vec2(0.))*dot(gasShells(s,s),gBright.xy);
     return clamp(max(g,clamp(gasDust(n,s,r),0.,1.))*gasEnd(r),0.,1.);
   }`;
 
@@ -181,7 +187,8 @@ export const GAS = `
   }
   void clouds(vec3 rd,float far,float j,float hole,float left,inout vec3 C,inout float T){
     for(int i=0;i<uGasCount;i++){
-      if(T<.03)return; // where the ray comes into the ball and where it leaves it
+      if(T<.03)return;
+      // where the ray comes into the ball and where it leaves it
       float R=uGasAt[i].w;
       vec3 k=1./(uGasLong[i].xyz*R),o=-uGasAt[i].xyz*k,d=rd*k;
       float A=dot(d,d),B=dot(o,d),D=B*B-A*(dot(o,o)-1.);
@@ -197,26 +204,32 @@ export const GAS = `
       for(float m=0.;m<uSteps;m++){
         float e1=min(t0+dt*(m+j),t1),span=(e1-e0)/R;
         if(span<1e-5)continue;
-        float s1=gasFar(y+d*e1),low=min(s0,s1),high=max(s0,s1); // nobody has to ask the noise where there can be nothing
+        float s1=gasFar(y+d*e1),low=min(s0,s1),high=max(s0,s1);
+        // nobody has to ask the noise where there can be nothing
         vec2 off=(max(low-gShells.xz,gShells.xz-high)-gGrain.w*.33)/gShells.yw;
         if(min(off.x,off.y)>4.&&gHeart.w+max(gDust.y*low,gDust.y*high)<-.1){
           e0=e1;
           s0=s1;
           fresh=true;
           continue;
-        } // it looks in the middle of the step, or where that crosses the first shell
+        }
+        // it looks in the middle of the step, or where that crosses the first shell
         float ds=s1-s0,f=mix(.5,clamp((gShells.x-s0)/(abs(ds)<1e-4?1e-4:ds),0.,1.),gForm.w),t=mix(e0,e1,f),seen=t>hole?left:1.;
         if(seen<.004)break;
         vec3 x=y+d*t;
         vec4 n=gasNoise(x);
         float r=length(o+d*t),dent=gGrain.w*n.x,s=mix(s0,s1,f)+dent,edge=gasEnd(r)*smoothstep(12.,R*.16,t);
-        float g=gasWeave(n)*dot(gasShells(s0+dent,s1+dent),gBright.xy)*edge,u1=gasDust(n,s,r),du=fresh?0.:u1-u0;
+        // right where it crosses the shell the place is exact. Beside that, and where the ray runs along the shell, it may lie anywhere within the step
+        float along=sqrt(max(span*span-ds*ds,0.))/max(length(x),${RAYS}),graze=gShells.y/(gShells.y+abs(ds));
+        vec2 blur=along*(f>0.&&f<1.?graze*graze:1.)*vec2(${STEEP.join()})*gGrain.xy;
+        float g=gasWeave(n,blur)*dot(gasShells(s0+dent,s1+dent),gBright.xy)*edge,u1=gasDust(n,s,r),du=fresh?0.:u1-u0;
         vec2 dust=gasEdge(u1-du,u1,span)*edge;
         e0=e1;
         s0=s1;
         u0=u1;
         fresh=false;
-        if(g+dust.x+dust.y<.002)continue; // what lies before the dust in this step is seen in full, what lies behind it is not
+        if(g+dust.x+dust.y<.002)continue;
+        // what lies before the dust in this step is seen in full, what lies behind it is not
         float thick=(g*gBright.z+dust.x*gBright.w)*span,pass=exp(-thick),mixed=thick>.001?(1.-pass)/thick:1.;
         float open=mix(pass,1.,clamp(.5+.5*du,0.,1.)),light=gInk0.w+gInk1.w/(1.+gInk2.w*dot(x,x));
         float h=2.*clamp(gHue.x+gHue.y*s+gHue.z*n.x+gHue.w*n.w,0.,1.);
@@ -226,7 +239,8 @@ export const GAS = `
         T*=1.-seen*(1.-pass);
         aura+=dust.y*span*seen;
         if(T<.02)break;
-      } // an edge that is lit from behind shines wherever anything comes through
+      }
+      // an edge that is lit from behind shines wherever anything comes through
       C+=T*gRim.rgb*aura*gRim.w*gWeave.w*(.35+3.*ahead);
     }
   }`;

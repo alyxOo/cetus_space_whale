@@ -117,9 +117,19 @@ There is one map of heights for everything. What the recipe paints is what you s
 - **Touch.** `flight/contact.js` lays the body on the ground and tells about it in `flight.touch`: how strongly, where, on what, and whether it rolls about. `play/happenings/grounds/` makes the grains, the trail and the cracks of it, `audio/sounds/ground.js` the sound. Furrows, cracks, foam and embers stay behind in `bodies/marks.js`, a small map around the eye that the ground reads
 - **Songs.** `world/echo.js` sends a ring of light over the ground (`bodies/waves.js`), and every shader that can shine asks it with `songAt()`. The ears hear a few of the plants on its way (`growth/answers.js`, `audio/sounds/chimes.js`)
 - **What grows.** `world/growth.js` covers the world below you: `grid.js` and `beds.js` say where something may stand, `grounds.js` what grows on which ground, `kinds.js` and `shapes/` what it looks like. `roots.js` lets the graphics card find out where every plant stands and how it bends. Nothing of this is stored, the same place always has the same plants. Whatever stands between the eye and your animal thins out (`gap.js`)
-- **Geysers and volcanoes.** `data/vents.js` has the real ones, `world/vents/places.js` finds a place for the invented ones. Their steam and ash is marched through together with the gas of the nebulas (`render/plumes.js`)
+- **Geysers and volcanoes.** `data/vents.js` has the real ones, `world/vents/places.js` finds a place for the invented ones. Their steam and ash is marched through together with the gas of the nebulae (`render/plumes.js`)
 
 The autopilot plays with all of that: `autopilot/games.js`, and `temper.js` says what each species likes. Wild animals rub on the ground (`life/groups/rubbing.js`), dive and leap (`life/groups/depths.js`), and those who swim with you come along into the sea. While you are down there, food and schools of fish find their places in the sea as well (`world/sides.js`).
+
+## Nebulae
+
+A nebula is a landmark like the others, with a name, facts and a place in the logbook. `voyage.clouds` holds the same entries for everybody who asks for gas: the picture, the flight, the food, small animals.
+
+All kinds come out of one formula with three reads of the noise, `render/gas.js`: two shells around a heart or a ball, a pattern of lumps, strands or threads, dust with an edge that shines, three colours. What makes a kind what it is are its numbers in `data/nebulae.js`, which go to the graphics card as a small table. So another kind costs no time and no code.
+The pass takes only 14 to 36 steps through a nebula, much longer ones than a thread is wide. So each step adds up what lies between its beginning and its end instead of asking for one place, and thin shells are asked for right where the step crosses them.
+`gasAt()` is the same formula on the processor side. `test/nebulae.test.mjs` runs the shader in Node (`test/glsl.mjs`) and compares them, so whoever changes one has to change both.
+
+Light that is added to the picture leaves no distance there, so a dark nebula would hide a jellyfish right before your eyes. Small lights are made with `LAMP` instead of `GLOW` (`render/material.js`) and say how far away they are when a dark one lies behind them.
 
 ## The rules
 
@@ -152,6 +162,8 @@ One screen is open at a time (`menus/screens.js`), and the trail remembers the w
 - **A game of the autopilot with a world**: its moves in `play/autopilot/games/moves.js`, what it needs in `games.js`, and who likes it in `temper.js`
 - **A voyage**: a file of the same shape in `data/voyages/`, a list in `data/phenomena/`, its texts in `data/texts/menus.js`, a piece of music in `audio/music/`
 - **A landmark**: an entry in `data/phenomena/` and a maker for its `kind` in `world/phenomena/`
+- **A nebula**: an entry in `data/phenomena/cetus.js` with `gas`, its kind. `seed` in its `look` makes another one of the same kind
+- **A kind of nebula**: an entry in `data/nebulae.js` with what it is made of, what it is called and what is true about it, and its hum in `audio/sounds/nebulae.js`. Endless skies take it up by themselves. `lab/nebulae.js` shows it from far, close and inside
 - **An animal**: the same id in `data/species.js`, `life/species/` (shape, skin, gait), `life/social.js` and `life/social/pairs.js` (groups, distances, moods), `life/groups/company.js`, `life/steering/ghost.js` and `outline.js`,
   `audio/calls/` (voice), `audio/sounds/eating.js` and `audio/sounds/breathing.js` (size of its mouth and its breath), `play/autopilot/temper.js` (habits) and `data/texts/animals.js`
 - **A kind of food**: its habits in `world/swarms/habits.js`, its body in `world/prey.js`, its movement and skin in `world/swarms/singles/picture.js`, its name in `data/texts/swimming.js`, and somebody who `eats` it
