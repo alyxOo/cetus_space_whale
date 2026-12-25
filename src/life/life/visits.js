@@ -3,7 +3,7 @@
 import { max, v3 } from '../../core/math.js';
 import { camera } from '../../render/stage.js';
 import { gatheringPlace } from '../gathering.js';
-import { begin, isBound, TOO_FAST } from '../groups.js';
+import { begin, isWithYou, TOO_FAST } from '../groups.js';
 import { dropBy, journey } from '../homes.js';
 import { feeling } from '../social.js';
 import { hasWoken, homeAt } from './population.js';
@@ -93,7 +93,7 @@ export function createVisits({ world, landmarks, groups, scene, met, random, cha
 
   /** may this one come by? */
   function isFree(g, place) {
-    if (isBound(g) || g.eager || (g.mood === 'leave' && g.since < 40) || (g.far > CALLED && g.far < BETWEEN)) return false;
+    if (isWithYou(g) || g.eager || (g.mood === 'leave' && g.since < 40) || (g.far > CALLED && g.far < BETWEEN)) return false;
     return !g.own || !hasWoken(g.own) || isHome(g, place);
   }
   /** how much it would like to. The most eager one comes */
@@ -121,7 +121,7 @@ export function createVisits({ world, landmarks, groups, scene, met, random, cha
   }
   /** whoever has a home of its own goes back there once you are gone */
   function sendHome() {
-    for (const g of groups) if (g.own && !isBound(g) && g.far >= HOMESICK && g.home !== g.own.place && hasWoken(g.own)) settleDown(g);
+    for (const g of groups) if (g.own && !isWithYou(g) && g.far >= HOMESICK && g.home !== g.own.place && hasWoken(g.own)) settleDown(g);
   }
   /** the world that you are close to, or null */
   function findPlanet() {
@@ -156,7 +156,7 @@ export function createVisits({ world, landmarks, groups, scene, met, random, cha
       for (const g of groups) {
         if (g.own?.body !== body) continue;
         settleDown(g);
-        if (!isBound(g) && g.far > 1200 && scene.player) send(g, g.own.place);
+        if (!isWithYou(g) && g.far > 1200 && scene.player) send(g, g.own.place);
         else g.restless = 0;
       }
     },

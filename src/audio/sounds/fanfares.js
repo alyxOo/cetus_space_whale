@@ -7,7 +7,7 @@ import { hertz } from '../music/notation.js';
  * @param {ReturnType<typeof import('./tones.js').createTones>} tones
  * @param {() => import('../music.js').Music} currentMusic
  */
-export function createFanfares({ context, gain, filter, swing, hiss, thud, out }, { wet, echoing, ping }, currentMusic) {
+export function createFanfares({ context, gain, filter, panner, swing, hiss, thud, out }, { wet, echoing, ping }, currentMusic) {
   /** a warm brass-like chord */
   const brass = (at, notes, seconds, level) => {
     const loud = context.createGain();
@@ -105,6 +105,17 @@ export function createFanfares({ context, gain, filter, swing, hiss, thud, out }
         q: 0.6,
         to: wet,
       });
+    },
+    /** somewhere far out something answers a blue whale: three soft notes that come back again and again. pan: -1 left .. 1 right */
+    farAnswer(pan = 0) {
+      const at = context.currentTime;
+      const { degree } = currentMusic();
+      const side = panner(pan, gain(1, out.effects.reverb));
+      side.connect(out.effects.echo);
+      side.connect(gain(0.5, out.effects.clear));
+      [7, 4, 9].forEach((k, i) =>
+        ping({ at: at + i * 0.42, note: degree(k), seconds: 1.8, level: 0.07, slide: 1, bend: 0.12, to: [side] }),
+      );
     },
   };
 }

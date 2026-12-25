@@ -20,8 +20,9 @@ import { createTally } from './hud/tally.js';
  * @property {'closed' | 'open' | 'full' | 'straining'} mouth
  * @property {boolean} singing
  * @property {{ name: string, wake: number } | null} hearing the world that is being woken
- * @property {{ name: string, species: string }[]} companions
- * @property {{ name: string, distance: number, x: number, y: number, behind: boolean, picked?: boolean } | null} target distance in units
+ * @property {{ name: string, species: string, help?: { words: string, state: 'on' | 'ready' | 'rests' } }[]} companions help: what they do for you
+ * @property {{ name: string, distance: number, x: number, y: number, behind: boolean, picked?: boolean, isFound?: boolean } | null} target distance in units. isFound:
+ *   others have just found it for you
  * @property {{ name: string, trust: number, x: number, y: number } | null} talk an animal that would hear you
  * @property {boolean} [isYours] the player has taken the camera from the film
  * @property {import('three').Vector3} [position] of the player, for the chart and the hints in the logbook

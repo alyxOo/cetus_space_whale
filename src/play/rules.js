@@ -3,6 +3,7 @@
 import { min } from '../core/math.js';
 import { createArrivals } from './rules/arrivals.js';
 import { createChildhood } from './rules/childhood.js';
+import { watchCompany } from './rules/company.js';
 import { createCourse } from './rules/course.js';
 import { createDisplay } from './rules/display.js';
 import { watchFriendships } from './rules/friendships.js';
@@ -29,21 +30,34 @@ export function createRules({
   view,
   constellation,
   pointing,
+  company,
   onWake,
   onFinale,
 }) {
   const progress = createProgress({ world, onFinale });
   const waking = createWaking({ world, flight, effects, audio, life, hud, view, constellation, progress, onWake });
-  const voice = createVoice({ world, flight, feeding, effects, audio, life, hud, onAwake: waking.wakeUp });
+  const voice = createVoice({ world, flight, feeding, effects, audio, life, hud, company, onAwake: waking.wakeUp });
   const course = createCourse({ flight, progress });
   const arrivals = createArrivals({ flight, phenomena, audio, hud, progress, course });
-  const lessons = createLessons({ world, flight, swarms, hud, voice });
-  const display = createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice });
+  const lessons = createLessons({ world, flight, swarms, hud, voice, company });
+  const display = createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice, company });
   watchFriendships({ life, hud, audio });
+  watchCompany({ life, company, hud });
   const childhood = createChildhood({ flight, life, hud });
   let saveIn = SAVES;
+  /** what those who swim with you have to know, see company.js */
+  const news = {
+    get hearing() {
+      return voice.hearing;
+    },
+    get singing() {
+      return voice.sounds;
+    },
+    give: voice.receive,
+  };
 
   return {
+    news,
     wakeUp: waking.wakeUp,
     call: voice.call,
     silence: voice.silence,

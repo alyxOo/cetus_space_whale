@@ -16,6 +16,7 @@ import { createRocks } from '../world/rocks.js';
 import { createWorld } from '../world/world.js';
 import { createPilot } from './autopilot.js';
 import { createCamera } from './camera.js';
+import { createCompany } from './company.js';
 import { createFeeding } from './feeding.js';
 import { createFlight } from './flight.js';
 import { createPointing } from './pointing.js';
@@ -27,9 +28,9 @@ export const breathe = () => new Promise((go) => setTimeout(go, 0));
 
 /**
  * What there is before anybody swims. tell(0..1) hears how far it is, on hears what happens to the swimmer (see play/happenings.js),
- * onFill(percent) of every bite
+ * onFill(percent) of every bite. wakes: ribbons of light for those who help you, and count: how many
  */
-export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }) {
+export async function buildVoyage(id, seed, { effects, audio, wakes, count, on, onFill, tell }) {
   const voyage = id === 'endless' ? createEndless(seed) : VOYAGES[id];
   const passes = compilePasses(pictureMaterials);
   const skins = prepareSkins(state.species);
@@ -49,7 +50,8 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
   const view = createCamera({ world, flight, camera, screen });
   const feeding = createFeeding({ swarms, effects, audio, onFill });
   const ways = createWays({ world, flight, rocks, swarms });
-  const pilot = createPilot({ world, swarms, gates, phenomena, life, flight, ways });
+  const company = createCompany({ world, phenomena, flight, swarms, feeding, life, effects, audio, wakes, count });
+  const pilot = createPilot({ world, swarms, gates, phenomena, life, flight, ways, company });
   const pointing = createPointing({ world, swarms, gates, phenomena, life, flight, ways, view });
   return {
     voyage,
@@ -64,12 +66,14 @@ export async function buildVoyage(id, seed, { effects, audio, on, onFill, tell }
     view,
     feeding,
     ways,
+    company,
     pilot,
     pointing,
     passes, // resolves when the shaders of the picture are ready
     round: state.again, // it may be begun anew on another device meanwhile
     since: now(), // from here on its worlds turn
     dispose() {
+      company.forget(); // the ribbons of light behind them are needed again
       forgetPlans();
       audio.inCloud(false); // perhaps you leave from inside a cloud or a sea, and the next voyage begins in the open
       audio.inSea(false);

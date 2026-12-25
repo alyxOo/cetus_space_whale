@@ -19,6 +19,7 @@ import { createTrack } from './track.js';
 /** @import { Heard } from './answering.js' */
 /** @import { Frame } from './frame.js' */
 /** @import { Member } from './member.js' */
+/** @import { Task } from './tasks.js' */
 /** @import { Contact } from './touching.js' */
 /** @import { Track } from './track.js' */
 
@@ -105,6 +106,10 @@ import { createTrack } from './track.js';
  * @property {number} restless  seconds until they come by again
  * @property {boolean} eager    they have noticed you and are on their way
  * @property {number} aimIn     seconds until they look again where you are
+ *
+ * what they do for you, see tasks.js and play/company.js
+ * @property {Task | null} task  they have left your side for it
+ * @property {boolean} leads    they swim ahead of you and show the way
  *
  * what they hear, see answering.js
  * @property {Heard | null} heard  the sound that is on its way to them
@@ -224,6 +229,9 @@ function createEmpty(species, home, seed) {
     restless: random.span(25, 60),
     eager: false,
     aimIn: 0,
+
+    task: null,
+    leads: false,
 
     heard: null,
     from: new Vector3(),

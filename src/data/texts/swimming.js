@@ -117,6 +117,11 @@ export const swimming = {
       gamepad: 'Press [Y] and it swims by itself',
     },
     talk: { any: 'This one is listening. Call it, then wait for its answer' },
+    help: {
+      keys: 'Tap [Space], and those who swim with you help you at once',
+      touch: 'Tap Sing, and those who swim with you help you at once',
+      gamepad: 'Tap [A], and those who swim with you help you at once',
+    },
     /** what one can do with the ground, the sea and the ice of a world that is awake */
     dive: {
       keys: (flipped) => `This world lets you in. Dive with ${flipped ? '[S]' : '[W]'}`,
@@ -197,6 +202,8 @@ export const swimming = {
     /** who: 'Orcas', or 'The whale shark' if it is alone */
     join: (who, isAlone) => `${who} ${isAlone ? 'is' : 'are'} swimming with you`,
     leave: (who, isAlone) => `${who} ${isAlone ? 'is off on its' : 'are off on their'} own way`,
+    /** a place that nobody has found yet has answered the call of a blue whale */
+    answered: (place) => `${place} has answered. You find it in the logbook now`,
     /** the great moments in the life of your calf */
     calf: {
       born: 'A calf is born. It is yours, and it already swims beside you',

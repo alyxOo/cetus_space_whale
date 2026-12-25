@@ -1,6 +1,6 @@
 // Wild groups of one kind that meet swim on as one, and part again after a while. What other kinds do when they meet stands in life/groups.js.
 import { max } from '../../core/math.js';
-import { isBound, meet, merge, split } from '../groups.js';
+import { isWithYou, meet, merge, split } from '../groups.js';
 
 const EARSHOT = 3000; // units: farther away from you than this nobody needs to know whether they meet
 const TOGETHER = 100; // seconds until two groups part again
@@ -31,7 +31,7 @@ export function mingle(groups, scene) {
 /** The guests of a group leave it again, all of them and nobody else: a male that travels alone goes on alone. Returns them, or null */
 function part(group, scene) {
   const { guests } = group;
-  if (!guests || scene.time - group.together <= TOGETHER || isBound(group)) return null;
+  if (!guests || scene.time - group.together <= TOGETHER || isWithYou(group)) return null;
   group.guests = null;
   const aloneUntil = (group.aloneUntil = scene.time + APART);
   return Object.assign(split(group, guests.count), guests.ways, { dressed: group.dressed, aloneUntil });

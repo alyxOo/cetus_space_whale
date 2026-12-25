@@ -166,6 +166,7 @@ export function createTarget() {
       if (!t) return void (goal.name = '');
       setName(t.name);
       setClass(target, 'picked', t.picked);
+      setClass(target, 'found', t.isFound);
       tellDistance(dt, t);
       place(dt, t);
     },

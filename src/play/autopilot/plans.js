@@ -6,18 +6,20 @@ import { feeling, MANNERS } from '../../life/social.js';
 import { isFriend, logbook, state } from '../state.js';
 import { isDone, isWorld, storyOf } from '../story.js';
 
-// what a visit is worth. again: it has been there already. home: animals live there that do not trust it yet
-const WORTH = { world: 0.5, sight: 0.62, again: 0.07, home: 0.2 };
+// what a visit is worth. again: it has been there already. home: animals live there that do not trust it yet. heard: a blue whale has got an answer from there
+const WORTH = { world: 0.5, sight: 0.62, again: 0.07, home: 0.2, heard: 0.15 };
 const PATIENCE = 26; // a detour of this many seconds cuts the worth of a visit to a third
 const ENOUGH = { first: 0.24, more: 0.2 }; // what an aside has to be worth, and how much more after every other one
 const TURN = { any: 6, onward: 60 }; // seconds that turning right round counts, and how many more if it wants to go on ahead
 const MEMORY = 8; // so many places are not visited again right away
 const HEARS = 1500; // units. An animal this close is worth getting to know
 const FEARS = 650; // and a hunter this close is a reason to leave
+const NEEDS = { closer: 0.55, within: 620 }; // whoever could help it counts as so much closer, and from so far away it invites its friends to come along
 
-export function createPlans({ world, phenomena, life, flight }) {
+export function createPlans({ world, phenomena, life, flight, company }) {
   const to = v3();
   const met = new WeakSet(); // groups it has tried to talk to
+  const invited = new WeakMap(); // how often it has called each group because it needs its help
   let lately = [];
   let asides = 0; // how many places in a row did not belong to the story
 
@@ -41,8 +43,11 @@ export function createPlans({ world, phenomena, life, flight }) {
   function worthOf(place) {
     if (isKnown(place)) return WORTH.again;
     const isHome = Object.entries(world.voyage.homes).some(([species, homes]) => !isFriend(species) && [homes].flat().includes(place.id));
-    return (isWorld(place) ? WORTH.world : WORTH.sight) + (isHome ? WORTH.home : 0);
+    return (isWorld(place) ? WORTH.world : WORTH.sight) + (isHome ? WORTH.home : 0) + (state.heard?.has(place.id) ? WORTH.heard : 0);
   }
+
+  /** does this kind come along with it, and is it of use right now? */
+  const needs = (species) => MANNERS[feeling(species, state.species)].joins > 0 && company.isWanted(species);
 
   return {
     /** The next place, and not the one it is at, unless nothing else is left. onward: 0..1, how much it wants to go on in the direction it swims */
@@ -83,12 +88,25 @@ export function createPlans({ world, phenomena, life, flight }) {
         if (!MANNERS[feeling(group.species, state.species)].answers) continue; // hunters keep silent
         for (const { body } of group.members) {
           if (body.ghost) continue;
-          // turning back is a longer way
-          const far = body.position.distanceTo(flight.animal.position) * (1 + 2 * turnTo(body));
+          // turning back is a longer way, and whoever could help it is worth a longer one
+          const far = body.position.distanceTo(flight.animal.position) * (1 + 2 * turnTo(body)) * (needs(group.species) ? NEEDS.closer : 1);
           if (far < least) [best, least] = [{ group, body }, far];
         }
       }
       return best;
+    },
+    /** Is there a friend close by who would come along and is of use now? It is called once more, but no more than so often */
+    invite(most) {
+      const { position } = flight.animal;
+      const timesOf = (group) => invited.get(group) ?? 0;
+      const one = life.groups.find((group) => {
+        const { species, near, mood, members } = group;
+        if (!near || mood === 'follow' || company.stateOf(species) || timesOf(group) >= most) return false;
+        if (members[0].body.position.distanceTo(position) > NEEDS.within) return false;
+        return (species === state.species || isFriend(species)) && needs(species);
+      });
+      if (one) invited.set(one, timesOf(one) + 1);
+      return !!one;
     },
     /** somebody close by who hunts animals like you, or null */
     hunter() {

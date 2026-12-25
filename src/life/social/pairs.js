@@ -1,7 +1,8 @@
 // How each two of the nine species get along in the sea, and what comes of it when you call.
 
 // Each line: the one that acts, the other, what the first does, what the second does.
-//   friend  swims along, plays      calm    minds its own business      strange  they never meet in nature, so both keep a polite distance
+//   friend  swims along, plays      calm    minds its own business      strange  they never meet in nature, so both keep a polite distance, and it takes
+//                                                                               longest until one comes along
 //   wary    keeps clear             flee    swims for its life          drive    goes for the other and chases it off
 //   guard   closes ranks around the young                               hunt     follows silently
 export const PAIRS = [
@@ -62,7 +63,7 @@ export const MANNERS = {
   kin: { closer: true, distance: 0.7, answers: true, joins: 2, stays: 1.4 },
   friend: { closer: true, distance: 1, answers: true, joins: 2, stays: 1.1 },
   calm: { closer: true, distance: 1.8, answers: true, joins: 3, stays: 0.7 },
-  strange: { closer: true, distance: 3, answers: true, joins: 0, stays: 0 },
+  strange: { closer: true, distance: 3, answers: true, joins: 4, stays: 0.6 }, // a young narwhal has lived among belugas for years, see research/animals.md
   wary: { closer: false, distance: 5, answers: true, joins: 0, stays: 0 },
   drive: { closer: true, distance: 2.4, answers: true, joins: 0, stays: 0 },
   guard: { closer: false, distance: 6, answers: false, joins: 0, stays: 0 }, // whoever closes ranks says nothing

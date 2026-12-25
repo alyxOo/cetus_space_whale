@@ -23,7 +23,7 @@ export function createWild(most, portions) {
   const { crowd, of } = group;
   const { x, y, z, hx, hy, hz, mx, my, mz, wx, wy, wz, fx, fy, fz, ax, ay, az } = crowd;
   const { want, speed, size, seed, pace, push, left, beat, stroke, extra, fear } = crowd;
-  const { base, home, at } = portions;
+  const { base, home, at, still } = portions;
   /** the portions whose animals make room for others @type {Set<number>} */
   const shrinking = new Set();
   const a = v3();
@@ -57,6 +57,10 @@ export function createWild(most, portions) {
         wy[i] = hy[i];
         wz[i] = hz[i];
         want[i] = usual * OFF;
+        continue;
+      }
+      if (still[k]) {
+        want[i] = 0;
         continue;
       }
       const gx = home.x[k] + ax[i] * loose - x[i];
@@ -113,7 +117,7 @@ export function createWild(most, portions) {
         y[i] += qy * shove;
         z[i] += qz * shove;
       }
-      if (!habit.flees) continue;
+      if (!habit.flees || (of[i] !== NOBODY && still[of[i]])) continue;
       const fright = clamp(1 - sqrt(d2) / (close * (0.7 + 0.3 * seed[i])));
       fx[i] = (qx * ESCAPE.aside + forward.x * ESCAPE.ahead) * fright;
       fy[i] = (qy * ESCAPE.up + forward.y * ESCAPE.ahead) * fright;

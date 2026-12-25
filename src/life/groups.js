@@ -9,10 +9,11 @@ import { carry, changeFrame, fallAsleep, wakeUp } from './groups/frame.js';
 import { chooseGoal } from './groups/goals.js';
 import { guide } from './groups/guiding.js';
 import { lookAround } from './groups/looking.js';
-import { attend, begin, isBound, pickMood } from './groups/moods.js';
+import { attend, begin, isBound, isWithYou, pickMood } from './groups/moods.js';
 import { TOO_FAST } from './groups/scene.js';
 import { swimMember } from './groups/swimming.js';
 import { talk } from './groups/talking.js';
+import { work } from './groups/tasks.js';
 import { keepTouch, planTouch } from './groups/touching.js';
 import { keepTime, trade } from './groups/whims.js';
 
@@ -25,9 +26,10 @@ export { isUnder, lift } from './groups/depths.js';
 export { settle } from './groups/frame.js';
 export { createGroup } from './groups/group.js';
 export { meet, merge, split } from './groups/meeting.js';
-export { attend, begin, isBound } from './groups/moods.js';
+export { attend, begin, isBound, isWithYou } from './groups/moods.js';
 export { measure } from './groups/neighbours.js';
 export { createScene, TOO_FAST } from './groups/scene.js';
+export { comeBack, sendOut } from './groups/tasks.js';
 
 const NEAR = [1650, 1900]; // units from your eye, or from you: closer than this they swim one by one, farther than that they keep their places
 const AWAY = { seconds: 25, units: 600 }; // whoever has said goodbye leaves you alone for that long and swims off so far at least
@@ -45,19 +47,20 @@ export function updateGroup(group, dt, scene) {
   group.restless -= dt;
   group.far = group.centre.distanceTo(scene.eye);
   // whoever is with you does not leave because the camera does, as in the finale
-  const far = isBound(group) ? min(group.far, group.centre.distanceTo(scene.player.position)) : group.far;
+  const far = isWithYou(group) ? min(group.far, group.centre.distanceTo(scene.player.position)) : group.far;
   const near = far < NEAR[group.near ? 1 : 0];
   if (near && !group.near) wakeUp(group);
   group.near = near;
 
   listen(group, scene);
   if (isBound(group)) stayWithYou(group, scene);
-  else liveOn(group, scene);
+  else if (!group.task) liveOn(group, scene);
   if (wantsToJoin(group, scene)) join(group, scene);
   rideAlong(group, dt, scene);
   if (group.reframe) changeFrame(group, scene);
   if (!isBound(group)) {
-    guide(group, dt, scene);
+    if (group.task) work(group, dt, scene);
+    else guide(group, dt, scene);
     if (group.reframe) return; // it has just turned to you
   }
   if (near) swimOneByOne(group, dt, scene);
@@ -97,6 +100,7 @@ function rideAlong(group, dt, { planet, world, carrier }) {
   // the one you are at while it follows you, its own when it has left, and for a nomad whichever it passes
   if (bound) group.body = planet;
   else if (group.far > 1400) group.body = group.route ? world.nearest(group.centre) : (group.home.body ?? null);
+  if (group.task) return; // its own frame carries it, see tasks.js
   // whoever lets go of you while you race through the open does not get dragged along
   group.carried = clamp(group.carried + (bound ? 0.75 + carrier.speed / 300 : -0.3 - carrier.speed / 900) * dt);
 }
@@ -117,7 +121,7 @@ function swimOneByOne(group, dt, scene) {
   const frame = bound ? scene.frame : group.frame;
   if (!scene.near.includes(group)) scene.near.push(group);
   if (group.contact) keepTouch(group, dt, scene);
-  else if ((group.touchAt -= dt) < 0) planTouch(group, scene);
+  else if (!group.task && (group.touchAt -= dt) < 0) planTouch(group, scene);
   keepTime(group, dt);
   trade(group);
   for (const member of members) swimMember(member, dt, scene, frame);

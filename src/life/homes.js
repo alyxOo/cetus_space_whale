@@ -2,7 +2,7 @@
 // and move on, so you meet them under way, and every time somewhere else. What each kind likes stands in social.js. No drawing, so all of it runs in
 // node too.
 import { SPECIES_IDS } from '../data/species.js';
-import { begin, isBound, settle } from './groups.js';
+import { begin, isWithYou, settle } from './groups.js';
 import { SOCIAL } from './social.js';
 
 /** @import { Group, Place } from './groups/group.js' */
@@ -126,7 +126,7 @@ const isAt = (group, { position, radius }) => group.centre.distanceTo(position) 
  */
 export function journey(group, seconds, random) {
   const { route } = group;
-  if (!route?.length || isBound(group) || group.eager || group.mood === 'flee') return;
+  if (!route?.length || isWithYou(group) || group.eager || group.mood === 'flee') return;
   if (group.underway) {
     if (isAt(group, group.home)) arrive(group, random);
   } else if (!isAt(group, group.home)) {

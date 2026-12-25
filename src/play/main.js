@@ -32,6 +32,7 @@ import { openWorkbench } from './workbench.js';
 const CYAN = v3(0.05, 0.62, 1.05);
 const PINK = v3(1.2, 0.05, 0.26);
 const TIPS = [CYAN, CYAN, PINK, PINK]; // colours of the ribbons: left and right side fin, left and right tail tip
+const WAKES = 8; // ribbons of light for animals that do something for you, see company.js
 
 if (!__TEST__) renderer.debug.checkShaderErrors = false; // asking for errors makes the page wait for every single shader
 
@@ -49,6 +50,7 @@ const hud = createHud();
 const rate = createRate();
 const effects = createEffects();
 const trails = effects.trails(4);
+const wakes = effects.trails(WAKES);
 const seen = { trip: () => g, player: () => player, hud };
 const happenings = createHappenings({ ...seen, effects, trails, audio });
 const helm = createHelm({ ...seen, input, roll: happenings.roll });
@@ -118,7 +120,8 @@ async function build(id, seed) {
   takeDetail();
   loadVoyage(id, seed);
   resize();
-  g = await buildVoyage(id, seed, { effects, audio, on: happenings.on, onFill: (percent) => g.rules.fill(percent), tell });
+  const lights = { effects, wakes, count: WAKES };
+  g = await buildVoyage(id, seed, { ...lights, audio, on: happenings.on, onFill: (percent) => g.rules.fill(percent), tell });
   const { world, phenomena, life, swarms, flight, view, voyage } = g;
   swimAs(state.species);
   flight.put(world.start.position, world.start.lookAt);
@@ -159,6 +162,7 @@ function swimAs(id) {
   state.species = species;
   player = createAnimal(species, { seed: SPECIES[species].seed, detail: byTier('mid', 'mid', 'high'), skin: true, parent: scene });
   player.uniforms.uGlow.value = 1;
+  g.company.forget(); // they do not know you any more
   g.flight.take(player);
   g.feeding.take(player);
   g.swarms.setPrey(eats, size);
@@ -226,6 +230,7 @@ function leave() {
   hud.show(false);
   audio.start();
   state.mode = 'title';
+  g.company.forget();
   happenings.forget();
   g.flight.put(g.world.start.position, g.world.start.lookAt);
   g.feeding.take(player);
@@ -237,6 +242,7 @@ function leave() {
 
 function finale() {
   g.rules.silence();
+  g.company.forget();
   happenings.forget();
   state.mode = 'finale';
   hud.show(false);

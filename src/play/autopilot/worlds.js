@@ -14,8 +14,9 @@ const NIBBLE = { every: 14, seconds: 6 }; // with a full song it eats only now a
 const PLAYS = { after: 5, most: 2, between: 6 }; // seconds after its first look until it plays with the ground or the sea, how often, and with so many between
 const SEES = { singing: 900, ahead: 0.2, eating: 1100 }; // units, and a cone while it sings: how far it looks for food
 
-export function createWorldVisit({ world, flight, ways, plans, errand, meals, games }) {
-  const isEnoughFor = (place) => state.song >= min(100, songFor(place) + SPARE);
+export function createWorldVisit({ world, flight, ways, plans, errand, meals, games, company }) {
+  /** with others who sing along it takes less */
+  const isEnoughFor = (place) => state.song >= min(100, songFor(place) / company.chorus + SPARE);
   /** not in the moment it arrives, and not before it has looked at a new world from above */
   const findFood = (thing) =>
     errand.clock > errand.goal.look ? meals.find(SEES.eating + world.altitude(flight.animal.position, thing)) : null;

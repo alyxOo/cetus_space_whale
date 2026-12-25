@@ -1,8 +1,9 @@
 // The shapes in which a group swims while it is among itself: lanes, chains, wheels, balls. Which one belongs to which mood stands in social.js,
-// and those in which they feed in feeding.js.
+// those in which they feed in feeding.js, and those in which they do something for you in helping.js.
 import { cos, floor, max, sin, sqrt, TAU } from '../../core/math.js';
 import { NOSE } from '../steering.js';
 import { FEEDING } from './feeding.js';
+import { HELPING, makeWay } from './helping.js';
 import { putInLane, putInPairs, putLoosely, rankOf, ring, spacing } from './neighbours.js';
 
 /** @import { Vector3 } from 'three' */
@@ -164,6 +165,7 @@ export const SHAPES = {
   },
 
   ...FEEDING,
+  ...HELPING,
 
   /* ---------------------------------------------------------------- at play, and in danger */
   stack: {
@@ -236,4 +238,5 @@ export function relax(member) {
 export function placeInShape(group, member, place) {
   relax(member);
   shapeOf(group).put(group, member, place);
+  if (group.task) makeWay(group.task, place);
 }

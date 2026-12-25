@@ -28,6 +28,7 @@ const FLANKS = {
 };
 const LINE = { gap: 0.6, kin: 0.12 }; // the same for orcas, who swim in one line with you
 const GOLDEN = 2.39996; // rad. Turned by this much, one after the other, points cover a ball evenly
+const LEADS = { ring: 4, first: 1.6, next: 1.7 }; // so many on a ring round your way, and in lengths of theirs from your nose to the first ring and from each to the next
 
 const freeWater = (group, you, { gap, kin }) => (you.species === group.species ? kin : gap);
 /** how far beside you the first one swims with this much free water */
@@ -98,6 +99,17 @@ const TRAVEL_WITH_YOU = {
   },
 };
 
+/** Hammerheads that show you the way: rings of three or four before your nose, round the way that you swim, so that you see right through them */
+function aheadOfYou(group, { slot, u }, you, place) {
+  const { L, clock } = group;
+  const { ring, first, next } = LEADS;
+  const row = floor(slot / ring);
+  const a = ((slot % ring) / ring) * TAU + row * 0.8 + clock * 0.22;
+  const wide = you.room + you.fins * 0.5 + group.fins + (0.9 + 0.3 * row) * L;
+  const high = max(you.top, you.depth) + group.depth + (0.9 + 0.3 * row) * L;
+  place.set(cos(a) * wide, sin(a) * high, you.length * NOSE + (first + next * row + 0.3 * u) * L);
+}
+
 /* ---------------------------------------------------------------- they have come to look at you, or to get rid of you */
 /** they swim round you and look at you with one eye. far: free water in units */
 function roundYou(group, { slot, w }, you, place, far) {
@@ -142,6 +154,7 @@ const LOOK_AT_YOU = { curious: roundYou, drive: inYourWay, hunt: behindYou };
  */
 export function placeInCompany(group, member, you, place) {
   relax(member);
+  if (group.leads) return aheadOfYou(group, member, you, place);
   if (group.mood === 'follow') return TRAVEL_WITH_YOU[group.species](group, member, you, place);
   const far = group.social.near * MANNERS[feeling(group.species, you.species)].distance * group.L;
   LOOK_AT_YOU[group.mood](group, member, you, place, far);

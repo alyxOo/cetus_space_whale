@@ -3,7 +3,7 @@ import { floor, max } from '../../core/math.js';
 import { feeling } from '../social.js';
 import { centreOn } from './frame.js';
 import { createGroup } from './group.js';
-import { begin, isBound } from './moods.js';
+import { begin, isWithYou } from './moods.js';
 import { measure } from './neighbours.js';
 
 /** @import { Group } from './group.js' */
@@ -23,7 +23,7 @@ const CHASES = 6; // seconds that they go on at least once they have begun
  * @param {Scene} scene
  */
 export function meet(a, b, scene) {
-  if (isBound(a) && isBound(b)) return '';
+  if (isWithYou(a) && isWithYou(b)) return '';
   const far = a.centre.distanceTo(b.centre);
   if (a.species === b.species) return far < 70 + a.L * 2 && canMerge(a, b) ? 'merge' : '';
   if (far > NOTICES) return '';
@@ -40,7 +40,7 @@ function treat(group, other, far, scene) {
     group.from.copy(other.centre);
     begin(group, 'flee', FLEES);
     group.goal.copy(group.centre).multiplyScalar(2).sub(other.centre);
-  } else if (isBound(group) || isBound(other)) return;
+  } else if (isWithYou(group) || isWithYou(other)) return;
   else if (tells === 'guard' && group.mood !== 'guard') begin(group, 'guard', ON_GUARD);
   else if (tells === 'drive' && group.mood !== 'leave' && other.mood !== 'wary') chase(group, other, far, scene);
 }

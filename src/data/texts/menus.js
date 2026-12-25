@@ -205,6 +205,7 @@ export const menus = {
     roams: 'It roams between the worlds. Listen for its voice.',
     roamsSilent: 'It roams between the worlds, mostly where there is plenty to eat.',
     awaken: 'Sing here, and those who live here come home.',
+    heard: 'It has answered the call of a blue whale. You have not been there yet.',
   },
 
   finale: {

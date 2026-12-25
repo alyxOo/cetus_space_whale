@@ -36,12 +36,14 @@ export function createPortions(count) {
     hue: column(),
     /** a number of its own, so that they do not all sway and twinkle at once */
     phase: column(),
+    /** 1: it is stunned. Its animals hang where they are and do not flee, see helped.js */
+    still: new Uint8Array(count),
 
     /** it starts anew in its swarm */
     renew(i) {
-      const { mood, age, pulled } = portions;
+      const { mood, age, pulled, still } = portions;
       mood[i] = FREE;
-      age[i] = 0;
+      age[i] = still[i] = 0;
       pulled.x[i] = pulled.y[i] = pulled.z[i] = 0;
     },
     /** it is free again. It starts from where it is, and drifts home */

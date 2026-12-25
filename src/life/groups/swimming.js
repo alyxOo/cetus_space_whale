@@ -41,7 +41,7 @@ const undo = new Quaternion();
  */
 export function swimMember(member, dt, scene, frame) {
   const { group, body } = member;
-  const { carrier } = scene;
+  const { carrier } = group.task ?? scene; // whoever does something for you is taken along by its own frame, which hurries there
   findPlace(member, dt, scene, frame);
   glidePlace(member, dt, scene, frame);
   // the water moves with you when they follow you
@@ -127,6 +127,7 @@ function glidePlace(member, dt, scene, frame) {
 /** units a second. In quiet moods nobody is in a hurry */
 function paceOfPlace({ group, whim }) {
   if (isBound(group)) return group.dash;
+  if (group.task) return group.task.isAway ? group.dash : 0;
   if (shapeOf(group).turns) return max(group.cruise * 1.6, group.L * 1.4);
   if (moodOf(group).hasty) return 0.3 * group.speed + group.L;
   if (whim.turns) return 0.35 * group.speed + 0.5 * group.dash; // the way to the ground is long
@@ -158,7 +159,7 @@ function chooseSpeed(member, dt, frame) {
   wish.copy(member.pace);
   addSwing(place, frame.rates, wish);
   wish.applyQuaternion(frame.heading);
-  if (isBound(group)) wish.clampLength(0, group.dash * 1.2);
+  if (isBound(group) || group.task) wish.clampLength(0, group.dash * 1.2);
   else {
     noticeTurn(member, dt);
     wish.addScaledVector(member.course, group.speed);

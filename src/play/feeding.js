@@ -7,6 +7,7 @@
 import { SONG } from '../config.js';
 import { damp, max, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
+import { ALONE } from '../data/helps.js';
 import { colourOf } from '../world/swarms/colours.js';
 import { createBites } from './feeding/bites.js';
 import { createFilter } from './feeding/filter.js';
@@ -45,6 +46,8 @@ export function createFeeding({ swarms, effects, audio, onFill }) {
   const mouth = { state: 'closed', portions: 0, clock: 0 };
   const lips = v3(); // the middle between them, in the world
 
+  /** what others do for you, see company.js. bite: how much more is in a portion, reach: how much farther away the mouth gets it, grab: how many more at once */
+  let help = ALONE;
   /** What the swarms react to. What each of these means stands in world/swarms/hunt.js */
   const hunter = {
     mouth: v3(),
@@ -60,6 +63,7 @@ export function createFeeding({ swarms, effects, audio, onFill }) {
     left: Infinity,
     steady: 1,
     size: 1,
+    longer: 1,
     open: 0,
     grab: Infinity,
     sure: false,
@@ -68,6 +72,7 @@ export function createFeeding({ swarms, effects, audio, onFill }) {
     onEat(hue) {
       mouth.portions++;
       if (feeding.style !== 'lunge') fill(1);
+      if (help.bite > 1) fill(help.bite - 1);
       if (chance() < 0.5) glitter(colourOf(hue));
       feeding.eaten++;
     },
@@ -120,8 +125,10 @@ export function createFeeding({ swarms, effects, audio, onFill }) {
       audio.filterRush(0);
     },
 
-    /** Once a frame, before the swarms. Nothing in here may ever stop the player from steering, singing or rolling */
-    step(dt, { animal, flight, singing }) {
+    /** Once a frame, before the swarms. Nothing in here may ever stop the player from steering, singing or rolling. help: see above */
+    step(dt, { animal, flight, singing, help: given = ALONE }) {
+      help = given;
+      hunter.longer = help.reach;
       hunter.velocity.copy(flight.velocity);
       hunter.wide = mouthOf(animal, hunter.gate, hunter.throat);
       lips.copy(hunter.gate);
@@ -132,7 +139,7 @@ export function createFeeding({ swarms, effects, audio, onFill }) {
       hunter.herding = singing;
       hunter.left = Infinity;
       mouth.clock += dt;
-      ways[feeding.style].step(dt, { animal, flight, singing });
+      ways[feeding.style].step(dt, { animal, flight, singing, grab: help.grab });
       // the shader and the swarms want to know how far the mouth is really open, which follows a little later
       hunter.open = damp(hunter.open, animal.gape, animal.gape > hunter.open ? 9 : 12, dt);
     },

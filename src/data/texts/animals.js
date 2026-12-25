@@ -1,5 +1,57 @@
-// What the logbook and the menus say about the animals.
+// What the logbook and the menus say about the animals, and what those who swim with you do for you.
 import { withArticle } from './swimming.js';
+
+/**
+ * What each kind does for you while it swims with you, see data/helps.js. words: beside its name on the display, so two or three of them. one, many: a sentence
+ * without its beginning, for one animal and for more
+ */
+const HELPS = {
+  dolphin: {
+    words: 'herding food',
+    one: 'drives your food together, and every bite brings more',
+    many: 'drive your food together, and every bite brings more',
+  },
+  orca: {
+    words: 'stunning food',
+    one: 'strikes your food with its tail, and it cannot flee any more',
+    many: 'strike your food with their tails, and it cannot flee any more',
+  },
+  humpback: {
+    words: 'singing along',
+    one: 'sings along, so worlds wake sooner with less of your song',
+    many: 'sing along, so worlds wake sooner with less of your song',
+  },
+  bluewhale: {
+    words: 'calling far out',
+    one: 'calls far out, and places that you have not found yet answer',
+    many: 'call far out, and places that you have not found yet answer',
+  },
+  spermwhale: {
+    words: 'finding secrets',
+    one: 'clicks and shows you the best food, geysers and the deep',
+    many: 'click and show you the best food, geysers and the deep',
+  },
+  narwhal: {
+    words: 'finding holes',
+    one: 'finds holes in the ice for you, and it breaks more easily',
+    many: 'find holes in the ice for you, and it breaks more easily',
+  },
+  whaleshark: {
+    words: 'bringing food',
+    one: 'draws small life around it, and some of that is food for you',
+    many: 'draw small life around them, and some of that is food for you',
+  },
+  hammerhead: {
+    words: 'knowing the way',
+    one: 'knows the currents and takes you faster through open space',
+    many: 'know the currents and take you faster through open space',
+  },
+  manta: {
+    words: 'gathering food',
+    one: 'circles, and what you have left of a swarm comes together again',
+    many: 'circle, and what you have left of a swarm comes together again',
+  },
+};
 
 const often = (n) => ['never', 'once', 'twice'][n] ?? `${n} times`;
 
@@ -21,6 +73,28 @@ export const animals = {
     /** it hunts the animal that you are, or it flees from it */
     deaf: (you) => `It never answers ${withArticle(you)}. Swim as a humpback whale and call it.`,
     trust: (n, of) => `Trust: ${n} of ${of}`,
+    /** what it is good for, also before it trusts you. Its name may still be a secret then */
+    helps: (species) => `At your side it ${HELPS[species].one}.`,
+    /** some kinds never come along with the animal that you are, but all of them with their own */
+    shuns: (species, you) => `It never swims beside ${withArticle(you)}. If you are one of its own kind it ${HELPS[species].one}.`,
+  },
+
+  /** what somebody who swims with you does for you */
+  helps: {
+    /** beside the name on the display */
+    words: (species) => HELPS[species].words,
+    /** the news when they have joined you */
+    line: (species, isAlone) => `${isAlone ? 'It' : 'They'} ${HELPS[species][isAlone ? 'one' : 'many']}`,
+  },
+  /** the signs to what they have found for you, beside the distance */
+  helped: {
+    food: (name) => `Plenty of ${name.replace(/^(?!Arctic)./, (letter) => letter.toLowerCase())}`,
+    vent: (kind, seconds) => {
+      const name = { geyser: 'Geyser', volcano: 'Volcano', sparks: 'Fountain of light', whirl: 'Whirl of dust' }[kind];
+      return seconds > 0 ? `${name}, erupts in ${seconds} s` : name;
+    },
+    deep: (isGas) => (isGas ? 'Deep clouds' : 'Floor of the sea'),
+    ice: (isHole) => (isHole ? 'Hole in the ice' : 'Thin ice'),
   },
 
   /** plural for the list of animals around you, and what the logbook tells about each species */

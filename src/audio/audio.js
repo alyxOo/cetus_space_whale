@@ -188,4 +188,5 @@ export const audio = {
   land: once('land'),
   crack: once('crack'),
   shatter: once('shatter'),
+  farAnswer: once('farAnswer'),
 };
