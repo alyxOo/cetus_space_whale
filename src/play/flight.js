@@ -2,7 +2,7 @@
 // and currents carry it. What it touches stands in flight/contact.js, what it swims through in flight/passages.js.
 import { Euler, Quaternion } from 'three';
 import { EDGE, FLIGHT } from '../config.js';
-import { abs, atan2, clamp, damp, exp, max, min, PI, round, smoothstep, UP, v3 } from '../core/math.js';
+import { abs, atan2, clamp, damp, exp, max, min, PI, round, smoothstep, TAU, UP, v3 } from '../core/math.js';
 import { buttRocks, slideAlongGround } from './flight/contact.js';
 import { facing } from './flight/facing.js';
 import { createPassages } from './flight/passages.js';
@@ -80,10 +80,12 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
       flight.brisk = animal.spec.view ** 0.7;
       animal.axes();
     },
+    /** puts it somewhere else, upright and with its nose toward a place */
     put(position, lookAt) {
       const { animal } = flight;
       animal.position.copy(position);
       facing(animal.heading, a.subVectors(lookAt, position).normalize(), UP);
+      animal.turned = animal.turnedGoal = round(animal.turnedGoal / TAU) * TAU;
       animal.axes();
       Object.assign(flight, { speed: START * flight.brisk, boost: 0, yaw: 0, lift: 0 });
       passages.leave(flight);

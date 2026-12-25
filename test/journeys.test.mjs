@@ -146,3 +146,20 @@ test('it turns upright when you switch the autopilot off, and only then', async 
   assert.equal(flight.onBack, false, 'nothing is left over for later');
   game.leave();
 });
+
+test('a new start does not take over how you lay and where you had put the camera', async () => {
+  await game.start({ voyage: 'cetus', auto: true });
+  run(1);
+  hands.look = { x: 0.8, y: 0.2, zoom: 1.5, held: true };
+  hands.taps.push('rollRight');
+  run(2);
+  assert.ok(game.parts.view.isYours && game.parts.flight.onBack);
+  game.pause(true);
+  game.leave();
+  run(1);
+  assert.ok(Math.cos(game.player.turned) > 0.99, 'upright before the sun');
+  await game.start({ auto: true });
+  run(1);
+  assert.equal(game.parts.view.isYours, false, 'the film can begin');
+  game.leave();
+});

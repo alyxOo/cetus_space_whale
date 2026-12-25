@@ -201,11 +201,10 @@ function leave() {
   hud.show(false);
   audio.start();
   state.mode = 'title';
-  state.auto = state.helm = false;
-  g.pointing.stop();
-  g.pilot.stop();
-  g.feeding.take(player);
   g.flight.put(g.world.start.position, g.world.start.lookAt);
+  g.feeding.take(player);
+  helm.setAuto(false, true);
+  g.view.giveBack();
   g.view.jump();
   menus.show('title');
 }
