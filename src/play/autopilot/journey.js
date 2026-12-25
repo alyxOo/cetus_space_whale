@@ -1,9 +1,9 @@
 // On the way to a world or a landmark: through the gates, with a bite that lies beside the way, and down on the sunny side.
-import { max, sin, v3 } from '../../core/math.js';
+import { max, min, sin, v3 } from '../../core/math.js';
 import { state } from '../state.js';
 import { isWorld, songFor } from '../story.js';
 
-const STUCK = 25; // seconds without coming any closer until it gives up
+const STUCK = { seconds: 25, closer: 500, share: 0.02 }; // it gives up after so long without coming so many units, or this share of the way, any closer
 const BITE = { below: 60, within: 1300, ahead: 0.86 }; // as long as its song is shorter than this it takes food this close, in this cone before it
 const OPEN = 1200; // with so much room around it always swims fast
 const LANDING = { sun: 0.7, high: 1.2, settled: 3 }; // how far toward the sun, how high in radii, and from which distance on the spot stays the same
@@ -15,9 +15,9 @@ export function createJourney({ world, flight, ways, errand, meals }) {
   /** it gets no closer: something is in the way, or the thing swims off */
   function isStuck(far, dt) {
     const { goal } = errand;
-    goal.stuck = far < goal.closest * 0.98 ? 0 : goal.stuck + dt;
+    goal.stuck = far < goal.closest - min(STUCK.closer, goal.closest * STUCK.share) ? 0 : goal.stuck + dt;
     if (!goal.stuck) goal.closest = far;
-    return goal.stuck > STUCK;
+    return goal.stuck > STUCK.seconds;
   }
   /** close to things it swims fast and slowly in turns */
   const isHurrying = ({ hurry }) => sin(errand.clock * 0.23 + 1) > 1 - 2 * hurry;
@@ -39,11 +39,11 @@ export function createJourney({ world, flight, ways, errand, meals }) {
     step(dt, temper) {
       const { thing } = errand.goal;
       const far = flight.animal.position.distanceTo(thing.position);
+      const isHungry = state.song < max(BITE.below, songFor(thing));
+      const bite = isHungry ? meals.find(BITE.within, BITE.ahead) : null;
+      if (bite) return meals.eat(bite, temper, dt); // which may take a while, and nothing is wrong with that
+      meals.swarm = null;
       if (isStuck(far, dt)) errand.goOn(1);
-      if (state.song < max(BITE.below, songFor(thing))) {
-        const bite = meals.find(BITE.within, BITE.ahead);
-        if (bite) return meals.eat(bite, temper, dt);
-      }
       return { ...ways.head(nextPlace(thing, far), thing), fast: flight.room > OPEN || isHurrying(temper) };
     },
   };

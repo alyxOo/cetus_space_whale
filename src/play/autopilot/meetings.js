@@ -23,10 +23,11 @@ export function createMeetings({ flight, ways, plans, errand, tricks, taps }) {
       errand.join(body, group);
       callIn = FIRST_CALL;
     },
-    /** on the way to somewhere it still notices who swims by, and calls without expecting an answer */
+    /** On the way to somewhere it still notices who swims by, and calls without expecting an answer. Whoever was sent somewhere goes there first */
     greet({ calls }) {
-      if (errand.goal.kind === 'animal') return;
-      if (lookIn <= 0 && !errand.isWaking) {
+      const { goal, isThere, isWaking } = errand;
+      if (goal.kind === 'animal') return;
+      if (lookIn <= 0 && !isWaking && (isThere || !goal.isWish)) {
         lookIn = LOOK_AROUND;
         const stranger = plans.stranger();
         if (stranger) return meetings.join(stranger.body, stranger.group);

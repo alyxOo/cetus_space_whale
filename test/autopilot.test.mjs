@@ -55,7 +55,7 @@ function setUp({ species = 'humpback', at, lookAt, groups = [] } = {}) {
       flight.step(DT, stick);
     }
   };
-  return { world, flight, pilot, life, run };
+  return { world, flight, pilot, life, swarms, run };
 }
 
 test('the first journey goes to the world in front of it', () => {
@@ -129,4 +129,42 @@ test('a dolphin does not chat with orcas, it swims away from them', () => {
   });
   const after = orca.position.distanceTo(flight.animal.position);
   assert.ok(after > before * 1.8, `from ${before.toFixed(0)} to ${after.toFixed(0)} units, ${closest.toFixed(0)} at the closest`);
+});
+
+test('whoever sends it somewhere gets there, strangers on the way have to wait', () => {
+  const orca = Object.assign(fakeAnimal('orca'), { speed: 14 });
+  const { pilot, flight, world, run } = setUp({
+    at: (first) => first.position.clone().add(new Vector3(first.radius + 500, 0, 0)),
+    groups: [{ species: 'orca', near: true, members: [{ body: orca }] }],
+  });
+  pilot.start();
+  const [, , far] = world.bodies;
+  pilot.goTo(far);
+  run(60, () => {
+    if (pilot.goal.thing === far) orca.position.copy(flight.animal.position).add(new Vector3(200, 60, 300));
+  });
+  assert.equal(world.nearest(flight.animal.position), far, `it went for ${pilot.goal.thing.id ?? pilot.goal.thing.species} instead`);
+});
+
+test('it does not give up a place because it eats on the way', () => {
+  const { pilot, flight, world, swarms, run } = setUp();
+  pilot.start();
+  const [first] = world.bodies;
+  pilot.goTo(first);
+  // food that leads it away from there
+  flight.put(flight.animal.position.clone(), flight.animal.position.clone().multiplyScalar(2).sub(first.position));
+  const [swarm] = swarms.list;
+  swarm.left = 64;
+  let [eating, all] = [0, 0];
+  run(40, () => {
+    swarm.center.copy(flight.animal.position).addScaledVector(flight.animal.forward, 250);
+    eating += pilot.scene === 'eat' ? 1 : 0;
+    all++;
+  });
+  assert.equal(pilot.goal.thing, first);
+  assert.ok(eating > all * 0.5, `it ate ${eating} of ${all} steps`);
+  swarm.left = 0;
+  run(20);
+  assert.equal(pilot.goal.thing, first, 'and then it goes on');
+  assert.notEqual(pilot.scene, 'eat');
 });
