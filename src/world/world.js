@@ -8,6 +8,7 @@ import '../render/noise.js';
 import { createBody, fetchLooks, prepareWeather } from './bodies.js';
 import { createMarks } from './bodies/marks.js';
 import { createWaves } from './bodies/waves.js';
+import { createEcho } from './echo.js';
 import { createGrowth } from './growth.js';
 import { createSky, prepareSky } from './sky.js';
 import { createStar } from './star.js';
@@ -100,6 +101,8 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     waves,
     /** what grows on it */
     growth,
+    /** somebody sings over a world: its ground lights up, and what grows there answers. See echo.js */
+    echo: createEcho({ survey, waves, growth }),
     /** @param {number} dt @param {import('three').Vector3} eye @param {import('./growth.js').Swimmer} [swimmer] */
     update(dt, eye, swimmer) {
       marks.update(dt, eye);

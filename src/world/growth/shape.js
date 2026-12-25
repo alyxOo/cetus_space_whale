@@ -14,10 +14,25 @@ export const PART = {
   frond: 2, // long, with one vein along its middle
   thread: 3, // a line that is always turned to the eye. Its normal is the way it runs, and v is on which side of it a corner lies, -1 or 1
   lamp: 4, // it shines by itself
+  spark: 5, // a lamp from farther away: a disc that is always turned to the eye. u and v run from -1 to 1 over it
+  petal: 6, // thin and full of light, from its root, u is 0, to its rim
+  foliage: 7, // many small leaves
+  glass: 8,
+  ember: 9, // cooled lava with fire on its inner side
+  flesh: 10, // soft and moist, light shines through it
+  cap: 11, // of a mushroom
+  gills: 12,
+  coral: 13,
+  brain: 14, // a coral with furrows
+  crystal: 15, // flat sides, u from the foot to the point, v from edge to edge
+  ice: 16, // the same
+  frost: 17,
+  salt: 18,
+  paper: 19, // of a lantern, with the light behind it
 };
 
-/** near, middle or far: how finely it is drawn */
-export const FINE = { far: 0, middle: 1, near: 2 };
+/** how finely it is drawn. Closest is for the few that you nearly touch */
+export const FINE = { far: 0, middle: 1, near: 2, closest: 3 };
 
 /** @returns {Point} */
 export const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -68,8 +83,8 @@ export function createShape(fine) {
 
   const shape = {
     fine,
-    /** one of three numbers, for the near, the middle and the far shape */
-    pick: (near, middle, far) => [far, middle, near][fine],
+    /** one of four things, by how finely it is drawn */
+    pick: (closest, near, middle, far) => [far, middle, near, closest][fine],
     /** @param {Point} place @param {Point} normal @param {number} u @param {number} v @param {Look} look */
     corner(place, normal, u, v, { part, flex = flexOf(place[1]), shade = 1, lamp = 0, phase = 0 }) {
       places.push(...place);
@@ -105,6 +120,24 @@ export function createShape(fine) {
           else index.push(k, k + round + 1, k + 1, k + 1, k + round + 1, k + round + 2);
         }
     },
+    /** the same surface from far away, if it is a disc: its middle and so many corners on its rim */
+    fan(at, sides, look, isFlipped = false) {
+      const middle = add3(add3(at(0.02, 0), at(0.02, 0.5), 1), [0, 0, 0]);
+      const rim = Array.from({ length: sides }, (_, j) => at(1, j / sides));
+      const up = unit3(cross3(add3(rim[Math.floor(sides / 3)], rim[0], -1), add3(rim[Math.floor((2 * sides) / 3)], rim[0], -1)));
+      const normal = isFlipped ? unit3(add3([0, 0, 0], up, -1)) : up;
+      const k = shape.corner([middle[0] / 2, middle[1] / 2, middle[2] / 2], normal, 0, 0, look(0, 0));
+      rim.forEach((place, j) => {
+        shape.corner(
+          place,
+          unit3(add3(normal, unit3(add3(place, [middle[0] / 2, middle[1] / 2, middle[2] / 2], -1)), 0.8)),
+          1,
+          j / sides,
+          look(1, j / sides),
+        );
+        index.push(k, k + 1 + j, k + 1 + ((j + 1) % sides));
+      });
+    },
     /** A stem along a way, see wayThrough(). thick(u, v): its radius. pieces: along it and around it */
     tube(way, thick, pieces, look) {
       const at = (u, v) => {
@@ -128,6 +161,19 @@ export function createShape(fine) {
         const k = first + i * 2;
         index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
       }
+    },
+    /** a small light that the shader turns to the eye. r: its radius @param {Point} place @param {number} r @param {Omit<Look, 'part'>} look */
+    spark(place, r, look) {
+      const k = places.length / 3;
+      // nobody sees whether a light lies in the shade, so this number says how large it is
+      for (const [u, v] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ])
+        shape.corner(place, [0, 1, 0], u, v, { ...look, part: PART.spark, shade: r });
+      index.push(k, k + 1, k + 2, k, k + 2, k + 3);
     },
     /** ready to be drawn many times. most: how many at once */
     finish(most) {

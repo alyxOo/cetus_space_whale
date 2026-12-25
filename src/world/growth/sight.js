@@ -1,12 +1,11 @@
 // Which plants are in the picture, and how finely each of them is drawn: closer ones with more corners. Whatever lies behind you is left out.
 import { Quaternion } from 'three';
-import { max, PI, sqrt, tan, v3 } from '../../core/math.js';
+import { PI, sqrt, tan, v3 } from '../../core/math.js';
 import { NUMBERS } from './beds.js';
 import { FINE } from './shape.js';
 
-// So many times its own height away a plant is still drawn with its finest shape, and with the next one
-const CLOSE = 2.7;
-const MIDDLE = 8;
+// So many times its own height away a plant is still drawn with its finest shape, and with the next ones
+const FARTHEST = { closest: 1.35, near: 3.4, middle: 9 };
 const SLACK = 0.09; // how much wider than the picture it looks, because the camera turns before the picture is drawn
 const TURNS = 1.6; // and so many times as far as it has turned since the last one
 
@@ -19,7 +18,9 @@ export function createSight({ beds, picture, camera, fineness }) {
   const above = v3();
   const ahead = v3();
   const to = v3();
-  const counts = [0, 0, 0];
+  const counts = [0, 0, 0, 0];
+  const [closest, near, middle] = Object.values(FARTHEST);
+  const fineAt = (far) => (far < closest ** 2 ? FINE.closest : far < near ** 2 ? FINE.near : far < middle ** 2 ? FINE.middle : FINE.far);
 
   /** the sides of the picture in the space of the world. group: it turns with the world */
   function lookAround(group) {
@@ -38,28 +39,29 @@ export function createSight({ beds, picture, camera, fineness }) {
 
   return {
     /**
-     * @param {{ body: import('../bodies/record.js').Body, crops: import('./kinds.js').Crop[], here: import('three').Vector3 }} place  here: the eye in the space
+     * @param {{ body: import('../bodies/record.js').Body, crops: import('./grounds.js').Crop[], here: import('three').Vector3 }} place  here: the eye in the space
      *   of the world
      */
     choose({ body, crops, here }) {
       lookAround(body.group);
       const { plants, list } = beds;
+      const isUnder = body.deep > 0 && here.length() < body.radius;
       crops.forEach(({ kind }, crop) => {
         counts.fill(0);
-        const ids = [FINE.far, FINE.middle, FINE.near].map((fine) => picture.ids(crop, fine));
+        if (isUnder === !kind.wet && body.deep > 0) return picture.show(crop, counts); // the surface lies between the eye and them
+        const ids = picture.ids(crop);
+        const finely = (fineness * (kind.finely ?? 1)) ** -2;
         const wide = 2.9 * sqrt(kind.each) + kind.tall[1]; // from the middle of a bed to its farthest corner, and a plant above that
-        const [close, middle] = [(CLOSE * fineness) ** 2, (MIDDLE * fineness) ** 2];
         for (const bed of list) {
           if (bed.crop !== crop || !bed.count) continue;
-          const ground = body.radius + (kind.wet ? bed.height : max(0, bed.height));
+          const ground = body.radius + bed.height;
           to.copy(bed.at).multiplyScalar(ground).sub(here);
           if (borders.some((border) => border.dot(to) < -wide)) continue;
           for (let id = bed.first, i = id * NUMBERS; id < bed.first + bed.count; id++, i += NUMBERS) {
             const x = plants[i] * ground - here.x;
             const y = plants[i + 1] * ground - here.y;
             const z = plants[i + 2] * ground - here.z;
-            const far = (x * x + y * y + z * z) / plants[i + 3] ** 2;
-            const fine = far < close ? FINE.near : far < middle ? FINE.middle : FINE.far;
+            const fine = fineAt(((x * x + y * y + z * z) * finely) / plants[i + 3] ** 2);
             ids[fine][counts[fine]++] = id;
           }
         }

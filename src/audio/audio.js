@@ -166,4 +166,5 @@ export const audio = {
   discover: once('discover'),
   comet: once('comet'),
   pulsar: once('pulsar'),
+  chimes: once('chimes'),
 };

@@ -1,5 +1,6 @@
 // Everything that is neither music nor voice, one file in sounds/ for each topic.
 import { createBreathing } from './sounds/breathing.js';
+import { createChimes } from './sounds/chimes.js';
 import { createEating } from './sounds/eating.js';
 import { createFanfares } from './sounds/fanfares.js';
 import { createPlaces } from './sounds/places.js';
@@ -20,5 +21,6 @@ export function createSounds(engine, currentMusic) {
     ...createBreathing(engine),
     ...createFanfares(engine, tones, currentMusic),
     ...createPlaces(engine, tones, painted),
+    ...createChimes(engine, painted, currentMusic),
   };
 }

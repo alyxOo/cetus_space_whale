@@ -78,7 +78,8 @@ function worldOf(height, { radius = R, highest = 90, deep = 100, seed = 7 } = {}
   const back = group.quaternion.clone().invert();
   const position = group.position;
   const floor = (p) => height(p.clone().sub(position).applyQuaternion(back).normalize());
-  return { spec: { seed }, radius, highest, deep, group, position, floor, isCharted: () => true };
+  const ground = (p) => Math.max(0, floor(p));
+  return { spec: { seed }, radius, highest, deep, ice: null, group, position, floor, ground, isCharted: () => true };
 }
 const tree = { kind: { tall: [15, 30], wide: 0.4, each: 170, reach: 480, steep: 1 }, high: [0.01, 0.6] };
 /** what stands around, as { place, size }, sorted. Only what is closer to the eye than the whole reach, because at the border it depends on the way */
@@ -152,7 +153,7 @@ test('nothing grows in water, and nothing on dry land that lives in the sea', ()
   for (const { first, count, crop } of beds.list)
     for (let i = first; i < first + count; i++) {
       place.fromArray(beds.plants, i * NUMBERS);
-      const share = shareOf(Math.max(-90, Math.min(40, place.x * 900)), world);
+      const share = shareOf(Math.max(-90, Math.min(40, place.x * 900)), world, !!crop);
       assert.equal(Math.floor(beds.plants[i * NUMBERS + 6]), crop);
       assert.ok(crop ? share < 0 : share > 0, `${crop ? 'weed' : 'a tree'} at a height of ${share.toFixed(3)}`);
       found[crop]++;

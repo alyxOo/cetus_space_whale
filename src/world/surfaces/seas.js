@@ -109,6 +109,8 @@ vec2 look(vec3 p,float h){return vec2(HIGH(h<0.?h*30.:h*9.6),smoothstep(-.1,.45,
     alb=mix(uInk[2],uInk[3],smoothstep(.25,.75,m.a+.4*(grit-.5)));alb*=.55+.9*crown;
     alb=mix(alb,uInk[4],smoothstep(.42,.62,e+.14*(grit-.5)));rough=.85;gloss=.10;
     float spots=smoothstep(.60,.78,VOL(P*52.).g)*smoothstep(.35,.7,VOL(P*4.3).r),veins=smoothstep(.60,.66,VOL(P*5.+.2*VOL(P*13.).r).g);
+    // close by it is the trees that shine, and between them only moss, see world/growth/
+    float among=1.-smoothstep(160.,520.,far);spots=mix(spots,.3*smoothstep(.66,.80,VOL(D*57.).g),among);veins*=1.-among;
     glow+=mix(uInk[5],uInk[3]*2.,VOL(P*2.7).r)*(spots*1.4+veins*.5)*(1.-smoothstep(.35,.5,e))*(night*.95+.05)*uMix.z*(.75+.25*sin(uT*.7+m.a*30.));
   }`,
   },

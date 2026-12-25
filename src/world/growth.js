@@ -5,11 +5,14 @@ import { now } from '../core/clock.js';
 import { max, v3 } from '../core/math.js';
 import { appear, hideAway } from '../render/appear.js';
 import { byTier, camera, shared } from '../render/stage.js';
-import { createBeds, NUMBERS, PLACES } from './growth/beds.js';
-import { kindsOf, whatGrows } from './growth/kinds.js';
+import { answersTo } from './growth/answers.js';
+import { createBeds, PLACES } from './growth/beds.js';
+import { kindsOf, whatGrows } from './growth/grounds.js';
 import { createPicture } from './growth/picture.js';
 import { createRoots } from './growth/roots.js';
+import { createShade } from './growth/shade.js';
 import { createSight } from './growth/sight.js';
+import { createSpores } from './growth/spores.js';
 
 const NEAR = 700; // units above the highest peak. Farther away from every world nothing is drawn
 const SOWS = 12; // beds in one frame
@@ -29,24 +32,25 @@ export function createGrowth({ bodies, waves, parent }) {
   parent.add(ground);
   const beds = createBeds(most);
   const roots = createRoots(beds, most, waves);
+  const shade = createShade({ beds, most: 2 * most * PLACES, roots });
   const picture = createPicture({ roots, parent: ground, most: most * PLACES });
+  const spores = createSpores(parent);
   const sight = createSight({ beds, picture, camera, fineness: byTier(0.7, 1, 1.4) });
   const waiting = kindsOf(bodies); // kinds that have no shape yet
   let isReady = false;
   /** @type {import('./bodies/record.js').Body | null} */
   let body = null;
-  /** @type {import('./growth/kinds.js').Crop[]} */
+  /** @type {import('./growth/grounds.js').Crop[]} */
   let crops = [];
   const back = new Quaternion();
   const here = v3();
   const sun = v3();
-  const animal = { at: v3(), way: v3(), size: 1 };
+  const animal = { at: v3(), way: v3(), velocity: v3(), size: 1 };
 
   function settle(next) {
     body = next;
     crops = next ? whatGrows(next) : [];
-    beds.settle(body, crops);
-    picture.settle(body, crops);
+    for (const part of [beds, shade, picture]) part.settle(body, crops);
     if (body) roots.settle(body, crops);
   }
   /** the world whose ground is close, if anything grows there and all of its plants are ready */
@@ -64,15 +68,15 @@ export function createGrowth({ bodies, waves, parent }) {
     sun.subVectors(shared.uSunP.value, body.position).normalize().applyQuaternion(back);
     if (!swimmer) return;
     animal.at.subVectors(swimmer.position, body.position).applyQuaternion(back);
-    animal.way.copy(swimmer.velocity).applyQuaternion(back);
-    animal.way.divideScalar(max(1, animal.way.length()));
+    animal.velocity.copy(swimmer.velocity).applyQuaternion(back);
+    animal.way.copy(animal.velocity).divideScalar(max(1, animal.velocity.length()));
     animal.size = swimmer.size;
   }
 
   return {
     /** Builds the shapes of one more kind and lets them get ready behind the title. Resolves to false when there is none left */
     async openNext() {
-      await roots.ready;
+      await Promise.all([roots.ready, shade.ready]);
       isReady = true;
       const kind = waiting.shift();
       if (!kind) return false;
@@ -87,12 +91,16 @@ export function createGrowth({ bodies, waves, parent }) {
       if (!isReady) return;
       const next = findBody(eye);
       if (next !== body) settle(next);
-      if (!body) return;
+      if (!body) return void (spores.mesh.visible = false);
       look(eye, swimmer);
       beds.tend(here, now(), SOWS);
       roots.update(dt, { group: ground, here, sun, animal: swimmer ? animal : null });
+      shade.draw(here);
       sight.choose({ body, crops, here });
+      spores.update(dt, { body, crops, beds, here, sun, animal: swimmer ? animal : null, waves });
     },
+    /** which plants are heard when a song runs over the ground, see growth/answers.js @param {import('three').Vector3} from */
+    answers: (from, ring) => (body ? answersTo({ beds, body, crops, isUnder: here.length() < body.radius }, from, ring) : []),
     /** everything around the eye has grown already, for tests and pictures */
     finish(eye) {
       settle(findBody(eye));
@@ -100,25 +108,12 @@ export function createGrowth({ bodies, waves, parent }) {
       look(eye);
       beds.finish(here);
     },
-    /** the plant of a crop that is closest to a place, { root, size }, or null. For tests and pictures */
-    closest(p, crop) {
-      let best = null;
-      let least = Infinity;
-      const root = v3();
-      for (const { first, count, crop: own } of body ? beds.list : [])
-        for (let i = first; i < first + count && own === crop; i++) {
-          const [x, y, z, size] = beds.plants.subarray(i * NUMBERS);
-          root.set(x, y, z).applyQuaternion(ground.quaternion).multiplyScalar(body.radius).add(body.position);
-          const height = body.exactGround(root);
-          root.addScaledVector(root.clone().sub(body.position).normalize(), height);
-          if (root.distanceTo(p) < least) [least, best] = [root.distanceTo(p), { root: root.clone(), size }];
-        }
-      return best;
-    },
+    /** for tests and pictures: what stands where */
+    beds,
+    roots,
     dispose() {
       settle(null);
-      roots.dispose();
-      picture.dispose();
+      for (const part of [roots, shade, picture, spores]) part.dispose();
       parent.remove(ground);
     },
   };

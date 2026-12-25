@@ -10,6 +10,8 @@ const AFTER = 5; // seconds. So long after the last ring has passed something ma
  * Shader code, for the ground and for all that stands on it.
  * uRing: where each of them began and how far it has come, uRingOf: how strong it began, how wide it is, units a second, and its reach. All in units
  *   songAt(w)        0 to 1 and a little more, how strongly rings pass the place w in space right now
+ *   songOn(w, q, alb, air, wet, night)  the light that they bring to a ground of the colour alb. q: the place in units from the middle of the world, in its
+ *                    space, air: the colour of its air, wet: 1 on water, night: 1 on the dark side
  *   songSince(w, after)  how strong the last one was that has passed w, and how many seconds ago. It says -0.2 up to 0 while it is about to come.
  *                    after: how much is left of those before it
  */
@@ -26,6 +28,21 @@ float songAt(vec3 w){
     all+=carried(uRingOf[i],far)*(behind<0.?exp(-behind*behind*9.):exp(-behind*1.6));
   }
   return min(all,1.6);
+}
+vec3 songOn(vec3 w,vec3 q,vec3 alb,vec3 air,float wet,float night){
+  float crest=0.,trail=0.;
+  for(int i=0;i<${MOST};i++){
+    if(uRingOf[i].x<=0.)continue;
+    float far=distance(w,uRing[i].xyz),behind=(uRing[i].w-far)/uRingOf[i].y,much=carried(uRingOf[i],far);
+    crest+=much*exp(-behind*behind*(behind<0.?26.:7.));
+    trail+=much*step(0.,behind)*exp(-behind*.42);
+  }
+  if(crest+trail<.004)return vec3(0.);
+  // behind the crest light runs on through the ground as through veins, and water glitters
+  float a=VOL(q*.0127+vec3(0.,uT*.006,0.)).g,b=VOL(q*.0371+a*.4).g,vein=pow(clamp(1.-abs(a-.5)*5.5,0.,1.),3.)+.6*pow(clamp(1.-abs(b-.5)*5.,0.,1.),4.);
+  float glitter=pow(VOL(q*.21+vec3(uT*.07,-uT*.05,uT*.06)).g*1.4,9.);
+  vec3 light=air*(crest*.95+trail*mix(vein*.55+.05,glitter*1.6+.04,wet))+alb*(crest*.9+trail*mix(vein*.8+.14,.10,wet));
+  return min(light,vec3(3.))*(.32+.68*night);
 }
 float left(float seconds){return exp(-max(seconds,0.)*.6);}
 vec2 songSince(vec3 w,out float after){

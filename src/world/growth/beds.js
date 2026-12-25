@@ -13,6 +13,7 @@ const AGAIN = 0.25; // widths of a bed. When the eye is so much farther on, it l
 const KEEP = 1.12; // a bed is kept until it is so much farther away than it has to be, so that nobody at the border has it dug up again and again
 const FARTHEST = 0.5; // radians. No circle around the eye is larger, not even on the smallest moon
 const LONG_AGO = -100; // seconds. What was sown then has grown
+const DIVES = { above: 45, below: 12 }; // units over the sea and under it. In between there is what grows on land and what grows on its floor
 
 /** @typedef {ReturnType<typeof createBeds>} Beds */
 /**
@@ -35,11 +36,15 @@ function seedOf(world, crop, cell) {
 
 /**
  * How high a place lies, as the recipes of the grounds count: -1 the deepest sea, 0 the shore or the plain, 1 the highest peak. The same as high() in the shaders,
- * see bodies/relief.js. height: in units above the radius
+ * see bodies/relief.js, where the heights are packed. height: in units above the radius. wet: it is the floor of a sea
  */
-export function shareOf(height, { highest, deep }) {
-  if (height > 0) return highest > 0 ? (height / highest) ** 1.6 : 0;
-  return deep > 0 ? -((-height / deep) ** 1.6) : 0;
+export function shareOf(height, { highest, deep, ice }, wet = false) {
+  if (wet && ice) {
+    const y = (height / deep + 0.72) / 0.28;
+    return y * abs(y);
+  }
+  const most = height < 0 && wet ? deep : highest;
+  return most > 0 ? Math.sign(height) * (abs(height) / most) ** 1.6 : 0;
 }
 
 /** most: so many beds at once */
@@ -65,13 +70,19 @@ export function createBeds(most) {
   const q = v3();
 
   /** how high the ground is in a direction, from the coarse map. It is the same wherever the eye is, so nobody comes or goes when the sharp one is there */
-  const heightAt = (d) => body.floor(q.copy(d).applyQuaternion(body.group.quaternion).multiplyScalar(body.radius).add(body.position));
+  function heightAt(d, wet) {
+    q.copy(d).applyQuaternion(body.group.quaternion).multiplyScalar(body.radius).add(body.position);
+    return wet ? body.floor(q) : body.ground(q);
+  }
 
   /** Would it like to live there? Only roughly, because the map is coarse: the shader looks once more and closely, see roots.js */
-  function likes({ kind, high: [low, top] }, height) {
-    const share = shareOf(height, body);
-    if (kind.wet) return share < 0.3 * top && share > 1.4 * low - 0.1;
-    return share >= 0.25 * low && share < 1.4 * top + 0.05;
+  function likes({ kind: { wet }, high: [low, top], north: [from, to] }, d) {
+    const height = heightAt(d, wet);
+    const isSea = body.deep > 0 && !body.ice;
+    if (abs(d.y) < from || abs(d.y) > to || (isSea && (wet ? height >= 0 : height <= 0))) return false;
+    const slack = 0.1 * (top - low) + 0.01;
+    const share = shareOf(height, body, wet);
+    return share > low - slack && share < top + slack;
   }
   /** how many of the places are taken there. Groves with clearings between them */
   function densityAt({ many, grove }, d) {
@@ -83,7 +94,7 @@ export function createBeds(most) {
     const { grid, kind } = crop;
     const random = createRandom(seedOf(body.spec.seed ?? 1, crop.number, bed.cell));
     grid.placeIn(bed.cell, 0.5, 0.5, bed.at);
-    bed.height = heightAt(bed.at);
+    bed.height = heightAt(bed.at, kind.wet);
     bed.count = 0;
     for (let k = 0; k < PLACES; k++) {
       const x = ((k % ROW) + 0.5 + (random() - 0.5) * LOOSE) / ROW;
@@ -91,7 +102,7 @@ export function createBeds(most) {
       // everybody draws the same number of times, so that none of them changes when its neighbour does
       const [size, turn, hue, own, luck] = [random(), random(), random(), random(), random()];
       grid.placeIn(bed.cell, x, y, p);
-      if (luck > densityAt(crop, p) || !likes(crop, heightAt(p))) continue;
+      if (luck > densityAt(crop, p) || !likes(crop, p)) continue;
       const i = (bed.first + bed.count++) * NUMBERS;
       const [least, largest] = kind.tall;
       plants[i] = p.x;
@@ -160,14 +171,14 @@ export function createBeds(most) {
     /**
      * Another world, or none
      * @param {import('../bodies/record.js').Body | null} next
-     * @param {import('./kinds.js').Crop[]} planted  what grows on it
+     * @param {import('./grounds.js').Crop[]} planted  what grows on it
      */
     settle(next, planted = []) {
       for (const bed of list) giveBack(bed);
       list.length = fresh.length = 0;
       body = next;
-      crops = planted.map(({ kind, high, many = 1, grove = null }, number) => ({
-        ...{ kind, high, many, grove, number, lastHeight: Infinity },
+      crops = planted.map(({ kind, high, north = [0, 1], many = 1, grove = null }, number) => ({
+        ...{ kind, high, north, many, grove, number, lastHeight: -1 },
         grid: createGrid(body.radius, sqrt(kind.each * PLACES)),
         beds: new Map(),
         waiting: [],
@@ -180,14 +191,18 @@ export function createBeds(most) {
      */
     tend(here, time, count) {
       if (!body?.isCharted()) return;
-      const distance = here.length();
-      eye.copy(here).divideScalar(distance);
-      const floor = heightAt(eye);
+      const above = here.length() - body.radius;
+      eye.copy(here).normalize();
+      const isSea = body.deep > 0;
       for (const crop of crops) {
-        const height = max(0, distance - body.radius - (crop.kind.wet ? floor : max(0, floor)));
+        const { wet } = crop.kind;
+        // on land nobody needs what grows in the sea, unless it is about to dive, and the other way round
+        const isWanted = !isSea || (wet ? above < DIVES.above : above > -DIVES.below);
+        const height = isWanted ? max(0, above - heightAt(eye, wet)) : Infinity;
         const moved = crop.last.distanceTo(eye) * body.radius;
         const wide = sqrt(crop.kind.each) * ROW;
-        if (moved > AGAIN * wide || abs(height - crop.lastHeight) > 0.05 * crop.kind.reach) look(crop, height);
+        const isElsewhere = height === Infinity ? crop.lastHeight < Infinity : abs(height - crop.lastHeight) > 0.05 * crop.kind.reach;
+        if (isElsewhere || (isWanted && moved > AGAIN * wide)) look(crop, height);
       }
       for (let left = count, isBusy = true; isBusy && left > 0;) {
         isBusy = false;

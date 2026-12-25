@@ -30,12 +30,17 @@ layout(location=0) out vec4 oStand;layout(location=1) out vec4 oLean;layout(loca
 uniform highp sampler2D uPlants;uniform mat4 uSpace;uniform vec3 uHere,uSunHere;
 uniform mat3 uPole,uDrift;uniform float uPow,uGap,uSectors,uR,uFine,uSea,uWeatherOf,uCover,uCloud,uWake,uHum,uAirH;uniform vec3 uAirK,uDir;uniform vec4 uKind;
 uniform samplerCube uWeather;uniform sampler2D uExtra;
-uniform vec4 uPlace[${CROPS}],uMask[${CROPS}],uHabit[${CROPS}],uSway[${CROPS}];
+uniform sampler2D uMap;uniform float uDim;
+uniform vec4 uPlace[${CROPS}],uMask[${CROPS}],uNorth[${CROPS}],uHabit[${CROPS}],uSway[${CROPS}];
 uniform vec4 uPath[${PATH}],uWay[${PATH}];uniform float uPaths;
 ${RELIEF}${CHART}${AIR}${WAVES}
 const float HALF=3.14159265;
 /** how high the ground is there, as a share of the radius. wet: that of the floor of a sea, else open water is flat */
-float heightAt(vec3 d,float gap,bool wet){float red=ground(d,gap).r;return wet?solid(red):max(lifted(red),uSea>.5?0.:-1.);}
+float heightAt(vec3 d,float gap,bool wet){
+  float red=ground(d,gap).r;return wet?solid(red):max(lifted(red),uSea>.5?0.:-1.);
+}
+/** what the photograph of a real world shows. x: woods, y: any green at all */
+vec2 seen(vec3 d){vec3 c=textureLod(uMap,onMap(d),0.).rgb;float light=dot(c,vec3(.3,.6,.1));return vec2(smoothstep(.95,1.2,c.g/max(c.r,.004))*(1.-smoothstep(.13,.24,light)),1.-smoothstep(.17,.30,light));}
 /** the height of one corner of the mesh of the ground, as in bodies/dome.js. i: its ring, j: its sector */
 float corner(float i,float j,bool wet){
   float t=i*uGap,a=j/uSectors*2.*HALF,th=HALF*pow(t,uPow);
@@ -99,12 +104,16 @@ void main(){
   vec2 slope=vec2(heightAt(normalize(P+T*d),d,wet)-h,heightAt(normalize(P+B*d),d,wet)-h)/d;
   float fits=smoothstep(place.x,place.x+place.w,e)*(1.-smoothstep(place.y-place.w,place.y,e))*(1.-smoothstep(place.z*.7,place.z,length(slope)));
   fits*=smoothstep(mask.x-mask.z,mask.x+mask.z,m.a)*(1.-smoothstep(mask.y-mask.z,mask.y+mask.z,m.a));
+  vec4 north=uNorth[crop];fits*=smoothstep(north.x-.03,north.x+.03,abs(P.y)+.001)*(1.-smoothstep(north.y-.04,north.y,abs(P.y)));
+  if(north.z>.5){vec2 green=seen(P);fits*=north.z<1.5?green.x:green.y;}
   if(fits<.1)return;
   size*=mix(.5,1.,smoothstep(.1,.8,fits));
+  if(wet)size=min(size,-height*.9); // nothing stands out of the water
   // light and air, once for the whole plant
   vec3 w=(uSpace*vec4(root+P*size*.5,1.)).xyz;float gl=dot(P,uSunHere);
   float sun=smoothstep(-.06,.14,gl)*(1.-.62*covered(normalize(P+(uSunHere-P*gl)*uCloud*1.6))*smoothstep(-.05,.2,gl));
-  if(gl>-.05)sun*=shadowed(P,(height+size*.6)/uR,wet);
+  if(gl>-.05&&!wet)sun*=shadowed(P,(height+size*.6)/uR,wet);
+  if(wet)sun*=exp((height+size*.5)*uDim); // the deeper, the darker
   vec3 k=uAirK*mix(.12+.5*uHum,1.,uWake),through,eye=root+P*size*.5-uHere,haze=airLight(uHere,normalize(eye),length(eye),vec3(0.),uR,uAirH,k,uSunHere,through);
   float thick=k.r+k.g+k.b;
   // the wave of colour that wakes a world, as in bodies/ground.js. It lights everything up as it passes
@@ -118,16 +127,21 @@ void main(){
   float after;vec2 song=songSince(w,after);
   oStand=vec4(floor(height),fract(height),grown*size/a.w,sun);
   oLean=vec4(lean,-slope*(1.-uHabit[crop].w));
-  oAir=vec4(haze,thick>1e-4?-log(max(through.r*through.g*through.b,1e-9))/thick:0.);
+  oAir=wet?vec4(0.):vec4(haze,thick>1e-4?-log(max(through.r*through.g*through.b,1e-9))/thick:0.);
   oSong=vec4(song.x,song.y,max(after,passing*1.2),awake);
 }`;
 
 /** what the shader takes from the world that it draws. A world that has no clouds or no photographs leaves some of them out */
 const OF_THE_WORLD =
-  'uBase uSharp uSharpen uLift uDeep uSizes uPole uPow uGap uSectors uR uFine uAirH uAirK uWake uHum uDir uSunlight uWeather uDrift uCover uCloud uKind uExtra uPhoto'.split(
+  'uBase uSharp uSharpen uLift uDeep uSizes uPole uPow uGap uSectors uR uFine uAirH uAirK uWake uHum uDir uSunlight uWeather uDrift uCover uCloud uKind uExtra uPhoto uMap uRocks'.split(
     ' ',
   );
-const NONE = { uExtra: { value: null }, uPhoto: { value: new THREE.Vector2(1, 1) } };
+const NONE = {
+  uExtra: { value: null },
+  uMap: { value: null },
+  uPhoto: { value: new THREE.Vector2(1, 1) },
+  uRocks: { value: new THREE.Vector2() },
+};
 
 /** @typedef {ReturnType<typeof createRoots>} Roots */
 
@@ -151,26 +165,31 @@ export function createRoots(beds, most, waves) {
     uSpace: { value: new THREE.Matrix4() },
     uHere: { value: v3() }, // the eye, seen from the middle of the world and in its space
     uSunHere: { value: v3(0, 1, 0) }, // the direction of the sun in that space
-    uSea: { value: 0 },
+    uSea: { value: 0 }, // 1: open water
+    uDim: { value: 0 }, // how much of the sun is lost with every unit down in it
     uWeatherOf: { value: 0 },
     uPlace: { value: fours(CROPS) }, // from which height to which, how steep, how soft the borders are
     uMask: { value: fours(CROPS) }, // from which value of the mask to which, how soft
+    uNorth: { value: fours(CROPS) }, // how far from the equator, from and to. 1: only in the woods of a photograph, 2: only where that is green
     uHabit: { value: fours(CROPS) }, // reach, how wide, 1: on the floor of a sea, how upright
     uSway: { value: fours(CROPS) }, // how far and how slow it sways, and the same for its leaves
     uPath: { value: fours(PATH) }, // where the animal was, and how many seconds ago
     uWay: { value: fours(PATH) }, // which way it went there, and how wide a way it needs
     uPaths: { value: 0 },
   };
-  const material = createMaterial({
-    glslVersion: THREE.GLSL3,
-    uniforms,
-    defines: { AIR_STEPS: airSteps(), SHADOW_STEPS: byTier(0, 5, 6) },
-    depthTest: false,
-    depthWrite: false,
-    blending: THREE.NoBlending,
-    vs: FLAT,
-    fs: SOW,
-  });
+  const program = (defines) =>
+    createMaterial({
+      glslVersion: THREE.GLSL3,
+      uniforms,
+      defines: { AIR_STEPS: airSteps(), SHADOW_STEPS: byTier(0, 5, 6), ...defines },
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.NoBlending,
+      vs: FLAT,
+      fs: SOW,
+    });
+  const [open, shelled] = [program(), program({ SHELL: 1 })]; // the second one is for worlds whose sea lies under ice, see bodies/relief.js
+  let material = open;
   let sinceStep = 0;
 
   /** The animal pushes the plants aside. at: where it is, way: where it swims, both in the space of the world */
@@ -190,7 +209,7 @@ export function createRoots(beds, most, waves) {
 
   return {
     /** resolves when it can be drawn without a hitch */
-    ready: compilePasses([material]),
+    ready: compilePasses([open, shelled]),
     /** what the vertex shader of the plants needs, see ROOTS */
     uniforms: {
       uPlants: uniforms.uPlants,
@@ -202,15 +221,18 @@ export function createRoots(beds, most, waves) {
     /**
      * Another world
      * @param {import('../bodies/record.js').Body} body
-     * @param {import('./kinds.js').Crop[]} crops
+     * @param {import('./grounds.js').Crop[]} crops
      */
     settle(body, crops) {
-      for (const name of OF_THE_WORLD) material.uniforms[name] = body.uniforms[name] ?? NONE[name];
+      for (const { uniforms: own } of [open, shelled]) for (const name of OF_THE_WORLD) own[name] = body.uniforms[name] ?? NONE[name];
       uniforms.uSea.value = body.deep > 0 && !body.ice ? 1 : 0;
+      uniforms.uDim.value = body.ice ? 1 : 2.1 / max(1, body.deep);
+      material = body.ice ? shelled : open;
       uniforms.uWeatherOf.value = body.weather;
-      crops.forEach(({ kind, high: [low, top], mask: [thin, full] = [-1, 2] }, i) => {
+      crops.forEach(({ kind, high: [low, top], mask: [thin, full] = [-1, 2], north = [0, 1.1], seen }, i) => {
         uniforms.uPlace.value[i].set(low, top, kind.steep, max(0.003, (top - low) * 0.12));
         uniforms.uMask.value[i].set(thin, full, max(0.01, (full - thin) * 0.1), 0);
+        uniforms.uNorth.value[i].set(north[0] || -1, north[1], seen === 'woods' ? 1 : seen ? 2 : 0, 0);
         uniforms.uHabit.value[i].set(kind.reach, kind.wide, kind.wet ? 1 : 0, kind.upright);
         uniforms.uSway.value[i].set(kind.sway.far, kind.sway.slow, kind.nod.far, TAU / kind.nod.slow);
       });
@@ -235,9 +257,7 @@ export function createRoots(beds, most, waves) {
       drawPass(material, target);
     },
     dispose() {
-      material.dispose();
-      target.dispose();
-      plants.dispose();
+      for (const part of [open, shelled, target, plants]) part.dispose();
     },
   };
 }

@@ -9,7 +9,9 @@ import { BLUE, CYAN, PINK, SUN } from './colours.js';
 
 const CLOSED = { gape: 0.3, open: 0.35 }; // so far may the mouth of a baleen whale be open: what it wants, or what it is
 const RINGS = 0.28; // seconds between two rings of the song
-const CARRIES = 1.1; // seconds after which the animals around hear it again
+const CARRIES = 1.1; // seconds after which the animals around hear it again, and another ring runs over the ground below
+/** how many plants answer: all along the way of the first ring, and only a few while you sing on. calm: seconds of silence that make it the first one again */
+const ANSWERS = { first: 14, others: 5, calm: 4 };
 const REMIND = 14; // seconds between two lines about a song that is too short
 // how large a ring gets, how much faster than you it swims and how bright it is, for a song that wakes a world and for any other
 const WAKING = { size: 15, speed: 105, power: 1 };
@@ -24,6 +26,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
   let ringIn = 0;
   let carryIn = 0;
   let remindIn = 0;
+  let quiet = Infinity; // seconds since a song ran over the ground
   const way = v3();
 
   function setSong(on) {
@@ -61,6 +64,13 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
     remindIn = REMIND;
     hud.say(texts.news.hungry(hearing.name), 4);
   }
+  /** low over a world its ground lights up, and what grows there answers. Fish only hum, which does not carry as far */
+  function echo() {
+    const { position, spec } = flight.animal;
+    const strength = spec.voice === 'none' ? 0.7 : 1;
+    audio.chimes(world.echo(position, { strength, count: quiet > ANSWERS.calm ? ANSWERS.first : ANSWERS.others }));
+    quiet = 0;
+  }
   function sendRing(isWaking) {
     const { animal } = flight;
     const { view, voice } = animal.spec;
@@ -86,6 +96,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
       setSong(!!wanted && isReady);
       animal.voice = damp(animal.voice, sounds ? 1 : 0, sounds ? 9 : 4, dt);
       findListener(dt);
+      quiet += dt;
       if (!sounds) return;
 
       const isWaking = !!hearing && state.song > 0;
@@ -99,6 +110,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
       if ((carryIn -= dt) <= 0) {
         carryIn = CARRIES;
         life.hear({ from: animal.position, species: animal.species, kind: 'song', strength: 1 });
+        echo();
       }
     },
     silence() {
@@ -122,6 +134,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
           ),
         );
       life.hear({ from: position, species, kind: 'call', strength: 1 });
+      echo();
     },
   };
 }
