@@ -112,3 +112,29 @@ test('it hurries back when called and hides from danger', () => {
   v.copy(calf.animal.position).sub(mother.position);
   assert.ok(v.dot(mother.up) < -mother.depth, 'it is not below her');
 });
+
+test('it stops drinking when its mother rolls on her back, for then her milk is on top, and lies down on her chest', () => {
+  const dt = 1 / 60;
+  for (const species of Object.keys(SPECIES).filter((s) => SOCIAL[s].calf)) {
+    const mother = createGhost(species);
+    mother.speed = 40;
+    const calf = createCalf(mother, createGhost(species, { age: 'calf' }), { seed: 3, age: 0.1 });
+    const run = (seconds, until = () => false) => {
+      for (let i = 0; i < 60 * seconds && !until(); i++) {
+        mother.swim(dt);
+        mother.position.addScaledVector(mother.forward, mother.speed * dt);
+        calf.update(dt);
+      }
+    };
+    run(300, () => calf.mode === 'drink');
+    assert.equal(calf.mode, 'drink', `${species}: it is never thirsty`);
+    mother.turnOver(1, 1);
+    run(2.5);
+    assert.notEqual(calf.mode, 'drink', `${species}: it drinks at her back`);
+    run(6);
+    assert.equal(calf.mode, 'cradle', species);
+    // and it does not begin again as long as she lies like that
+    for (let i = 0; i < 120; i++) run(1, () => calf.mode === 'drink');
+    assert.equal(calf.mode, 'cradle', species);
+  }
+});
