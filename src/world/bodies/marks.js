@@ -62,10 +62,14 @@ const code = `
     // where this is in units beside the eye, and which way the sun stands
     vec2 q=vec2(dot(P,uMarkSide),dot(P,uMarkOver))*uR,sun=vec2(dot(Lo,uMarkSide),dot(Lo,uMarkOver));
     if(far<uShade){
-      vec2 light=pastLimbs(vec3(q,(dot(P,uMarkMid.xyz)-1.+lifted(m.r))*uR),vec3(sun,dot(Lo,uMarkMid.xyz)));
+      vec2 light=pastLimbs(vec3(q,(dot(P,uMarkMid.xyz)-1.+(uUnder>.5?solid(m.r):lifted(m.r)))*uR),vec3(sun,dot(Lo,uMarkMid.xyz)));
       shade*=light.x;alb*=light.y;
     }
     vec4 k=far<uMarkFar?markAt(q):vec4(0.);
+#if defined(SEA)||defined(SHELL)
+    // foam lies on the water, a furrow in the floor below it, and neither is seen from the other side
+    if(uUnder>.5)k*=vec4(1.,1.,0.,0.);else if(wet>0.&&uWake>.5)k*=vec4(0.,0.,0.,1.);
+#endif
     if(k.r+k.g+k.b+k.a>.006){
       vec3 Vl=transpose(mat3(modelMatrix))*V;vec2 eye=vec2(dot(Vl,uMarkSide),dot(Vl,uMarkOver))/max(dot(Vl,P),.22);
       float dim=1.-smoothstep(uMarkFar*.6,uMarkFar,far);
@@ -232,9 +236,9 @@ export function createMarks() {
     const { [i]: axis } = uniforms.uLimbAxis.value;
     const half = max(wide * 1.01, from.distanceTo(to) / 2);
     const { x, y, z } = middle.value;
-    worn.inward(b.subVectors(to, from)).normalize();
+    worn.own.inward(b.subVectors(to, from)).normalize();
     axis.set(b.dot(sideways.value), b.dot(over.value), b.x * x + b.y * y + b.z * z, half);
-    worn.inward(b.addVectors(from, to).multiplyScalar(0.5).sub(worn.position));
+    worn.own.inward(b.addVectors(from, to).multiplyScalar(0.5).sub(worn.position));
     limb.set(b.dot(sideways.value), b.dot(over.value), b.x * x + b.y * y + b.z * z - worn.radius, wide);
   }
   const from = v3();
@@ -265,10 +269,10 @@ export function createMarks() {
      * @param {{ kind: Mark, wide: number, strength?: number, along?: import('three').Vector3 }} look
      */
     add(body, p, { kind, wide, strength = 1, along }) {
-      if (!body.inward || strength <= 0) return;
+      if (!body.own || strength <= 0) return;
       const now = shared.uT.value;
-      body.inward(b.subVectors(p, body.position)).normalize();
-      if (along) body.inward(a.subVectors(p, body.position).sub(along)).normalize();
+      body.own.inward(b.subVectors(p, body.position)).normalize();
+      if (along) body.own.inward(a.subVectors(p, body.position).sub(along)).normalize();
       else a.copy(b);
       aFrom.setXYZW(next, a.x, a.y, a.z, now);
       aTo.setXYZW(next, b.x, b.y, b.z, wide);
@@ -287,7 +291,7 @@ export function createMarks() {
     shade(animal, body, height) {
       const { value: view } = shared.uSize;
       shadow.animal = animal;
-      shadow.strength = body.inward ? 1 - smoothstep(THROWN * 0.5 * view, THROWN * view, height) : 0;
+      shadow.strength = body.own ? 1 - smoothstep(THROWN * 0.5 * view, THROWN * view, height) : 0;
       if (shadow.strength > 0 && shared.uT.value > until) worn = body;
     },
     /** @param {number} dt @param {import('three').Vector3} eye */
@@ -298,7 +302,7 @@ export function createMarks() {
       uniforms.uShade.value = shadow.strength > 0 ? 3 * THROWN * view * shadow.strength : 0;
       if (!hasMarks && shadow.strength <= 0) return;
       since += dt;
-      worn.inward(toEye.subVectors(eye, worn.position)).normalize();
+      worn.own.inward(toEye.subVectors(eye, worn.position)).normalize();
       const moved = toEye.distanceTo(b.set(middle.value.x, middle.value.y, middle.value.z)) * worn.radius;
       uniforms.uMarkCtr.value.copy(worn.position);
       uniforms.uMarkLook.value.fromArray(LOOKS[worn.stuff] ?? LOOKS.dust);

@@ -1,4 +1,4 @@
-// All sounds after each other. usage: node test/lab.mjs lab/audio-sounds.js set=voices|far|dolphin|eat|breath|news|places|sing
+// All sounds after each other. usage: node test/lab.mjs lab/audio-sounds.js set=voices|far|dolphin|eat|breath|news|places|sing|ground|ice
 import { createEngine } from '../src/audio/engine.js';
 import { createMusic } from '../src/audio/music.js';
 import { createSounds } from '../src/audio/sounds.js';
@@ -6,7 +6,8 @@ import { createVoices } from '../src/audio/voices.js';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { render, saveSound } from './audio-kit.js';
 
-const { set = 'voices' } = window.labOptions ?? {};
+const { set = 'voices', size = 1 } = window.labOptions ?? {};
+const GROUNDS = ['sand', 'dust', 'ash', 'earth', 'salt', 'snow', 'leaves', 'ice', 'crystal', 'metal', 'water', 'fire'];
 const kinds = ['call', 'answer', 'click', 'buzz', 'whisper'];
 const SETS = {
   voices: SPECIES_IDS.map((id, i) => (p) => p.voices.voice(id, 'call', { seed: i + 3, distance: 12, pan: (i % 3) - 1 })),
@@ -22,10 +23,36 @@ const SETS = {
   ],
   breath: ['humpback', 'bluewhale', 'spermwhale', 'orca', 'dolphin', 'narwhal'].map((id) => (p) => p.sounds.blow(id)),
   news: ['gate', 'awake', 'friend', 'discover', 'comet', 'pulsar', 'splash', 'roll', 'bump'].map((name) => (p) => p.sounds[name](1)),
+  ice: [(p) => p.sounds.crack(0.2, -0.5), (p) => p.sounds.crack(1, 0.5), (p) => p.sounds.shatter(Number(size)), () => {}],
   places: ['blackhole', 'wind', 'ice', 'star', 'pulsar'].map((name) => (p) => (p.place = name)),
 };
 const every = 3;
-if (set === 'sing') {
+/** all sounds without the music. steps: [[seconds, action], ...] */
+async function save(seconds, steps) {
+  const { buffer, cost } = await render(
+    seconds,
+    (context) => {
+      const engine = createEngine(context);
+      const music = createMusic(engine, 'cetus');
+      music.stop(0.01);
+      return { voices: createVoices(engine), sounds: createSounds(engine, () => music) };
+    },
+    steps.sort((a, b) => a[0] - b[0]),
+  );
+  await saveSound('audio-' + set, buffer);
+  console.log(set, cost.toFixed(2));
+}
+if (set === 'ground') {
+  // a landing, a slide that gets faster, and at the end it rolls about
+  const steps = [];
+  GROUNDS.forEach((stuff, i) => {
+    const from = 0.1 + i * 4;
+    steps.push([from, (p) => p.sounds.land(stuff, 0.8, 1)]);
+    for (let t = 0.05; t < 3.1; t += 1 / 60)
+      steps.push([from + t, (p) => p.sounds.scrape(stuff, { strength: 1, pace: 0.6 + t * 0.4, size: Number(size), rub: t > 1.8 ? 1 : 0 })]);
+  });
+  await save(GROUNDS.length * 4, steps);
+} else if (set === 'sing') {
   // the player sings for six seconds, diving and climbing, once with each kind of voice
   const list = ['humpback', 'bluewhale', 'orca', 'dolphin', 'whaleshark'];
   const steps = [];
@@ -42,17 +69,6 @@ if (set === 'sing') {
   const steps = actions.map((action, i) => [0.1 + i * every, action]);
   if (set === 'places')
     for (let t = 0.2; t < actions.length * every; t += 0.1) steps.push([t + 0.013, (p) => (p.sounds.near(p.place, 1), p.sounds.tick())]);
-  const { buffer, cost } = await render(
-    actions.length * every,
-    (context) => {
-      const engine = createEngine(context);
-      const music = createMusic(engine, 'cetus');
-      music.stop(0.01);
-      return { voices: createVoices(engine), sounds: createSounds(engine, () => music) };
-    },
-    steps.sort((a, b) => a[0] - b[0]),
-  );
-  await saveSound('audio-' + set, buffer);
-  console.log(set, cost.toFixed(2));
+  await save(actions.length * every, steps);
 }
 window.labDone();

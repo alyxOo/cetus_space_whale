@@ -111,7 +111,6 @@ export function createBody({ spec, maps }, { sunAt, parent, awake, marks, waves 
   const heightOf = (at, p) => (recipe.sea ? Math.max(0, solidOf(at, p)) : solidOf(at, p));
   return Object.assign(record, {
     axis: spin.axis,
-    inward: spin.inward,
     highest: lift * radius,
     stuff: spec.stuff ?? recipe.stuff,
     ...sea.facts,

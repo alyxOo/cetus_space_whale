@@ -3,10 +3,11 @@
 // toward=110 (degrees between its way and the sun)  round=0 (degrees, another place on the world)  asleep=1 (nobody has woken it)
 // seconds=6 (on the ground)  roll=1 (it rolls over all the time)  fast=1  turn=0.2 (how far it steers to the side)  detail=low|mid|high
 // only=cloud,sheet (nothing else flies up)
+// night=1 (the same once more by night)
 // views=chase,side,front,trail,close,above,belly  each=0.4 (seconds from one picture to the next)
 import { camera, canvas, done, options, renderer, scene, shared } from './kit.js';
 import { advanceClock } from '../src/core/clock.js';
-import { linear, v3 } from '../src/core/math.js';
+import { v3 } from '../src/core/math.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
 import { SPECIES } from '../src/data/species.js';
 import { createAnimal } from '../src/life/animal.js';
@@ -80,8 +81,8 @@ for (let i = 0; i < 72; i++) {
   up.copy(sun)
     .multiplyScalar(Math.sin(degrees(high)))
     .addScaledVector(across, Math.cos(degrees(high)));
-  if (!body.inward) break;
-  const d = body.inward(up.clone());
+  if (!body.own) break;
+  const d = body.own.inward(up.clone());
   const [x, y, z] = [Math.abs(d.x), Math.abs(d.y), Math.abs(d.z)];
   const most = Math.max(x, y, z);
   side = most === x ? (d.x > 0 ? 0 : 1) : most === y ? (d.y > 0 ? 2 : 3) : d.z > 0 ? 4 : 5;
@@ -194,7 +195,7 @@ const PLACES = {
     [0, 0, -30],
   ],
 };
-async function shoot(shot) {
+async function shoot(shot, when = '') {
   if (shot !== 'chase') {
     const [from, to] = PLACES[shot];
     const out = v3().copy(animal.position).sub(body.position).normalize();
@@ -223,7 +224,7 @@ async function shoot(shot) {
     await pause(20);
   }
   drawPicture({ clouds: [], rush: 0, crisp: 0 });
-  await window.saveShot(`${at}-${species}-${options.tag ?? ''}${shot}`, canvas.toDataURL('image/jpeg', 0.92));
+  await window.saveShot(`${at}-${species}-${options.tag ?? ''}${when}${shot}`, canvas.toDataURL('image/jpeg', 0.92));
   tell(shot);
 }
 for (let i = 0; i < 12; i++) {
@@ -243,5 +244,14 @@ for (const shot of views.split(',')) {
   await shoot(shot);
   await swim(Number(each), stick);
 }
-void linear;
+if (options.night) {
+  // the sun goes down behind the horizon, and the world stays where it is
+  const out = v3().copy(animal.position).sub(body.position).normalize();
+  const low = v3().copy(sun).addScaledVector(out, -sun.dot(out)).normalize().multiplyScalar(-1).addScaledVector(out, -0.5);
+  shared.uSunP.value.copy(low.normalize().multiplyScalar(6e5)).add(body.position);
+  for (const shot of views.split(',')) {
+    await swim(Number(each), stick);
+    await shoot(shot, 'night-');
+  }
+}
 done();

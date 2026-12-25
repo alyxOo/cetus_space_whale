@@ -1,9 +1,13 @@
 // The touch of a ground, as you see and hear it: sand, snow, ash or sparks fly up, and something stays behind.
-import { clamp } from '../../core/math.js';
+import { clamp, lerp } from '../../core/math.js';
 import { createPlumes } from './grounds/plumes.js';
 import { createTrail } from './grounds/trail.js';
 
 const LANDS = { soft: 6, hard: 46 }; // units a second straight down for a humpback: the first stirs up nothing by itself, the second as much as there is
+const HEARD = 0.12; // the power of a landing that is worth a thump
+const SHAKES = [0.08, 0.42]; // how much the camera trembles at a light thump and at the hardest
+const USUAL = 30; // units a second at which a humpback slides along
+const GLOWS = 1.5; // how much more its skin shines while it rolls about and likes it
 
 /** trip(): the voyage that is loaded. player(): the animal that you are */
 export function createGrounds({ trip, player, effects, audio }) {
@@ -20,7 +24,11 @@ export function createGrounds({ trip, player, effects, audio }) {
       touch(touch) {
         const { brisk } = trip().flight;
         const power = clamp((touch.hit / brisk - LANDS.soft) / (LANDS.hard - LANDS.soft));
+        const { view } = player().spec;
         plumes.land(player(), touch, power);
+        if (power < HEARD) return;
+        audio.land(touch.stuff, power, view);
+        trip().view.shake(lerp(...SHAKES, power));
       },
     },
     /** as long as the touch lasts. @param {number} dt */
@@ -31,8 +39,12 @@ export function createGrounds({ trip, player, effects, audio }) {
       step = dt;
       if (near) world.marks.shade(animal, near, altitude);
       plumes.stir(animal, touch, dt);
-      if (touch.strength > 0) trail.draw(animal, touch);
-      else trail.stop();
+      const { strength, stuff, rub } = touch;
+      animal.uniforms.uGlow.value = 1 + GLOWS * rub * strength;
+      if (strength <= 0) return trail.stop();
+      trail.draw(animal, touch);
+      const { view } = animal.spec;
+      audio.scrape(stuff, { strength, pace: flight.speed / (USUAL * flight.brisk), size: view, rub });
     },
   };
 }
