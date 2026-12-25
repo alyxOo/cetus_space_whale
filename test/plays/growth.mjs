@@ -1,9 +1,9 @@
 // Low over worlds on which something grows: what it looks like from behind the animal, how plants bend before it, and what a song does to them.
 // options: worlds (thetaCeti, or some of them with commas, and with :under behind it in its sea), when (night,day,asleep), species, height (units above the ground or
 // above the floor of a sea, 24), swim (seconds before the call, 2.5), song (seconds after the call at which pictures are taken), hold=1 (a long song instead of one
-// call), cost=1 (what the plants add to a picture and to a step)
+// call), cost=1 (what the plants add to a picture and to a step), gap=1 (every picture once more without the gap between the eye and the animal)
 export default async ({ game, shot, check, log, options }) => {
-  const { worlds = 'thetaCeti', when = 'night', species = 'humpback', song = '0.35,0.9,1.8,3.2', hold, cost } = options;
+  const { worlds = 'thetaCeti', when = 'night', species = 'humpback', song = '0.35,0.9,1.8,3.2', hold, cost, gap } = options;
   const height = Number(options.height ?? 24);
   const began = Date.now();
   const tell = (what, value = '') => log(`${((Date.now() - began) / 1000).toFixed(0)} s ${what} ${JSON.stringify(value)}`);
@@ -62,6 +62,24 @@ export default async ({ game, shot, check, log, options }) => {
       },
       { id, time, height, under },
     );
+  /** a picture, and if it is wanted the same one with the leaves that stand before the animal */
+  const take = async (name) => {
+    await shot(name, { bare: true });
+    if (!gap) return;
+    const open = (values) =>
+      game((values) => {
+        let uniforms;
+        window.game.parts.world.group.traverse((o) => (uniforms ??= o.geometry?.getAttribute?.('aK') && o.material.uniforms));
+        const { uToMe, uLens } = uniforms;
+        const old = { toMe: [...uToMe.value.elements], lens: uLens.value };
+        uToMe.value.fromArray(values?.toMe ?? new Array(9).fill(0));
+        uLens.value = values?.lens ?? 0;
+        return old;
+      }, values);
+    const old = await open(null);
+    await shot(`${name}-closed`, { bare: true });
+    await open(old);
+  };
   /** swims on along the ground, as high as it was. sing: the key is held */
   const swim = (length, sing = false) =>
     game(
@@ -163,14 +181,14 @@ export default async ({ game, shot, check, log, options }) => {
       const place = await visit(id, time, under);
       check(`something grows on ${name}`, place.beds > 20, place);
       tell('swims', await swim(Number(options.swim ?? 2.5)));
-      await shot(name, { bare: true });
+      await take(name);
       if (cost) tell('milliseconds', { ...(await measure()), ...(await count()) });
       if (!hold) await game(() => window.game.parts.rules.call());
       let before = 0;
       for (const at of song.split(',').filter(Boolean).map(Number)) {
         tell(`${at} s after the call`, await swim(at - before, !!hold));
         before = at;
-        await shot(`${name}-${hold ? 'song' : 'call'}${at}`, { bare: true });
+        await take(`${name}-${hold ? 'song' : 'call'}${at}`);
       }
       const drawn = await count();
       check('plants are in the picture', drawn.plants > 100, drawn);

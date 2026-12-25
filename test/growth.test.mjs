@@ -1,11 +1,12 @@
 // What grows on worlds, as far as it can be tried without a picture: the grid over a world, and that the same plants stand at the same place for ever.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Group, PerspectiveCamera, Vector3 } from 'three';
+import { Group, Matrix3, PerspectiveCamera, Vector3 } from 'three';
 import './bodies.mjs';
 import { createRandom } from '../src/core/random.js';
 
 const { createBeds, NUMBERS, PLACES, shareOf } = await import('../src/world/growth/beds.js');
+const { aimAt } = await import('../src/world/growth/gap.js');
 const { createGrid } = await import('../src/world/growth/grid.js');
 const { createSight } = await import('../src/world/growth/sight.js');
 
@@ -296,5 +297,75 @@ test('whatever is in the picture is drawn, also while a menu has moved the pictu
       assert.ok(seen > 100, `only ${seen} plants in the picture`);
       assert.ok(drawn.size < 0.62 * all, `${drawn.size} of ${all} are drawn, and ${seen} are in the picture`);
     }
+  }
+});
+
+test('the gap in the plants is around the animal that you are, from behind as from the side, and nowhere else', () => {
+  const matrix = new Matrix3();
+  const [position, heading, up] = [new Vector3(41000, -7000, 9000), new Vector3(0.6, 0.1, -0.8).normalize(), new Vector3(0.2, 1, 0.1)];
+  const side = new Vector3().crossVectors(heading, up).normalize();
+  up.crossVectors(side, heading);
+  /** the same as in the shader. past: how far it leads past the animal, 1 is where the plants are whole again. on: how far on the way to it, 1 is its middle */
+  const seen = (eye, place) => {
+    const w = place.clone().sub(eye);
+    const [x, y, on] = [0, 1, 2].map((k) => w.dot(new Vector3().setFromMatrix3Column(matrix, k)));
+    return { past: Math.hypot(x, y) / on, on };
+  };
+  const at = (size, ahead, right, above) =>
+    position
+      .clone()
+      .addScaledVector(heading, ahead * size)
+      .addScaledVector(side, right * size)
+      .addScaledVector(up, above * size);
+  for (const size of [1, 1.4, 0.19]) {
+    const eyes = {
+      behind: [-22, 0, 5],
+      beside: [2, 24, 3],
+      before: [30, -6, 2],
+      above: [-3, 2, 26],
+      below: [-14, -9, -12],
+      far: [-60, 90, 20],
+    };
+    for (const [from, where] of Object.entries(eyes)) {
+      const eye = at(size, ...where);
+      aimAt(matrix, { eye, position, heading, size });
+      const who = `${size} from ${from}`;
+      // nose, tail, the tips of both fins, back and belly
+      for (const [name, ...part] of [
+        ['nose', 6.3, 0, 0],
+        ['tail', -6.3, 0, 0],
+        ['right fin', 1, 4.3, 0],
+        ['left fin', 1, -4.3, 0],
+        ['back', 0, 0, 1.6],
+        ['belly', 0, 0, -1.6],
+      ])
+        assert.ok(
+          seen(eye, at(size, ...part)).past < 0.78,
+          `${who}: the ${name} is hidden, ${seen(eye, at(size, ...part)).past.toFixed(2)}`,
+        );
+      // a leaf right between the two is in the gap, wherever it is on the way
+      for (const t of [0.05, 0.5, 0.79]) {
+        const { past, on } = seen(eye, eye.clone().lerp(position, t));
+        assert.ok(past < 1e-3 && Math.abs(on - t) < 1e-6, `${who}: ${past} past it, ${on} on the way`);
+      }
+      // whatever is to be seen a length beside it stays whole, and so does what is behind the eye
+      const toMe = position.clone().sub(eye).normalize();
+      const beside = new Vector3().crossVectors(toMe, heading).normalize();
+      for (const way of [-1, 1]) {
+        const place = position.clone().addScaledVector(beside, way * 7.2 * size);
+        assert.ok(seen(eye, eye.clone().lerp(place, 0.6)).past > 1, `${who}: the gap is too wide`);
+      }
+      assert.ok(seen(eye, eye.clone().addScaledVector(toMe, -3)).on < 0);
+    }
+  }
+  // it changes softly while the animal turns through the line on which you look at it
+  const eye = at(1, -22, 0, 0);
+  let before = null;
+  for (let angle = -0.2; angle <= 0.2; angle += 0.01) {
+    aimAt(matrix, { eye, position, heading: heading.clone().applyAxisAngle(up, angle), size: 1 });
+    const leaf = eye.clone().lerp(at(1, 0, 3, 2), 0.5);
+    const { past } = seen(eye, leaf);
+    if (before !== null) assert.ok(Math.abs(past - before) < 0.02, `${before} and then ${past}`);
+    before = past;
   }
 });

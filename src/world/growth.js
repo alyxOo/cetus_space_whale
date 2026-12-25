@@ -8,6 +8,7 @@ import { byTier, camera, shared } from '../render/stage.js';
 import { answersTo } from './growth/answers.js';
 import { createBeds, PLACES, surfaceOf } from './growth/beds.js';
 import { kindsOf, whatGrows } from './growth/grounds.js';
+import { createGap } from './growth/gap.js';
 import { createPicture } from './growth/picture.js';
 import { createRoots } from './growth/roots.js';
 import { createShade } from './growth/shade.js';
@@ -33,7 +34,8 @@ export function createGrowth({ bodies, waves, parent }) {
   const beds = createBeds(most);
   const roots = createRoots(beds, most, waves);
   const shade = createShade({ beds, most: 2 * most * PLACES, roots });
-  const picture = createPicture({ roots, parent: ground, most: most * PLACES });
+  const gap = createGap();
+  const picture = createPicture({ roots, gap, parent: ground, most: most * PLACES });
   const spores = createSpores(parent);
   const sight = createSight({ beds, picture, camera, fineness: byTier(0.65, 0.88, 1.35) });
   const waiting = kindsOf(bodies); // kinds that have no shape yet
@@ -111,6 +113,7 @@ export function createGrowth({ bodies, waves, parent }) {
       if (next !== body) settle(next);
       if (!body) return void (spores.mesh.visible = false);
       look(eye, swimmer);
+      gap.update(dt, eye, swimmer);
       beds.tend(here, now(), SOWS);
       roots.update(dt, { group: ground, here, sun, animal: swimmer ? animal : null, vents });
       shade.draw(here, hidden);
