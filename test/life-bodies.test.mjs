@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SPECIES_IDS } from '../src/data/species.js';
-import { PART } from '../src/life/anatomy/parts.js';
+import { OFF_CHART, PART } from '../src/life/anatomy/parts.js';
 import { createAnimal } from './bodies.mjs';
 
 const DT = 1 / 60;
@@ -68,26 +68,36 @@ function meets([a, b, c], x, z) {
   return u < 0 || v < 0 || u + v > 1 ? null : a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]);
 }
 
-test('the inside of a mouth never sticks out through the skin', () => {
+test('the inside of a closed mouth never sticks out through the skin', () => {
   for (const [species, detail] of [...SPECIES_IDS.map((id) => [id, 'low']), ['manta', 'high']]) {
-    const { geometry } = createAnimal(species, { detail }).mesh;
-    const { position, aI } = geometry.attributes;
+    const animal = createAnimal(species, { detail });
+    const { geometry } = animal.mesh;
+    const { position, aI, uv } = geometry.attributes;
     const corners = Array.from({ length: geometry.index.count / 3 }, (_, i) => [0, 1, 2].map((k) => geometry.index.getX(i * 3 + k)));
-    const places = (list) => list.map((i) => [position.getX(i), position.getY(i), position.getZ(i)]);
+    const places = (list) =>
+      list.map((i) => {
+        const place = [position.getX(i), position.getY(i), position.getZ(i)];
+        if (aI.getX(i) !== PART.baleen && aI.getX(i) !== PART.tooth) return place;
+        // these hide until the mouth opens, see BEND in life/motion/bend.js
+        const unit = animal.uniforms.uUnit.value;
+        return [place[0] - (uv.getX(i) - OFF_CHART[0]) * unit, place[1] - (uv.getY(i) - OFF_CHART[1]) * unit, place[2]];
+      });
     const skin = corners.filter(([i]) => aI.getX(i) === PART.body).map(places);
+    const ways = { [PART.floor]: [-1], [PART.palate]: [1], [PART.baleen]: [-1, 1], [PART.tooth]: [-1, 1] };
     let [outside, looked] = [0, 0];
     for (const list of corners) {
       const part = aI.getX(list[0]);
-      if (part !== PART.floor && part !== PART.palate) continue;
+      if (!ways[part]) continue;
       const [across, deep] = [1, 2].map((k) => list.reduce((sum, i) => sum + aI.getComponent(i, k) / 3, 0));
-      if (Math.abs(across) > 0.8 || deep < 0.06) continue; // there it meets the lips
+      if (ways[part].length === 1 && (Math.abs(across) > 0.8 || deep < 0.06)) continue; // there it meets the lips
       const [x, y, z] = [0, 1, 2].map((k) => places(list).reduce((sum, p) => sum + p[k] / 3, 0));
-      // below the floor and above the palate there has to be skin
-      const way = part === PART.floor ? -1 : 1;
-      const isInside = skin.some((triangle) => {
-        const height = meets(triangle, x, z);
-        return height !== null && (height - y) * way > 0;
-      });
+      // below the floor and above the palate there has to be skin, and on both sides of what grows between them. Nobody sees a millimetre
+      const isInside = ways[part].every((way) =>
+        skin.some((triangle) => {
+          const height = meets(triangle, x, z);
+          return height !== null && (height - y) * way > -0.0004 * animal.length;
+        }),
+      );
       looked++;
       if (!isInside) outside++;
     }

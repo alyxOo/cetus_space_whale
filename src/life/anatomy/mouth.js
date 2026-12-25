@@ -9,6 +9,11 @@ import { OFF_CHART, PART } from './parts.js';
 /** beyond this share of its width the floor of a mouth is lip, when the lower jaw is the broader one */
 export const RIM = 0.86;
 const LIP_COLUMNS = 0.72; // the columns beyond this share go to that lip
+/**
+ * There is no room for baleen and teeth in a closed mouth. In place of the picture their points say how far they are from the place where they wait until
+ * it opens, across and up. The vertex shader takes them there
+ */
+const awayFrom = ([x, y], p) => [OFF_CHART[0] + p[0] - x, OFF_CHART[1] + p[1] - y];
 
 /**
  * @param {Builder} build
@@ -103,8 +108,8 @@ function addBaleen(build, { from, corner, baleen }, vault, cut) {
           lerp(rim[1], gum[1], 1 - v) - length * v * 0.96,
           outer[2] - 0.12 * baleen.inward * width,
         ];
-        build.vertex([outer[0] * side, outer[1], outer[2]], [PART.baleen, side, along, v]);
-        build.vertex([inner[0] * side, inner[1], inner[2]], [PART.baleen, side * 0.5, along, v]);
+        build.vertex([outer[0] * side, outer[1], outer[2]], [PART.baleen, side, along, v], awayFrom([outer[0], rim[1]], outer));
+        build.vertex([inner[0] * side, inner[1], inner[2]], [PART.baleen, side * 0.5, along, v], awayFrom([inner[0], gum[1]], inner));
         if (k) {
           const o = first + (k - 1) * 2;
           build.triangle(o, o + 1, o + 2);
@@ -131,14 +136,15 @@ function addTeeth(build, { from, corner, rod, teeth }, vault, floor, cut) {
         const along = (i + first) / count;
         const s = from + (corner - from) * (0.05 + 0.8 * along);
         const root = wall(s, at * side);
+        const hidden = [root[0] / 2, wall(s, 1)[1]]; // farther in, between the lips
         const size = 0.62 + 0.38 * sin(PI * min(1, 0.25 + along * 0.85));
         const tip = [root[0] * 1.04, root[1] + way * height * size, root[2]];
         root[1] -= way * height * 0.25;
-        addTooth(build, { root, tip, width: width * size, side, jaw }, cut);
+        addTooth(build, { root, tip, hidden, width: width * size, side, jaw }, cut);
       }
 }
 
-function addTooth(build, { root, tip, width, side, jaw }, { rows, sides }) {
+function addTooth(build, { root, tip, hidden, width, side, jaw }, { rows, sides }) {
   const axis = v3(tip[0] - root[0], tip[1] - root[1], tip[2] - root[2]);
   const a = v3(0, 0, 1).cross(axis).normalize();
   if (a.lengthSq() < 0.5) a.set(1, 0, 0);
@@ -152,7 +158,6 @@ function addTooth(build, { root, tip, width, side, jaw }, { rows, sides }) {
       (k) => root[k] + axis.getComponent(k) * v + (a.getComponent(k) * cos(angle) + b.getComponent(k) * sin(angle)) * r,
     );
     p[2] -= bend * axis.length();
-    // in place of the picture it says how high the point lies, so that a tooth can sink into the gum
-    build.vertex(p, [PART.tooth, side, v, angle], [OFF_CHART[0] + axis.y * v, OFF_CHART[1]], { jaw });
+    build.vertex(p, [PART.tooth, side, v, angle], awayFrom(hidden, p), { jaw });
   });
 }

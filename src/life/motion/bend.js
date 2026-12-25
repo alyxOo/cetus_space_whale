@@ -46,7 +46,7 @@ export const BEND = `
   }
   void swim(inout vec3 p,inout vec3 n,inout vec3 t){
     float part=aI.x,side=aI.y,u=aI.z;
-    if(part>8.5&&part<9.5)p.y-=(uv.x+9.)*uUnit*(1.-smoothstep(.02,.22,uJaw.x)); // teeth hide in the closed mouth
+    if(part>7.5&&part<9.5)p.xy-=(uv.xy+9.)*uUnit*(1.-smoothstep(.02,.22,uJaw.x)); // baleen and teeth hide in the closed mouth
     if(uMelon.w>0.){
       vec3 d=p-uMelon.xyz;
       p+=n*uVoice*uMelon.w*.022*sin(uT*47.+d.z*9./uMelon.w)*exp(-dot(d,d)/(uMelon.w*uMelon.w));
