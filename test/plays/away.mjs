@@ -17,17 +17,26 @@ export default async ({ page, game, run, check }) => {
     };
   });
   const locks = () => game(() => ({ ...window.locks }));
+  /** a sound card may take a while to begin or to stop */
+  const sounds = (isRunning) =>
+    page
+      .waitForFunction((isRunning) => window.game.audio.running === isRunning, isRunning, { timeout: 15000, polling: 100 })
+      .then(() => true)
+      .catch(() => false);
 
   await game(() => window.game.start({ auto: true }));
   await wait(1500);
   check('the autopilot keeps the screen on', (await locks()).held === 1, await locks());
+  check('there is sound', await sounds(true));
   await game(() => window.hide(true));
   await wait(800);
   check('a hidden tab pauses and lets go of the screen', (await locks()).held === 0 && (await mode()) === 'paused', await locks());
+  check('and is silent', await sounds(false));
   await game(() => window.hide(false));
   await game(() => document.querySelector('#pause [data-do="resume"]').click());
   await wait(1500);
   check('going on asks for it again', (await locks()).held === 1, await locks());
+  check('and sounds again', await sounds(true));
   await game(() => window.game.leave());
   await wait(1500);
   check('on the title it may go dark', (await locks()).held === 0, await locks());
@@ -50,8 +59,7 @@ export default async ({ page, game, run, check }) => {
   await began;
   check('a voyage begins while the tab is hidden', (await mode()) === 'play');
   await game(() => window.hide(false));
-  await wait(1500);
-  check('and has its sound', await game(() => window.game.audio.running));
+  check('and has its sound', await sounds(true));
 
   // the last world was woken at an earlier visit, and the page was closed before the finale
   await game(() => {
