@@ -19,6 +19,7 @@ const LOST = 0.95; // radii above the ground. From there a world no longer hears
  * @property {number} [stuck]  a place: seconds in which it came no closer
  * @property {import('three').Vector3} [spot]  a world: from its middle to where it comes down
  * @property {number} [look]  a world: seconds that it looks at it from above first
+ * @property {number} [hungry]  a world: seconds without any food in reach
  * @property {boolean} [passed]  a landmark: it has been in the middle
  * @property {number} [song]  a landmark: seconds that it still sings
  * @property {object} [group]  an animal: the group it belongs to, if anybody knows
