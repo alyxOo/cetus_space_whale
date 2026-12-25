@@ -16,8 +16,8 @@ ${SWELL}`,
   code: `
   float drop=uR-length(vW-uCtr); // how far below the surface this place is. On a steep bank the mesh is there before the map is
   if(uUnder<.5){
-    // from above it is the water of the recipe, but right below the eye one sees its waves
-    if(e<0.&&!SHELLED&&far<420.){vec3 w=swell(P*uR,far)*.55*(1.-smoothstep(120.,420.,far));fine=fine*.5+w;}
+    // from above it is the water of the recipe, but right below the eye one sees its waves, unless it is frozen
+    if(e<0.&&!SHELLED&&far<420.&&uWake>0.){vec3 w=swell(P*uR,far)*.55*(1.-smoothstep(120.,420.,far));fine=mix(fine,fine*.5+w,uWake);}
   }else if(drop>.1||SHELLED){
     if(far>7.5/min(uSeaThick.x,min(uSeaThick.y,uSeaThick.z))){SOLID(vec3(0.));return;} // nobody sees so far
     vec3 q=P*uR,stony=q*(1.+vRise),side=normalize(cross(vec3(0.,1.,0.),P)+1e-5),ahead=cross(P,side);
