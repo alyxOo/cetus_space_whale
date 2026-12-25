@@ -9,7 +9,10 @@ import { SOLAR_LANDMARKS } from '../src/data/phenomena/solar.js';
 import { worldOf } from './standins.mjs';
 
 const { createPhenomena } = await import('../src/world/phenomena.js');
+const { meteors } = await import('../src/world/phenomena/meteors.js');
 const { shared } = await import('../src/render/stage.js');
+
+const DT = 1 / 30;
 
 /** the landmarks of a voyage. see(p): everything moves on for a moment, with your eye at p */
 function visit(id) {
@@ -83,4 +86,24 @@ test('the Sun winds up its wind the way it turns itself, which is the way of the
   see(here, 5);
   assert.ok(way(here, streamNear(here)) > 0, 'the streams go round the wrong way');
   assert.ok(way(here, streamNear(here.clone().setY(0).setLength(110000))) < 0, 'they run ahead of the Sun instead of lagging behind');
+});
+
+test('every shower of shooting stars begins with a few', () => {
+  const thing = meteors({ scale: 4 });
+  const { aStart: start } = thing.group.children[0].geometry.attributes;
+  const me = { position: v3(), forward: v3(0, 0, 1), voice: 0 };
+  let showers = 0;
+  let since = 0; // seconds of a shower
+  while (showers < 4) {
+    advanceClock(DT);
+    thing.update(DT, me.position, me, () => {
+      showers++;
+      since = 0;
+    });
+    since += DT;
+    if (!showers || since > 0.2) continue;
+    const now = Math.fround(shared.uT.value);
+    const born = Array.from({ length: start.count }, (_, i) => start.getW(i)).filter((time) => time === now);
+    assert.ok(born.length < 7, `${born.length} shooting stars at the same moment in shower ${showers}`);
+  }
 });

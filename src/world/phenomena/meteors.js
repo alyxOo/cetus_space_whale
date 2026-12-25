@@ -56,6 +56,7 @@ export function meteors({ scale }) {
         if (clock > 0) return;
         clock = chance.span(...PAUSE);
         left = LASTS;
+        next = 0; // since the end of the last shower it has run on, and all that it missed would fall at once
         // from above and ahead, so that it can be seen
         chance.ball(from).normalize();
         from.y = abs(from.y) + 0.5;
