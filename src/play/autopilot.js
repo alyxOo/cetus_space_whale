@@ -103,6 +103,7 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
       tricks.restart(chance.span(9, 16));
     },
     stop() {
+      games.stop();
       tricks.turnUpright();
     },
     /** you steer for a moment. It remembers what it was about to do */
