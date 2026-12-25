@@ -58,3 +58,18 @@ test('worlds of ice crack, giants blow and the Sun boils, also those that are pa
   assert.equal(soundOf('sun'), 'star');
   for (const id of ['earth', 'mars', 'io', 'titan']) assert.equal(soundOf(id), '', id);
 });
+
+test('a voyage begins with a mood of its own and not with the finale of the last one, later on no mood is shorter than six seconds', () => {
+  const { world, flight, goTo } = visit('solar');
+  const moods = [];
+  const audio = { near() {}, mood: (name) => moods.push(name) };
+  const ambience = createAmbience({ world, phenomena: {}, flight, audio, hud: nothing });
+  goTo('earth', 100);
+  ambience.update(1 / 60, 'title');
+  assert.deepEqual(moods, ['near']);
+  goTo('earth', 1e5);
+  for (let t = 0; t < 5.9; t += 1 / 60) ambience.update(1 / 60, 'play');
+  assert.deepEqual(moods, ['near'], 'too early');
+  for (let t = 0; t < 0.2; t += 1 / 60) ambience.update(1 / 60, 'play');
+  assert.deepEqual(moods, ['near', 'drift']);
+});

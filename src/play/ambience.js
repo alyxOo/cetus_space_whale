@@ -12,7 +12,7 @@ const SOUNDS = { star: 'star', giant: 'wind', ice: 'ice', heart: 'ice' };
 
 export function createAmbience({ world, phenomena, flight, audio, hud }) {
   let mood = '';
-  let calm = 0; // seconds since the mood last changed
+  let calm = Infinity; // seconds since the mood last changed. A new voyage finds its own at once, or the finale of the last one would play on
   let recordAt = -1e9;
   const side = v3();
   /** -1 left .. 1 right, as the camera sees it */
