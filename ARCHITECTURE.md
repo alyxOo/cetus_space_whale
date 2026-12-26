@@ -40,7 +40,7 @@ Shaders read it as `uSize`, and `flight.brisk` is how fast you are close to thin
 The data files hold a small map of the sky. Three numbers in `data/scale.js` blow it up: `SPREAD` for all distances, `GROWTH` for the size of the worlds, `LANDMARK` for what stands between them. `data/map.js` does the work. A landmark counts in map units in a space of its own.
 Neighbouring worlds are 25,000 to 110,000 units apart, in the solar system much more. Swimming speed is 40 to 110 units a second near things and grows with the free space around you, so a journey takes about half a minute, beyond Mars one to three minutes, and the planet grows all the way. `world.room(p)` is that free space.
 
-The solar system stands as it really does on the day you play (`data/voyages/solar.js`): planets and moons in their true directions, axes with their true lean. Only distances from the Sun are drawn as their square roots, or most of the voyage would be empty.
+The solar system stands as it really does on the day you play (`data/voyages/solar.js`): planets and moons in their true directions, axes with their true lean. They turn as they really do, but three times as fast (`world/bodies/spin.js`). Only distances from the Sun are drawn as their square roots, or most of the voyage would be empty.
 
 Animals look forward along +z of their own space, up is +y, their LEFT side is +x (right is -x).
 
@@ -134,9 +134,10 @@ A nebula is a landmark like the others, with a name, facts and a place in the lo
 
 All kinds come out of one formula with three reads of the noise, `render/gas.js`: two shells around a heart or a ball, a pattern of lumps, strands or threads, dust with an edge that shines, three colours. What makes a kind what it is are its numbers in `data/nebulae.js`, which go to the graphics card as a small table. So another kind costs no time and no code.
 The pass takes only 14 to 36 steps through a nebula, much longer ones than a thread is wide. So each step adds up what lies between its beginning and its end instead of asking for one place, and thin shells are asked for right where the step crosses them.
+What a ray sees still depends on where its first step begins. Four pixels that touch begin at four places (`STAGGER`), and the blur after it takes a quarter from each of them (`SOFT`, both in `render/post/shaders.js`), so nothing of that pattern is left.
 `gasAt()` is the same formula on the processor side. `test/nebulae.test.mjs` runs the shader in Node (`test/glsl.mjs`) and compares them, so whoever changes one has to change both.
 
-Light that is added to the picture leaves no distance there, so a dark nebula would hide a jellyfish right before your eyes. Small lights are made with `LAMP` instead of `GLOW` (`render/material.js`) and say how far away they are when a dark one lies behind them.
+Light that is added to the picture leaves no distance there, so the dust of a nebula would hide a jellyfish right before your eyes. Small lights are made with `LAMP` instead of `GLOW` (`render/material.js`). They write down which share of a pixel is their own, less where dust lies before them, and the gas leaves that share alone (`render/lamps.js`).
 
 ## The story
 

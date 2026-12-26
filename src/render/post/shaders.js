@@ -1,7 +1,15 @@
 // The shaders of the last passes over the picture: how the gas is smoothed and laid over it, the glow in seven sizes, the shafts of light, the
 // colours and the edges. post.js knows what each of them gets and in which order they run.
+import { OWN } from '../lamps.js';
 
-/** the gas is drawn small and with some noise. Each pixel takes from its neighbours, but not across the edge of something solid */
+/**
+ * The passes that march through gas, fog and water take few steps, and what they see depends on where these begin. So four pixels that touch each other begin at
+ * four places, a quarter of a step apart. GLSL: stagger() is one of these places, 0 to 1. SOFT takes a quarter from each of the four wherever it looks, and so
+ * nothing of the pattern is left, however much changes within a step. Whoever changes one of the two has to change the other
+ */
+export const STAGGER = 'float stagger(){return fract(dot(gl_FragCoord.xy,vec2(.5,.75))+.5);}';
+
+/** the gas is drawn small. Each pixel takes from its neighbours, but not across the edge of something solid */
 export const SOFT = `
 uniform sampler2D uMain,uGas;
 uniform vec2 uGp;
@@ -10,7 +18,9 @@ void main(){
   float w=0.,z=texture2D(uMain,vU).a;
   for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){
     vec2 o=vec2(x,y),u=vU+uGp*o;
-    float d=texture2D(uMain,u).a,k=exp(-dot(o,o)*.55)*exp(-abs(log((d+.001)/(z+.001)))*6.)+1e-5;
+    float d=texture2D(uMain,u).a,near=(min(d,z)+.001)/(max(d,z)+.001);
+    near*=near*near;
+    float k=exp2(-dot(o,o))*near*near+1e-5;
     s+=texture2D(uGas,u)*k;
     w+=k;
   }
@@ -21,10 +31,15 @@ void main(){
 export const FIRST = `
 uniform sampler2D uTex,uGas;
 uniform vec2 uPx;
-vec3 s(float x,float y){return min(texture2D(uTex,vU+uPx*vec2(x,y)).rgb,vec3(14.));}
+${OWN}
+// T: how much the gas lets through
+vec3 s(float x,float y,float T){
+  vec4 c=texture2D(uTex,vU+uPx*vec2(x,y));
+  return min(c.rgb,vec3(14.))*mix(T,1.,own(c.a));
+}
 void main(){
   vec4 f=texture2D(uGas,vU);
-  vec3 c=(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.25*f.a+f.rgb;
+  vec3 c=(s(-1.,-1.,f.a)+s(1.,-1.,f.a)+s(-1.,1.,f.a)+s(1.,1.,f.a))*.25+f.rgb;
   float m=max(c.r,max(c.g,c.b));
   if(!(m<1e4))c=vec3(0.);
   gl_FragColor=vec4(c*smoothstep(.10,1.5,m),1.);
@@ -52,17 +67,24 @@ void main(){
 export const LAST = `
 uniform sampler2D uTex,uGas;
 uniform vec2 uGp;
+${OWN}
+// the gas before a pixel: its light, and how much it lets through of what is there
 vec4 fog(vec2 u){
   vec2 q=u/uGp-.5,i=floor(q),f=q-i;
-  float z=texture2D(uTex,u).a,w=0.;
-  vec4 s=vec4(0.);
+  // Something thin, as the tube of a gate, may lie between the places at which the gas was asked how far it goes. Close to the eye there is hardly any gas
+  // before it, and what lies behind it must not cover it
+  float z=texture2D(uTex,u).a,w=.0003/(.1+z*z);
+  vec4 s=vec4(0.,0.,0.,w);
   for(int x=0;x<2;x++)for(int y=0;y<2;y++){
     vec2 o=vec2(x,y),v=(i+o+.5)*uGp;
-    float d=texture2D(uTex,v).a,k=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y)*exp(-abs(log((d+.001)/(z+.001)))*9.)+1e-5;
+    float d=texture2D(uTex,v).a,near=(min(d,z)+.001)/(max(d,z)+.001);
+    near*=near*near;
+    float k=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y)*near*near*near+1e-5;
     s+=texture2D(uGas,v)*k;
     w+=k;
   }
-  return s/w;
+  s/=w;
+  return vec4(s.rgb,mix(s.a,1.,own(z)));
 }
     uniform sampler2D uGlow,uRay;
     uniform vec3 uSunV;

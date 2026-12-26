@@ -5,8 +5,14 @@ import { cos, min, PI, sin, TAU, v3 } from '../../core/math.js';
 const NORTH = v3(0, 1, 0);
 const FASTEST = 0.0032; // radians a second, and
 const GROUND_SPEED = 2.6; // units a second at the equator, which holds large worlds back
-/** how fast a world of this radius turns, in radians a second */
-export const turningOf = (radius) => min(FASTEST, GROUND_SPEED / radius);
+/**
+ * The worlds of our solar system turn as they really do, only so many times faster. Any more, and the clouds of Jupiter, which are the fastest of all, would go by
+ * faster than the wind blows in them, see render/fog.js. All others leave you behind even more slowly
+ */
+const HURRY = 3;
+const DAY = 86400; // seconds
+/** how fast a world turns, in radians a second. spec: see World in data/voyages.js */
+export const turningOf = ({ radius, turnsIn }) => (turnsIn ? (HURRY * TAU) / (turnsIn * DAY) : min(FASTEST, GROUND_SPEED / radius));
 
 /** direction of a place given by latitude and longitude (east is positive) */
 export const globe = (latitude, longitude) => {
@@ -39,10 +45,10 @@ export const standOf = ({ axis, tilt = 14, lean = 8 }) =>
 
 /** spec: see World in data/voyages.js, show: [latitude, longitude] of a place that starts in the sun. toSun: direction. still: it does not turn */
 export function createSpin(spec, { position, toSun, still = false }) {
-  const { radius, show = null, isBackwards = false } = spec;
+  const { show = null, isBackwards = false } = spec;
   const stand = standOf(spec);
   const sense = isBackwards ? -1 : 1;
-  const speed = still ? 0 : turningOf(radius) * sense;
+  const speed = still ? 0 : turningOf(spec) * sense;
   const axis = v3(0, 1, 0).applyQuaternion(stand);
   let angle = show ? turnToDay(globe(show[0], show[1]), stand, toSun) : 0;
   const group = new THREE.Group();

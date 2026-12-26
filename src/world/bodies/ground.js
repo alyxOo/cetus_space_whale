@@ -21,7 +21,14 @@ void main(){
   vP=P;vW=(modelMatrix*q).xyz;gl_Position=projectionMatrix*modelViewMatrix*q;
 }`;
 
-const fragment = ({ colour, map }, { CLOUDS, AIR: hasAir, RINGS, SEA, SHELL }) => `
+/**
+ * What touches a ground shows on it. The clouds of a giant only get hard while it sleeps, and then they take a furrow as snow does. As soon as it wakes they are clouds
+ * again, and nobody finds a trace in them
+ */
+const touched = ({ SOLID_GROUND, SHELL }) =>
+  SOLID_GROUND ? `${SHELL ? ICE.look : ''}${MARKS.code}${SHADE.code}` : `if(uWake<1.){${MARKS.code}\n}`;
+
+const fragment = ({ colour, map }, { SOLID_GROUND, CLOUDS, AIR: hasAir, RINGS, SEA, SHELL }) => `
 uniform mat4 modelMatrix;
 uniform float uWake,uHum,uR,uFine,uCloud,uAirH;uniform vec3 uDir,uAir,uAirK,uCtr,uInk[6],uEye;uniform vec4 uMix;
 varying vec3 vP,vW;varying float vRise;
@@ -67,11 +74,7 @@ ${SHELL ? ICE.code : ''}
 #if defined(SEA)||defined(SHELL)
   ${SEABED.code}
 #endif
-#ifdef SOLID_GROUND
-  ${SHELL ? ICE.look : ''}
-  ${MARKS.code}
-  ${SHADE.code}
-#endif
+  ${touched({ SOLID_GROUND, SHELL })}
   vec3 song=uSongs>.5&&far<6000.?songOn(vW,P*uR,alb,uAir,wet,night):vec3(0.);glow+=song;
   vec3 t=normalize(cross(vec3(0.,1.,0.),P)+1e-5),b=cross(P,t);
 #ifdef SOLID_GROUND

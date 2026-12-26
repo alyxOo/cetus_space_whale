@@ -22,6 +22,7 @@ import { GROWTH } from './scale.js';
  * @property {boolean} [thin] the first shell is so thin that each step has to look where it crosses it
  * @property {number[][]} shells two of them: how far from the heart, how thick, how bright. One at 0 is no shell but a ball
  * @property {Weave} weave the pattern of the gas
+ * @property {Hollows} [hollows] two empty places beside each other, as the eyes of a skull
  * @property {Dust} [dust] dark, and in the way of everything behind it
  * @property {string[]} ink three colours for the gas. The third one is also that of the dust
  * @property {number[]} hue which of them it is, 0 to 1: a number, and how much the distance, the coarse and the middling noise add to it
@@ -33,6 +34,12 @@ import { GROWTH } from './scale.js';
  * @property {number} [plain] 1, or how much of that is left between the threads
  * @property {number[]} [threads] thin lines where a noise is 0: how fine and how strong those of the coarse one are, and those of the fine one
  * @property {number} opaque how much it hides
+ *
+ * @typedef {object} Hollows they lie to the right and to the left of the heart and go all the way through, so they are only seen as such from one side and from
+ *   the one opposite
+ * @property {number[]} toward x, y, z of that side
+ * @property {number} wide half of how wide each of them is
+ * @property {number} high and half of how high
  *
  * @typedef {object} Dust there is some where the sum is above 0, and from 1 / sharp on it is as thick as it gets
  * @property {number} from the sum begins with this

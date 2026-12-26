@@ -72,7 +72,7 @@ void main(){
   bool leaves=out1<far;
   if(t1<=t0){gl_FragColor=vec4(0.,0.,0.,1.);return;}
   vec3 d=uFogTurn*rd,L=uFogSun.xyz,up=uFogTurn*uFogUp,l=uFogTurn*L,e=vec3(0.);
-  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),toSun=max(dot(rd,L),0.),day=uFogSun.w;
+  float j=stagger(),toSun=max(dot(rd,L),0.),day=uFogSun.w;
   vec3 sunny=uSunlight*day*(.40+.55*toSun*toSun+1.3*pow(toSun,14.));
   // the steps get longer with the distance, so that the billows right before the eye are drawn finely
   float n=uSteps,span=t1-t0;

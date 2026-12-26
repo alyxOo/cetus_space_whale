@@ -10,6 +10,7 @@ const FLOW = 0.012; // radians a second: how fast the clouds in it run round the
 /** near: id of the planet, pole: 1 north, -1 south */
 export function hexagon({ near, scale, pole }, { world }) {
   const planet = world.bodies.find((body) => body.id === near);
+  const turning = turningOf(world.voyage.bodies.find((spec) => spec.id === near));
   const axis = planet.axis.clone().normalize().multiplyScalar(pole);
   const group = createGroup(planet.position, scale);
   group.quaternion.setFromUnitVectors(v3(0, 1, 0), axis);
@@ -30,7 +31,7 @@ export function hexagon({ near, scale, pole }, { world }) {
       fs: `
         varying vec3 vP,vW,vN;
         void main(){
-          float th=acos(clamp(vP.y,-1.,1.)),a=atan(vP.z,vP.x)+uT*${turningOf(planet.radius).toFixed(7)},
+          float th=acos(clamp(vP.y,-1.,1.)),a=atan(vP.z,vP.x)+uT*${turning.toFixed(7)},
             k=mod(a,1.047198)-.523599,r=th*cos(k)/.866; // distance measured to the sides of a hexagon
           a+=uT*${FLOW};
           vec2 p=vec2(cos(a),sin(a))*th;

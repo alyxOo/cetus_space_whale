@@ -1,7 +1,7 @@
 // The nebulae: that the processor and the graphics card see the same gas, where they stand in every sky, what they are called, and what lives in them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import './bodies.mjs'; // brings a stand-in for the graphics card
 import { readShader } from './glsl.mjs';
 import { createRandom } from '../src/core/random.js';
@@ -10,8 +10,9 @@ import { NEBULAE } from '../src/data/nebulae.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
 import { check } from '../src/play/savefile/check.js';
 
-const { GAS_AT, gasAt, gasUniforms, lightBefore, showClouds } = await import('../src/render/gas.js');
-const { BEFORE_DARK, createMaterial, GLOW, LAMP } = await import('../src/render/material.js');
+const { dustAt, GAS_AT, gasAt, gasUniforms, showClouds } = await import('../src/render/gas.js');
+const { LAMPS, lampVertex, lightBefore, OWN } = await import('../src/render/lamps.js');
+const { createMaterial, GLOW, LAMP } = await import('../src/render/material.js');
 const { noiseAt } = await import('../src/render/noise.js');
 const { findPlace } = await import('../src/world/swarms/places.js');
 const { NEBULAE_HUM } = await import('../src/audio/sounds/nebulae.js');
@@ -109,6 +110,44 @@ test('the way of the story leads past most of them, so close that nobody misses 
   assert.ok(clouds.filter((nebula) => beside(nebula) < 1).length >= 4, 'and right through four of them');
 });
 
+test('whoever comes to the Skull Nebula from Diphda sees two dark eyes in it, and from beside or above it is only gas', () => {
+  const skull = clouds.find(({ id }) => id === 'skull');
+  const { radius, position } = skull;
+  /** how much gas there is behind a point of its face, seen from `side`. x, y: so many radii to the right and up */
+  const seen = (side, x, y) => {
+    const right = new Vector3(0, 1, 0).cross(side).normalize();
+    const up = side.clone().cross(right);
+    const at = new Vector3();
+    let sum = 0;
+    for (let z = -1; z <= 1; z += 0.008) {
+      at.copy(position).addScaledVector(right, x * radius);
+      sum += gasAt([skull], at.addScaledVector(up, y * radius).addScaledVector(side, z * radius));
+    }
+    return sum;
+  };
+  /** the same in a circle, on average */
+  const round = (side, x, y, wide, count = 24) =>
+    mean(
+      Array.from({ length: count }, (_, i) => {
+        const [turn, far] = [i * 2.4, wide * Math.sqrt((i + 0.5) / count)];
+        return seen(side, x + far * Math.cos(turn), y + far * Math.sin(turn));
+      }),
+    );
+  /** how dark both eyes are at least, compared with forehead, cheeks and what is between them */
+  const eyes = (side) => {
+    const face = [round(side, 0, 0.1, 0.05), round(side, 0, 0.32, 0.1), round(side, -0.22, -0.3, 0.07), round(side, 0.22, -0.3, 0.07)];
+    return Math.max(...[-0.23, 0.23].map((x) => round(side, x, 0, 0.07))) / mean(face);
+  };
+  const from = (at) => new Vector3().subVectors(at, position).normalize();
+  for (const [name, at] of [
+    ['the start', VOYAGES.cetus.start.position],
+    ['Diphda', STARS.diphda.at],
+  ])
+    assert.ok(eyes(from(at)) < 0.5, `from ${name} the eyes are ${eyes(from(at)).toFixed(2)} times as bright as the face`);
+  for (const [name, side] of Object.entries({ left: [-1, 0, 0.2], right: [1, 0, -0.2], above: [0.1, 1, 0.1], below: [0.1, -1, 0.1] }))
+    assert.ok(eyes(new Vector3(...side).normalize()) > 0.55, `${name}: ${eyes(new Vector3(...side).normalize()).toFixed(2)}`);
+});
+
 test('in an endless sky no two of them are alike, each has a name of its own, and a number always leads to the same ones', () => {
   const first = new Set();
   for (const sky of skies) {
@@ -153,32 +192,72 @@ test('food gathers where the gas is, along the threads and in the shells', () =>
   }
 });
 
-test('small lights shine before a dark nebula, and nothing else is changed by it', () => {
-  const fs = 'void main(){gl_FragColor=vec4(1.);}';
-  const [lamp, glow] = [LAMP, GLOW].map((light) => createMaterial({ ...light, fs }));
-  assert.ok(lamp.fragmentShader.includes('void shine()') && lamp.uniforms.uDark === BEFORE_DARK.uDark);
-  assert.ok(glow.fragmentShader.endsWith(fs) && !glow.uniforms.uDark);
-  const camera = new PerspectiveCamera(60, 1.5, 1, 1e6);
-  const dark = clouds.find(({ id }) => id === 'blackWhale');
-  const { uDark, uLens } = BEFORE_DARK;
-  const look = (away) => {
-    camera.position.copy(dark.position).add(new Vector3(0, 0, away));
-    camera.lookAt(dark.position);
-    camera.updateMatrixWorld();
-    camera.matrixWorldInverse.copy(new Matrix4().copy(camera.matrixWorld).invert());
-    lightBefore(clouds, camera, { width: 300, height: 200 });
-  };
-  look(dark.radius * 2);
-  assert.ok(uDark.value.z < -0.999, 'right ahead');
-  assert.ok(Math.abs(uDark.value.w - Math.cos(Math.PI / 6)) < 1e-3, 'as wide as it is');
+test('small lights shine before the dust of a nebula, what lies before them hides them, and nothing else is changed by it', () => {
+  const [vs, fs] = ['void main(){gl_Position=vec4(1.);}', 'void main(){gl_FragColor=vec4(1.);}'];
+  const [lamp, glow] = [LAMP, GLOW].map((light) => createMaterial({ ...light, vs, fs }));
   assert.ok(
-    Math.abs(150 * uLens.value.x - uLens.value.z) < 1e-9 && Math.abs(100 * uLens.value.y - uLens.value.w) < 1e-9,
-    'the middle of the picture',
+    lamp.vertexShader.includes('void corner()') && lamp.fragmentShader.includes('void shine()') && lamp.uniforms.uDust === LAMPS.uDust,
   );
-  look(dark.radius * 0.5);
-  assert.equal(uDark.value.w, -1, 'all around');
-  lightBefore([], camera, { width: 300, height: 200 });
-  assert.equal(uDark.value.w, 2, 'nowhere');
+  assert.ok(glow.vertexShader.endsWith(vs) && glow.fragmentShader.endsWith(fs) && !glow.uniforms.uDust);
+  const { uDust, uHides } = LAMPS;
+  const code = /uniform vec4 uDust[^]*?(?=void main)/.exec(lampVertex(vs))[0].replace('varying float vClear;', '');
+  const shader = readShader(code, { exp: Math.exp });
+  const fade = (x) => ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, x)));
+  const [eye, way, at] = [new Vector3(), new Vector3(), new Vector3()];
+  for (const cloud of clouds.filter(({ look }) => look.dust)) {
+    const { position, radius, look } = cloud;
+    let hidden = 0;
+    let off = 0;
+    for (let i = 0; i < 300; i++) {
+      random
+        .ball(eye)
+        .multiplyScalar(radius * 0.8)
+        .add(position);
+      random.ball(way).setLength(100 + (i % 6) * 100);
+      lightBefore([cloud], eye);
+      Object.assign(shader, { uDust: uDust.value.toArray(), uHides: uHides.value.toArray() });
+      // what lies on the way, in many small steps, as the march through the gas counts it
+      const far = way.length();
+      let thick = 0;
+      for (let t = 0.01; t < 1; t += 0.02)
+        thick +=
+          0.02 *
+          Math.min(1, Math.max(0, dustAt(cloud, at.copy(eye).addScaledVector(way, t)))) *
+          fade((far * t - 12) / (radius * 0.16 - 12));
+      const [guess, real] = [shader.clearTo(way.toArray()), Math.exp((-thick * far * look.dust.opaque) / radius)];
+      off += Math.abs(guess - real) / 300;
+      if (real < 0.9) hidden++;
+      assert.ok(Math.abs(guess - real) < 0.5, `${cloud.name}: ${guess} and not ${real}, ${far.toFixed(0)} units away`);
+    }
+    assert.ok(off < 0.03, `${cloud.name}: off by ${off}`);
+    if (look.dust.isBehind) assert.ok(hidden > 10, `${cloud.name} hides only ${hidden}`);
+  }
+  // nobody has to care where no dust is near, nor behind steam and ash
+  const dark = clouds.find(({ id }) => id === 'blackWhale');
+  const matters = (radii, sky = clouds, hasPlumes = false) => {
+    const shade = lightBefore(sky, eye.copy(dark.position).add(way.set(0, radii * dark.radius, 0)), hasPlumes);
+    return [uHides.value.z, shade > 0.5];
+  };
+  assert.deepEqual(
+    [matters(0), matters(0, clouds, true)],
+    [
+      [1, true],
+      [0, true],
+    ],
+  ); // no light of the sun gets in there
+  assert.deepEqual(
+    [matters(3), matters(7, [dark]), matters(0, []), matters(0, VOYAGES.solar.clouds)],
+    [
+      [1, false],
+      [0, false],
+      [0, false],
+      [0, false],
+    ],
+  );
+  // the share of a pixel: nothing in the open sky and on what is solid
+  const { own } = readShader(OWN);
+  assert.ok(lamp.fragmentShader.includes('#define SOLID') && lamp.fragmentShader.includes('*.001,488.)'));
+  assert.deepEqual([500, 499, 494, 489, 488, 300, 0.02].map(own), [0, 0, 0.5, 1, 0, 0, 0]);
 });
 
 test('each kind has a hum of its own', () => {
