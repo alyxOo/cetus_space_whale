@@ -9,7 +9,7 @@ import { SINK } from './water.js';
 // sunk(c, w)      the same in a sea, see water.js. SOLID() does it for everybody
 // VOL(p)          tileable noise, .r coarse, .g fine, both around 0.5
 export const COMMON = `precision highp sampler3D;
-uniform float uT,uLife,uBeat,uStill,uHaze,uSize,uUnder; uniform vec3 uSunP,uSunlight,uTint; uniform sampler3D uVol;
+uniform float uT,uLife,uBeat,uStill,uHaze,uSize,uUnder; uniform vec3 uSunP,uSunlight,uTint,uBask; uniform sampler3D uVol;
 #define SUNLIGHT uSunlight
 #define VOL(p) textureLod(uVol,p,0.)
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -21,11 +21,12 @@ vec3 glow(vec3 d,vec3 s){
     *(vec3(.0020,.0013,.0075)+vec3(.028,.006,.062)*pow(.5+.5*a,2.6)+vec3(.130,.010,.062)*pow(b,8.)
       +vec3(.80,.17,.10)*pow(b,38.)*.70);
 }
-// soft light on a surface facing n: magenta from the sun's side, teal from the other. Under a natural sky (small uTint.r) it is nearly colourless
+// soft light on a surface facing n: magenta from the sun's side, teal from the other. Under a natural sky (small uTint.r) it is nearly colourless.
+// In the great sun there is light all around
 vec3 ambient(vec3 n,vec3 s){
   float a=dot(n,normalize(vec3(-s.x,.45,-s.z))),b=.5+.5*dot(n,s);
   vec3 c=vec3(.016,.015,.045)+vec3(.030,.165,.270)*max(a,0.)+vec3(.022,.060,.105)*(.5+.5*a)+vec3(.30,.066,.180)*b*b*b;
-  return mix(vec3(.26,.30,.38)*(c.r+c.g+c.b),c,clamp(uTint.r,0.,1.));
+  return mix(vec3(.26,.30,.38)*(c.r+c.g+c.b),c,clamp(uTint.r,0.,1.))+uBask;
 }
 float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(3.14159*d*d);}
 float shine(vec3 n,vec3 v,vec3 l,float r){

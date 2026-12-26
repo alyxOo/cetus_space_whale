@@ -51,6 +51,9 @@ export async function tryGame(
   console.log(`title after ${seconds()} at ${page.url()}`);
   await take(path.join(pictures, 'title.jpg'));
   await click('watch');
+  await until(() => !document.getElementById('opening').hidden, 'the story');
+  await take(path.join(pictures, 'story.jpg'));
+  await click('openingSkip');
   await until(() => !document.getElementById('hud').classList.contains('away'), 'the water');
   await page.waitForTimeout(SWIMS);
   await take(path.join(pictures, 'swimming.jpg'));

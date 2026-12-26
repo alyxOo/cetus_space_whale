@@ -1,5 +1,5 @@
 // Real keys, mouse and buttons
-export default async ({ page, game, run, shot, check }) => {
+export default async ({ page, game, run, shot, check, pastStory }) => {
   const read = () =>
     game(() => {
       const { state, player, parts } = window.game;
@@ -16,7 +16,7 @@ export default async ({ page, game, run, shot, check }) => {
   await shot('title');
   await page.keyboard.press('Tab');
   await page.locator('[data-start], #start').first().click();
-  await page.waitForFunction(() => window.game.state.mode === 'play', null, { timeout: 60000 });
+  await pastStory(() => page.keyboard.press('Escape'));
   await run(3);
   check('plays', (await read()).mode === 'play');
   /** straight and level again, so that up and down can be measured */

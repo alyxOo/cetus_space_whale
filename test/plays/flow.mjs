@@ -1,5 +1,5 @@
 // Everything between the title and the finale: menus, another animal, another voyage, starting over, going back, the finale
-export default async ({ page, game, run, shot, check, complete, log }) => {
+export default async ({ page, game, run, shot, check, complete, pastStory, log }) => {
   /** Is the game where it should be? wanted: the mode, the voyage, the animal, what is open and how many worlds are awake */
   const expect = async (what, wanted) => {
     const now = await game(() => {
@@ -9,7 +9,6 @@ export default async ({ page, game, run, shot, check, complete, log }) => {
     check(what, now.startsWith(wanted), now);
   };
   const open = async (name) => check(`${name} opens`, (await game(() => window.game.menus.open)) === name);
-  const wait = (test) => page.waitForFunction(test, null, { timeout: 200000 });
   await shot('1-title');
   await page.getByText('Animal', { exact: true }).first().click();
   await page.waitForTimeout(500);
@@ -24,7 +23,7 @@ export default async ({ page, game, run, shot, check, complete, log }) => {
   await page.waitForTimeout(300);
   await expect('back on the title', 'title cetus humpback, open: title, 0 worlds awake');
   await page.locator('#start').click();
-  await wait(() => window.game.state.mode === 'play');
+  await pastStory();
   await expect('the voyage begins', 'play cetus humpback, open: null, 0 worlds awake');
   await run(5);
   await shot('4-play');

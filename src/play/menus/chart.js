@@ -1,6 +1,6 @@
 // The voyage from above: worlds, phenomena, you, and the entry of the logbook that is open. In the solar system also the orbits of the planets.
 // A mark can be clicked, and leads to its entry.
-import { atan2, clamp, max, min, PI } from '../../core/math.js';
+import { atan2, clamp, hypot, max, min, PI } from '../../core/math.js';
 import { texts } from '../../data/texts.js';
 import { drawWhale } from '../../world/constellation/whale.js';
 import { make } from '../page/elements.js';
@@ -17,6 +17,7 @@ const DIAMOND = 'm0-5 5 5-5 5-5-5z';
 const SUN = 'm-10 0a10 10 0 0 1 20 0zm.2 2h19.6l-1 2.6h-17.6zm2 4.4h15.6l-2 1.8h-11.6z';
 
 const isPlaced = (entry) => entry.position;
+const farOut = ({ position: { x, y, z } }) => hypot(x, y, z);
 const brightness = (entry) => (entry.bright ? 'bright' : entry.known ? 'known' : entry.heard ? 'heard' : 'unknown');
 
 /** The whale of the constellation around her stars. awake: how much of her is, 0..1. The more it is, the brighter she shines */
@@ -29,8 +30,8 @@ function outline(svg, strokes, onMap, awake) {
 function reachOf(bodies, things, isAmongPlanets) {
   if (isAmongPlanets) return bodies;
   const marks = [...bodies, ...things.filter(({ isBeyond }) => !isBeyond)];
-  const farthest = max(...marks.map(({ position }) => position.length()));
-  return here.position?.length() < farthest * WANDERS ? [...marks, here] : marks;
+  const farthest = max(...marks.map(farOut));
+  return here.position && farOut(here) < farthest * WANDERS ? [...marks, here] : marks;
 }
 
 /** width in real pixels, so that the marks stay as large on a phone as on a desk. pick(entry) hears which mark was clicked. whale: draws her too, see outline() */

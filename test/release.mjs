@@ -39,6 +39,7 @@ async function title() {
 }
 await title();
 await page.locator('#start').click();
+await page.locator('#openingSkip').click(); // its story
 await page.waitForTimeout(9000);
 await page.screenshot({ path: path.join(root, 'shots/release.jpg'), type: 'jpeg', quality: 60 });
 const sound = await page.evaluate(() => window.desks.map(({ state }) => state).join(' ') || 'none');

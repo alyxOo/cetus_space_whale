@@ -12,7 +12,7 @@ const STANDINS = {
     export const device = { phone: false, chip: '', tier: 'mid', anisotropy: 1 };
     export const byTier = (low, mid, high) => ({ low, mid, high })[device.tier];
     export const shared = Object.fromEntries(['uLife', 'uBeat', 'uStill', 'uHaze', 'uVol', 'uSky'].map((name) => [name, { value: 0 }]));
-    for (const name of ['uSunP', 'uSunlight', 'uTint']) shared[name] = { value: new Vector3(1, 1, 1) };
+    for (const name of ['uSunP', 'uSunlight', 'uTint', 'uBask']) shared[name] = { value: new Vector3(1, 1, 1) };
     Object.assign(shared, { uT: time, uOnce: { value: 1 }, uSize: { value: 1 } });`,
   '/src/render/quality.js': `import { graphicsNow } from './graphics.js';
     import { camera, device } from './stage.js';

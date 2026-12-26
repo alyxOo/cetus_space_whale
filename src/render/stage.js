@@ -50,6 +50,7 @@ export const shared = {
   uStill: { value: 0 }, // 1 if no bright light may flash, for those who have chosen calm motion
   uHaze: { value: 0.000003 }, // how fast far things sink into the sky
   uTint: { value: new Vector3(1, 1, 1) }, // colour of the empty sky, 1 1 1 is the outrun violet
+  uBask: { value: new Vector3() }, // light that comes from all around, close to the great sun and inside it
   uVol: { value: null }, // the block of tileable noise
   uSky: { value: null }, // the painted sky, a cube map holding the square root of the colour
   uOnce: { value: 1 }, // always 1, see PAINT in render/glsl.js

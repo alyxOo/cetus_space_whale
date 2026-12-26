@@ -1,7 +1,7 @@
 // The sun of a voyage: the light that it throws on everything, and the sliced outrun sun far behind it all. What happens to those who swim there stands in
 // phenomena/great-sun.js, all other stars that one can swim to in star.js.
 import * as THREE from 'three';
-import { clamp, cos, floor, lerp, linear, max, PI, pow, sin, smoothstep, sqrt, TAU, UP, v3 } from '../core/math.js';
+import { clamp, cos, damp, floor, lerp, linear, max, PI, pow, sin, smoothstep, sqrt, TAU, UP, v3 } from '../core/math.js';
 import { add, attribute, createMaterial, GLOW, VEIL } from '../render/material.js';
 import { shared } from '../render/stage.js';
 
@@ -115,6 +115,7 @@ const RAYS = {
     }`,
 };
 const NEARBY = 1.7; // radii: only from so close can anything lie behind it
+const BASKS = 0.45; // of its light that falls on everything in there
 
 /**
  * A ball whose points lie closer and closer together toward its north pole. That side is turned to whoever looks, so that right before the eye it is as round as a
@@ -167,17 +168,23 @@ export function createSlicedSun({ position, radius, ink = ['#ff2c7e', '#ff7240',
   for (const part of parts) part.position.copy(position);
   const turn = new THREE.Quaternion();
   const way = v3();
+  const light = uniforms.uTones.value.reduce((sum, tone) => sum.addScaledVector(tone, BASKS / uniforms.uTones.value.length), v3());
+  let lit = 0;
   return {
     uniforms,
-    /** turns its finest side to the eye. toEye: from its middle */
-    face(toEye) {
+    /** Turns its finest side to the eye, and shines on whatever is there. toEye: from its middle */
+    face(toEye, dt) {
       const far = toEye.length() / radius;
+      uniforms.uInside.value = far < 1 ? 1 : 0;
+      lit = damp(lit, far < 1 ? 1 : (1 - sqrt(1 - 1 / (far * far))) / 2, 3, dt); // the share of everything around that is sun
+      shared.uBask.value.copy(light).multiplyScalar(lit);
       turn.setFromUnitVectors(UP, way.copy(toEye).normalize());
       for (const part of parts) part.quaternion.copy(turn);
       for (const part of shuts) part.visible = far < NEARBY;
       uniforms.uOutline.value = 1 / sqrt(max(0.01, 1 - 1 / (far * far)));
     },
     dispose() {
+      shared.uBask.value.set(0, 0, 0);
       for (const part of parts) {
         part.geometry.dispose();
         part.material.dispose();

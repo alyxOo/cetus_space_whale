@@ -1,5 +1,5 @@
 // A finger on the picture and the autopilot that only steps aside: run with touch=1
-export default async ({ page, game, run, shot, check, log }) => {
+export default async ({ page, game, run, shot, check, pastStory, log }) => {
   const read = () =>
     game(() => {
       const { state, player, parts, input } = window.game;
@@ -83,7 +83,7 @@ export default async ({ page, game, run, shot, check, log }) => {
     }, id);
 
   await page.locator('#start').tap();
-  await page.waitForFunction(() => window.game.state.mode === 'play', null, { timeout: 60000 });
+  await pastStory(() => page.locator('#openingSkip').tap());
   await run(5);
   await shot('start');
 

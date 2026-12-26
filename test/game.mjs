@@ -2,7 +2,7 @@
 // page=shots/other.html plays another build than shots/test.html
 // wait=600 seconds until the game has to be ready, on a machine that is busy with other things
 // steady=1 takes chance and real time out of it, so that two runs are the same down to the last number
-// The play gets { page, complete(), run(seconds, step), shot(name), game(fn, ...args), check(name, ok, value), log } and can press real keys through page.
+// The play gets { page, complete(), pastStory(skip), run(seconds, step), shot(name), game(fn, ...args), check(name, ok, value), log } and can press real keys through page.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fingers, isHarmless, launch } from './chrome.mjs';
@@ -75,6 +75,14 @@ const tools = {
       },
       { seconds, step },
     ),
+  /** A voyage has just been begun with a button. Its story comes first, unless that was told before. skip(): how it is skipped */
+  async pastStory(skip = () => page.locator('#openingSkip').click()) {
+    const modeIs = (...modes) =>
+      page.waitForFunction((modes) => modes.includes(window.game.state.mode), modes, { timeout: 200000, polling: 200 });
+    await modeIs('opening', 'play');
+    if ((await game(() => window.game.state.mode)) === 'opening') await skip();
+    await modeIs('play');
+  },
   /** draws one picture and saves it, with the page around it unless bare */
   async shot(shotName, { bare = false } = {}) {
     const target = path.join(root, 'shots', `${name}-${shotName}.jpg`);

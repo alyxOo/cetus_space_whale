@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { unpack } from '../../src/play/savefile.js';
 
-export default async ({ page, options, game, run, shot, log }) => {
+export default async ({ page, options, game, run, shot, pastStory, log }) => {
   const width = page.viewportSize().width;
   const picture = async (name) => {
     await page.waitForTimeout(300);
@@ -48,7 +48,7 @@ export default async ({ page, options, game, run, shot, log }) => {
   const start = async (button) => {
     await game(() => window.game.hold(false));
     await press(button);
-    await wait(() => window.game.state.mode === 'play');
+    await pastStory(() => press(page.locator('#openingSkip')));
     await game(() => window.game.hold(true));
   };
   const files = [];

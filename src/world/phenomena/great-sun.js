@@ -33,13 +33,12 @@ export function greatSun({ position, radius }, { world }) {
       const off = abs(eye.length() - radius);
       roll.value += dt * ROLLS * max(0.004, smoothstep(STILL.from, STILL.to, off));
       if (uniforms) {
-        const { uVoice, uInside, uRing } = uniforms;
-        face(eye);
+        const { uVoice, uRing } = uniforms;
+        face(eye, dt);
         const isInside = eye.length() < radius;
         const faces = player ? smoothstep(0.35, 0.85, -before.dot(player.forward ?? before) / max(1, before.length())) : 0;
         const heard = player ? player.voice * (isInside ? 1 : faces) : 0;
         uVoice.value = damp(uVoice.value, heard, heard > uVoice.value ? HEARS.rise : HEARS.fall, dt);
-        uInside.value = isInside ? 1 : 0;
         if (uRing.value.w > 0) uRing.value.w = uRing.value.w > 0.98 ? 0 : uRing.value.w + dt * RING;
       }
       if (!player) return;
