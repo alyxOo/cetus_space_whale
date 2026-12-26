@@ -1,0 +1,11 @@
+node_modules
+shots
+.DS_Store
+*.log
+# made by the apps
+apps/web
+apps/desktop/dist
+apps/android/.gradle
+apps/android/build
+apps/android/app/build
+apps/android/app/src/main/res/drawable-nodpi

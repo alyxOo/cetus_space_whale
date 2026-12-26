@@ -1,0 +1,63 @@
+# Plays the game on the machines of GitHub, in Firefox and in WebKit, the engine of Safari, or in Chrome. Start it by hand: Actions, browsers, Run workflow.
+name: browsers
+on:
+  workflow_dispatch:
+    inputs:
+      browsers:
+        description: 'A list: "firefox", "webkit", "chrome"'
+        default: '["firefox", "webkit"]'
+      plays:
+        description: 'Only these plays with their options, separated by commas, a + stands for a comma in an option: everyone, places at=earth+saturn. Empty: all that belong here, and the tests of the pages'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON(inputs.browsers) }}
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      BROWSER: ${{ matrix.browser }}
+      PLAYS: ${{ inputs.plays }}
+      SCREEN: ${{ matrix.browser == 'firefox' && 'xvfb-run -a' || '' }} # without a screen Firefox has no WebGL
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm install --no-save playwright
+      - if: matrix.browser != 'chrome' # this one is there already
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: matrix.browser == 'firefox' # it is only heard where there is a sound card, so it gets one
+        run: sudo apt-get install -y pulseaudio && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink
+      - run: npm run build -- --test
+      - if: inputs.plays == ''
+        run: $SCREEN node test/release.mjs
+      - name: plays
+        if: always()
+        run: |
+          IFS=',' read -ra plays <<< "${PLAYS:-keys,touch 390 844 touch=1,flow,menus 1280 720,save,away,graphics quick=1,places at=earth+saturn+triton,surface at=diphda do=dive+leap+ride every=2}"
+          failed=0
+          for play in "${plays[@]}"; do
+            set -- ${play//+/,}
+            echo "== $*"
+            $SCREEN node test/game.mjs "test/plays/$1.mjs" "${@:2}" || failed=1
+          done
+          exit $failed
+      - if: always() && inputs.plays == ''
+        run: $SCREEN node --test --test-concurrency=1 test/ui/*.test.mjs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: shots/*.jpg
+          if-no-files-found: ignore
+      - if: always() # small, for whoever only reads the log
+        run: for picture in shots/*.jpg; do echo "PICTURE $picture $(base64 -w 0 "$picture")"; done

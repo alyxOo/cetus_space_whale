@@ -1,0 +1,54 @@
+// A ring from outside and inside, and the sliced sun. Options: only=ring,inside,outrun  natural=1 (the sky of the solar system). For the real rings see
+// lab/worlds-voyage.js, for the stars that you can swim to lab/stars.js
+import { buildBody, done, look, options, scene, shared, snap } from './kit.js';
+import { v3 } from '../src/core/math.js';
+import { createSky } from '../src/world/sky.js';
+import { createSlicedSun } from '../src/world/sun.js';
+import { ringPoint } from '../src/world/rings.js';
+import { SAMPLES } from './worlds-samples.js';
+
+createSky({ natural: Number(options.natural ?? 0) }, scene);
+const wanted = (options.only ?? 'ring,inside,outrun').split(',');
+const eye = v3();
+const see = async (body, name, from, at, fov = 46, time = 30) => {
+  look(from, at, fov);
+  eye.set(...from);
+  shared.uT.value = time;
+  for (let i = 0; i < 2; i++) body?.update(0.001, eye, time);
+  await snap(name);
+};
+if (wanted.includes('ring') || wanted.includes('inside')) {
+  shared.uSunP.value.set(-0.8, 0.35, 0.45).multiplyScalar(1e6);
+  const R = 3000;
+  const body = await buildBody(
+    {
+      id: 'menkar',
+      name: 'Menkar',
+      at: v3(),
+      radius: R,
+      surface: 'bands',
+      ...SAMPLES.bands,
+      tilt: 26,
+      lean: 15,
+      ring: { profile: 'own', seed: 5, inner: 1.38, outer: 2.4 },
+    },
+    { sunAt: shared.uSunP.value, parent: scene, awake: true },
+  );
+  if (wanted.includes('ring')) {
+    await see(body, 'ring-whole', [R * 1.2, R * 1.5, R * 5], [0, 0, 0]);
+    await see(body, 'ring-shadow', [R * 2.2, R * 0.9, -R * 2.6], [0, 0, 0], 60);
+  }
+  if (wanted.includes('inside')) {
+    const p = ringPoint(body, 0.13, 0.5);
+    p.addScaledVector(body.ring.axis, 46);
+    await see(body, 'ring-inside', p.toArray(), [0, R * 0.25, 0], 60);
+  }
+  body.dispose();
+}
+if (wanted.includes('outrun')) {
+  const p = v3(-100000, 40000, -60000);
+  shared.uSunP.value.copy(p);
+  createSlicedSun({ position: p, radius: 30500 }, scene);
+  await see(null, 'outrun', [0, 0, 0], [-1, 0.4, -0.6], 60);
+}
+done();

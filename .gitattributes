@@ -1,0 +1,2 @@
+# the same line ends everywhere, or the page that is built on Windows would differ
+* text=auto eol=lf

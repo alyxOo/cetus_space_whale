@@ -1,0 +1,201 @@
+# Builds the apps for Linux, Windows, macOS and Android, starts each of them and plays for a moment.
+# A tag like v0.1.0 also makes a release with all files, once all of them have passed. By hand it only builds and tries them.
+# What you need for that, and the keys for Android and macOS, stands in docs/releasing.md
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      only:
+        description: What to build and try
+        type: choice
+        options: [everything, desktop, android]
+        default: everything
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: linux, runner: ubuntu-latest, screen: xvfb-run -a }
+          - { system: win, runner: windows-latest }
+          - { system: mac, runner: macos-26-intel } # it makes both apps. Of those with an Apple chip GitHub hardly ever has one free
+    name: desktop, ${{ matrix.system }}
+    if: inputs.only != 'android'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: npm ci
+      - run: npm run build:apps
+      - run: npm ci
+        working-directory: apps/desktop
+      - name: pack
+        run: npm run pack -- --${{ matrix.system }}
+        working-directory: apps/desktop
+        env:
+          CSC_LINK: ${{ matrix.system == 'mac' && secrets.APPLE_CERTIFICATE || '' }}
+          CSC_KEY_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - run: npm ci
+        working-directory: apps/trial
+      - name: the .deb is installed, and the AppImage has to do with what every Ubuntu brings along
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3 ./*.deb
+          sudo apt-get remove -y libfuse2t64 || true
+        working-directory: apps/desktop/dist
+      - name: try
+        run: ${{ matrix.screen }} node desktop.mjs pictures
+        working-directory: apps/trial
+        timeout-minutes: 30
+      - name: try the installed one
+        if: matrix.system == 'linux'
+        run: ${{ matrix.screen }} node desktop.mjs pictures/installed /usr/bin/cetus-space-whale
+        working-directory: apps/trial
+        timeout-minutes: 30
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.system }}
+          path: apps/trial/pictures
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ matrix.system }}
+          path: |
+            apps/desktop/dist/*.AppImage
+            apps/desktop/dist/*.deb
+            apps/desktop/dist/*.exe
+            apps/desktop/dist/*.dmg
+          if-no-files-found: error
+
+  android:
+    name: android
+    if: inputs.only != 'desktop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: 9.6.0
+      - run: npm ci
+      - run: npm run build:apps
+      - name: build the trial version
+        run: gradle lintDebug assembleDebug
+        working-directory: apps/android
+      - run: npm ci
+        working-directory: apps/trial
+      - name: let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: try
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 35
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: Nexus S # a small screen, because the processor has to paint every pixel of it
+          # with swiftshader_indirect, which is usual, the emulator crashes as soon as a web view draws something
+          emulator-options: -no-window -gpu swangle_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          working-directory: apps/trial
+          script: node android.mjs pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-android
+          path: apps/trial/pictures
+          if-no-files-found: ignore
+      - name: build the signed version
+        env:
+          KEY: ${{ secrets.ANDROID_KEY }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        if: env.KEY != ''
+        run: |
+          export ANDROID_KEY_FILE="$RUNNER_TEMP/cetus.keystore"
+          echo "$KEY" | base64 --decode > "$ANDROID_KEY_FILE"
+          gradle assembleRelease bundleRelease
+          rm "$ANDROID_KEY_FILE"
+        working-directory: apps/android
+      - name: name the files
+        run: |
+          version=$(node -p "require('./package.json').version")
+          out=apps/android/app/build/outputs
+          mkdir files
+          cp $out/apk/debug/app-debug.apk "files/cetus-space-whale-$version-android-trial.apk"
+          if [ -f $out/apk/release/app-release.apk ]; then
+            cp $out/apk/release/app-release.apk "files/cetus-space-whale-$version-android.apk"
+            cp $out/bundle/release/app-release.aab "files/cetus-space-whale-$version-google-play.aab"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-android
+          path: files
+          if-no-files-found: error
+
+  publish:
+    name: publish the release
+    # GitHub often has no Mac to spare. Then the release comes without the apps for Macs, and "Re-run failed jobs" adds them later
+    if: always() && startsWith(github.ref, 'refs/tags/')
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: app-*
+          path: files
+          merge-multiple: true
+      - name: the tag fits the version
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - name: all others are there
+        run: ls files/*.deb files/*.AppImage files/*-setup.exe files/*-portable.exe files/*.apk
+      - name: which file is for whom, see docs/release-page.md
+        run: |
+          android=android note=
+          if ! ls files/*-android.apk; then
+            android=android-trial
+            note='The Android app is a trial version: remove the old one before you install a newer one, and take a save file along.'
+          fi
+          sed -e "s/VERSION/${GITHUB_REF_NAME#v}/" -e "s/ANDROID/$android/" -e "s/NOTE/$note/" docs/release-page.md > page.md
+          ls files/*.dmg || printf '\nThe apps for Macs follow as soon as GitHub has a Mac to build them.\n' >> page.md
+      - name: a new release, or what was missing in it
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --json body --jq .body > before.md; then
+            gh release upload "$GITHUB_REF_NAME" files/* --clobber
+            grep cetus-space-whale- before.md || cat page.md >> before.md # somebody has made it by hand on GitHub, and it does not say yet which file is for whom
+            if ls files/*.dmg; then sed -i '/^The apps for Macs follow/d' before.md; fi
+            gh release edit "$GITHUB_REF_NAME" --notes-file before.md
+          else
+            gh release create "$GITHUB_REF_NAME" files/* --title "Cetus, Space whale ${GITHUB_REF_NAME#v}" --notes-file page.md --generate-notes
+          fi
