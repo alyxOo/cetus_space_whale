@@ -10,6 +10,7 @@ import { camera } from '../render/stage.js';
 const VOICES = { galaxy: 'blackhole', pulsar: 'pulsar', greatSun: 'star' };
 /** and worlds, by their kind or by their ground, see world/surfaces/ */
 const SOUNDS = { star: 'star', giant: 'wind', ice: 'ice', heart: 'ice' };
+const HUMS = 0.24; // radii of a star. From so far away one begins to hear a loop of fire
 const HEARD = 0.6; // radii from its edge inward: from there on a nebula is heard in full. Each kind has a hum of its own, see audio/sounds/nebulae.js
 const WALLS = 0.3; // radii: from so far away you hear the wall of the great sun, on both sides of it
 const CARRIES = 4.5; // so many of its own heights away a geyser is still heard
@@ -27,6 +28,7 @@ export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
   let calm = Infinity; // seconds since the mood last changed. A new voyage finds its own at once, or the finale of the last one would play on
   let recordAt = -1e9;
   const side = v3();
+  const glow = v3();
   /** -1 left .. 1 right, as the camera sees it */
   const pan = (position) => {
     side.subVectors(position, camera.position).normalize();
@@ -87,12 +89,18 @@ export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
     calm = 0;
     audio.mood(mood);
   }
+  /** the hum of the closest loop of fire, on the side where its gas is */
+  function hearLoops({ loops, radius }, p) {
+    const closest = loops?.closest(p, glow);
+    if (closest) audio.near('loop', 1 - closest.far / (radius * HUMS), pan(glow));
+  }
 
   return {
     update(dt, mode) {
       const p = flight.animal.position;
       hearVents();
       const { near, altitude } = flight;
+      if (near) hearLoops(near, p);
       if (near && altitude < near.radius * 1.4) {
         const close = 1 - altitude / (near.radius * 1.4);
         const voice = SOUNDS[near.kind] ?? SOUNDS[groundOf(near)];

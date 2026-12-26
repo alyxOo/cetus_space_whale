@@ -1,6 +1,6 @@
 # Where the facts about space come from
 
-What the logbook says about planets, stars and phenomena (`src/data/voyages/`, `src/data/phenomena/`), and the page that says so. As of 25 December 2026. The pages were read with a tool that answers questions about a page, not line by line.
+What the logbook says about planets, stars and phenomena (`src/data/voyages/`, `src/data/phenomena/`), and the page that says so. As of 26 December 2026. The pages were read with a tool that answers questions about a page, not line by line.
 
 | What the game says                                                                                                                              | Where it stands                                                                                                                           |
 | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -65,6 +65,13 @@ What the logbook says about planets, stars and phenomena (`src/data/voyages/`, `
 | The Bubble Nebula: seven light-years wide, blown by the wind of a star of 45 Suns, more than six million kilometres an hour fast                | [NASA, Hubble][bubble]: over four million miles an hour                                                                                   |
 | The great sun: the core of the Sun is about 15 million degrees hot, and its energy takes about 170,000 years from there to the surface          | [NASA, facts about the Sun][sunfacts]: as long as that to the top of the convection zone                                                  |
 | Pictures with suns like this one are called outrun, after a racing game from 1986                                                               | [Wikipedia][synthwave], [Know Your Meme][outrun]                                                                                          |
+| Sound waves make the ground of the Sun rise and fall about every five minutes                                                                   | [NASA, Marshall][fiveminutes], found in 1962                                                                                              |
+| In 1996 a flare sent rings over the Sun like those of a stone in a pond, the first sunquake that anybody saw                                    | [ScienceDaily, 1998][sunquake]: 9 July 1996, 35,000 to 400,000 kilometres an hour, about ten Earths wide. [ESA][sohoquake]                |
+| Loops of gas often join dark spots in pairs, and some of them are hotter than a million degrees                                                 | [UCAR][loopsofgas], and that spots come in two groups of opposite polarity: [NASA, Marshall][spots]                                       |
+| Others, the prominences, hang above the Sun for months, and their gas flies off when they become unstable                                       | [NASA][prominence], [UCAR][prominenceucar]. [Wikipedia][cme]: 20 to 3,200 kilometres a second                                             |
+| The same gas is dark before the Sun and bright before the sky, as the loops are in the game                                                     | [UCAR][filament]                                                                                                                          |
+| A spot of about 10,000 degrees on Mira, perhaps a giant flare                                                                                   | [Vlemmings et al. 2015][miraspot], seen with ALMA. [arXiv 2608.23724][miraspots]: such spots come and go again and again, for weeks       |
+| The hot gas of UV Ceti glows more than two of its radii above its poles                                                                         | [Benz et al. 1998, as told by Güdel][uvceti]: at least 2.1 radii                                                                          |
 
 [jupiter]: https://en.wikipedia.org/wiki/Moons_of_Jupiter
 [saturn]: https://en.wikipedia.org/wiki/Moons_of_Saturn
@@ -138,3 +145,15 @@ What the logbook says about planets, stars and phenomena (`src/data/voyages/`, `
 [sunfacts]: https://science.nasa.gov/sun/facts/
 [synthwave]: https://en.wikipedia.org/wiki/Synthwave
 [outrun]: https://knowyourmeme.com/memes/outrun
+[fiveminutes]: https://solarscience.msfc.nasa.gov/Helioseismology.shtml
+[sunquake]: https://www.sciencedaily.com/releases/1998/05/980528081440.htm
+[sohoquake]: https://www.esa.int/ESA_Multimedia/Images/1998/01/Soho_first_observation_of_solar_quake
+[loopsofgas]: https://scied.ucar.edu/learning-zone/sun-space-weather/coronal-loops
+[spots]: https://solarscience.msfc.nasa.gov/feature1.shtml
+[prominence]: https://www.nasa.gov/image-article/what-solar-prominence
+[prominenceucar]: https://scied.ucar.edu/learning-zone/sun-space-weather/solar-prominence
+[cme]: https://en.wikipedia.org/wiki/Coronal_mass_ejection
+[filament]: https://scied.ucar.edu/learning-zone/sun-space-weather/solar-filament
+[miraspot]: https://arxiv.org/abs/1503.07647
+[miraspots]: https://arxiv.org/pdf/2608.23724
+[uvceti]: https://arxiv.org/abs/astro-ph/9912159

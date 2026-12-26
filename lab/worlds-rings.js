@@ -1,14 +1,14 @@
-// Stars, and a ring from outside and inside. Options: only=mira,uv,sun,ring,inside,outrun  natural=1 (the sky of the solar system). For the real rings see lab/worlds-voyage.js
+// A ring from outside and inside, and the sliced sun. Options: only=ring,inside,outrun  natural=1 (the sky of the solar system). For the real rings see
+// lab/worlds-voyage.js, for the stars that you can swim to lab/stars.js
 import { buildBody, done, look, options, scene, shared, snap } from './kit.js';
 import { v3 } from '../src/core/math.js';
 import { createSky } from '../src/world/sky.js';
-import { createStar } from '../src/world/star.js';
 import { createSlicedSun } from '../src/world/sun.js';
 import { ringPoint } from '../src/world/rings.js';
 import { SAMPLES } from './worlds-samples.js';
 
 createSky({ natural: Number(options.natural ?? 0) }, scene);
-const wanted = (options.only ?? 'mira,uv,sun,ring,inside,outrun').split(',');
+const wanted = (options.only ?? 'ring,inside,outrun').split(',');
 const eye = v3();
 const see = async (body, name, from, at, fov = 46, time = 30) => {
   look(from, at, fov);
@@ -17,44 +17,6 @@ const see = async (body, name, from, at, fov = 46, time = 30) => {
   for (let i = 0; i < 2; i++) body?.update(0.001, eye, time);
   await snap(name);
 };
-const stars = {
-  mira: { id: 'mira', name: 'Mira', at: v3(), radius: 2600, ink: ['#5a0c18', '#ff5a24', '#ffc870', '#ffe0a8'], seed: 3 },
-  uv: {
-    id: 'uv',
-    name: 'UV Ceti',
-    at: v3(),
-    radius: 700,
-    ink: ['#6a1010', '#ff4a30', '#ffa080', '#ffe0d0'],
-    grain: 1.4,
-    seed: 5,
-    flares: 22,
-  },
-  sun: {
-    id: 'sun',
-    name: 'The Sun',
-    at: v3(),
-    radius: 5000,
-    ink: ['#c04a08', '#ffa028', '#ffe8a0', '#fffbe8'],
-    grain: 1.9,
-    calm: 0.85,
-    seed: 7,
-  },
-};
-for (const id of ['mira', 'uv', 'sun'])
-  if (wanted.includes(id)) {
-    const spec = stars[id];
-    const star = createStar(spec, { parent: scene, awake: true });
-    const R = spec.radius;
-    await see(star, id + '-whole', [0, 0, R * 3.4], [0, 0, 0], 46, id === 'uv' ? 22.6 : 30);
-    await see(star, id + '-near', [0, R * 0.55, R * 1.12], [-R * 0.5, R * 0.9, 0], 60);
-    if (id === 'mira') {
-      star.wake = 0.45;
-      star.awake = false;
-      star.wakeFrom.set(-0.4, 0.5, 0.8);
-      await see(star, 'mira-half', [0, 0, R * 3.4], [0, 0, 0]);
-    }
-    star.dispose();
-  }
 if (wanted.includes('ring') || wanted.includes('inside')) {
   shared.uSunP.value.set(-0.8, 0.35, 0.45).multiplyScalar(1e6);
   const R = 3000;

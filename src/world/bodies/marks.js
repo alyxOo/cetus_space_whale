@@ -9,10 +9,11 @@ import { compile } from '../../render/bake.js';
 import { createMaterial, instanced, quad } from '../../render/material.js';
 import { byTier, renderer, shared } from '../../render/stage.js';
 
-/** furrow: a dent with a rim. crack: in ice, crystal and salt. foam: on water. ember: it glows and cools down. scratch: white lines, on what nobody gets into
- * @typedef {'furrow' | 'crack' | 'foam' | 'ember' | 'scratch'} Mark */
-const KINDS = /** @type {Mark[]} */ (['furrow', 'crack', 'foam', 'ember', 'scratch']);
-const LASTS = { furrow: 75, crack: 90, foam: 9, ember: 7, scratch: 60 }; // seconds until nothing is left of it
+/** furrow: a dent with a rim. crack: in ice, crystal and salt. foam: on water. ember: it glows and cools down. scratch: white lines, on what nobody gets into.
+ * wake: on the ground of a star, where the heat wells up behind a body. It grows wider while it closes, see star/ground.js
+ * @typedef {'furrow' | 'crack' | 'foam' | 'ember' | 'scratch' | 'wake'} Mark */
+const KINDS = /** @type {Mark[]} */ (['furrow', 'crack', 'foam', 'ember', 'scratch', 'wake']);
+const LASTS = { furrow: 75, crack: 90, foam: 9, ember: 7, scratch: 60, wake: 8 }; // seconds until nothing is left of it
 const FINE = 46; // units for a humpback. So far from the eye the map is half as fine as right below it
 const DEEP = 0.95; // units for a humpback, the deepest dent that the map can hold
 const SEEN = 1500; // units for a humpback, as far as marks are drawn
@@ -141,10 +142,11 @@ const STAMP = {
       vec2 a=vec2(dot(aFrom.xyz,uSide),dot(aFrom.xyz,uOver))*uR,b=vec2(dot(aTo.xyz,uSide),dot(aTo.xyz,uOver))*uR;
       float age=uT-aFrom.w,kind=floor(aLook.x+.5),
         lasts=kind<.5?${LASTS.furrow}.:kind<1.5?${LASTS.crack}.:kind<2.5?${LASTS.foam}.:kind<3.5?${LASTS.ember}.
-          :${LASTS.scratch}.;
-      float left=kind<1.5||kind>3.5?1.-smoothstep(.5,1.,age/lasts):kind<2.5
-        ?exp(-age*.32)*(1.-smoothstep(.7,1.,age/lasts)):exp(-age*.62)*(1.-smoothstep(.7,1.,age/lasts));
-      float wide=aTo.w,far=kind<.5?2.7:1.,on=step(0.,age)*step(age,lasts)*step(abs(aLook.z-uBody),.5)*step(0.,dot(aTo.xyz,uMid.xyz))*step(.01,aLook.y);
+          :kind<4.5?${LASTS.scratch}.:${LASTS.wake}.;
+      float left=kind<1.5||abs(kind-4.)<.5?1.-smoothstep(.5,1.,age/lasts):kind<2.5
+        ?exp(-age*.32)*(1.-smoothstep(.7,1.,age/lasts)):exp(-age*(kind<4.5?.62:.4))*(1.-smoothstep(.7,1.,age/lasts));
+      float wide=aTo.w*(kind<4.5?1.:1.+.42*age),far=kind<.5?2.7:1.,
+        on=step(0.,age)*step(age,lasts)*step(abs(aLook.z-uBody),.5)*step(0.,dot(aTo.xyz,uMid.xyz))*step(.01,aLook.y);
       // where the map is coarse a mark is drawn a little wider and weaker, or it would flicker
       vec2 mid=(a+b)*.5;float r=length(mid),pixel=(r+uMid.w)*(r+uMid.w)/uMid.w*uTexel,least=max(wide,pixel*.8);
       vec2 way=b-a,way1=length(way)>1e-3?normalize(way):vec2(1.,0.),q=mid+way1*position.x*(length(way)*.5+least*far)+vec2(-way1.y,way1.x)*position.y*least*far;
@@ -157,11 +159,11 @@ const STAMP = {
       float r=length(vAt);if(r>=.999)discard;
       vec2 q=vAt*uMid.w/(1.-r),a=vEnds.xy,way=vEnds.zw-a,o=q-a;
       float l=length(way),t=clamp(dot(o,way)/max(l*l,1e-6),0.,1.),x=length(o-way*t)/vWhat.y,on=vWhat.z;
-      if(vWhat.x<.5||vWhat.x>3.5){
+      if(vWhat.x<.5||abs(vWhat.x-4.)<.5){
         // the skin that is drawn over the ground leaves lines along the way, as far as the map is fine enough for them
         float aside=(way.x*o.y-way.y*o.x)/max(l*vWhat.y,1e-4),fine=smoothstep(.10,.035,(uMid.w/(1.-r))/(1.-r)*uTexel/vWhat.y);
         float wave=cos(aside*17.+sin(aside*5.)*2.),lines=l>1e-3?(.5+.5*wave)*(1.-smoothstep(.55,.95,x))*fine:0.;
-        if(vWhat.x>3.5){
+        if(vWhat.x>.5){
           // on hard ground that is all, and some of them are deeper than others. So weak a crack is only white
           float cut=smoothstep(.30,.80,.5+.25*wave+.25*cos(aside*41.+cos(aside*9.)*3.));
           gl_FragColor=vec4(0.,0.,(1.-smoothstep(.5,1.,x))*mix(.22,.12+.46*cut,fine)*on,0.);return;
@@ -334,7 +336,8 @@ export function createMarks() {
     shade(animal, body, height) {
       const { value: view } = shared.uSize;
       shadow.animal = animal;
-      shadow.strength = body.own ? 1 - smoothstep(THROWN * 0.5 * view, THROWN * view, height) : 0;
+      const isLit = body.own && body.stuff !== 'fire'; // a star shines from below, and nobody throws a shadow on it
+      shadow.strength = isLit ? 1 - smoothstep(THROWN * 0.5 * view, THROWN * view, height) : 0;
       if (shadow.strength <= 0 || worn === body) return;
       worn = body; // it has come from another world. The marks there are kept, in case it goes back
       isNew = true;

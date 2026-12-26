@@ -13,6 +13,7 @@ import { prepareSkins } from '../src/life/skins.js';
 import { createCamera } from '../src/play/camera.js';
 import { createFlight } from '../src/play/flight.js';
 import { createGrounds } from '../src/play/happenings/grounds.js';
+import { createStarfire } from '../src/play/happenings/stars.js';
 import { dressPicture, drawPicture, resizePictures } from '../src/render/post.js';
 import { device } from '../src/render/stage.js';
 import { createBody, fetchLooks, prepareWeather } from '../src/world/bodies.js';
@@ -103,16 +104,13 @@ if (options.only) {
 const silent = new Proxy({}, { get: () => () => 0 });
 const trip = { world, view: null, flight: null };
 const grounds = createGrounds({ trip: () => trip, player: () => animal, effects, audio: silent });
+const fire = createStarfire({ trip: () => trip, player: () => animal, effects, audio: silent, hud: silent });
 const quiet = { get: (known, key) => known[key] ?? (() => {}) };
-export const flight = (trip.flight = createFlight({ world, on: new Proxy({ ...grounds.on }, quiet) }));
+export const flight = (trip.flight = createFlight({ world, on: new Proxy({ ...grounds.on, ...fire.on }, quiet) }));
 const screen = { width, height, tall: false };
-const view = (trip.view = createCamera({ world, flight, camera, screen }));
+export const view = (trip.view = createCamera({ world, flight, camera, screen }));
 flight.take(animal);
-const shell = body.kind === 'star' ? body.radius * 0.07 : 0;
-const start = up
-  .clone()
-  .multiplyScalar(body.radius + shell)
-  .add(body.position);
+const start = up.clone().multiplyScalar(body.radius).add(body.position);
 start.addScaledVector(up, body.exactGround(start) + 14 * size);
 const ahead = v3().copy(sun).addScaledVector(up, -sun.dot(up)).normalize().applyAxisAngle(up, degrees(toward));
 flight.put(start, start.clone().addScaledVector(ahead, 1000));
@@ -134,6 +132,7 @@ function step(stick) {
   advanceClock(DT);
   flight.step(DT, { x: 0, y: 0, ...stick });
   grounds.update(DT);
+  fire.update(DT);
   animal.speed = flight.speed;
   animal.swim(DT, { yaw: flight.yaw, lift: flight.lift, fast: flight.fast, effort: flight.effort, touch: flight.touch });
   animal.place();
@@ -217,7 +216,7 @@ export async function shoot(shot, when = '') {
         .addScaledVector(way, z * size);
     spot(from, camera.position);
     const low = world.exactAltitude(camera.position, body);
-    if (low < 0.7 * size + shell) camera.position.addScaledVector(out, 0.7 * size + shell - low);
+    if (low < 0.7 * size) camera.position.addScaledVector(out, 0.7 * size - low);
     camera.up.copy(out);
     camera.lookAt(spot(to));
     camera.fov = 52;

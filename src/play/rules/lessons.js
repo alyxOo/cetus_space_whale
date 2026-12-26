@@ -6,6 +6,7 @@ const SMELLS = 700; // units to the middle of a swarm
 const LOW = 0.16; // radii above the ground of a world. So close it is worth learning what one can do with it
 const HEARS = 420; // units. A geyser this close hears your song
 const ROLLS = 0.5; // how much it rolls about on the ground, see flight.touch
+const STAR = { rings: 0.7, loop: 0.9 }; // radii: so high above a star it is worth learning that it rings, and so far from a loop of fire what that does
 
 /** voice: see voice.js, company: see play/company.js */
 export function createLessons({ world, flight, swarms, hud, voice, company }) {
@@ -25,6 +26,10 @@ export function createLessons({ world, flight, swarms, hud, voice, company }) {
     const { position, length } = flight.animal;
     return deep > 0 && !ice && -floor(position) > length;
   }
+  /** the star that you are close to, if it is awake */
+  const star = () => (flight.near?.loops && flight.near.wake >= 1 ? flight.near : null);
+  const isOver = (body) => !!body && flight.altitude < body.radius * STAR.rings;
+  const hasLoop = (body) => body?.loops.closest(flight.animal.position)?.far < body?.radius * STAR.loop;
   const hasGeyser = () =>
     world.vents.list.some(({ kind, place, power }) => kind === 'geyser' && power < 0.1 && place.distanceTo(flight.animal.position) < HEARS);
   /** what you have tried with a world */
@@ -33,6 +38,7 @@ export function createLessons({ world, flight, swarms, hud, voice, company }) {
     if (sea?.ice) hud.learned('ram');
     else if (sea) hud.learned('dive');
     if (touch.rub > ROLLS) hud.learned('rub');
+    if (voice.sounds && isOver(star())) hud.learned('ring');
   }
   /** the lessons in their order, and when it is time for each of them. Some also tell what they are about */
   const lessons = {
@@ -44,6 +50,8 @@ export function createLessons({ world, flight, swarms, hud, voice, company }) {
     dive: () => !!ground() && isOpen(ground()) && !flight.sea,
     ram: () => !!ground()?.ice && !flight.sea,
     ride: () => !!ground() && hasGeyser() && !flight.sea,
+    hoop: () => hasLoop(star()),
+    ring: () => isOver(star()),
     rub: () => flight.touch.strength > 0.3,
     help: () => company.isReady,
     call: () => state.seconds > 45,

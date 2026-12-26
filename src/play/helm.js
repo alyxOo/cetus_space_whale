@@ -11,11 +11,11 @@ import { state } from './state.js';
 const HANDS_OFF = 4; // seconds without steering until the autopilot goes on
 const FIRST_TURN = 3.5; // seconds in which it still turns toward its first goal by itself
 const AHEAD = 0.2; // the cosine of the angle to a mark. Whoever has turned farther away from it does not want to go there any more
-/** these are close, and you still reach them yourself before the autopilot goes on: food, gates and places on the ground below */
-const isNear = (goal) => !!goal && (goal.close || ['food', 'gate'].includes(goal.kind));
+/** these are close, and you still reach them yourself before the autopilot goes on: food, gates, loops of fire and places on the ground below */
+const isNear = (goal) => !!goal && (goal.close || ['food', 'gate', 'loop'].includes(goal.kind));
 /** The autopilot finds its own way to animals, landmarks and worlds. It is led by the hand to everything else, and to a place on a world or in a cloud of gas */
 function isLed({ kind, thing, pin }) {
-  if (kind === 'world') return !!pin && thing.kind !== 'star';
+  if (kind === 'world') return !!pin;
   return kind === 'sight' ? !!pin && isHollow(thing) : kind !== 'animal';
 }
 const scratch = v3();

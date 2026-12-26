@@ -6,6 +6,7 @@ import { createFanfares } from './sounds/fanfares.js';
 import { createGround } from './sounds/ground.js';
 import { createPlaces } from './sounds/places.js';
 import { createShelf } from './sounds/shelf.js';
+import { createStarSounds } from './sounds/stars.js';
 import { createSwimming } from './sounds/swimming.js';
 import { createTones } from './sounds/tones.js';
 import { createVentSounds } from './sounds/vents.js';
@@ -33,6 +34,7 @@ export function createSounds(engine, currentMusic) {
     ...ground,
     ...createChimes(engine, shelf, currentMusic),
     ...createVentSounds(engine, tones, currentMusic),
+    ...createStarSounds(engine, tones, currentMusic),
     ...createWater(engine, tones, shelf),
     /** every now and then as long as there is sound */
     tick() {

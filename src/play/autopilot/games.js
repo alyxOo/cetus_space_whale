@@ -1,8 +1,10 @@
 // What the autopilot plays with a world while it is there, each species in its own way: it dives to the floor of a sea and leaps out of it, rolls on the
-// ground, breaks through ice, swims into the clouds of a giant, and lets a geyser throw it up. How it does that stands in games/moves.js.
-import { cos, max, min, sin, v3 } from '../../core/math.js';
+// ground, breaks through ice, swims into the clouds of a giant, and lets a geyser throw it up. At a star it sings until all of it rings, and swims through a loop of
+// fire. How it does that stands in games/moves.js and games/stars.js.
+import { clamp, cos, max, min, sin, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 import { createMoves } from './games/moves.js';
+import { createStarMoves } from './games/stars.js';
 
 const LONGEST = 95; // seconds on top of those at the bottom. No game takes longer, whatever happens
 /** a dive: a share of the way to the floor, but at most so many units for a humpback. A leap: so many body lengths */
@@ -13,11 +15,14 @@ const WATER = { least: 46, rings: [0, 260, 560, 1000, 1600], turns: [0, 0.8, -0.
 const RUBS = [5, 9]; // seconds on its back, at least and at most
 const RAM = { height: [70, 110], tries: 3 }; // units above the ice from which it comes down, for a humpback, and how often it tries
 const REACH = 2600; // units. So far it swims for a geyser
-const BEGINS = { dive: 'go', leap: 'go', ram: 'up', ride: 'go' }; // all others go down first
+const BEGINS = { dive: 'go', leap: 'go', ram: 'up', ride: 'go', ring: 'sing', hoop: 'go' }; // all others go down first
+const AT_STARS = ['ring', 'hoop']; // nobody plays these anywhere else, and nothing else there
+const RINGS = { seconds: [5, 8], high: [0.04, 0.2] }; // so long it sings to a star, and so many radii above its ground, at least and at most
+const TURNS = 0.5; // a loop of fire behind it counts as so much farther away for each part that it lies aside
 
 /** taps: see autopilot.js */
 export function createGames({ world, flight, ways, taps }) {
-  const moves = createMoves({ world, flight, ways, taps });
+  const moves = { ...createMoves({ world, flight, ways, taps }), ...createStarMoves({ flight, ways }) };
   /** @type {import('./games/moves.js').Game | null} */
   let game = null; // the one that is going on
 
@@ -28,6 +33,18 @@ export function createGames({ world, flight, ways, taps }) {
     for (const vent of world.vents?.list ?? []) {
       const far = vent.place.distanceTo(flight.animal.position);
       if (far < least) [best, least] = [vent, far];
+    }
+    return best;
+  }
+  /** the loop of fire that it gets through soonest, or null while none of them stands */
+  function findLoop({ loops }) {
+    const { position, forward } = flight.animal;
+    let best = null;
+    let least = Infinity;
+    for (const loop of loops?.list ?? []) {
+      const far = ahead.subVectors(loop.place, position).length();
+      const score = far * (1 + TURNS * (1 - ahead.dot(forward) / far));
+      if (loops.isWhole(loop) && score < least) [best, least] = [loop, score];
     }
     return best;
   }
@@ -70,7 +87,7 @@ export function createGames({ world, flight, ways, taps }) {
       const spot = isOpen(body) ? findWater(body, depth * 1.2) : null;
       return spot && { spot, depth, again: length < 6 ? 3 : 1 };
     },
-    rub: ({ kind, stuff }) => (kind === 'star' || stuff === 'gas' ? null : { stays: chance.span(...RUBS) }),
+    rub: ({ stuff }) => (stuff === 'gas' ? null : { stays: chance.span(...RUBS) }),
     ram({ ice, wake }, stays) {
       const height = chance.span(...RAM.height) * max(0.4, flight.brisk);
       return ice && wake >= 1 ? { height, tries: RAM.tries, stays } : null;
@@ -78,6 +95,14 @@ export function createGames({ world, flight, ways, taps }) {
     ride() {
       const vent = findVent();
       return vent && { vent, sung: 0 };
+    },
+    ring({ radius, wake }) {
+      const height = clamp(flight.altitude / radius, ...RINGS.high) * radius; // as high as it is anyway, so that one sees the ground that rings
+      return wake >= 1 ? { stays: chance.span(...RINGS.seconds), height } : null;
+    },
+    hoop(body) {
+      const loop = findLoop(body);
+      return loop && { loop, sung: 0 };
     },
   };
   /** a world with a sea or clouds that let it in. Through ice it has to break first */
@@ -94,7 +119,7 @@ export function createGames({ world, flight, ways, taps }) {
      * @param {import('./temper.js').Temper} temper
      */
     begin(body, { games: likes, stays }) {
-      const names = Object.keys(likes);
+      const names = Object.keys(likes).filter((name) => AT_STARS.includes(name) === (body.kind === 'star'));
       while (names.length) {
         let pick = chance() * names.reduce((sum, name) => sum + likes[name], 0);
         const name = /** @type {import('./games/moves.js').Game['name']} */ (names.find((n) => (pick -= likes[n]) <= 0) ?? names[0]);

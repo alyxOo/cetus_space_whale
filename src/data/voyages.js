@@ -59,6 +59,8 @@ export const VOYAGES = { cetus: CETUS, solar: createSolar(new Date()) };
  * @property {number} [calm] 0: a churning giant, 1: as our Sun
  * @property {number} [pulse] seconds of one breath
  * @property {number} [flares] seconds between two flares
+ * @property {{ count: number, high: [number, number], wide: [number, number], ink: string[] }} [loops] the loops of fire that stand on it, six at most. high: their
+ *   top above the ground, wide: half of the way between their feet, both in radii. ink: of the gas at the foot, on its way up and at the top
  */
 
 /**

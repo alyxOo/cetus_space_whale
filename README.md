@@ -27,6 +27,7 @@ The stars of Cetus were once a whale. Her song kept the worlds around her awake,
 ## What there is to do
 
 - **Worlds that answer.** Dive into their seas and into the clouds of giants, leap out again, rub on sand and snow, break through the ice and swim in the sea below it, let a geyser throw you up. Sing low over the ground, and woods, reefs and crystals light up and ring. A world that still sleeps is frozen hard, and your song opens it.
+- **Stars that ring.** Glide over the glowing ground of the Sun, and gas sprays up like water. Sing to a star, and rings run over it while it hums back. Swim through a loop of fire, and it throws you far out into space.
 - **Nebulae of seven kinds.** Burning pillars, blue silk around young stars, black dust that swallows the light, the web that an exploded star has left, shells of a dying one, an hourglass and a bubble. Each has its own look, its own hum and something true to tell. Black holes, comets, pulsars, auroras and more lie on the way.
 - **A sun to swim into.** The great striped sun behind it all is hollow. Swim in between its slices, sing, and see what still rings in there.
 - **Your calf** grows up beside you when you are a whale or a dolphin. At first it drinks and hardly leaves you, later it plays, learns to eat by itself, and in the end it goes its own way or stays with the family, whatever its kind does. Then another one is born.

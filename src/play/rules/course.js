@@ -13,9 +13,9 @@ const BACK = { world: 1.8, sight: 0.4 };
 const GROUND = { share: 0.03, more: 100 }; // a place on the ground: so many radii of its world and units away from it
 const INSIDE = { cloud: 0.15, sun: 0.06 }; // and one in a cloud of gas or in the great sun: so many radii of that
 
-/** Not the whole of it is meant but one place on it or in it, and until you are there the sign stays. Nobody gets down to a star
+/** Not the whole of it is meant but one place on it or in it, and until you are there the sign stays
  * @param {import('../pointing.js').Goal} goal */
-const isPlace = ({ kind, thing, pin }) => !!pin && (kind === 'world' ? thing.kind !== 'star' : kind === 'sight' && isHollow(thing));
+const isPlace = ({ kind, thing, pin }) => !!pin && (kind === 'world' || (kind === 'sight' && isHollow(thing)));
 
 /** @typedef {ReturnType<typeof createCourse>} Course */
 

@@ -10,7 +10,7 @@ import { createSoundCard } from './soundcard.mjs';
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
 
 test('what plants answer to a song fits the chord that sounds, comes on the beat and fades with the distance', () => {
-  const bases = { glass: 523, wood: 262, bowl: 196, crystal: 1047, metal: 523 };
+  const bases = { glass: 523, wood: 262, bowl: 196, crystal: 1047, metal: 523, star: 65 };
   const loud = {};
   for (const [rings, base] of Object.entries(bases)) {
     const card = createSoundCard();

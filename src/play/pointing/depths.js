@@ -23,9 +23,12 @@ const place = v3();
 
 /** @typedef {import('../pointing.js').Goal} Goal */
 
-/** Worlds turn, and a place on one of them or in its sea moves along @param {Goal} goal */
+/** Worlds turn, and a place on one of them or in its sea moves along. The ground of a star may rise and fall as well @param {Goal} goal */
 function moveAlong({ thing, position, own }) {
-  if (own) thing.own.outward(position.copy(own)).add(thing.position);
+  if (!own) return;
+  thing.own.outward(position.copy(own));
+  if (thing.kind === 'star') position.setLength(thing.radius + thing.ground(position));
+  position.add(thing.position);
 }
 /** Where exactly somebody has pointed. A place on a far world turns with it, and one in a cloud of gas stays where it is @param {Goal} goal */
 export function signOf({ kind, thing, position, radius, close, pin }, out) {
@@ -62,7 +65,7 @@ export function createDepths({ world, flight, ways }) {
     goal.pin = v3().copy(goal.spot);
     goal.thing.own?.inward(goal.pin);
   }
-  /** the world is close, and that place is a real one now: on its ground, in its sea or in its clouds. Nobody comes that close to a star */
+  /** the world is close, and that place is a real one now: on its ground, in its sea or in its clouds */
   function land(goal) {
     const { thing } = goal;
     goal.close = true;
@@ -100,7 +103,7 @@ export function createDepths({ world, flight, ways }) {
       const { kind, thing, pin, close, position } = goal;
       if (close || kind !== 'world' || !pin) return moveAlong(goal);
       signOf(goal, goal.spot).sub(position).normalize();
-      if (thing.kind !== 'star' && isClose(thing, flight.animal.position)) land(goal);
+      if (isClose(thing, flight.animal.position)) land(goal);
     },
     /** a place in the sea that it swims in: right before the floor or the ice, or a little above the surface @returns {Goal} */
     spotInSea(direction, eye, body) {

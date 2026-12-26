@@ -3,6 +3,7 @@
 import { abs, hypot, max, min, v3 } from '../core/math.js';
 import { createDepths, signOf } from './pointing/depths.js';
 import { createFinder, isHollow } from './pointing/finder.js';
+import { createLoopAims } from './pointing/loops.js';
 
 const CATCH = { finger: 60, mouse: 26 }; // pixels around the point in which it catches on to something
 // Where a click into the open sky leads to: so many units away, or as a share of the free space around if that is more, because out there everybody is fast
@@ -18,8 +19,8 @@ const b = v3();
 /**
  * What somebody has pointed at.
  * @typedef {object} Goal
- * @property {'animal' | 'food' | 'gate' | 'sight' | 'world' | 'spot'} kind  spot: a place in the open sky
- * @property {any} thing  the animal, the swarm, the gate, the landmark or the world itself
+ * @property {'animal' | 'food' | 'gate' | 'loop' | 'sight' | 'world' | 'spot'} kind  loop: one of fire, on a star. spot: a place in the open sky
+ * @property {any} thing  the animal, the swarm, the gate, the loop, the landmark or the world itself
  * @property {string} name
  * @property {import('three').Vector3} position  of an animal or a swarm it moves along
  * @property {number} radius
@@ -47,7 +48,8 @@ function spotAlong(direction, eye, { room, limits }) {
 /** view: { eye, ray(x, y, out), pixel (its angle) }, see play/camera.js */
 export function createPointing({ world, swarms, gates, phenomena, life, flight, ways, view }) {
   const depths = createDepths({ world, flight, ways });
-  const { find, isBeyondIce } = createFinder({ world, swarms, gates, phenomena, life, flight, view, reach: depths.reach });
+  const loops = createLoopAims({ flight, ways, eye: view.eye });
+  const { find, isBeyondIce } = createFinder({ world, swarms, gates, loops, phenomena, life, flight, view, reach: depths.reach });
   /** @type {Goal | null} */
   let goal = null; // what it swims to
   let free = null; // a direction in space, when a finger found nothing to catch
@@ -71,7 +73,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
   const steer = {
     world(place) {
       const { thing, spot, close } = place;
-      if (close && thing.kind !== 'star') return depths.goDown(place, isHeld);
+      if (close) return depths.goDown(place, isHeld);
       const { animal, near, altitude } = flight;
       const height = thing.radius * (thing.kind === 'star' ? 0.15 : 0.08) + 22;
       a.copy(thing.position).addScaledVector(spot, thing.radius + height);
@@ -115,6 +117,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       return ways.paced(ways.approach(position), position);
     },
     animal: ({ thing }) => ways.beside(thing).stick,
+    loop: loops.goThrough,
   };
 
   const pointing = {

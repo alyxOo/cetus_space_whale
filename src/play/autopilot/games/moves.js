@@ -1,5 +1,5 @@
 // How the autopilot carries out each of its games with a world, step by step and with the stick: down to the floor of a sea, out of it again, over the
-// ground on its back, through the ice, up with a geyser.
+// ground on its back, through the ice, up with a geyser. What it does at a star stands in stars.js.
 import { abs, clamp, max, min, v3 } from '../../../core/math.js';
 import { chance } from '../../../core/random.js';
 
@@ -19,7 +19,7 @@ const RIDE = { sings: 300, calls: 9, waits: 26, foot: 0.16, top: 0.72 }; // from
 /**
  * One game and how far it has come. What else it needs stands in ../games.js, where it begins
  * @typedef {object} Game
- * @property {'dive' | 'leap' | 'rub' | 'ram' | 'ride'} name
+ * @property {'dive' | 'leap' | 'rub' | 'ram' | 'ride' | 'ring' | 'hoop'} name
  * @property {any} body  the world
  * @property {string} phase
  * @property {number} since  seconds in this phase
@@ -33,11 +33,12 @@ const RIDE = { sings: 300, calls: 9, waits: 26, foot: 0.16, top: 0.72 }; // from
  * @property {boolean} [isLively]  it comes up in a hurry
  * @property {number} [again]  how many leaps are left
  * @property {number} [outside]  seconds since it came out
- * @property {number} [height]  units above the ice from which it comes down
+ * @property {number} [height]  units above the ice from which it comes down, or above a star while it sings to it
  * @property {boolean} [rises]  it breaks the ice from below, and has got far enough away from it for that
  * @property {number} [tries]  how often it still rams it
  * @property {any} [vent]  the geyser
- * @property {number} [sung]  seconds that it has sung to it
+ * @property {import('../../../world/star/loops.js').Loop} [loop]  the loop of fire
+ * @property {number} [sung]  seconds that it has sung to one of these two
  */
 
 /** the closest hole in the ice of a world that an animal fits through, or null */

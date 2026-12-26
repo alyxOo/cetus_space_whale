@@ -11,6 +11,7 @@ const { createMarks } = await import('../src/world/bodies/marks.js');
 const { createWaves } = await import('../src/world/bodies/waves.js');
 const { createEffects } = await import('../src/world/effects.js');
 const { createGrowth } = await import('../src/world/growth.js');
+const { createStar } = await import('../src/world/star.js');
 const { createVents } = await import('../src/world/vents.js');
 const { pictureMaterials } = await import('../src/render/post.js');
 const { renderer, scene } = await import('../src/render/stage.js');
@@ -99,10 +100,11 @@ test('no name is declared twice in any material of any world, and none is a word
   let count = 0;
   for (const voyage of [VOYAGES.cetus, VOYAGES.solar, createEndless(1), createEndless(2), createEndless(3)])
     for (const spec of voyage.bodies) {
-      if (spec.kind === 'star') continue;
       const parent = new Group();
       const maps = spec.map ? { map: picture(), extra: picture(), night: picture() } : null;
-      createBody({ spec, maps }, { sunAt: new Vector3(1e6, 0, 0), parent, awake: true, marks: createMarks(), waves: createWaves() });
+      const options = { sunAt: new Vector3(1e6, 0, 0), parent, awake: true, marks: createMarks(), waves: createWaves() };
+      if (spec.kind === 'star') createStar(spec, options);
+      else createBody({ spec, maps }, options);
       checkAll(parent, `${voyage.id} ${spec.id}`);
       count++;
     }

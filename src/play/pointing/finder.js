@@ -1,10 +1,11 @@
-// What somebody can mean who points in a direction: animals, food, gates, landmarks and worlds. The small thing in front wins over the large one behind it.
+// What somebody can mean who points in a direction: animals, food, gates, loops of fire, landmarks and worlds. The small thing in front wins over the large one
+// behind it.
 import { acos, asin, clamp, max, min, v3 } from '../../core/math.js';
 import { SPECIES } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
 
 const GRIP = 1.5; // what it has caught already holds this much longer
-const COST = { animal: 0, food: 0.04, gate: 0.08, sight: 0.14, world: 0.18 }; // who wins when several are close
+const COST = { animal: 0, food: 0.04, gate: 0.08, loop: 0.1, sight: 0.14, world: 0.18 }; // who wins when several are close
 const SEEN = { animal: 1500, food: 1100, gate: 2600 }; // units. Beyond this they are too small to mean them
 
 const to = v3();
@@ -21,22 +22,24 @@ const NAMES = {
   animal: ({ species }) => SPECIES[species].name,
   food: ({ food }) => texts.food[food.kind],
   gate: () => texts.hud.gate,
+  loop: () => texts.hud.loop,
 };
 const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
 
-/** reach: how far it is to the ground of a close world, see depths.js. view: see pointing.js */
-export function createFinder({ world, swarms, gates, phenomena, life, flight, view, reach: reachGround }) {
+/** loops: see loops.js. reach: how far it is to the ground of a close world, see depths.js. view: see pointing.js */
+export function createFinder({ world, swarms, gates, loops, phenomena, life, flight, view, reach: reachGround }) {
   /** everything the finger could mean, as [kind, thing, radius] */
   function* around() {
     for (const group of life.groups)
       if (group.near) for (const { body } of group.members) if (!body.ghost) yield ['animal', body, body.length * 0.45];
     for (const swarm of swarms.list) if (swarm.left > 12) yield ['food', swarm, swarm.radius];
     for (const gate of gates.list) yield ['gate', gate, gate.radius];
+    for (const loop of loops.list) yield ['loop', loop, loop.radius];
     for (const sight of phenomena.list) if (!isAround(sight, view.eye)) yield ['sight', sight, sight.radius];
     // whoever is in a sea has its world all around, and points at a place in there
     for (const body of world.bodies) if (body !== flight.sea) yield ['world', body, body.radius];
   }
-  const placeOf = (kind, thing) => (kind === 'food' ? thing.center : thing.position);
+  const placeOf = (kind, thing) => (kind === 'food' ? thing.center : kind === 'loop' ? thing.place : thing.position);
   /** it is above the ice while you are below it. No straight way leads there, and the one through a hole is known to the autopilot only */
   const isBeyondIce = (position) => !!flight.sea?.ice && world.sunk(position, flight.sea) <= 0;
 

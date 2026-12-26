@@ -1,4 +1,4 @@
-// The trail of an animal on a ground: a furrow under its belly, thin lines where its fins drag, embers below ash, foam on water.
+// The trail of an animal on a ground: a furrow under its belly, thin lines where its fins drag, embers below ash, foam on water, and heat that wells up on a star.
 import { min, v3 } from '../../../core/math.js';
 import { chance } from '../../../core/random.js';
 import { isBelowIce } from './plumes.js';
@@ -16,6 +16,7 @@ const KEEPS = {
   ice: { kind: 'scratch', deep: 1 },
   crystal: { kind: 'scratch', deep: 0.9 },
   water: { kind: 'foam', deep: 0.7 },
+  fire: { kind: 'wake', deep: 1 },
 };
 const LEAST = 0.12; // a lighter touch leaves nothing behind
 const FIN = { near: 0.4, wide: 0.13, deep: 0.55 }; // units for a humpback above the ground, and it still drags. How wide and deep its line is compared with the belly

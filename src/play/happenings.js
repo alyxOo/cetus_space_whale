@@ -1,9 +1,11 @@
-// What happens to the animal on its way, as you see and hear it: bumps, gates, clouds, rolls and breath. Seas and the touch of a ground stand in happenings/.
+// What happens to the animal on its way, as you see and hear it: bumps, gates, clouds, rolls and breath. Seas, the touch of a ground and the fire of stars stand in
+// happenings/.
 import { later } from '../core/clock.js';
 import { cos, linear, min, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { texts } from '../data/texts.js';
 import { createGrounds } from './happenings/grounds.js';
+import { createStarfire } from './happenings/stars.js';
 import { createWaters } from './happenings/waters.js';
 import { isCloseBy } from './pointing/depths.js';
 
@@ -16,7 +18,8 @@ const BREATH = { first: 16, between: [26, 48], wait: 1.5, after: 0.9 }; // secon
 export function createHappenings({ trip, player, effects, trails, audio, hud }) {
   let breathIn = BREATH.first;
   const blowSoon = () => (breathIn = BREATH.after);
-  const parts = [createWaters({ trip, player, effects, audio, blowSoon }), createGrounds({ trip, player, effects, audio })];
+  const around = { trip, player, effects, audio };
+  const parts = [createWaters({ ...around, blowSoon }), createGrounds(around), createStarfire({ ...around, hud })];
   /** no whale breathes out in the middle of a song, inside a cloud, with an open mouth or on its back */
   const holdsBreath = () => trip().rules.voice || trip().flight.under || player().gape > 0.2 || cos(player().turned) < 0.5;
 

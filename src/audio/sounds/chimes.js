@@ -1,5 +1,5 @@
-// What plants, crystals and lanterns answer when a song runs over them: bells of glass, wooden bars, bowls and chimes. They play notes of the chord that sounds
-// just then, on the beat of the music, softer and duller the farther away they are, so it is like an echo that comes back from the hills.
+// What plants, crystals and lanterns answer when a song runs over them: bells of glass, wooden bars, bowls and chimes. And a star, which hums. They play notes of
+// the chord that sounds just then, on the beat of the music, softer and duller the farther away they are, so it is like an echo that comes back from the hills.
 import { clamp, exp, min } from '../../core/math.js';
 import { FLIGHT } from '../../config.js';
 import { closest, hertz } from '../music/notation.js';
@@ -7,8 +7,8 @@ import { BRIGHT, slowly } from '../synth.js';
 import { createSeats } from '../voices/seats.js';
 
 /**
- * What rings, by the names in world/growth/kinds.js. base: the pitch at which it is painted, in Hz, seconds: how long it can be heard, swell: seconds until it is
- * loudest, level: how loud it is. tones: how many times higher than the note each tone of the body is, how strong, and the seconds it takes to fade.
+ * What rings, by the names in world/growth/kinds.js, and a star. base: the pitch at which it is painted, in Hz, seconds: how long it can be heard, swell: seconds
+ * until it is loudest, level: how loud it is. tones: how many times higher than the note each tone of the body is, how strong, and the seconds it takes to fade.
  * range: from which note the largest play to that of the smallest ones, 69 is the A at 440 Hz
  * @typedef {{ base: number, seconds: number, swell: number, level: number, tones: [number, number, number][], range: [number, number] }} Body
  * @type {Record<string, Body>}
@@ -63,6 +63,19 @@ const BODIES = {
       [3.91, 0.26, 0.26],
       [5.2, 0.12, 0.15],
       [6.7, 0.06, 0.08],
+    ],
+  },
+  // a whole star, as deep as the ear goes, with sound waves that swell in it and beat against each other. Its upper tones are what a small speaker still plays
+  star: {
+    ...{ base: 65, seconds: 7.5, swell: 0.8, level: 1.6, range: [31, 46] },
+    tones: [
+      [1, 1, 2.6],
+      [1.006, 0.7, 2.6],
+      [2, 0.62, 2.1],
+      [2.009, 0.45, 2.1],
+      [3.01, 0.4, 1.7],
+      [4.02, 0.24, 1.3],
+      [6.03, 0.11, 0.9],
     ],
   },
 };

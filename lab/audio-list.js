@@ -144,8 +144,40 @@ add('crowd', 'through the ice beside a geyser that erupts, while a school leaps'
   ...row(1.2, 6, 0.15, ({ sounds }) => sounds.splash(0.37, true, 0.3)),
 ]);
 
+/* ---------- stars ---------- */
+add('great', 'a loop of fire snaps and throws you out into space', 2.4, ({ sounds }) => sounds.flare(1, 0));
+add('crowd', 'right through a loop of fire, low over the ground of a star', 4, [
+  ...held(0.1, 1.4, ({ sounds }) => [sounds.near('star', 1, 0), sounds.near('loop', 1, 0)]),
+  ...held(0.1, 1, ({ sounds }) => sounds.scrape('fire', { strength: 1, pace: 2.5, size: 1 })),
+  [1, ({ sounds }) => sounds.flare(1, 0)],
+  ...held(1, 4, ({ sounds }) => sounds.speed(9000)),
+]);
+/** what a star answers whoever begins to sing to it, and sings on */
+const HUMS_BACK = [
+  { from: 0.1, count: 3 },
+  { from: 1.2, count: 1 },
+  { from: 2.3, count: 1 },
+  { from: 3.4, count: 1 },
+  { from: 4.5, count: 1 },
+];
+add('crowd', 'a star hums back, and you sing on and on', 7, [
+  ...held(0.1, 7, ({ sounds }) => sounds.near('star', 1, 0)),
+  ...HUMS_BACK.map(
+    ({ from, count }) =>
+      /** @type {any} */ ([
+        from,
+        ({ sounds }) =>
+          sounds.chimes(
+            Array.from({ length: count }, (_, i) => ({
+              ...{ rings: 'star', wait: 0.35 + 1.7 * i, size: 1 - 0.14 * i, distance: 30, pan: 0, strength: 0.82 ** i },
+            })),
+          ),
+      ]),
+  ),
+]);
+
 /* ---------- places ---------- */
-const HUMMING = ['blackhole', 'wind', 'ice', 'star', 'geyser', 'volcano', 'whirl', 'sparks', 'pulsar', ...Object.keys(NEBULAE)];
+const HUMMING = ['blackhole', 'wind', 'ice', 'star', 'loop', 'geyser', 'volcano', 'whirl', 'sparks', 'pulsar', ...Object.keys(NEBULAE)];
 for (const place of HUMMING)
   add(
     'lasts',

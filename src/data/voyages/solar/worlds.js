@@ -14,11 +14,16 @@ export const WORLDS = [
     grain: 1.9,
     calm: 0.85,
     seed: 7,
+    loops: { count: 6, high: [0.17, 0.3], wide: [0.15, 0.22], ink: ['#ffd98a', '#ff5a2a', '#ff2f96'] },
     line: 'Everything here circles it, you included.',
     facts: [
       'The Sun is 1.39 million kilometres wide. More than a million Earths would fit inside.',
       'Its surface has a temperature of about 5,500 degrees Celsius.',
       'Its light takes a little over eight minutes to reach Earth.',
+      'Sound waves run through all of it and make its ground rise and fall about every five minutes.',
+      'In 1996 a flare sent rings over it, as a stone does in a pond. Nobody had seen a sunquake before.',
+      'Loops of gas join its dark spots in pairs. Some of them are hotter than a million degrees.',
+      'Some loops of glowing gas hang above it for months. When one breaks loose, it flies off into space.',
     ],
   },
   {

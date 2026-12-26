@@ -1,9 +1,10 @@
 // Ways through the sky, for the autopilot and for a finger that points somewhere: straight there but round the worlds in between,
-// along the ground, into a swarm, beside another animal, past the rocks.
+// along the ground, into a swarm, through a loop of fire, beside another animal, past the rocks.
 import { FLIGHT } from '../config.js';
 import { abs, clamp, lerp, max, min, sqrt, v3 } from '../core/math.js';
 
 const SLOPE = 3; // units ahead for each one up or down, on the way into a sea and out of it
+const STRAIGHT = 2; // so many times the size of a loop of fire away it goes right into it
 
 const a = v3();
 const b = v3();
@@ -66,6 +67,14 @@ export function createWays({ world, flight, rocks, swarms }) {
       }
       const low = near === body && body.kind !== 'star' && altitude < 60 && far > altitude * 2.4;
       return low ? ways.along(body, max(40, world.altitude(position, body)), position) : ways.head(position, body);
+    },
+
+    /** Through a loop of fire: along the ground of the star, as high as the middle of its opening, and from close by right into it */
+    through({ place, radius }) {
+      const { animal, near } = flight;
+      const left = a.subVectors(place, animal.position).length();
+      const stick = left < radius * STRAIGHT ? flight.toward(a.normalize()) : ways.along(near, world.altitude(place, near), place);
+      return { ...stick, fast: true };
     },
 
     /** Into something small, only as fast as it can still turn. At full speed it would circle round it for ever */
