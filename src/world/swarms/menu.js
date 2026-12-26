@@ -35,6 +35,12 @@ export function createMenu(portions, parent) {
       return list.find(({ often }) => (left -= often) < 0) ?? list[0];
     },
     singlesOf: (kind) => foods.get(kind).singles,
+    /** Somebody beside the hunter eats, and only what it likes. Returns how many animals swim into its mouth, see singles/guests.js */
+    treat(kinds, guest, bite) {
+      let count = 0;
+      for (const { kind, habit, singles } of list) if (kinds.includes(kind)) count += singles.wild.guests.feed(guest, bite, habit);
+      return count;
+    },
     update(dt, eye, hunter) {
       for (const { singles } of list) singles.update(dt, eye, hunter);
     },

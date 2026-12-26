@@ -72,6 +72,7 @@ import { createMotion } from '../steering.js';
  *
  * eyes, voice and breath
  * @property {number} lookFor   seconds until it looks at something else
+ * @property {number} eats      0..1, how far its mouth is open because it eats beside you, see play/company/eating.js
  * @property {number} sounding  seconds that it still sounds
  * @property {number} gesture   falls from 1 to 0 while it answers with its body
  * @property {Vector3} spot     its place when it began to turn a loop
@@ -136,6 +137,7 @@ export function createMember(group, body, index) {
     whimAt: random.span(...own.every) * random(),
     keep: 0,
     lookFor: 0,
+    eats: 0,
     sounding: 0,
     gesture: 0,
     spot: new Vector3(),

@@ -53,7 +53,8 @@ test('they do it by themselves as soon as it is of use and they have rested, and
       `${species} rest for ${alone.map((n) => n.toFixed(0))} seconds`,
     );
     // a call right after it does nothing
-    run(40, () => (graze(), helpOf(species) === 'on'));
+    run(90, () => (graze(), (state.song = Math.min(state.song, 50)), helpOf(species) === 'on'));
+    assert.equal(helpOf(species), 'on', species);
     run(HELPS[species].lasts + 2, () => helpOf(species) !== 'on');
     call();
     run(0.1);

@@ -254,7 +254,8 @@ function swimAhead(member, dt, carrier, flow, through) {
 const laid = { strength: 0 }; // with how much of its weight it lies on the ground
 /** fins, mouth, throat and the roll about its own axis */
 function pose(member, dt, through) {
-  const { group, body, motion, halves, bite } = member;
+  const { group, body, motion, halves } = member;
+  const bite = max(member.bite, member.eats);
   if (abs(halves - member.turnedBy) > 0.01) {
     body.turnedGoal += (halves - member.turnedBy) * PI;
     member.turnedBy = halves;

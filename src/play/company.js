@@ -1,12 +1,13 @@
 // What the animals that swim with you do for you, each kind what it is good at in the sea. Here it is decided who can help right now, that they do it by themselves
 // as soon as it is of use and they have rested, and that your call brings them to it a little earlier. How each of them does it stands in company/, the numbers in
-// data/helps.js, what they swim for it in life/groups/tasks.js.
+// data/helps.js, what they swim for it in life/groups/tasks.js. In between they eat as you do, see company/eating.js.
 import { max, min } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { ALONE, ASKED, FAMILY_RESTS, HELPS, STAYS_LONGER } from '../data/helps.js';
 import { createCalling } from './company/calling.js';
 import { createClicking } from './company/clicking.js';
 import { createCurrents } from './company/currents.js';
+import { createEating } from './company/eating.js';
 import { createGathering } from './company/gathering.js';
 import { createHerding } from './company/herding.js';
 import { createIceHelp } from './company/ice.js';
@@ -40,6 +41,7 @@ const LOOKS = 0.25; // seconds from one look who is with you, and what there is 
 const BESIDE = 260; // units. Whoever is farther away still has to get to your side, and can do nothing for you
 const IN_VAIN = 0.3; // the share of their rest, when what they went for was gone before they were there
 const FIRST = [3, 7]; // seconds after they have joined you until they may do it for the first time
+const SOON = 12; // seconds before that, when nobody goes off to eat any more
 
 /**
  * One kind of animal that swims with you, as long as it does. Each act notes more in here
@@ -81,8 +83,10 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
     hammerhead: createCurrents(tools, HELPS.hammerhead),
     manta: createWhirling(tools, HELPS.manta),
   };
+  const eating = createEating(tools);
   /** @type {Map<string, Helper>} */
   const helpers = new Map();
+  let beside = []; // all groups that swim with you, also those who are the second of their kind
   let lookIn = 0;
   /** what the rules know: the sleeping world that hears you, whether you sing, and give(percent), which wakes it a little */
   let about = { hearing: null, singing: false, give: (percent) => {} };
@@ -110,7 +114,7 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
   }
   /** Who is with you? Of each kind one group counts, and wild ones first */
   function lookAround() {
-    const groups = life.helpers().sort((a, b) => Number(!!a.kin) - Number(!!b.kin));
+    const groups = (beside = life.helpers().sort((a, b) => Number(!!a.kin) - Number(!!b.kin)));
     for (const [species, helper] of helpers)
       if (!groups.includes(helper.group)) {
         if (helper.isOn) stop(helper);
@@ -152,8 +156,12 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
     }
     helper.nextIn -= dt;
     helper.askIn = max(0, helper.askIn - dt);
+    if (act.isAtOnce?.(about)) eating.recall(group);
     if (helper.use && isTime(helper)) begin(helper, false);
   }
+  /** they are at it, or will be in a moment */
+  const isBusy = (group) =>
+    [...helpers.values()].some((one) => one.group === group && (one.isOn || (!!one.use && one.nextIn > 0 && one.nextIn < SOON)));
 
   return {
     now,
@@ -191,16 +199,11 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
       let isHeard = false;
       for (const helper of helpers.values()) {
         const { species, isOn, askIn } = helper;
-        if (askIn > 0) continue;
-        if (isOn) {
-          if (!acts[species].again) continue;
+        if (isOn && askIn <= 0 && acts[species].again) {
           acts[species].again(helper);
           helper.askIn = restOf(helper);
-        } else {
-          helper.use = useOf(helper);
-          if (!helper.use) continue;
-          begin(helper, true);
-        }
+        } else if (!isOn && isReady(helper)) begin(helper, true);
+        else continue;
         isHeard = true;
       }
       return isHeard;
@@ -214,17 +217,20 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
       }
       Object.assign(now, ALONE);
       for (const helper of helpers.values()) run(helper, dt);
+      eating.step(dt, beside, isBusy);
       tools.step(dt, [...helpers.values()]);
     },
     /** you are somewhere else or somebody else, or the finale begins. Nothing of it goes on */
     forget() {
       const all = [...helpers.values()];
+      eating.forget();
       for (const helper of all) {
         if (helper.isOn) stop(helper);
         life.callBack(helper.group, true);
       }
       tools.forget(all);
       helpers.clear();
+      beside = [];
       Object.assign(now, ALONE);
       lookIn = 0;
     },

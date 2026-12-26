@@ -1,4 +1,5 @@
-// What the groups that swim with you can be asked for, see play/company.js: to go to work somewhere and come back, to lead the way, and to say something.
+// What the groups that swim with you can be asked for, see play/company.js: to go to work somewhere and come back, to lead the way, to open their mouths and to say
+// something.
 import { comeBack, sendOut } from '../groups.js';
 
 /** @import { Group } from '../groups/group.js' */
@@ -14,6 +15,10 @@ export const createHelping = ({ scene, groups, voices, chance }) => ({
   /** they swim ahead of you and show the way, or no longer @param {Group} group @param {boolean} isAhead */
   lead(group, isAhead) {
     group.leads = isAhead && group.mood === 'follow';
+  },
+  /** its mouth, 0 shut to 1 wide open, until somebody says something else @param {import('../groups/member.js').Member} member @param {number} open */
+  gape(member, open) {
+    member.eats = open;
   },
   /**
    * One of them says something, with a ring of light. kind: call, answer, song or click. power: how bright that is, strength: how loud it sounds. Returns who it was

@@ -9,7 +9,7 @@ import { byTier } from '../../render/stage.js';
 import { PREY } from '../prey.js';
 import { DRAWN, FREE, HERDED } from './portions.js';
 import { createBall } from './singles/ball.js';
-import { NOBODY } from './singles/group.js';
+import { GUEST, NOBODY } from './singles/group.js';
 import { createPicture } from './singles/picture.js';
 import { createSpace } from './singles/space.js';
 import { createStream } from './singles/stream.js';
@@ -28,15 +28,17 @@ const CLOSING = 0.12; // how far a mouth is open that lets nobody in any more
 function createFinder({ count, mood, dressed, home, at }, { groups, space, mark }) {
   const column = () => new Float32Array(count);
   const animals = new Uint16Array(count); // of each portion
+  const missing = new Uint16Array(count); // and so many of them are in the mouths of others for a moment, see singles/guests.js
   const sum = { x: column(), y: column(), z: column() };
   const a = v3();
   return () => {
-    for (const list of [animals, sum.x, sum.y, sum.z]) list.fill(0);
-    for (const { crowd, of } of groups) {
+    for (const list of [animals, missing, sum.x, sum.y, sum.z]) list.fill(0);
+    for (const { crowd, of, from } of groups) {
       const { n, x, y, z } = crowd;
       for (let i = 0; i < n; i++) {
         const k = of[i];
-        if (k === NOBODY) continue;
+        if (k === GUEST) missing[from[i]]++;
+        if (k < 0) continue;
         animals[k]++;
         sum.x[k] += x[i];
         sum.y[k] += y[i];
@@ -46,8 +48,7 @@ function createFinder({ count, mood, dressed, home, at }, { groups, space, mark 
     for (let k = 0; k < count; k++) {
       if (dressed[k] !== mark) continue;
       if (animals[k] === 0) {
-        // there was no room for them
-        dressed[k] = 0;
+        if (!missing[k]) dressed[k] = 0; // there was no room for them
         a.set(home.x[k], home.y[k], home.z[k]);
       } else {
         const share = 1 / animals[k];
@@ -134,11 +135,12 @@ export function createSingles(portions, parent, mark = 1) {
   function sortWild(eye, hunter) {
     for (let i = wild.crowd.n; i--;) {
       const k = wild.of[i];
+      if (k === GUEST) continue;
       // its portion is eaten, or only a light again, or it has shrunk to nothing to make room
       const isGone = k === NOBODY ? isOutOfSight(i, eye) : dressed[k] !== mark || (wild.shrinking.has(k) && wild.crowd.extra[i] <= 0);
       if (isGone) wild.leave(i);
       else if (mood[k] === HERDED) call(i);
-      else if (mood[k] === DRAWN) drawIn(wild, i, hunter);
+      else if (mood[k] === DRAWN && !wild.guests.takes(i, hunter, singles.habit)) drawIn(wild, i, hunter);
     }
   }
   function sortBall(hunter) {

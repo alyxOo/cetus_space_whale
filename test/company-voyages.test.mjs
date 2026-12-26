@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { begin } from '../src/life/groups.js';
-import { call, game, graze, hands, helpOf, join, putOut, putOver, run, start, state, worldsHere, yousOf } from './beside.mjs';
+import { game, graze, hands, helpOf, join, putOut, putOver, run, start, state, worldsHere, yousOf } from './beside.mjs';
 import { events, hud } from './whole.mjs';
 
 const SKIES = {
@@ -36,8 +36,7 @@ function tryOut(species, seconds) {
     if (now === 'on' || now !== before)
       run(1.5, () => void graze()); // it is about to change
     else {
-      call();
-      run(0.07);
+      game.parts.company.ask(); // what your call does, at the very moment when the display says that
       const then = helpOf(species);
       if ((now === 'ready') !== (then === 'on')) told.wrong.push(`it says ${now}, and after a call ${then}`);
       run(1.4, () => void graze());

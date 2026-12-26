@@ -184,6 +184,8 @@ export function createSwarms(world, parent) {
     singlesOf: menu.singlesOf,
     /** what others do to a swarm for you: draw, stun, whirl and bring, see swarms/helped.js */
     helped,
+    /** treat(kinds, guest, bite): somebody beside you eats of these kinds, without taking anything from you, see swarms/singles/guests.js */
+    treat: menu.treat,
     /** how much food is right before the mouth, in portions */
     get inReach() {
       return hunt.inReach;

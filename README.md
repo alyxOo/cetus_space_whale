@@ -27,7 +27,7 @@ You are a whale in an outrun sky. Eat what your kind eats in the sea until you a
 
 ## Nine animals
 
-Each has its own body, skin, voice and habits, and no two of them wear the same pattern. Call one and wait for its answer. After a few answers it swims with you for a while, and then it helps you by itself.
+Each has its own body, skin, voice and habits, and no two of them wear the same pattern. Call one and wait for its answer. After a few answers it swims with you for a while, and then it helps you and eats beside you by itself.
 
 | Animal               | Eats                       | At your side it                                                                              | True to the sea                                                       |
 | -------------------- | -------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
