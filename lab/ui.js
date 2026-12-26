@@ -7,6 +7,7 @@ import { STARS } from '../src/data/constellation.js';
 import { greatSunOf } from '../src/data/phenomena.js';
 import { SPECIES } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
+import { VOYAGES } from '../src/data/voyages.js';
 import { createHud } from '../src/play/hud.js';
 import { createInput } from '../src/play/input.js';
 import { createMenus } from '../src/play/menus.js';
@@ -73,7 +74,7 @@ const phenomena = [
     todo: 'Ride along in its tail',
     facts: ['A lump of ice and dust.'],
   },
-  ...greatSunOf({ sun: { style: 'sliced', position: v3(-108000, 40000, -60000), radius: 32000 } }),
+  ...greatSunOf(VOYAGES.cetus),
 ];
 
 const events = [];
