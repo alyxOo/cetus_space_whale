@@ -15,25 +15,27 @@ import { buildTusk } from './anatomy/tusk.js';
 import { BODIES } from './species/index.js';
 
 /** @typedef {import('./anatomy/drawing.js').TubeDrawing} TubeDrawing */
-/** @typedef {ReturnType<typeof buildAnimal>} Shape */
+/** @typedef {ReturnType<typeof growAnimal> extends Generator<any, infer Made> ? Made : never} Shape */
 
 /**
- * Builds one animal. All places are in its own space and all lengths in units of the game
+ * Builds one animal in slices, one part of the body after the other. All places are in its own space and all lengths in units of the game
  * @param {string} species
  * @param {number} length  how long it is
  * @param {keyof typeof DETAIL} detail
  * @param {import('./anatomy/drawing.js').Variant} variant
  */
-export function buildAnimal(species, length, detail, variant) {
+export function* growAnimal(species, length, detail, variant) {
   const form = finishDrawing(BODIES[species].draw(variant), variant.young);
   const fine = DETAIL[detail];
   const build = createBuilder();
-  const made = 'disc' in form ? buildRay(build, form, fine) : buildBody(build, form, fine);
+  yield;
+  const made = yield* 'disc' in form ? buildRay(build, form, fine) : buildBody(build, form, fine);
+  yield;
   const { mouth } = form;
   const scale = length / form.length;
   const grow = (p) => v3(p[0] * scale, p[1] * scale, p[2] * scale);
   return {
-    geometry: build.finish(scale),
+    geometry: yield* build.finish(scale),
     /** the drawing it was built from, and the length of one of its units */
     form,
     scale,
@@ -69,14 +71,16 @@ export function buildAnimal(species, length, detail, variant) {
  * @param {TubeDrawing} form
  * @param {import('./anatomy/detail.js').Detail} fine
  */
-function buildBody(build, form, fine) {
+function* buildBody(build, form, fine) {
   const { mouth, eye, nose, tube } = form;
   const skin = createSkin(form);
   const jaws = createJaws(form, skin);
-  buildTube(build, form, skin, jaws, fine.tube);
+  yield* buildTube(build, form, skin, jaws, fine.tube);
+  yield;
   buildMouth(build, form, skin, jaws, fine);
+  yield;
   const hull = createHull(form, skin, jaws.swell);
-  const hub = growFins(build, form, hull, fine);
+  const hub = yield* growFins(build, form, hull, fine);
   if (form.tusk) buildTusk(build, form.tusk, fine.tusk);
   if (form.hammer) buildHammer(build, form.hammer, hull, fine.hammer);
   const eyes = buildEyes(build, eye, eye.at ?? skin(eye.s, eye.f), fine.eye);

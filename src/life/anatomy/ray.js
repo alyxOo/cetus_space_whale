@@ -14,9 +14,10 @@ import { CHART, OFF_CHART, onChart, PART } from './parts.js';
  * @param {RayDrawing} form
  * @param {import('./detail.js').Detail} fine
  */
-export function buildRay(build, form, fine) {
+export function* buildRay(build, form, fine) {
   const wings = createWings(form);
-  buildWings(build, form, wings, fine.wings);
+  yield* buildWings(build, form, wings, fine.wings);
+  yield;
   buildMouth(build, form, wings, fine.mouth);
   buildLobes(build, form.lobe, fine.lobe);
   buildTail(build, form.tailLength, fine.thinTail);
@@ -71,13 +72,13 @@ function createWings({ disc, mouth }) {
  * @param {RayDrawing} form
  * @param {Wings} wings
  */
-function buildWings(build, { disc }, { slot, at }, { spans, chords }) {
+function* buildWings(build, { disc }, { slot, at }, { spans, chords }) {
   // finer near the head and at the tips
   const across = (i) => {
     const k = (i / spans) * 2 - 1;
     return sign(k) * lerp(pow(abs(k), 1.22), 1 - pow(1 - abs(k), 1.9), abs(k) ** 3);
   };
-  const [above, below] = [1, -1].map((face) => {
+  const side = (face) => {
     const point = (i, j) => {
       const t = across(i);
       const v = pow(j / chords, 1.35);
@@ -87,8 +88,9 @@ function buildWings(build, { disc }, { slot, at }, { spans, chords }) {
       const y = clamp((p[2] + 2.3) / 4.6);
       build.vertex(p, [PART.body, face, abs(t), v], onChart(CHART.body, x, face > 0 ? 0.502 + 0.496 * y : 0.498 * y), { jaw });
     };
-    return build.patch(spans, chords, point, face > 0);
-  });
+    return build.spread(spans, chords, point, face > 0);
+  };
+  const [above, below] = [yield* side(1), yield* side(-1)];
   // no crease along the front edge of the wings
   for (let i = 0; i <= spans; i++) build.seam(above + i * (chords + 1), below + i * (chords + 1), 1 - slot(abs(across(i))));
 }

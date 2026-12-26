@@ -119,8 +119,8 @@ export function startCube(size, code, { uniforms = {}, tiles = 1, faces = [0, 1,
       if (next === total && !job.done) {
         job.done = true;
         material.dispose();
-        renderer.setRenderTarget(null);
       }
+      renderer.setRenderTarget(null); // somebody may read something before the next tile, and three.js cannot go back to one side of a cube then
       return job.done;
     },
     dispose() {
@@ -137,3 +137,11 @@ export function paintCube(size, code, options) {
   job.step(Infinity);
   return job;
 }
+
+const LATE = 50; // milliseconds. A page that nobody looks at draws no pictures
+/** Waits until a picture is drawn. The graphics card takes work faster than it is through with it, and one large piece after the other would stop the game */
+export const nextPicture = () =>
+  new Promise((go) => {
+    setTimeout(go, LATE);
+    requestAnimationFrame(go);
+  });

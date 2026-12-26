@@ -1,10 +1,12 @@
 // What the bodies are made of, and how they hold themselves. Without a picture.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { finish } from '../src/core/slices.js';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { OFF_CHART, PART } from '../src/life/anatomy/parts.js';
 import { createAnimal } from './bodies.mjs';
 
+const { growAnimal } = await import('../src/life/anatomy.js');
 const DT = 1 / 60;
 
 test('blowholes and back fins are where nature has put them', () => {
@@ -170,4 +172,30 @@ test('teeth stand inside the lips, however far the mouth is open', () => {
           }
       assert.equal(outside, 0, `${species}, ${detail}: ${outside} points of its teeth stand outside of its lips`);
     }
+});
+
+test('two animals that grow at the same time, a slice of one and a slice of the other, become the same as if each was built at once', () => {
+  const words = ({ geometry, form, ...rest }) => [
+    JSON.stringify(rest),
+    ...Object.entries(geometry.attributes).map(([name, { array }]) => `${name} ${Buffer.from(array.buffer).toString('base64')}`),
+    geometry.index.array.join(),
+  ];
+  const begin = (species, variant) => growAnimal(species, SPECIES[species].length, 'mid', variant);
+  const grown = { bull: false, young: 0 };
+  for (const [i, species] of SPECIES_IDS.entries()) {
+    const other = SPECIES_IDS[(i + 1) % SPECIES_IDS.length];
+    const pair = [begin(species, grown), begin(other, { bull: false, young: 1 })];
+    const made = [null, null];
+    let slices = 0;
+    while (made.includes(null))
+      pair.forEach((work, k) => {
+        if (made[k]) return;
+        const { done, value } = work.next();
+        if (done) made[k] = value;
+        else if (!k) slices++;
+      });
+    assert.ok(slices > 9, `${species} is built in ${slices} slices`);
+    assert.ok(words(made[0]).join() === words(finish(begin(species, grown))).join(), species);
+    assert.ok(words(made[1]).join() === words(finish(begin(other, { bull: false, young: 1 }))).join(), `a young ${other}`);
+  }
 });

@@ -54,6 +54,7 @@ the other worlds, the landmarks, the shapes and skins of all animals, their shad
 
 - `render/appear.js`: `hideAway(thing)` and `appear(thing)`, which compiles the shaders of a thing without blocking and draws it once out of sight before it is shown
 - `render/bake.js`: painting programs are kept as long as a voyage needs them, `prepareCube(code)` compiles one ahead of time
+- After another voyage was chosen you swim while all of this goes on, so nothing may take long in one piece. `core/slices.js` cuts work on the processor: a generator that builds something yields again and again, and `inMoments()` lets the page breathe as soon as 4 milliseconds are used up. The ground of a world is painted one side with every picture, and a large photograph goes to the graphics card in strips (`render/strips.js`)
 - A shader that is built only when something is seen for the first time stops the picture for 10 to 45 milliseconds. So whatever waits for its moment gets ready here too, in `prepare()` of the world, of its marks and of its geysers. A shader goes away with the last of its materials, so one of them has to stay. `test/plays/late.mjs` finds what still comes too late
 - Shaders that paint surfaces loop to `n * uOnce`. `uOnce` is always 1. Some drivers write a loop with a known number of rounds out in full, and on an Intel laptop with Mesa one planet took four seconds because of that
 

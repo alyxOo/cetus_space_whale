@@ -45,6 +45,7 @@ Object.assign(renderer, {
     return pixels;
   },
 });
+globalThis.requestAnimationFrame ??= (go) => void setImmediate(go);
 const answers = () => new Promise((go) => setImmediate(go));
 
 /** a place over the ground, so many units to the right of the north pole and above it, seen from there */

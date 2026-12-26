@@ -1,7 +1,7 @@
 // The painted ground of a world: height, slopes and a mask in a coarse cube map, and in a sharp one while you are near.
 import * as THREE from 'three';
 import { abs, hypot, lerp, max, min, sign, smoothstep } from '../../core/math.js';
-import { paintCube, prepareCube, startCube } from '../../render/bake.js';
+import { nextPicture, prepareCube, startCube } from '../../render/bake.js';
 import { noiseAt } from '../../render/noise.js';
 import { byTier } from '../../render/stage.js';
 import { createCloseUp, readHeights, readMask } from './heights.js';
@@ -110,11 +110,17 @@ export function createRelief(code, { ingredients, radius, lift, deep = 0, shell 
   let mask = null; // read once, for whoever asks first
   let gone = false;
 
+  /** one side with every picture. All six of them take the graphics card as long as up to eight pictures */
   async function paint() {
     await prepareCube(code);
     if (gone) return;
     step.value = slopeStep(coarseSize);
-    coarse = paintCube(coarseSize, code, { uniforms: brushes });
+    const job = startCube(coarseSize, code, { uniforms: brushes });
+    while (!job.step()) {
+      await nextPicture();
+      if (gone) return job.dispose();
+    }
+    coarse = job;
     uniforms.uBase.value = uniforms.uSharp.value = coarse.texture;
     if (lift > 0) heightAt = await readHeights(coarse.target, coarseSize, isFine);
   }

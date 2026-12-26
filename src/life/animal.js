@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { clamp, damp, PI, sin, v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
+import { finish } from '../core/slices.js';
 import { SPECIES } from '../data/species.js';
 import { add } from '../render/material.js';
 import { scene } from '../render/stage.js';
-import { buildAnimal } from './anatomy.js';
+import { growAnimal } from './anatomy.js';
 import { createLook } from './animal/look.js';
 import { bendPoint, createMotion } from './motion.js';
 import { createPose } from './motion/bend.js';
@@ -16,11 +17,24 @@ import { isBull, usualLength } from './steering.js';
 
 /** @typedef {ReturnType<typeof createAnimal>} Animal */
 
+/** @type {Map<string, import('./anatomy.js').Shape>} */
 const shapes = new Map();
-/** geometry is shared by all animals of a kind */
-function shapeOf(species, detail, variant) {
+/** What of an animal can be seen in its shape. The tall fin and the tusk come later in life. options: see createAnimal() */
+const variantOf = (species, { seed = 1, age = 'adult', youth = 1, bull = isBull(species, seed) }) =>
+  age === 'calf' ? { bull: false, young: youth } : { bull: bull && !!SPECIES[species].males?.share, young: 0 };
+/**
+ * Builds the shape of an animal in slices. All of a kind that look alike share it, so whoever comes later finds it here
+ * @param {string} species
+ * @param {Parameters<typeof createAnimal>[1]} options
+ */
+export function* growShape(species, options) {
+  const { detail = 'high' } = options;
+  const variant = variantOf(species, options);
   const key = [species, detail, variant.bull, variant.young].join();
-  if (!shapes.has(key)) shapes.set(key, buildAnimal(species, SPECIES[species].length, detail, variant));
+  if (!shapes.has(key)) {
+    const shape = yield* growAnimal(species, SPECIES[species].length, detail, variant);
+    if (!shapes.has(key)) shapes.set(key, shape); // or somebody has needed it at once meanwhile
+  }
   return shapes.get(key);
 }
 
@@ -48,8 +62,7 @@ export function createAnimal(species, options = {}) {
   const isCalf = age === 'calf';
   const young = isCalf ? youth : 0;
   const size = scale * (isCalf ? (spec.young ?? 0.4) : usualLength(species, bull) / spec.length);
-  const variant = { bull: bull && !isCalf && !!spec.males?.share, young }; // the tall fin and the tusk come later in life
-  const shape = shapeOf(species, detail, variant);
+  const shape = finish(growShape(species, options));
   const widths = skinWidths(detail, young, skin);
   const paint = paintSkin(species, shape, seed, young, widths.colour);
   const slopes = reliefOf(species, shape, young, widths.relief);

@@ -10,7 +10,7 @@ import { CHART, heightOnBody, onChart, PART } from './parts.js';
  * @param {import('./surface.js').Jaws} jaws
  * @param {import('./detail.js').Detail['tube']} cut
  */
-export function buildTube(build, { mouth, spacing = 1.32 }, skin, jaws, cut) {
+export function* buildTube(build, { mouth, spacing = 1.32 }, skin, jaws, cut) {
   const ring = columnsOf(cut);
   const last = ring.length - 1;
   const stations = Array.from({ length: cut.rings + 1 }, (_, i) => END * pow(i / cut.rings, spacing));
@@ -35,7 +35,7 @@ export function buildTube(build, { mouth, spacing = 1.32 }, skin, jaws, cut) {
     if (i === chin - 1 && (ring[j].below || ring[j + 1].below)) return true;
     return meetsLip(j) && s > mouth.from && s < mouth.corner;
   };
-  const first = build.patch(cut.rings, last, point, false, hole);
+  const first = yield* build.spread(cut.rings, last, point, false, hole);
 
   for (let i = 0; i <= cut.rings; i++) {
     const start = first + i * (last + 1);

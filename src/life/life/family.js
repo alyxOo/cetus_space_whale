@@ -3,9 +3,10 @@
 import { CHILDHOOD } from '../../config.js';
 import { min } from '../../core/math.js';
 import { createRandom } from '../../core/random.js';
+import { inMoments } from '../../core/slices.js';
 import { SPECIES } from '../../data/species.js';
 import { byTier } from '../../render/stage.js';
-import { createAnimal } from '../animal.js';
+import { createAnimal, growShape } from '../animal.js';
 import { createCalf } from '../calf.js';
 import { bodyAt, shareAt, YOUTH, youthAt } from '../calf/growing.js';
 import { TOO_FAST } from '../groups.js';
@@ -177,7 +178,9 @@ export function createFamily({ scene, groups, parent, voices, chance, emit }) {
       if (!childhood) return;
       const { species, seed } = scene.player;
       for (const youth of YOUTH) {
-        createAnimal(species, { seed, detail: byTier('low', 'mid', 'high'), age: 'calf', youth, skin: 64, parent }).dispose();
+        const like = /** @type {const} */ ({ seed, detail: byTier('low', 'mid', 'high'), age: 'calf', youth });
+        yield* inMoments(growShape(species, like));
+        createAnimal(species, { ...like, skin: 64, parent }).dispose();
         yield;
       }
     },

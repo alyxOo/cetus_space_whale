@@ -63,6 +63,7 @@ Object.assign(renderer, {
     return pixels;
   },
 });
+globalThis.requestAnimationFrame ??= (go) => void setImmediate(go);
 const answers = () => new Promise((go) => setImmediate(go));
 
 /** a world with its sharp surface there. hill(x, y): the height of its ground in units, so many units to the right and above its north pole */
