@@ -17,19 +17,30 @@ export function createWhirling(tools, { within, portions, lasts }) {
     if (swarm) return { swarm, place: swarm.center };
     return tools.lastMeal && { swarm: null, place: tools.lastMeal.clone() };
   }
+  const isGone = ({ swarm, born }) => swarm.born !== born || !swarm.left;
+  /** this swarm it is from now on. Null if there is none @returns {boolean} */
+  function goOnWith(helper, swarm) {
+    taken.delete(helper.swarm);
+    Object.assign(helper, { swarm, born: swarm?.born });
+    if (!swarm) return false;
+    taken.add(swarm);
+    if (helper.group.task) helper.group.task.place = swarm.center;
+    return true;
+  }
   return {
     use,
     begin(helper, { swarm, place }) {
-      swarm ??= swarms.helped.bring(place, BEGINS);
-      Object.assign(helper, { swarm, born: swarm?.born, sayIn: 0, isThere: false });
-      if (!swarm) return;
-      taken.add(swarm);
-      life.sendOut(helper.group, { shape: 'vortex', place: swarm.center, wide: swarm.radius * ROOM });
+      Object.assign(helper, { swarm: null, place: place.clone(), sayIn: 0, isThere: false });
+      if (!goOnWith(helper, swarm ?? swarms.helped.bring(place, BEGINS))) return;
+      life.sendOut(helper.group, { shape: 'vortex', place: helper.swarm.center, wide: helper.swarm.radius * ROOM });
       life.say(helper.group, 'call');
     },
     step(dt, helper) {
-      const { swarm, born, group } = helper;
-      if (!swarm || swarm.born !== born || !swarm.left || !group.task) return false;
+      const { group } = helper;
+      if (!helper.swarm || !group.task) return false;
+      if (isGone(helper) && (helper.isThere || !goOnWith(helper, swarms.helped.bring(helper.place, BEGINS)))) return false;
+      const { swarm } = helper;
+      helper.place.copy(swarm.center);
       if (!helper.isThere && group.centre.distanceTo(swarm.center) < swarm.radius * 1.5) {
         helper.isThere = helper.isUsed = true;
         swarms.helped.whirl(swarm, round(swarm.full * portions), lasts);

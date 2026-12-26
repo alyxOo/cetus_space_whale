@@ -9,8 +9,8 @@ export const createHelping = ({ scene, groups, voices, chance }) => ({
   helpers: () => groups.filter((g) => g.mood === 'follow' && !(g.kin && g.until < Infinity)),
   /** they leave your side and work round a place in the world. task: { shape, place, wide }, see groups/tasks.js */
   sendOut: (group, task) => sendOut(group, task, scene),
-  /** and come back to you */
-  callBack: comeBack,
+  /** And come back to you. atOnce: without waiting until you have left the middle of them @param {Group} group @param {boolean} [atOnce] */
+  callBack: (group, atOnce) => comeBack(group, atOnce),
   /** they swim ahead of you and show the way, or no longer @param {Group} group @param {boolean} isAhead */
   lead(group, isAhead) {
     group.leads = isAhead && group.mood === 'follow';

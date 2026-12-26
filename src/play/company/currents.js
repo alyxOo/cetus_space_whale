@@ -2,14 +2,14 @@
 // clearly faster, and your call asks for a push.
 import { damp, max, v3 } from '../../core/math.js';
 
-const OPEN = { from: 1500, to: 900 }; // units of free space around you: from here on it is a journey, and with less than this it is over
+const OPEN = { from: 1200, to: 800 }; // units of free space around you: from here on it is a journey, and with less than this it is over
 const RISES = 1.1; // how quickly the current takes you along, per second
 const RINGS = 0.5; // seconds from one ring of light to the next, whoever sends it
 
 /** @param {import('./tools.js').Tools} tools @param {import('../../data/helps.js').Help} help */
 export function createCurrents({ flight, life, effects, audio, tints }, { stream, push }) {
   const at = v3();
-  const isOut = (room) => flight.room > room && flight.level < 0.4 && !flight.sea;
+  const isOut = (room) => flight.room > room && !flight.sea;
   function pushOn(helper) {
     flight.boost = max(flight.boost, push);
     audio.lift();

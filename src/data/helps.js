@@ -23,14 +23,14 @@
 
 /** @type {Record<string, Help>} */
 export const HELPS = {
-  dolphin: { every: [22, 38], lasts: 15, rests: 18, within: 430, tight: 0.42, bite: 1.5 },
+  dolphin: { every: [22, 38], lasts: 15, rests: 18, within: 430, tight: 0.6, bite: 1.5, grab: 2 },
   orca: { every: [22, 38], lasts: 14, rests: 18, within: 380, reach: 1.5, grab: 2 },
   humpback: { every: null, lasts: 9, rests: 45, chorus: 1.5, alone: 1.5 },
   bluewhale: { every: [34, 60], lasts: 17, rests: 40 },
   spermwhale: { every: [24, 42], lasts: 16, rests: 20, within: 1500 },
   narwhal: { every: [16, 30], lasts: 22, rests: 14, within: 620, force: 2 },
   whaleshark: { every: [24, 40], lasts: 13, rests: 26, within: 240, portions: 0.38 },
-  hammerhead: { every: null, lasts: 12, rests: 30, stream: 0.5, push: 1 },
+  hammerhead: { every: null, lasts: 12, rests: 30, stream: 0.6, push: 1 },
   manta: { every: [18, 32], lasts: 14, rests: 20, within: 480, portions: 0.7 },
 };
 

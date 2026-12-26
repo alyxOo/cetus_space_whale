@@ -19,6 +19,7 @@ import { relax } from './shapes.js';
  * @property {Vector3} comes  the way you come in, seen from their frame
  * @property {number} clear   and how far from it nobody is then, in units
  * @property {boolean} isAway they have left your side. Before that everybody keeps its place, or one of them would swim through you
+ * @property {number} waits   seconds since they were called back while you were still in the middle of them, or null
  * @property {Carrier} carrier  how the frame moves, and the water in it: it takes them there as fast as you would, for on their own they are slower than you
  */
 
@@ -28,6 +29,8 @@ const LEAVES = 2.2; // so many times the way out of your water in a second they 
 const LEVELS = 1.6; // how quickly their ring lies level, per second
 const MAKES_WAY = [0.9, 2.1]; // seconds until you are there: from the second on they begin to make way, at the first the way is free
 const LOST = 700; // units: whoever is so far away from you comes back to you
+const LEFT = { units: 120, speed: 110, carried: 300 }; // or if you are only so far beyond their ring, but dash off so fast. At `carried` you take them along at once
+const LETS_OUT = 5; // seconds for which they wait at most until you have left the middle of them. Or they would swim through you on their way back
 
 const way = new Vector3();
 const up = new Vector3();
@@ -63,24 +66,29 @@ export function sendOut(group, task, scene) {
     forward: forward.clone(),
     speed: speed * group.carried,
   };
-  group.task = { ...task, open: 0, comes: new Vector3(0, 0, 1), clear: 0, isAway: false, carrier };
+  group.task = { ...task, open: 0, comes: new Vector3(0, 0, 1), clear: 0, isAway: false, waits: null, carrier };
   group.carried = 1;
   group.shape = task.shape;
   group.reframe = true;
   group.since = 0; // for some seconds they change places, so that nobody has to swim right across, see whims.js
 }
 /**
- * back to your side
- * @param {Group} group
+ * They come back to your side, as soon as you are out of the middle of them. atOnce: right now. carried: 0..1, how much you take them along already
+ * @param {Group} group @param {boolean} [atOnce] @param {number} [carried]
  */
-export function comeBack(group) {
+export function comeBack(group, atOnce = false, carried = 0) {
   if (!group.task) return;
+  if (!atOnce) {
+    // the swarm that they were at may turn up somewhere else now, and they stay where they are
+    if (group.task.waits === null) Object.assign(group.task, { waits: 0, place: group.centre.clone() });
+    return;
+  }
   const { carrier } = group.task;
   drop(group);
   begin(group, 'follow', Infinity); // which forgets the task, and from now on their places are in your frame again
   // they go on as fast as they were, until the water around you takes them along again
-  group.carried = 0;
-  for (const { velocity } of group.members) velocity.add(carrier.velocity);
+  group.carried = carried;
+  for (const { velocity } of group.members) velocity.addScaledVector(carrier.velocity, 1 - carried);
 }
 
 /** how close you are to swimming in, and where they have to make way */
@@ -111,7 +119,11 @@ function leaveFirst({ task, centre, wide }, { player, carrier }) {
 export function work(group, dt, scene) {
   const { task, centre, velocity, heading, order } = group;
   const { player, planet, world } = scene;
-  if (!group.near || centre.distanceTo(player.position) > LOST) return comeBack(group);
+  const away = way.subVectors(player.position, centre).length();
+  const { speed } = scene.carrier;
+  const isLeft = away > task.wide + LEFT.units && speed > LEFT.speed && scene.carrier.velocity.dot(way) > 0.5 * speed * away;
+  const isOut = task.waits !== null && ((task.waits += dt) > LETS_OUT || !task.isAway || away > task.wide + player.length + group.L);
+  if (!group.near || away > LOST || isLeft || isOut) return comeBack(group, true, min(1, speed / LEFT.carried));
   const { carrier } = task;
   way.subVectors(task.place, centre);
   const left = way.length();

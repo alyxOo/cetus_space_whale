@@ -55,10 +55,12 @@ export function createCalling({ world, phenomena, flight, life, effects, audio, 
         });
     },
     step(dt, helper) {
-      if (helper.place && (helper.answersIn -= dt) <= 0) {
-        answer(helper.place);
-        Object.assign(helper, { place: null, isUsed: true });
-      }
+      if (!helper.place || (helper.answersIn -= dt) > 0) return true;
+      const place = isFound(helper.place) ? use() : helper.place; // you may have found it yourself meanwhile
+      helper.place = null;
+      if (!place) return false;
+      answer(place);
+      helper.isUsed = true;
       return true;
     },
     end(helper) {

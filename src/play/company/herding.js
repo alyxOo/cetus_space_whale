@@ -7,7 +7,7 @@ const WORTH = 0.35; // so much of a swarm has to be left
 const WHISTLES = [1.6, 3.4]; // seconds from one whistle to the next while they are at it
 
 /** @param {import('./tools.js').Tools} tools @param {import('../../data/helps.js').Help} help */
-export function createHerding({ findSwarm, isAtTable, flash, tints, swarms, life, effects, taken }, { within, tight, bite, lasts }) {
+export function createHerding({ findSwarm, isAtTable, flash, tints, swarms, life, effects, taken }, { within, tight, bite, grab, lasts }) {
   return {
     use: () => findSwarm(within, ({ left, full, helped }) => left > full * WORTH && helped.drawnFor <= 0),
     begin(helper, swarm) {
@@ -27,7 +27,7 @@ export function createHerding({ findSwarm, isAtTable, flash, tints, swarms, life
       }
       if (!helper.isThere) return true;
       if (isAtTable(swarm)) {
-        now.bite = bite;
+        Object.assign(now, { bite, grab });
         helper.isUsed = true;
       }
       if ((helper.sayIn -= dt) > 0) return true;

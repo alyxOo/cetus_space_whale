@@ -76,9 +76,9 @@ export function createTools({ world, phenomena, flight, swarms, feeding, life, e
       }
       return best;
     },
-    /** you are eating from this swarm, or about to */
-    isAtTable: ({ center, radius }) =>
-      flight.animal.mouth.distanceTo(center) < radius * 1.4 + FEEDING.reach * flight.animal.spec.view * 1.3,
+    /** You are eating from this swarm, or about to. What is on its way into your mouth counts as well, for you may be far beyond the swarm by then */
+    isAtTable: ({ center, radius, busy }) =>
+      busy > 0 || flight.animal.mouth.distanceTo(center) < radius * 1.4 + FEEDING.reach * flight.animal.spec.view * 1.3,
     /** the place where you have just eaten, or null */
     get lastMeal() {
       return now() - meal.at < MEAL && meal.place.distanceTo(flight.animal.position) < farFor(700) ? meal.place : null;

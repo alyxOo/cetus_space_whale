@@ -192,7 +192,10 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
     /** you are somewhere else or somebody else, or the finale begins. Nothing of it goes on */
     forget() {
       const all = [...helpers.values()];
-      for (const helper of all) if (helper.isOn) stop(helper);
+      for (const helper of all) {
+        if (helper.isOn) stop(helper);
+        life.callBack(helper.group, true);
+      }
       tools.forget(all);
       helpers.clear();
       Object.assign(now, ALONE);
