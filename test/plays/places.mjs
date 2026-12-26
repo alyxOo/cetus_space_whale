@@ -1,7 +1,16 @@
-// Goes to places and takes a picture of each. options: voyage, species, seed, at=id,id,... of worlds and landmarks, far (radii from the middle),
-// side (degrees away from the line to the sun), high (degrees above the plane)
+// Goes to places and takes a picture of each. options: voyage, species, seed, at=id,id,... of worlds and landmarks, far=radii,radii,... from the middle,
+// side (degrees away from the line to the sun), high (degrees above the plane), sing=1 (it sings meanwhile)
 export default async ({ game, run, shot, check, options }) => {
-  const { voyage = 'solar', species = 'humpback', seed = 1, at = 'earth,jupiter,saturn', far = 3.4, side = 50, high = 12 } = options;
+  const {
+    voyage = 'solar',
+    species = 'humpback',
+    seed = 1,
+    at = 'earth,jupiter,saturn',
+    far = '3.4',
+    side = 50,
+    high = 12,
+    sing = 0,
+  } = options;
   await game(
     async ({ voyage, species, seed }) => {
       window.game.logbook.animals[species] = 9;
@@ -13,30 +22,35 @@ export default async ({ game, run, shot, check, options }) => {
   );
   await run(2);
   await shot('start');
-  for (const id of at.split(',')) {
+  const stops = at.split(',').flatMap((id) => far.split(',').map((radii) => ({ id, radii })));
+  for (const { id, radii } of stops) {
     const found = await game(
-      async ({ id, far, side, high }) => {
+      async ({ id, radii, side, high, sing }) => {
         const { player, parts } = window.game;
         const { world, phenomena, flight, view } = parts;
         const place = [...world.bodies, ...phenomena.list].find((one) => one.id === id);
         if (!place) return null;
         const sun = world.sun.position.clone().sub(place.position);
+        if (!sun.lengthSq()) sun.copy(place.position).negate(); // the great sun itself is seen from the middle of the voyage
         const away = sun.lengthSq() ? sun.normalize() : sun.set(1, 0, 0);
         away.applyAxisAngle(player.up.clone().set(0, 1, 0), (side * Math.PI) / 180);
         away.y = Math.sin((high * Math.PI) / 180);
         const spot = away
           .normalize()
-          .multiplyScalar(place.radius * far)
+          .multiplyScalar(place.radius * radii)
           .add(place.position);
         flight.put(spot, place.position);
         view.jump();
-        for (let i = 0; i < 30; i++) window.game.tick(1 / 30);
+        for (let i = 0; i < 30; i++) {
+          if (sing) player.voice = 1;
+          window.game.tick(1 / 30);
+        }
         await world.sharpen?.(player.position);
         return { name: place.name, units: Math.round(place.position.length()), room: Math.round(flight.room) };
       },
-      { id, far: Number(far), side: Number(side), high: Number(high) },
+      { id, radii: Number(radii), side: Number(side), high: Number(high), sing: Number(sing) },
     );
     check(`${id} is in this voyage`, !!found, found ?? 'nobody knows it');
-    if (found) await shot(id);
+    if (found) await shot(far.includes(',') ? `${id}-${radii}` : id);
   }
 };

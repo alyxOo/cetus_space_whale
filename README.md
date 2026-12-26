@@ -6,22 +6,29 @@
 
 You are a whale in an outrun sky. Eat what your kind eats in the sea until you are full of song, sing dark worlds awake, and make friends with the animals that you meet. Whoever swims with you helps you with what it does best, and once one of them trusts you, you can swim as one of its kind.
 
+An AI-assisted project by alyxOo, free for everybody under the [MIT License](LICENSE).
+
 | ![A whale before a web of glowing threads](docs/arc.jpg)                 | ![A whale and her calf before a black cloud with a burning rim](docs/dark.jpg) |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | The Cetus Arc, what is left of a star that exploded                      | The black whale, dust that swallows the light                                  |
 | ![A whale and her calf above rocks on the floor of a sea](docs/reef.jpg) | ![A whale over glowing woods at night](docs/woods.jpg)                         |
 | The sea of Xi Ceti                                                       | Woods on Theta Ceti light up where your song passes                            |
 
+## The story
+
+The stars of Cetus were once a whale. Her song kept the worlds around her awake, and in time with each other, so that worlds as close as these never fell into one another. Then somebody turned her to stone. Now it is quiet, the worlds sleep and drift towards each other, and you are the only one who still knows how her song begins. Every world that you wake gives a part of her back.
+
 ## Three skies
 
-- **Cetus**: 20 worlds at the real places of the stars in the constellation of the Whale, and eight invented moons. Six of the worlds tell the story, the others are there to be found.
-- **Solar system**: the planets and moons where they really are today, most of them painted from photos taken by space probes. Come back in a month, and they have moved on.
-- **Endless sky**: a new sky from a number. The same number always leads to the same sky, so you can share it.
+- **Cetus**: 20 worlds at the real places of the stars in the constellation of the Whale, and eight invented moons. Six of the worlds are the body of the whale and tell her story, the others are there to be found.
+- **Solar system**: the planets and moons where they really are today, most of them painted from photos taken by space probes. Come back in a month, and they have moved on. You follow a song of a humpback that people really sent to the stars in 1977.
+- **Endless sky**: a new sky from a number, whose worlds have never heard a song. The same number always leads to the same sky, so you can share it.
 
 ## What there is to do
 
 - **Worlds that answer.** Dive into their seas and into the clouds of giants, leap out again, rub on sand and snow, break through the ice and swim in the sea below it, let a geyser throw you up. Sing low over the ground, and woods, reefs and crystals light up and ring. A world that still sleeps is frozen hard, and your song opens it.
 - **Nebulae of seven kinds.** Burning pillars, blue silk around young stars, black dust that swallows the light, the web that an exploded star has left, shells of a dying one, an hourglass and a bubble. Each has its own look, its own hum and something true to tell. Black holes, comets, pulsars, auroras and more lie on the way.
+- **A sun to swim into.** The great striped sun behind it all is hollow. Swim in between its slices, sing, and see what still rings in there.
 - **Your calf** grows up beside you when you are a whale or a dolphin. At first it drinks and hardly leaves you, later it plays, learns to eat by itself, and in the end it goes its own way or stays with the family, whatever its kind does. Then another one is born.
 - **Autopilot.** The animal swims by itself. It plans its way, eats in time, wakes worlds, makes friends and does what its kind does in the sea. Meanwhile you can look around and tell it where to go.
 
@@ -68,7 +75,7 @@ A finger or a click catches on to what is close to it: animals, food, gates, lan
 
 ## What is true
 
-The places of the stars, the planets and what the logbook tells about them are real, and the animals eat, sing, hunt, sleep and raise their young as they do in the sea. Distances are much shorter, or a whale would swim for ages, and worlds that nobody has seen are invented. Every source has a link: [animals](research/animals.md), [space](research/space.md).
+The places of the stars, the planets and what the logbook tells about them are real, and the animals eat, sing, hunt, sleep and raise their young as they do in the sea. Distances are much shorter, or a whale would swim for ages, and worlds that nobody has seen are invented. So is the whale among the stars, but what the logbook tells beside her story is true. Every source has a link: [animals](research/animals.md), [space](research/space.md), [the story](research/story.md).
 
 ## Work on it
 
@@ -103,6 +110,8 @@ git commit -m "Describe the change"
 git push
 ```
 
-## Credits
+## Licence and credits
 
-See [CREDITS.md](CREDITS.md). In short: three.js, the typefaces Exo 2 and Mr Dafoe, and maps of planets by the Celestia community, Solar System Scope and NASA. Everything else, animals, voices, music and the worlds of Cetus, is computed by the page itself.
+The game is under the [MIT License](LICENSE): use it, change it, share it, and keep the name in the licence. Three things in it belong to others and have licences of their own, see [CREDITS.md](CREDITS.md): three.js, the typefaces Exo 2 and Mr Dafoe, and the maps of planets by the Celestia community, Solar System Scope and NASA. Everything else, animals, voices, music and the worlds of Cetus, is computed by the page itself.
+
+The code, the words and the research were made with the help of AI.

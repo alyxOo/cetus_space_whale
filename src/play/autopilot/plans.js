@@ -6,7 +6,8 @@ import { feeling, MANNERS } from '../../life/social.js';
 import { isFriend, logbook, state } from '../state.js';
 import { isDone, isWorld, storyOf } from '../story.js';
 
-// what a visit is worth. sun: that of the great sun, when the story is over. again: it has been there already. home: animals live there that do not trust it yet. heard: a blue whale has got an answer from there
+// What a visit is worth. sun: that of the great sun, when the story is over. again: it has been there already. home: animals live there that do not trust it yet.
+// heard: a blue whale has got an answer from there
 const WORTH = { world: 0.5, sight: 0.62, sun: 6, again: 0.07, home: 0.2, heard: 0.15 };
 const PATIENCE = 26; // a detour of this many seconds cuts the worth of a visit to a third
 const ENOUGH = { first: 0.24, more: 0.2 }; // what an aside has to be worth, and how much more after every other one

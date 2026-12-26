@@ -24,7 +24,7 @@ const place = v3();
 /** @typedef {import('../pointing.js').Goal} Goal */
 
 /** Worlds turn, and a place on one of them or in its sea moves along @param {Goal} goal */
-export function moveAlong({ thing, position, own }) {
+function moveAlong({ thing, position, own }) {
   if (own) thing.own.outward(position.copy(own)).add(thing.position);
 }
 /** Where exactly somebody has pointed. A place on a far world turns with it, and one in a cloud of gas stays where it is @param {Goal} goal */

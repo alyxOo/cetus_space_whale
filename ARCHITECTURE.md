@@ -104,7 +104,7 @@ Around the eye it is read back from the sharp map, a few tiles at a time. Where 
 
 - `helm.js` decides who has the stick. Hands and fingers always win, the autopilot steps aside and goes on four seconds later, with the place in mind that you were heading for
 - `input.js` only knows what is pressed. Keys and the left stick steer like an aeroplane: W dives, S climbs, the setting "invert" turns that round. A mouse never steers. Dragging turns the camera, and a click marks a place
-- `pointing.js` finds what is meant by a finger or a click, also a little beside it: animals and food first, then gates, landmarks and worlds. It leads a finger there. A click hands the place to `rules/course.js`, and the autopilot swims there. On a world that is close a place on its ground is meant, or one in its sea (`pointing/depths.js`)
+- `pointing.js` finds what is meant by a finger or a click, also a little beside it: animals and food first, then gates, landmarks and worlds. It leads a finger there. A click hands the place to `rules/course.js`, and the autopilot swims there. On a world that is close a place on its ground is meant, or one in its sea (`pointing/depths.js`). `pin` in a goal is the exact place, the sign stands there and turns with the world. What was picked by its name in the logbook has none, and all of it is meant
 - `ways.js` knows how to get somewhere: round worlds and rocks, along a height, into a swarm, beside an animal
 - `autopilot.js` uses the same stick. Each thing it can do has a file: `journey` on the way, `worlds`, `landmarks` and `meetings` when it is there, `meals`, `escape` and `tricks` in between. `errand.js` holds what it is up to,
   `plans.js` picks what comes next: the story first, anything else has to be worth its detour in seconds. `temper.js` holds the habits of each species
@@ -138,9 +138,17 @@ The pass takes only 14 to 36 steps through a nebula, much longer ones than a thr
 
 Light that is added to the picture leaves no distance there, so a dark nebula would hide a jellyfish right before your eyes. Small lights are made with `LAMP` instead of `GLOW` (`render/material.js`) and say how far away they are when a dark one lies behind them.
 
+## The story
+
+Every word of it stands in `data/texts/story.js`: what is told before each voyage, what a world remembers when it wakes, and the true facts beside that, whose sources are in [research/story.md](research/story.md).
+`play/tale.js` tells the beginning page by page while the game is in the mode `opening`, and has a cue for each page: the whale in the sky swims, turns to stone and goes dark (`world/constellation.js`), somebody sings, the music falls silent. It is told once for each kind of voyage, and again to whoever starts one over. On autopilot the pages turn by themselves.
+What the worlds remember is said in `play/rules/waking.js`, and the logbook keeps all of it as pages (`play/menus/chapters.js`).
+
+The great sun behind Cetus and behind every endless sky is where it goes on afterwards. `world/sun.js` draws it as a hollow ball cut into slices, `world/phenomena/great-sun.js` notices who comes through its wall, and `play/rules/sunlight.js` says what that is good for. `play/flight/limits.js` keeps a road open to it, everywhere else a current turns you round where the sky ends.
+
 ## The rules
 
-`story.js` says which worlds a voyage is about and how much of a song each needs. `rules.js` puts together `voice`, `waking`, `arrivals`, `friendships`, `company`, `childhood`, `course`, `display`, `lessons` and `progress` from its folder.
+`story.js` says which worlds a voyage is about and how much of a song each needs. `rules.js` puts together `voice`, `waking`, `arrivals`, `friendships`, `company`, `childhood`, `course`, `sunlight`, `display`, `lessons` and `progress` from its folder.
 `state.js` holds what is going on, and what outlives the page: the logbook and how old your calves are.
 
 `savefile.js` makes one small JSON file of everything in `core/store.js` and reads it back. Chrome and Edge get one file that is written again and again, other browsers a new download at a good moment, the Android app keeps one file in the downloads, and where nothing works there is a text to copy.
@@ -169,6 +177,7 @@ One screen is open at a time (`menus/screens.js`), and the trail remembers the w
 - **A geyser or a volcano**: an entry in `data/vents.js`
 - **A game of the autopilot with a world**: its moves in `play/autopilot/games/moves.js`, what it needs in `games.js`, and who likes it in `temper.js`
 - **A voyage**: a file of the same shape in `data/voyages/`, a list in `data/phenomena/`, its texts in `data/texts/menus.js`, a piece of music in `audio/music/`
+- **A part of the story**: its words in `data/texts/story.js`. A world that belongs to it (`main` in its voyage) wants something to remember there, and a new ground of the endless skies an answer to its first song
 - **A landmark**: an entry in `data/phenomena/` and a maker for its `kind` in `world/phenomena/`
 - **A nebula**: an entry in `data/phenomena/cetus.js` with `gas`, its kind. `seed` in its `look` makes another one of the same kind
 - **A kind of nebula**: an entry in `data/nebulae.js` with what it is made of, what it is called and what is true about it, and its hum in `audio/sounds/nebulae.js`. Endless skies take it up by themselves. `lab/nebulae.js` shows it from far, close and inside

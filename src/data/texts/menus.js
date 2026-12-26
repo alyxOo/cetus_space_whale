@@ -303,5 +303,6 @@ export const menus = {
       ],
     ],
     changes: 'The maps were scaled, sharpened and lit anew for this game.',
+    own: 'Everybody may use, change and share the game itself, under the MIT licence.',
   },
 };

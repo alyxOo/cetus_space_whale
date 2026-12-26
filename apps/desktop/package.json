@@ -8,6 +8,7 @@
     "url": "git+https://github.com/alyxOo/cetus_space_whale.git"
   },
   "author": "alyxOo <alyxOo@users.noreply.github.com>",
+  "license": "MIT",
   "version": "0.0.0",
   "private": true,
   "type": "module",
