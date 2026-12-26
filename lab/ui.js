@@ -113,10 +113,11 @@ const view = {
   forward: v3(-0.7, 0.1, -0.7).normalize(),
 };
 const target = view.target;
-const company = [
-  { name: texts.hud.calf(0), species: 'humpback' },
-  ...['orca', 'orca', 'orca', 'manta'].map((species) => ({ name: SPECIES[species].name, species })),
-];
+/** so many of a kind, who are at it ('on'), wait for your call ('ready') or rest ('rests') */
+const some = (species, count, state) =>
+  Array.from({ length: count }, () => ({ name: SPECIES[species].name, species, help: { words: texts.helps.words(species), state } }));
+const calf = { name: texts.hud.calf(0), species: 'humpback' };
+const company = [calf, ...some('orca', 3, 'on'), ...some('manta', 1, 'ready')];
 const play = (changes) => {
   Object.assign(view, changes);
   state.mode = 'play';
@@ -158,6 +159,13 @@ const SCENES = {
   },
   known: () => (SCENES.logbook(), document.querySelector('#entries button').click()),
   unknown: () => (SCENES.logbook(), document.querySelector('#entries .unknown').click()),
+  heard() {
+    state.heard.add('mira');
+    state.heard.add('pulsar');
+    SCENES.logbook();
+    document.querySelector('#logbookTabs [data-tab="worlds"]').click();
+    document.querySelector('#entries .heard').click();
+  },
   beasts() {
     SCENES.logbook();
     document.querySelector('#logbookTabs [data-tab="animals"]').click();
@@ -171,6 +179,19 @@ const SCENES = {
   steer: () => (play({ song: 0 }), hud.teach('steer')),
   hungry: () => ((state.species = 'narwhal'), play({ song: 0, songNeeded: 34 }), hud.teach('feed', { way: 'suction', food: 'halibut' })),
   feeding: () => play({ mouth: 'straining', song: 63, companions: company }),
+  helpers: () => (
+    play({
+      mouth: 'open',
+      companions: [
+        ...some('spermwhale', 4, 'on'),
+        ...some('whaleshark', 1, 'ready'),
+        ...some('hammerhead', 12, 'rests'),
+        ...some('dolphin', 7, 'on'),
+      ],
+      target: { ...target, name: texts.helped.food(texts.food.herring), distance: 740, isFound: true },
+    }),
+    hud.teach('help')
+  ),
   full: () => play({ mouth: 'full', song: 34, companions: company.slice(0, 1) }),
   arrival: () => (play({ target: null }), hud.arrive('Kaffaljidhma', 'A world of cracked ice, and something glows in the cracks')),
   talk: () => (
@@ -211,6 +232,8 @@ let last = performance.now();
   last,
   (window.ui = {
     taps: [],
+    /** what this kind does for you, as the display says it */
+    helps: texts.helps.words,
     hud,
     menus,
     input,

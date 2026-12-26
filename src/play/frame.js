@@ -15,10 +15,11 @@ const swimmer = { position: v3(), velocity: v3(), size: 1 }; // what plants and 
 /** trip(): the voyage that is loaded. player(): the animal that you are. taps(): handles what was tapped since the last frame */
 export function createFrame({ trip, player, hud, input, effects, trails, audio, happenings, helm, taps }) {
   function swim(dt) {
-    const { flight, feeding, rules } = trip();
+    const { flight, feeding, rules, company } = trip();
     const stick = helm.step(dt);
-    flight.step(dt, stick);
-    feeding.step(dt, { animal: player(), flight, singing: stick.sing });
+    company.step(dt, rules.news);
+    flight.step(dt, stick, company.now);
+    feeding.step(dt, { animal: player(), flight, singing: stick.sing, help: company.now });
     rules.step(dt, stick.sing);
     happenings.breathe(dt, stick.sing);
     happenings.update(dt);

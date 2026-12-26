@@ -86,8 +86,9 @@ const CHECKS = {
 /** settings that go into no file, because they belong to this device */
 export const STAYS_HERE = ['saveFile', 'volumes', 'quality', 'graphics', 'brightness', 'limit', 'rate']; // what fits one device would not fit another
 
-function checkVoyage(slot, { awake, visited, half, krill, seconds, finished, again }) {
-  const worlds = (ids) => listOf(ids, (id) => worldOf(id)?.slot === slot).slice(0, MOST.worlds);
+function checkVoyage(slot, { awake, visited, half, heard, krill, seconds, finished, again }) {
+  const isHere = (id) => worldOf(id)?.slot === slot;
+  const worlds = (ids) => listOf(ids, isHere).slice(0, MOST.worlds);
   const woken = worlds(awake);
   const isHalf = (share) => typeof share === 'number' && share > 0 && share < 1;
   const others = worlds(partsOf(half).map(([id]) => id)).filter((id) => isHalf(half[id]) && !woken.includes(id));
@@ -95,6 +96,7 @@ function checkVoyage(slot, { awake, visited, half, krill, seconds, finished, aga
     awake: woken,
     visited: worlds(visited),
     half: Object.fromEntries(others.map((id) => [id, half[id]])),
+    heard: listOf(heard, (id) => isHere(id) || SIGHTS.has(id) || ENDLESS_SIGHT.test(id)).slice(0, MOST.worlds),
     krill: amount(krill, MOST.krill) ?? 0,
     seconds: amount(seconds, MOST.seconds) ?? 0,
     finished: finished === true,

@@ -19,8 +19,8 @@ const PLAIN = { size: 8, speed: 50, power: 0.7 };
 
 /** @typedef {ReturnType<typeof createVoice>} Voice */
 
-/** onAwake(world) is called at the moment in which a world has heard enough */
-export function createVoice({ world, flight, feeding, effects, audio, life, hud, onAwake }) {
+/** company: see play/company.js. onAwake(world) is called at the moment in which a world has heard enough */
+export function createVoice({ world, flight, feeding, effects, audio, life, hud, company, onAwake }) {
   let hearing = null; // the sleeping world that hears you
   let sounds = false; // the song really sounds
   let ringIn = 0;
@@ -49,13 +49,17 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
     }
     for (const body of world.bodies) body.hum = damp(body.hum, body === hearing ? 1 : 0, 3, dt);
   }
-  /** the song flows into the world that hears it */
+  /** the song flows into the world that hears it. When others sing along it wakes sooner, and with less of yours */
   function give(dt) {
-    if (!hearing.wake) hearing.wakeFrom.subVectors(flight.animal.position, hearing.position).normalize();
-    const whole = 100 * effortOf(hearing);
+    const whole = (100 * effortOf(hearing)) / company.now.chorus;
     const spent = min(SONG.spend * dt, state.song, (1 - hearing.wake) * whole + 0.01);
     state.song -= spent;
-    hearing.wake = min(1, hearing.wake + spent / whole);
+    hear(spent / whole);
+  }
+  /** it has heard so much more of what it needs, 0..1 */
+  function hear(share) {
+    if (!hearing.wake) hearing.wakeFrom.subVectors(flight.animal.position, hearing.position).normalize();
+    hearing.wake = min(1, hearing.wake + share);
     state.half.set(hearing.id, hearing.wake);
     if (hearing.wake >= 0.999) onAwake(hearing);
   }
@@ -113,6 +117,10 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
         echo();
       }
     },
+    /** others sing to the world that hears you: so many percent of a song, which are none of yours */
+    receive(percent) {
+      if (hearing && !hearing.awake) hear(percent / (100 * effortOf(hearing)));
+    },
     silence() {
       if (sounds) audio.singStop();
       sounds = false;
@@ -135,6 +143,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
         );
       life.hear({ from: position, species, kind: 'call', strength: 1 });
       echo();
+      if (company.ask()) hud.learned('help');
     },
   };
 }

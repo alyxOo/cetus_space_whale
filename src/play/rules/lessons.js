@@ -7,8 +7,8 @@ const LOW = 0.16; // radii above the ground of a world. So close it is worth lea
 const HEARS = 420; // units. A geyser this close hears your song
 const ROLLS = 0.5; // how much it rolls about on the ground, see flight.touch
 
-/** voice: see voice.js */
-export function createLessons({ world, flight, swarms, hud, voice }) {
+/** voice: see voice.js, company: see play/company.js */
+export function createLessons({ world, flight, swarms, hud, voice, company }) {
   /** food that is close, and how you eat it */
   function findFood() {
     const { position, spec } = flight.animal;
@@ -45,6 +45,7 @@ export function createLessons({ world, flight, swarms, hud, voice }) {
     ram: () => !!ground()?.ice && !flight.sea,
     ride: () => !!ground() && hasGeyser() && !flight.sea,
     rub: () => flight.touch.strength > 0.3,
+    help: () => company.isReady,
     call: () => state.seconds > 45,
     roll: () => state.seconds > 70,
     autopilot: () => state.seconds > 110,

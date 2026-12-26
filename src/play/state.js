@@ -19,6 +19,7 @@ export const state = {
   awake: new Set(), // ids of worlds you woke on this voyage
   visited: new Set(), // ids of worlds you have been close to on this voyage
   half: new Map(), // worlds that have heard a part of a song and still sleep, by their ids: how far they are, 0..1
+  heard: new Set(), // ids of worlds and landmarks that have answered a blue whale, before you have been there, see company/calling.js
   seconds: 0, // how long this voyage has lasted
   finished: false, // the finale of this voyage has been seen
   again: 0, // how often this voyage was begun anew
@@ -85,15 +86,17 @@ export const trust = (species) => (isFriend(species) ? 1 : (logbook.animals[spec
 export const friends = () => SPECIES_IDS.filter(isFriend);
 
 /**
- * What is saved of a voyage. awake, visited: ids of worlds. half: how far others are, 0..1. again: how often it was begun anew, which gives up everything
- * from before, also on other devices. The last two are left out when there is nothing to say
- * @typedef {{ awake: string[], visited: string[], krill: number, seconds: number, finished: boolean, half?: Record<string, number>, again?: number }} SavedVoyage
+ * What is saved of a voyage. awake, visited: ids of worlds. half: how far others are, 0..1. heard: ids of places that have answered a blue whale. again: how often
+ * it was begun anew, which gives up everything from before, also on other devices. The last three are left out when there is nothing to say
+ * @typedef {{ awake: string[], visited: string[], krill: number, seconds: number, finished: boolean, half?: Record<string, number>, heard?: string[],
+ *   again?: number }} SavedVoyage
  */
 /** @returns {SavedVoyage} */
-export function recordOf({ awake, visited, krill, seconds, finished, half, again }) {
+export function recordOf({ awake, visited, krill, seconds, finished, half, heard = [], again }) {
   /** @type {SavedVoyage} */
   const record = { awake, visited, krill, seconds, finished };
   if (Object.keys(half).length) record.half = half;
+  if (heard.length) record.heard = heard;
   if (again) record.again = again;
   return record;
 }
@@ -102,22 +105,24 @@ export function recordOf({ awake, visited, krill, seconds, finished, half, again
 export const slotOf = (voyage, seed) => 'voyage-' + voyage + (voyage === 'endless' ? '-' + seed : '');
 const slot = () => slotOf(state.voyage, state.seed);
 export function saveVoyage() {
-  const { awake, visited, half, seconds } = state;
+  const { awake, visited, half, heard, seconds } = state;
   const shares = Object.fromEntries([...half].map(([id, share]) => [id, rounded(share)]));
-  store.set(slot(), recordOf({ ...state, awake: [...awake], visited: [...visited], half: shares, seconds: Math.round(seconds) }));
+  const lists = { awake: [...awake], visited: [...visited], heard: [...heard] };
+  store.set(slot(), recordOf({ ...state, ...lists, half: shares, seconds: Math.round(seconds) }));
   store.set('last', { voyage: state.voyage, seed: state.seed, species: state.species });
   saveCalves();
 }
 function readVoyage() {
   const old = store.get(slot());
   if (!old) return false;
-  const { awake, visited, half = {}, again = 0 } = old;
-  Object.assign(state, { ...old, awake: new Set(awake), visited: new Set(visited), half: new Map(Object.entries(half)), again });
+  const { awake, visited, half = {}, heard = [], again = 0 } = old;
+  const places = { awake: new Set(awake), visited: new Set(visited), half: new Map(Object.entries(half)), heard: new Set(heard) };
+  Object.assign(state, { ...old, ...places, again });
   return true;
 }
 export function loadVoyage(voyage, seed = 1) {
-  const nothing = { song: 0, krill: 0, awake: new Set(), visited: new Set(), half: new Map(), seconds: 0, finished: false, again: 0 };
-  Object.assign(state, { voyage, seed, ...nothing });
+  const nothing = { song: 0, krill: 0, awake: new Set(), visited: new Set(), half: new Map(), heard: new Set() };
+  Object.assign(state, { voyage, seed, ...nothing, seconds: 0, finished: false, again: 0 });
   return readVoyage();
 }
 /** a save file has brought more into the store: the logbook, the calves and the voyage in memory follow */

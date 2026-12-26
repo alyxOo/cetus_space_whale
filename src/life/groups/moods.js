@@ -43,10 +43,15 @@ const EATS_IN_THE_WARMTH = 0.3; // whoever finds its food in the cold eats hardl
 /** @param {Group} group */
 export const moodOf = (group) => MOODS[group.mood];
 /**
+ * true while they are here because of you: they look at you, swim along, or have left your side for a moment to do something for you
+ * @param {Group} group
+ */
+export const isWithYou = (group) => !!moodOf(group).withYou;
+/**
  * true while their places are measured in your frame
  * @param {Group} group
  */
-export const isBound = (group) => !!moodOf(group).withYou;
+export const isBound = (group) => isWithYou(group) && !group.task;
 
 const sum = (numbers) => numbers.reduce((all, n) => all + n, 0);
 /** the same numbers, so large that they make one whole */
@@ -91,6 +96,8 @@ function pickShape({ random, social, members }, mood) {
 export function begin(group, mood, seconds) {
   const { random, social, shape: last } = group;
   const wasBound = isBound(group);
+  group.task = null;
+  group.leads = false;
   group.mood = mood;
   group.since = 0;
   group.lasts = seconds ?? random.span(...(social.spell[mood] ?? SPELL));

@@ -4,7 +4,7 @@ import { texts } from '../../data/texts.js';
 import { at, make, shape } from '../page/elements.js';
 import { farTo, here, isSleeper, roundFar } from '../page/voyage.js';
 import { isFriend, logbook, state } from '../state.js';
-import { trustDots } from './animals.js';
+import { trustDots, whatItDoes } from './animals.js';
 import { drawChart } from './chart.js';
 import { lookFor, whereItLives } from './places.js';
 import { createTabs } from './tabs.js';
@@ -20,6 +20,8 @@ const take = ({ id, name, position, radius, facts, gloss, line, todo }) => ({
   facts: facts ?? [],
   line: gloss ?? line ?? todo ?? '',
 });
+/** a blue whale has got an answer from there, and you have not been there yet */
+const isHeard = (id, isKnown) => !isKnown && state.heard.has(id);
 /** does anybody live there? Nomads only rest at a world on their way, and nobody comes home to that */
 const isHome = (id) => Object.values(here.voyage?.homes ?? {}).includes(id);
 function describeWorld(body) {
@@ -29,11 +31,12 @@ function describeWorld(body) {
   const sleeps = isSleeper(body, here.voyage);
   const status = !isKnown ? '' : !sleeps ? words.seen : isAwake ? words.awake : words.asleep;
   const waits = isKnown && sleeps && !isAwake && isHome(body.id);
-  return { ...take(body), known: isKnown, bright: isKnown && (!sleeps || isAwake), status, waits };
+  return { ...take(body), known: isKnown, heard: isHeard(body.id, isKnown), bright: isKnown && (!sleeps || isAwake), status, waits };
 }
 function describePhenomenon(thing) {
   const isKnown = thing.id in logbook.phenomena;
-  const entry = { ...take(thing), known: isKnown, bright: isKnown, status: isKnown ? texts.logbook.seen : '' };
+  const status = isKnown ? texts.logbook.seen : '';
+  const entry = { ...take(thing), known: isKnown, heard: isHeard(thing.id, isKnown), bright: isKnown, status };
   // shooting stars have no place of their own. While none fall, they wait far away from everything, and nobody should be sent there
   return thing.kind === 'meteors' ? { ...entry, position: null, comes: true } : entry;
 }
@@ -101,6 +104,7 @@ export function createLogbook({ screens, setCourse, resume }) {
     else resume();
   }
 
+  const nameIn = (entry) => (entry.known || entry.heard ? entry.name : '?');
   /** what stands at the end of a line: how things are, or how far it still is */
   const endOf = (entry) => (entry.known ? entry.status : farTo(entry) ? words.far(roundFar(farTo(entry))) : '');
   const makeLine = (entry) =>
@@ -110,19 +114,19 @@ export function createLogbook({ screens, setCourse, resume }) {
       make(
         'button',
         {
-          class: `${entry.known ? '' : 'unknown'} ${entry.bright ? 'bright' : ''}`,
+          class: `${entry.known ? '' : 'unknown'} ${entry.heard ? 'heard' : ''} ${entry.bright ? 'bright' : ''}`,
           'aria-current': entry.id === reading.id || null,
           'data-id': entry.id,
           onclick: () => openEntry(entry),
         },
         make('i'),
-        make('b', {}, entry.known ? entry.name : '?'),
+        make('b', {}, nameIn(entry)),
         make('small', {}, endOf(entry)),
       ),
     );
-  /** what you know comes first, and whatever is close comes first among the rest */
+  /** What you know comes first. Among the rest it is whatever has answered a blue whale, and then what is close */
   function makeList(entries) {
-    const hidden = entries.filter((entry) => !entry.known).sort((a, b) => farTo(a) - farTo(b));
+    const hidden = entries.filter((entry) => !entry.known).sort((a, b) => Number(!!b.heard) - Number(!!a.heard) || farTo(a) - farTo(b));
     const known = entries.filter((entry) => entry.known);
     return [
       make('ul', {}, ...known.map(makeLine)),
@@ -136,11 +140,13 @@ export function createLogbook({ screens, setCourse, resume }) {
     const line = (text) => make('p', { class: 'line' }, text);
     return [
       species && shape(species, { class: known ? 'shape' : 'shape unknown' }),
-      make('h3', {}, known ? entry.name : '?'),
+      make('h3', {}, nameIn(entry)),
+      entry.heard && line(words.heard),
       known && entry.line && line(entry.line),
       entry.waits && line(words.awaken),
       species ? line(whereItLives(species)) : !known && line(entry.comes ? words.comes : lookFor(entry)),
       species && known && line(texts.eats(Object.keys(SPECIES[species].eats))),
+      species && line(whatItDoes(species, state.species)),
       species && !isFriend(species) && trustDots(species),
       known && make('ul', {}, ...entry.facts.map((fact) => make('li', {}, fact))),
       entry.position && setCourse && make('button', { class: 'plate', onclick: () => swimTo(entry.id) }, make('span', {}, words.course)),

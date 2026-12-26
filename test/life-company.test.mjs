@@ -40,6 +40,7 @@ function partnerAmong(me, groups) {
     pointing: { goal: null },
     course: { find: () => null, marked: null },
     voice: { hearing: null, sounds: false },
+    company: { sign: null, chorus: 1, stateOf: () => null },
   });
   display.update(1 / 60);
   return seen[0].talk?.name ?? null;

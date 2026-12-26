@@ -17,21 +17,23 @@ import { createWorldVisit } from './autopilot/worlds.js';
 
 const PATIENCE = 260; // seconds. No goal is worth more, except for a long way there
 const LOW = 26; // units above the ground, for a humpback. Lower than that it pulls up, whatever it is doing
+const NOBODY = { isReady: false, chorus: 1, isWanted: (species) => false, stateOf: (species) => null };
 const STREAM = 0.4; // a current this strong, compared with its own speed, would carry it off from a world if it did not hurry
 
-export function createPilot({ world, swarms, gates, phenomena, life, flight, ways }) {
+/** company: what those who swim with it do for it, see company.js. Without it nobody does anything */
+export function createPilot({ world, swarms, gates, phenomena, life, flight, ways, company = NOBODY }) {
   const taps = []; // call, spin, rollLeft, rollRight: read and emptied by helm.js
-  const plans = createPlans({ world, phenomena, life, flight });
+  const plans = createPlans({ world, phenomena, life, flight, company });
   const meals = createMeals({ swarms, phenomena, flight, ways });
   const errand = createErrand({ world, gates, flight, plans, meals });
   const tricks = createTricks({ flight, taps });
   const games = createGames({ world, flight, ways, taps });
   const escape = createEscape({ flight, plans });
   const journey = createJourney({ world, phenomena, flight, ways, errand, meals });
-  const meetings = createMeetings({ flight, ways, plans, errand, tricks, taps });
+  const meetings = createMeetings({ flight, ways, plans, errand, tricks, taps, company });
   /** what it does when it is there, for each kind of goal. Like the journey they have a step(dt, temper) that gives the stick */
   const visits = {
-    world: createWorldVisit({ world, flight, ways, plans, errand, meals, games }),
+    world: createWorldVisit({ world, flight, ways, plans, errand, meals, games, company }),
     sight: createLandmarkVisit({ phenomena, flight, ways, errand }),
     animal: meetings,
   };

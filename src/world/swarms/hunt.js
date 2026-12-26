@@ -10,6 +10,7 @@ import { DRAWN, EATEN, FREE, HERDED } from './portions.js';
  * Who eats. play/feeding.js writes it, here and in singles/ it is read. Places in his own space are counted from his mouth: left, up, ahead.
  * @typedef {object} Hunter
  * @property {number} size  how large he is, 1 is a humpback. His reach grows with it
+ * @property {number} [longer]  how many times as far he reaches because others have stunned what he eats, see play/company/
  * @property {Vector3} mouth  where it is in the world
  * @property {Vector3} forward
  * @property {Vector3} right
@@ -67,7 +68,7 @@ export function createHunt(portions, dress, habitAt) {
       hunt.inReach = hunt.herded = hunt.drawn = 0;
       caught.length = 0;
       if (!hunter) return;
-      reach = hunter.size * FEEDING.reach;
+      reach = hunter.size * FEEDING.reach * (hunter.longer ?? 1);
       behind = hunter.size * BEHIND;
       isPulling = hunter.open > OPEN;
       mouth.subVectors(hunter.mouth, base);

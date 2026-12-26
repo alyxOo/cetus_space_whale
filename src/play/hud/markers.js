@@ -50,17 +50,21 @@ function createLook(words) {
 const keepInside = (x, half) => clamp(x, half + REACH.edge, innerWidth - half - REACH.edge);
 
 /**
- * The part of the screen in which a marker does not cover the buttons and the song. The buttons for thumbs lie across a phone that is held upright. On any
- * other screen they only take a corner of it, whatever lies to the right of that point and below
+ * The part of the screen in which a marker does not cover the buttons, the song and the names of your company. The buttons for thumbs lie across a phone that is
+ * held upright. On any other screen they only take a corner of it, and the names always take the one at the left: whatever lies below such a point and beyond it.
+ * beyond: 1 to the right of it, -1 to the left
  */
-function findRoom({ pads }, { half }) {
+function findRoom({ pads, company }, { half, high }) {
   const isLow = innerHeight < 500;
   const isAcross = !!pads && innerWidth < 760 && !isLow;
   const bottom = isAcross ? pads.top - 20 : innerHeight - (isLow ? 100 : 128);
-  const corner = pads && !isAcross ? { x: pads.left - half - REACH.edge, y: pads.top - 32 } : null;
-  return { left: 34, right: innerWidth - 34, top: isLow ? 86 : 96, bottom, corner };
+  const corners = [];
+  if (pads && !isAcross) corners.push({ x: pads.left - half - REACH.edge, y: pads.top - 32, beyond: 1 });
+  const off = REACH.arrow + REACH.gap;
+  if (company) corners.push({ x: company.right + off, y: company.top - max(off, high / 2 + REACH.gap), beyond: -1 });
+  return { left: 34, right: innerWidth - 34, top: isLow ? 86 : 96, bottom, corners };
 }
-const isTaken = ({ corner }, x, y) => !!corner && x > corner.x && y > corner.y;
+const isTaken = ({ x, y, beyond }, spot) => (spot.x - x) * beyond > 0 && spot.y > y;
 /** where the line from the middle toward a point leaves the room. behind: then x and y only tell the direction to turn to */
 function slideToEdge(room, target, x, y) {
   const middle = { x: innerWidth / 2, y: (room.top + room.bottom) / 2 };
@@ -69,11 +73,12 @@ function slideToEdge(room, target, x, y) {
   const across = (dx > 0 ? room.right - middle.x : middle.x - room.left) / abs(dx);
   const down = (dy > 0 ? room.bottom - middle.y : middle.y - room.top) / abs(dy);
   let k = min(across, down);
-  const { corner } = room;
-  if (isTaken(room, middle.x + dx * k, middle.y + dy * k))
-    k = max((corner.x - middle.x) / dx, corner.y > middle.y ? (corner.y - middle.y) / dy : 0);
-  const edge = { x: middle.x + dx * k, y: middle.y + dy * k, angle: atan2(dy, dx), side: '' };
-  edge.side = edge.x < room.left + 2 ? 'left' : edge.x > room.right - 2 ? 'right' : dy < 0 ? 'top' : 'bottom';
+  const spotNow = () => ({ x: middle.x + dx * k, y: middle.y + dy * k });
+  const corner = room.corners.find((one) => isTaken(one, spotNow()));
+  if (corner) k = max((corner.x - middle.x) / dx, corner.y > middle.y ? (corner.y - middle.y) / dy : 0);
+  const edge = { ...spotNow(), angle: atan2(dy, dx), side: '' };
+  const isBesideNames = corner?.beyond < 0; // its words have room to the right of it
+  edge.side = isBesideNames || edge.x < room.left + 2 ? 'left' : edge.x > room.right - 2 ? 'right' : dy < 0 ? 'top' : 'bottom';
   if (edge.side === 'top' || edge.side === 'bottom') edge.x = clamp(edge.x, room.left + 80, room.right - 80);
   return edge;
 }
@@ -88,8 +93,8 @@ function boxOfWords({ x, y, side, isPicked }, { half, high }, isOver = false) {
   else if (isOver) top = y - under - high;
   return { left: middle - half, right: middle + half, top, bottom: top + high };
 }
-/** how many pixels an arrow at the edge has to go down or up, so that a lesson, the news or the names of your company do not lie over it */
-function wayAside(spot, size, { lesson, news, company }) {
+/** how many pixels an arrow at the edge has to go down or up, so that a lesson or the news do not lie over it */
+function wayAside(spot, size, { lesson, news }) {
   const { x, y, side } = spot;
   const { arrow, gap } = REACH;
   const words = boxOfWords(spot, size);
@@ -101,8 +106,7 @@ function wayAside(spot, size, { lesson, news, company }) {
   if (above.length) return max(0, ...above.map((box) => box.bottom + arrow + gap - y));
   if (side === 'top' || side === 'right') return 0;
   const reach = max(own.bottom, words.bottom) - y + gap;
-  const below = [news, company].filter((box) => box && !isHigh(box) && isBeside(box));
-  return min(0, ...below.map((box) => box.top - reach - y));
+  return news && !isHigh(news) && isBeside(news) ? min(0, news.top - reach - y) : 0;
 }
 
 /** Inside the picture it stands under the world, outside it slides along the edge with an arrow */
@@ -130,7 +134,8 @@ export function createTarget() {
     const { boxes, size } = look(dt);
     const room = findRoom(boxes, size);
     const [x, y] = toPixels(t);
-    const isInside = !t.behind && x > room.left + 26 && x < room.right - 26 && y > room.top && y < room.bottom - 48 && !isTaken(room, x, y);
+    const isFree = !room.corners.some((corner) => isTaken(corner, { x, y }));
+    const isInside = !t.behind && x > room.left + 26 && x < room.right - 26 && y > room.top && y < room.bottom - 48 && isFree;
     const spot = isInside ? { x, y, angle: 0, side: '', isPicked: t.picked } : slideToEdge(room, t, x, y);
     target.classList.toggle('edge', !isInside);
     if (!isInside) arrow.style.transform = `rotate(${spot.angle}rad)`;
@@ -161,6 +166,7 @@ export function createTarget() {
       if (!t) return void (goal.name = '');
       setName(t.name);
       setClass(target, 'picked', t.picked);
+      setClass(target, 'found', t.isFound);
       tellDistance(dt, t);
       place(dt, t);
     },

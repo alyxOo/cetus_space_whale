@@ -175,6 +175,9 @@
   margin-top: 6px;
   color: var(--mist);
 }
+#animalCard .help {
+  color: var(--ice);
+}
 
 /* ---- logbook ---- */
 #logbook {
@@ -260,6 +263,13 @@
   background: var(--sun);
   box-shadow: none;
 }
+/* it has answered a blue whale, and nobody has been there yet */
+#entries .heard b {
+  color: var(--ice);
+}
+#entries .heard i {
+  box-shadow: inset 0 0 0 3px var(--teal);
+}
 #entry {
   padding-left: 26px; /* room for the light around the name */
   margin-left: -26px;
@@ -329,6 +339,11 @@
   fill: none;
   stroke: var(--mist);
   stroke-width: 1.6;
+}
+.chart .heard {
+  fill: rgb(63 233 255 / 0.25);
+  stroke: var(--teal);
+  stroke-width: 2.4;
 }
 .chart .bright,
 .sky .star {

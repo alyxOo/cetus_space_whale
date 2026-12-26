@@ -26,7 +26,11 @@ const pages = [];
 /** puts tools into the page: from now on the display only moves when a test says so, and boxes can be compared */
 function prepare() {
   const { ui } = window;
-  const company = ['humpback', 'orca', 'dolphin'].map((species) => ({ species, name: `Your ${species}` }));
+  const company = ['humpback', 'orca', 'dolphin'].map((species) => ({
+    species,
+    name: `Your ${species}`,
+    help: { words: ui.helps(species), state: 'on' },
+  }));
   const usual = { song: 46, songNeeded: 60, sleeper: 'Mira', mouth: 'open', singing: false, hearing: null, target: null, talk: null };
   const parts = {
     ...{
@@ -135,6 +139,37 @@ test('a marker keeps off everything else, wherever the way leads', { skip }, () 
   ),
 );
 
+test('no mark lies on the names of those who swim with you, however many they are, neither at the edge nor in the picture', { skip }, () =>
+  onEverySize((page) =>
+    page.evaluate(() => {
+      const flaws = [];
+      const kinds = ['humpback', 'bluewhale', 'whaleshark', 'hammerhead'];
+      const companions = kinds.map((species) => ({
+        species,
+        name: 'Scalloped hammerhead',
+        help: { words: ui.helps(species), state: 'on' },
+      }));
+      const target = { name: 'Kaffaljidhma', distance: 94000, behind: false };
+      const places = [];
+      for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) places.push([(i / 4 - 1) * 0.94, (j / 4 - 1) * 0.89]);
+      for (let angle = 0; angle < 360; angle += 10)
+        places.push([Math.cos((angle * Math.PI) / 180) * 9, Math.sin((angle * Math.PI) / 180) * 9]);
+      const names = document.getElementById('company');
+      for (const picked of [false, true])
+        for (const [x, y] of places) {
+          ui.hud.forget();
+          ui.lay.show({ companions, target: { ...target, x, y, picked } }, 0.6);
+          const box = names.getBoundingClientRect();
+          const spot = new DOMMatrix(document.getElementById('target').style.transform); // the mark itself has no box
+          const isOn = spot.e > box.left - 6 && spot.e < box.right + 6 && spot.f > box.top - 6 && spot.f < box.bottom + 6;
+          if (isOn) flaws.push(`${x.toFixed(2)}, ${y.toFixed(2)} at ${spot.e.toFixed(0)}, ${spot.f.toFixed(0)}`);
+          for (const clash of ui.lay.clashes(['words', 'arrow'], ['company'])) flaws.push(`${x.toFixed(2)}, ${y.toFixed(2)} ${clash}`);
+        }
+      return flaws;
+    }),
+  ),
+);
+
 test('a marker in the picture is readable up to the edges, and whoever listens too', { skip }, () =>
   onEverySize((page) =>
     page.evaluate(() => {
@@ -207,15 +242,16 @@ test('news stand below a lesson, however long it is, and not under it', { skip }
 test('the names of those who swim with you are not cut short', { skip }, () =>
   onEverySize((page) =>
     page.evaluate(() => {
-      const companions = [
-        { species: 'humpback', name: 'Your calf, still small' },
-        { species: 'hammerhead', name: 'Scalloped hammerhead' },
-      ];
-      ui.lay.show({ companions });
-      const names = [...document.querySelectorAll('#company li span')].filter((e) => e.offsetWidth); // the smallest phones only show who it is
-      return names
-        .filter((e) => e.scrollWidth > e.clientWidth + 1)
-        .map((e) => `${e.textContent}: ${e.clientWidth} of ${e.scrollWidth} pixels`);
+      const kinds = ['spermwhale', 'bluewhale', 'hammerhead', 'narwhal', 'dolphin', 'orca', 'humpback', 'whaleshark', 'manta'];
+      const names = kinds.map((species) => ({ species, name: 'Scalloped hammerhead', help: { words: ui.helps(species), state: 'ready' } }));
+      return [names.slice(0, 3), names.slice(3, 6), names.slice(6)].flatMap(cutShort);
+      function cutShort(others) {
+        ui.lay.show({ companions: [{ species: 'humpback', name: 'Your calf, still small' }, ...others] });
+        const lines = [...document.querySelectorAll('#company li span, #company li small')].filter((e) => e.offsetWidth); // the smallest phones only show who it is
+        return lines
+          .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getClientRects().length > 2)
+          .map((e) => `${e.textContent}: ${e.clientWidth} of ${e.scrollWidth} pixels`);
+      }
     }),
   ),
 );

@@ -7,12 +7,13 @@ import { PHENOMENA } from '../data/phenomena.js';
 import { camera, scene as stage } from '../render/stage.js';
 import { createEscorts } from './escorts.js';
 import { gatheringPlace } from './gathering.js';
-import { begin, createScene, isBound, lift, onCalf, updateGroup } from './groups.js';
+import { begin, createScene, isWithYou, lift, onCalf, updateGroup } from './groups.js';
 import { createJellyfish } from './jellyfish.js';
 import { createAnswers } from './life/answers.js';
 import { createClosest } from './life/closest.js';
 import { closestStranger, createEyes } from './life/eyes.js';
 import { createFamily } from './life/family.js';
+import { createHelping } from './life/helping.js';
 import { mingle } from './life/herds.js';
 import { createHosts } from './life/hosts.js';
 import { populate } from './life/population.js';
@@ -130,7 +131,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
       const isNew = scene.player !== animal;
       scene.player = animal;
       for (const g of groups) {
-        if (isBound(g)) begin(g, 'travel');
+        if (isWithYou(g)) begin(g, 'travel');
         // friends of the old you have to get to know the new one
         if (isNew) Object.assign(g, { friend: false, exchanges: 0 });
       }
@@ -149,6 +150,7 @@ export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.
     nearest: (position, range, counts) => closestStranger(groups, position, range, counts),
     /** the animals that travel with you at the moment */
     with: () => groups.flatMap((g) => (g.mood === 'follow' ? g.members.map((m) => m.body) : [])),
+    ...createHelping({ scene, groups, voices, chance }),
     /** answer { animal, group, exchange }, join { group }, leave { group }, meet { species, animal }, befriend { species, group }, calf { what } */
     on(event, handler) {
       (handlers[event] ??= []).push(handler);

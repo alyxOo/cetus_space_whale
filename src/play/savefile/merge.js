@@ -50,6 +50,7 @@ function mergeVoyages(a, b, isPicked) {
     awake,
     visited: union(a.visited, b.visited),
     half: mergeHalves(a.half, b.half, awake),
+    heard: union(a.heard, b.heard),
     again: there < here ? here + 1 : here,
   });
 }

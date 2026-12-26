@@ -14,15 +14,17 @@
 //   room.js       who gives way when there are too many of them
 //   menu.js       which kinds there are
 //   habits.js     how each kind lives
+//   helped.js     what animals that swim with you do to a swarm
 import { FEEDING } from '../config.js';
 import { ceil, floor, min, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { byTier } from '../render/stage.js';
 import { createSides } from './sides.js';
+import { createHelped, untouched } from './swarms/helped.js';
 import { createHunt } from './swarms/hunt.js';
 import { createLights } from './swarms/lights.js';
 import { createMenu } from './swarms/menu.js';
-import { driftHome, swimRounds, turnSchool } from './swarms/motion.js';
+import { moveOn } from './swarms/motion.js';
 import { findPlace } from './swarms/places.js';
 import { createPortions, DRAWN, EATEN, FREE, HERDED } from './swarms/portions.js';
 import { createRoom } from './swarms/room.js';
@@ -63,7 +65,16 @@ const createSwarm = (id, full) => ({
   grown: 0, // 0..1, a new one appears slowly
   clad: 0, // portions that are seen as animals
   busy: 0, // portions in a ball or on their way into a mouth
+  helped: untouched(), // what others have done to it, see swarms/helped.js
 });
+
+/** It turns up somewhere, and nobody has touched it there. size: of the hunter */
+function turnUp(swarm, food, size) {
+  swarm.born++;
+  swarm.food = food;
+  swarm.radius = chance.span(...RADIUS) * swarmSize(size);
+  swarm.helped = untouched();
+}
 
 /** world: see world.js. parent: what the lights and the animals are added to. Before the first update() somebody has to be hungry, see setPrey() */
 export function createSwarms(world, parent) {
@@ -77,6 +88,8 @@ export function createSwarms(world, parent) {
   const hunt = createHunt(portions, dress, (i) => swarmOf(i).food.habit);
   let hunterSize = 1;
   const menu = createMenu(portions, parent);
+  const become = (swarm) => turnUp(swarm, menu.pick(), hunterSize);
+  const helped = createHelped(portions, { swarms, perSwarm, goOut, become });
   const sides = createSides(world);
 
   /* ---------- coming and going ---------- */
@@ -86,9 +99,7 @@ export function createSwarms(world, parent) {
     const found = findPlace(swarm.center, world, eye, forward, sides.isDown);
     if (!found) return;
     place = found;
-    swarm.born++;
-    swarm.food = menu.pick();
-    swarm.radius = chance.span(...RADIUS) * swarmSize(hunterSize);
+    become(swarm);
     // no two swarms in the same place
     const isTaken = swarms.some((o) => o !== swarm && o.left && o.center.distanceTo(swarm.center) < o.radius + swarm.radius);
     if (isTaken) return;
@@ -143,9 +154,7 @@ export function createSwarms(world, parent) {
     const isAway = !isTouched && off > habit.range * AWAY;
     const every = off < habit.range || isTouched ? 1 : LAZY;
     swarm.grown = min(1, swarm.grown + dt * GROWS);
-    turnSchool(swarm, habit, dt);
-    driftHome(portions, swarm, dt);
-    if ((frame + swarm.id) % every === 0) swimRounds(portions, swarm, habit, dt * every, clock);
+    moveOn(portions, swarm, habit, helped.wearOff(swarm, dt), { every, frame, clock });
     for (let i = swarm.first; i < swarm.end; i++) {
       if (mood[i] === EATEN) {
         lights.putOut(i);
@@ -173,6 +182,8 @@ export function createSwarms(world, parent) {
     easiest,
     /** the single animals of a kind that the hunter eats */
     singlesOf: menu.singlesOf,
+    /** what others do to a swarm for you: draw, stun, whirl and bring, see swarms/helped.js */
+    helped,
     /** how much food is right before the mouth, in portions */
     get inReach() {
       return hunt.inReach;

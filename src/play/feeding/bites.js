@@ -21,8 +21,9 @@ export function createBites({ swarms, hunter, mouth, audio }) {
   let clickIn = 0;
 
   /** open and shut, again and again, as long as something is there */
-  function bite(dt, animal) {
-    const { pause, hold, wide, count, sound } = BITES[animal.spec.feeding];
+  function bite(dt, animal, more) {
+    const { pause, hold, wide, count: usual, sound } = BITES[animal.spec.feeding];
+    const count = usual * more;
     biteIn -= dt;
     if (biteIn <= 0 && swarms.inReach > 0) {
       biteIn = pause * chance.span(0.85, 1.3) + hold;
@@ -57,8 +58,9 @@ export function createBites({ swarms, hunter, mouth, audio }) {
   }
 
   return {
-    step(dt, { animal, singing }) {
-      bite(dt, animal);
+    /** grab: how many times as many it gets at once, because others have stunned them */
+    step(dt, { animal, singing, grab = 1 }) {
+      bite(dt, animal, grab);
       if (animal.spec.voice === 'nose' && !singing) click(dt, animal);
     },
   };

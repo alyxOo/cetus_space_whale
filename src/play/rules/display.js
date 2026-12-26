@@ -11,11 +11,11 @@ const TALKS = 420; // units: from this close an animal is shown as somebody to t
 const BELOW = 0.45; // radii above the ground: from here on nobody needs a sign to that world
 const COUNT = 20; // frames until it counts again who swims with you
 
-/** course, voice: see course.js and voice.js */
-export function createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice }) {
+/** course, voice: see course.js and voice.js. company: see play/company.js */
+export function createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice, company }) {
   const top = v3();
   const projected = v3();
-  let company = [];
+  let list = []; // who swims with you
   let countIn = 0;
 
   /** where a place stands in the picture: x and y from -1 to 1, or behind you, then they only tell the direction */
@@ -38,9 +38,18 @@ export function createDisplay({ world, flight, feeding, life, hud, view, pointin
     if (behind || abs(x) > 0.95 || abs(y) > 0.9) return null;
     return { name: nameOf(other.species), trust: trust(other.species), x, y };
   }
-  /** The sign in the picture: what your finger has picked or your mouse has marked, or else where to go next. The film only shows a mark */
+  /** what somebody who swims with you has found, as long as it is news */
+  function showFound({ name, position, radius }) {
+    const distance = max(0, position.distanceTo(flight.animal.position) - radius);
+    return { name: name(), distance, isFound: true, ...onScreen(position) };
+  }
+  /**
+   * The sign in the picture: what your finger has picked or your mouse has marked, what others have just found for you, or else where to go next. The film only shows
+   * the first two
+   */
   function signpost(next) {
     const picked = pointing.goal ?? course.marked;
+    if (!picked && company.sign) return showFound(company.sign);
     const target = picked ?? (state.alone ? null : next);
     if (!target) return null;
     const { position, radius, name } = target;
@@ -49,15 +58,17 @@ export function createDisplay({ world, flight, feeding, life, hud, view, pointin
     if (!picked && distance < radius * BELOW) return null;
     return { name, distance, picked: !!picked, ...onScreen(top.copy(position).addScaledVector(camera.up, radius * 1.08)) };
   }
+  /** what they do for you, and whether they are at it: 'on', 'ready' or 'rests' */
+  const helpOf = (species) => ({ words: texts.helps.words(species), state: company.stateOf(species) ?? 'rests' });
   function companions() {
-    if (countIn-- > 0) return company;
+    if (countIn-- > 0) return list;
     countIn = COUNT;
-    company = life
+    list = life
       .with()
       .filter((animal) => animal !== life.calf)
-      .map(({ species }) => ({ name: nameOf(species), species }));
-    if (life.calf) company.unshift({ name: texts.hud.calf(life.childhood.age), species: life.calf.species });
-    return company;
+      .map(({ species }) => ({ name: nameOf(species), species, help: helpOf(species) }));
+    if (life.calf) list.unshift({ name: texts.hud.calf(life.childhood.age), species: life.calf.species });
+    return list;
   }
 
   return {
@@ -67,7 +78,7 @@ export function createDisplay({ world, flight, feeding, life, hud, view, pointin
       const asleep = hearing ?? target?.thing ?? target; // of a mark only the world itself knows how much it needs
       hud.update(dt, {
         song: state.song,
-        songNeeded: asleep ? songFor(asleep) : 0,
+        songNeeded: asleep ? songFor(asleep) / company.chorus : 0,
         sleeper: asleep?.name,
         mouth: feeding.mouth,
         singing: sounds,

@@ -11,7 +11,7 @@ const RIM = 9; // whatever lies farther out than the picture reaches stands this
 const REACH = 15; // pixels around a mark that belong to it, so that a finger can hit it
 
 const isPlaced = (entry) => entry.position;
-const brightness = (entry) => (entry.bright ? 'bright' : entry.known ? 'known' : 'unknown');
+const brightness = (entry) => (entry.bright ? 'bright' : entry.known ? 'known' : entry.heard ? 'heard' : 'unknown');
 
 /** width in real pixels, so that the marks stay as large on a phone as on a desk. pick(entry) hears which mark was clicked */
 export function drawChart({ width, worlds, phenomena, open, pick }) {
@@ -42,7 +42,7 @@ export function drawChart({ width, worlds, phenomena, open, pick }) {
   for (const w of bodies) svg.append(star(place(w.position), (3.4 + (5 * (w.radius ?? 0)) / largest).toFixed(1), brightness(w)));
   for (const t of things) {
     const [x, y] = place(t.position);
-    svg.append(make('path', { d: `M${x} ${y - 5}L${x + 5} ${y}L${x} ${y + 5}L${x - 5} ${y}Z`, class: t.known ? 'bright' : 'unknown' }));
+    svg.append(make('path', { d: `M${x} ${y - 5}L${x + 5} ${y}L${x} ${y + 5}L${x - 5} ${y}Z`, class: brightness(t) }));
   }
   if (open?.position) svg.append(star(place(open.position), 13, 'picked'));
   if (here.position) {
@@ -52,7 +52,7 @@ export function drawChart({ width, worlds, phenomena, open, pick }) {
   }
   for (const entry of [...bodies, ...things]) {
     const spot = star(place(entry.position), REACH, 'spot');
-    if (entry.known) spot.append(make('title', {}, entry.name));
+    if (entry.known || entry.heard) spot.append(make('title', {}, entry.name));
     spot.addEventListener('click', () => pick(entry));
     svg.append(spot);
   }

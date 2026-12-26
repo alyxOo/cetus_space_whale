@@ -3,6 +3,7 @@
 import { Euler, Quaternion } from 'three';
 import { EDGE, FLIGHT } from '../config.js';
 import { abs, atan2, clamp, damp, exp, max, min, PI, round, smoothstep, TAU, UP, v3 } from '../core/math.js';
+import { ALONE } from '../data/helps.js';
 import { createContact } from './flight/contact.js';
 import { facing } from './flight/facing.js';
 import { createPassages } from './flight/passages.js';
@@ -134,12 +135,13 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
       if (l < 1e-4 && b.z < 0) return { x: 1, y: 0 }; // right behind it: any way round will do
       return l > 1 ? { x: x / l, y: y / l } : { x, y };
     },
-    /** @param {number} dt @param {Stick} stick */
-    step(dt, stick) {
+    /** help: what others do for it, see company.js. stream: how much faster a current takes it through open space
+     * @param {number} dt @param {Stick} stick @param {{ stream: number }} [help] */
+    step(dt, stick, help = ALONE) {
       before.copy(flight.animal.position);
       flight.look();
       const { x, y } = turnBack(dt) ?? stick;
-      speedUp(dt, stick);
+      speedUp(dt, stick, help.stream);
       turnNose(dt, x, y, stick.fast);
       swimOn(dt);
       contact.step(dt, flight, stick);
@@ -165,10 +167,11 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
     warnIn = WARN;
     return flight.toward(a.copy(p).multiplyScalar(-1).normalize());
   }
-  /** @param {number} dt @param {Stick} stick */
-  function speedUp(dt, stick) {
+  /** @param {number} dt @param {Stick} stick @param {number} stream */
+  function speedUp(dt, stick, stream) {
     const { fast, rest, pace } = stick;
-    const { brisk, room } = flight;
+    const { brisk } = flight;
+    const room = flight.room * (1 + stream);
     const { speed: talent } = flight.animal.spec.swim;
     const slow = (FLIGHT.slow * brisk + FLIGHT.openSlow * room) * talent;
     const full = (FLIGHT.fast * brisk + FLIGHT.openFast * room) * talent;

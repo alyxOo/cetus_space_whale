@@ -21,6 +21,12 @@ export function howToWin(species, you) {
   return tell(logbook.animals[species] ?? 0, EXCHANGES_FOR_FRIENDSHIP);
 }
 
+/** what this kind does for you while it swims with you, or that it never does with the animal that you are */
+export function whatItDoes(species, you) {
+  const { helps, shuns } = texts.animals;
+  return MANNERS[feeling(species, you)].joins ? helps(species) : shuns(species, SPECIES[you].name);
+}
+
 /** isPlaying(): the menu was opened from a pause, so the animal changes right where it is */
 export function createAnimals({ choice, screens, swimAs, isPlaying }) {
   const words = texts.animals;
@@ -37,6 +43,7 @@ export function createAnimals({ choice, screens, swimAs, isPlaying }) {
       make('h3', {}, nameOf(species)),
       friend ? make('b', { class: isYou(species) ? 'you' : null }, isYou(species) ? words.you : words.choose) : trustDots(species),
       make('p', {}, line),
+      make('p', { class: 'help' }, whatItDoes(species, you())),
     );
   }
   /** The first press makes you this animal, and you see it beside the panel. One more on the same leads back. The others tell how to win their trust */

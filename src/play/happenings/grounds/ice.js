@@ -67,7 +67,7 @@ export function createIceWork({ trip, player, effects, audio }) {
       const { brisk } = trip().flight;
       const at = v3().subVectors(touch.place, body.position);
       const isBelow = away.dot(at) < 0;
-      const force = hit / (BREAKS * brisk);
+      const force = (hit * (trip().company?.now.force ?? 1)) / (BREAKS * brisk); // narwhals know where it is thin
       const thick = max(0, body.exactGround(touch.place) - body.roof);
       const wide = max(HOLE.lengths * length, HOLE.shell * thick);
       const does = body.ice?.ram(at, force, wide, isBelow ? hit * 0.5 : -hit * 0.4) ?? 'holds';

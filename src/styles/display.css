@@ -240,6 +240,16 @@
 #target.picked p {
   top: 22px;
 }
+/* what those who swim with you have found */
+#target.found::before {
+  background: var(--teal);
+}
+#target.found b {
+  color: var(--teal);
+}
+#target.found .arrow {
+  fill: var(--teal);
+}
 @keyframes catch {
   from {
     opacity: 0;
@@ -365,6 +375,33 @@
   height: 18px;
   fill: var(--teal);
   filter: drop-shadow(0 0 3px var(--night));
+  transition: fill 0.4s;
+}
+#company li span {
+  line-height: 1.2;
+}
+/* what they do for you: it waits for your call, it rests, or it lights up while they are at it */
+#company small {
+  display: block;
+  font-size: 14px;
+  color: var(--teal);
+}
+#company [data-help='rests'] small {
+  color: var(--mist);
+  opacity: 0.75;
+}
+#company [data-help='on'] small {
+  color: var(--sun);
+}
+#company [data-help='on'] svg {
+  fill: var(--sun);
+  filter: drop-shadow(0 0 3px var(--night)) drop-shadow(0 0 7px var(--sun));
+  animation: at-it 1.6s ease-in-out infinite alternate;
+}
+@keyframes at-it {
+  to {
+    transform: scale(1.12);
+  }
 }
 
 /* the song, with the head that fills it */
@@ -703,8 +740,9 @@
     width: 30px;
     height: 15px;
   }
-  #company li span {
-    line-height: 1.2; /* a long name takes two lines beside the buttons for thumbs */
+  #company small {
+    font-size: 13.5px;
+    line-height: 1.15;
   }
   #arrival {
     top: 21%;
@@ -757,8 +795,9 @@
   }
   #songValue,
   #company p,
-  #company li span {
-    display: none;
+  #company li b,
+  #company small {
+    display: none; /* the shape still lights up */
   }
 }
 @media (max-height: 500px) {
@@ -796,5 +835,22 @@
   }
   #company p {
     display: none;
+  }
+}
+/* a small phone on its side has no room for both: what they do for you stands in for their name as long as they are at it */
+@media (max-height: 500px) and (max-width: 760px) {
+  #company small,
+  #company [data-help='on'] b {
+    display: none;
+  }
+  #company [data-help='on'] small {
+    display: inline;
+  }
+}
+/* wide, but low: it stands beside their names */
+@media (max-height: 500px) and (min-width: 761px) {
+  #company small {
+    display: inline;
+    margin-left: 5px;
   }
 }

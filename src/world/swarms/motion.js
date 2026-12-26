@@ -10,12 +10,12 @@ const RISE = { rate: 0.37, share: 0.09, speed: 0.0333 }; // up and down, in radi
 const HOMEWARD = 0.45; // how fast a portion drifts back to its round, as a rate per second
 
 /** a school turns round the middle of its swarm */
-export function turnSchool(swarm, { tour, speed }, dt) {
+function turnSchool(swarm, { tour, speed }, dt) {
   if (tour) swarm.turn += (swarm.spin * speed * ALONG * dt) / (tour * swarm.radius);
 }
 
 /** nothing jumps: what has been pulled away from its round drifts back */
-export function driftHome({ pulled: { x, y, z } }, { first, end }, dt) {
+function driftHome({ pulled: { x, y, z } }, { first, end }, dt) {
   const left = exp(-dt * HOMEWARD);
   for (let i = first; i < end; i++) {
     x[i] *= left;
@@ -32,10 +32,10 @@ export function driftHome({ pulled: { x, y, z } }, { first, end }, dt) {
  * @param {number} dt
  * @param {number} clock  seconds since the beginning
  */
-export function swimRounds(portions, swarm, { tour, speed }, dt, clock) {
+function swimRounds(portions, swarm, { tour, speed }, dt, clock) {
   const { base, home, mood, pulled, orbit, phase } = portions;
   const { x, y, z, vx, vy, vz } = home;
-  const { center, radius, spin, first, end } = swarm;
+  const { center, radius, spin, first, end, helped } = swarm;
   const middleX = center.x - base.x;
   const middleY = center.y - base.y;
   const middleZ = center.z - base.z;
@@ -48,7 +48,7 @@ export function swimRounds(portions, swarm, { tour, speed }, dt, clock) {
   const schoolVz = cos(swarm.turn) * along;
   // the rounds of the portions in it
   const reach = radius * (1 - tour);
-  const pace = tour ? PACE.together : PACE.alone;
+  const pace = (tour ? PACE.together : PACE.alone) * (1 + (helped?.spins ?? 0));
   const sway = clock * SWAY.rate;
   const rise = clock * RISE.rate;
   for (let i = first; i < end; i++) {
@@ -66,4 +66,20 @@ export function swimRounds(portions, swarm, { tour, speed }, dt, clock) {
     vy[i] = radius * RISE.speed * cos(rise + p * 2);
     vz[i] = c * rho * turn + schoolVz;
   }
+}
+
+/**
+ * One step of a swarm that nobody disturbs. every: its portions only move in every so many frames, because nobody can see them. frame, clock: the number of this
+ * one, and the seconds since the beginning
+ * @param {import('./portions.js').Portions} portions
+ * @param {import('../swarms.js').Swarm} swarm
+ * @param {import('./habits.js').Habit} habit
+ * @param {number} dt  0 while it is stunned
+ * @param {{ every: number, frame: number, clock: number }} when
+ */
+export function moveOn(portions, swarm, habit, dt, { every, frame, clock }) {
+  if (!dt) return;
+  turnSchool(swarm, habit, dt);
+  driftHome(portions, swarm, dt);
+  if ((frame + swarm.id) % every === 0) swimRounds(portions, swarm, habit, dt * every, clock);
 }
