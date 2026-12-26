@@ -29,17 +29,17 @@ You are a whale in an outrun sky. Eat what your kind eats in the sea until you a
 
 Each has its own body, skin, voice and habits, and no two of them wear the same pattern. Call one and wait for its answer. After a few answers it swims with you for a while, and then it helps you by itself or when you call.
 
-| Animal               | Eats                       | At your side it                                                                        |
-| -------------------- | -------------------------- | -------------------------------------------------------------------------------------- |
-| Humpback whale       | krill, herring             | sings along, so worlds wake sooner with less of your song                              |
-| Blue whale           | krill                      | calls far out, and places that you have not found yet answer                           |
-| Sperm whale          | squid                      | clicks and shows you the best food, geysers and the deep                               |
-| Orca                 | salmon, herring            | strikes your food with its tail, and it cannot flee any more. Only orcas get this help |
-| Bottlenose dolphin   | sardines, squid            | drives your food together, and every bite brings more                                  |
-| Narwhal              | Arctic cod, halibut, squid | finds holes in the ice for you, and it breaks more easily                              |
-| Whale shark          | plankton, krill            | draws small life around it, and some of that is food for you                           |
-| Scalloped hammerhead | sardines, squid            | knows the currents and takes you faster through open space                             |
-| Reef manta ray       | plankton                   | circles, and what you have left of a swarm comes together again                        |
+| Animal               | Eats                       | At your side it                                                                              | True to the sea                                                       |
+| -------------------- | -------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Humpback whale       | krill, herring             | sings along, so worlds wake sooner with less of your song                                    | many of them sing at once in winter, and songs spread from sea to sea |
+| Blue whale           | krill                      | calls far out, and places that you have not found yet answer                                 | its calls can be heard 200 km away                                    |
+| Sperm whale          | squid                      | clicks and shows you the best food, geysers and the deep                                     | finds squid by its echo in the dark                                   |
+| Orca                 | salmon, herring            | strikes your food with its tail, and it cannot flee any more. It only swims with other orcas | stuns herring with blows of its tail                                  |
+| Bottlenose dolphin   | sardines, squid            | drives your food together, and every bite brings more                                        | drives fish into a ball or against a wall of others                   |
+| Narwhal              | Arctic cod, halibut, squid | finds holes in the ice for you, and it breaks more easily                                    | lives all winter where hardly any water is open                       |
+| Whale shark          | plankton, krill            | draws small life around it, and some of that is food for you                                 | is surrounded by thousands of small fish                              |
+| Scalloped hammerhead | sardines, squid            | knows the currents and takes you faster through open space                                   | finds its way along the magnetic field of the Earth                   |
+| Reef manta ray       | plankton                   | circles, and what you have left of a swarm comes together again                              | circles in a chain, and the water in it gathers plankton              |
 
 ## Controls
 
