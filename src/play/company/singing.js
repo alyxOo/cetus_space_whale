@@ -3,7 +3,8 @@
 import { v3 } from '../../core/math.js';
 
 const RINGS = 0.5; // seconds from one ring to the next, whoever sends it
-const RING = { grows: 30, seconds: 2.8, speed: 230, power: 1.6 }; // how large one gets for a humpback, how long you see it, units a second that it is faster than you, and its light
+/** how large one gets for a humpback, how long you see it, units a second that it is faster than you, and its light */
+const RING = { grows: 30, seconds: 2.8, speed: 230, power: 1.6 };
 const PHRASE = 6.5; // seconds from one voice to the next
 
 /** @param {import('./tools.js').Tools} tools @param {import('../../data/helps.js').Help} help */

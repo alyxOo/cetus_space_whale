@@ -9,6 +9,8 @@ export function createRandom(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   next.span = (a, b) => a + (b - a) * next();
+  /** begins anew, as if it had been made with that seed */
+  next.restart = (from) => (seed = from);
   next.pick = (list) => list[Math.floor(next() * list.length)];
   /** a random point inside the unit ball */
   next.ball = (out = v3()) => {

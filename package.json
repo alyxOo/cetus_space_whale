@@ -1,6 +1,6 @@
 {
   "name": "cetus_space_whale",
-  "version": "2.5.2",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "description": "Swim through space as a whale, wake worlds with your song and travel with the animals of the sea",
@@ -8,7 +8,7 @@
     "build": "node build.mjs",
     "build:apps": "node build.mjs --apps",
     "start": "node build.mjs && node serve.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --import ./test/luck.mjs --test test/*.test.mjs",
     "check": "eslint . && prettier --check . && tsc -p jsconfig.json",
     "format": "prettier --write ."
   },
