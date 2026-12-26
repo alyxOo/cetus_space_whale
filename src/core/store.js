@@ -81,8 +81,27 @@ const usual = {
 const chosen = { ...store.get('prefs') };
 /** what the player can change in the pause menu */
 export const prefs = { ...usual, ...chosen };
-/** Only what was really chosen is kept. A setting that nobody touched may still come from a save file */
+let known = { ...prefs }; // when they were read or saved last. What is something else by now was changed here
+/**
+ * Only what was really chosen is kept. A setting that nobody touched may still come from a save file. The game may be open in another tab as well, so whatever was
+ * chosen there meanwhile stays, unless it was changed here just now
+ */
 export function savePrefs() {
-  for (const key of Object.keys(prefs)) if (key in chosen || prefs[key] !== usual[key]) chosen[key] = prefs[key];
+  Object.assign(chosen, store.get('prefs'));
+  for (const key of Object.keys(prefs)) if (prefs[key] !== known[key]) chosen[key] = prefs[key];
+  known = { ...prefs };
   store.set('prefs', chosen);
 }
+
+const followers = [];
+/** What somebody sets in another tab holds here at once. handler(keys) hears which settings have changed */
+export const onPrefs = (handler) => followers.push(handler);
+const ALONE = 'saveFile'; // each tab has a file of its own, and one without any would hand over a new download at every pause
+store.watchOthers((name) => {
+  if (name !== 'prefs') return;
+  const there = { ...usual, ...store.get('prefs') };
+  const isOther = (key) => key !== ALONE && JSON.stringify(there[key]) !== JSON.stringify(prefs[key]);
+  const keys = Object.keys(usual).filter(isOther);
+  for (const key of keys) known[key] = prefs[key] = there[key];
+  if (keys.length) for (const follow of followers) follow(keys);
+});

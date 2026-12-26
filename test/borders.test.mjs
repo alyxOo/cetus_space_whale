@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { Vector3 } from 'three';
 import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
-import { drawNext, events, game, hands, menus, pictures, placeOf, putOver, run } from './whole.mjs';
+import { drawNext, events, game, hands, inOtherTab, menus, pictures, placeOf, putOver, run, saved, sound } from './whole.mjs';
 
 const { state, logbook } = game;
 for (const species of SPECIES_IDS) logbook.animals[species] = 9; // nobody comes by with whom the autopilot would rather talk
@@ -132,4 +132,32 @@ test('who leaves while it rolls about on a ground does not go on shining on the 
   game.leave();
   run(1);
   assert.equal(uGlow.value, 1);
+});
+
+test('what is set in another tab holds here at once, and the voyage goes on as if nothing had happened', async () => {
+  const { prefs } = await import('../src/core/store.js');
+  await game.start({ voyage: 'cetus', fresh: true });
+  run(3);
+  state.song = 40;
+  game.pause(true);
+  events.length = 0;
+  const { drawn } = pictures;
+  const before = saved('prefs') ?? {};
+  const volumes = { all: 1, music: 0.4, animals: 1, sounds: 1 };
+  inOtherTab('prefs', { ...before, sound: false, volumes, brightness: 1.2 });
+  assert.ok(sound.isMuted && !prefs.sound);
+  assert.deepEqual(prefs.volumes, volumes);
+  assert.ok(events.some(([what, part]) => what === 'follow' && part === 'music'));
+  assert.equal(pictures.drawn, drawn + 1, 'the picture is as bright as it was set there');
+  assert.ok(state.mode === 'paused' && state.song === 40);
+  game.change('invert', true);
+  assert.deepEqual(
+    saved('prefs'),
+    { ...before, sound: false, volumes, brightness: 1.2, invert: true },
+    'and nothing of it is written over',
+  );
+  inOtherTab('prefs', before);
+  assert.ok(!sound.isMuted);
+  game.pause(false);
+  game.leave();
 });

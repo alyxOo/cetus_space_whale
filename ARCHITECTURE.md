@@ -144,7 +144,7 @@ Light that is added to the picture leaves no distance there, so a dark nebula wo
 `state.js` holds what is going on, and what outlives the page: the logbook and how old your calves are.
 
 `savefile.js` makes one small JSON file of everything in `core/store.js` and reads it back. Chrome and Edge get one file that is written again and again, other browsers a new download at a good moment, the Android app keeps one file in the downloads, and where nothing works there is a text to copy.
-`check()` takes over only what the game knows, `merge()` unites it with what is here, so nobody loses anything by loading. Whoever starts a voyage over gives up what was done in it, and that counts on every device (`again` in what is saved of a voyage), unless a file from before is picked by hand. What the same game writes in another tab comes in as well. A new setting has to be added to `CHECKS.prefs` or to `STAYS_HERE`, a test reminds you.
+`check()` takes over only what the game knows, `merge()` unites it with what is here, so nobody loses anything by loading. Whoever starts a voyage over gives up what was done in it, and that counts on every device (`again` in what is saved of a voyage), unless a file from before is picked by hand. What the same game writes in another tab comes in as well, and a setting that is changed there holds here at once (`elsewhere.js`). A new setting has to be added to `CHECKS.prefs` or to `STAYS_HERE`, a test reminds you.
 
 `host.js` is the only place that knows about the apps around the page.
 
