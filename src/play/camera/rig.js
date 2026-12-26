@@ -43,16 +43,16 @@ export function createRig({ world, flight, camera, screen }) {
     let goal = side ? side * max(band, side * height) : lerp(max(height, band), min(height, -band), ease(passed));
     if (abs(goal) < band) goal = passed < 0.5 ? band : -band;
     if (goal < 0) goal = max(goal, floor + max(1, LEAST.floor * rig.size));
-    if (goal > -band) goal = max(goal, band, floor + leastOver(body)); // so close to a coast there is no room for it in the water
+    if (goal > -band) goal = max(goal, band, floor + leastOver()); // so close to a coast there is no room for it in the water
     side = goal < 0 ? -1 : 1;
     return p.addScaledVector(a.subVectors(p, body.position).normalize(), goal - height);
   }
-  const leastOver = ({ kind, radius }) => (kind === 'star' ? radius * 0.06 : max(1.4, LEAST.land * rig.size));
+  const leastOver = () => max(1.4, LEAST.land * rig.size);
   function moveOut(p, body) {
     if (body.ice && body.wake >= 1) return shaft.lead(p, body);
     const deep = world.sunk(p, body);
     if (deep > -Infinity) return besideSurface(p, body, -deep);
-    const least = leastOver(body);
+    const least = leastOver();
     const height = world.exactAltitude(p, body);
     return height < least ? p.addScaledVector(a.subVectors(p, body.position).normalize(), least - height) : p;
   }

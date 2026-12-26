@@ -1,5 +1,6 @@
-// What an animal does with a world, seen as you see it when you steer: into a sea and out of it, over the ground, through ice, up with a geyser.
-// options: voyage, at (the id of a world), do=dive,leap,rub,ram,ride,sing,look (one after the other), me (the species), side (degrees away from the point below
+// What an animal does with a world, seen as you see it when you steer: into a sea and out of it, over the ground, through ice, up with a geyser, through a loop of
+// fire on a star.
+// options: voyage, at (the id of a world), do=dive,leap,rub,ram,ride,ring,hoop,sing,look (one after the other), me (the species), side (degrees away from the point below
 // the sun, 130 is night), high (degrees above its equator), every (seconds between two pictures), auto=1 (the camera of the autopilot)
 export default async ({ game, shot, check, log, options }) => {
   const { voyage = 'cetus', at = 'diphda', me = 'humpback', side = 40, high = 8, every = 1.5, auto } = options;
@@ -60,6 +61,25 @@ export default async ({ game, shot, check, log, options }) => {
       for (let i = 0; i < 30; i++) game.tick(1 / 30);
       return vent.high;
     });
+  /** before a loop of fire, half a radius away and a little to the side. Tells how high above the ground, in units, or null if there is none */
+  const goToLoop = () =>
+    game(() => {
+      const { game } = window;
+      const { flight, view } = game.parts;
+      const { near } = flight;
+      const loop = near.loops?.list.find(near.loops.isWhole);
+      if (!loop) return null;
+      const { position } = near;
+      const out = loop.place.clone().sub(position).normalize();
+      const through = near.loops.through(loop, out.clone());
+      const spot = loop.place.clone().addScaledVector(through, near.radius * 0.5);
+      spot.addScaledVector(out.clone().cross(through), near.radius * 0.12).sub(position);
+      spot.setLength(near.radius * 1.09).add(position);
+      flight.put(spot, loop.place);
+      view.jump();
+      for (let i = 0; i < 30; i++) game.tick(1 / 30);
+      return flight.altitude;
+    });
   const found = await start();
   check(`${at} is in this voyage`, !!found, found ?? 'nobody knows it');
   if (!found) return;
@@ -68,6 +88,8 @@ export default async ({ game, shot, check, log, options }) => {
     const isGame = !['sing', 'look'].includes(name); // these are only swimming along, with and without a song
     const high = name === 'ride' && (await goToVent());
     if (name === 'ride') check('it has something to ride on', high !== null, high);
+    const low = name === 'hoop' && (await goToLoop());
+    if (name === 'hoop') check('it has a loop to swim through', low !== null, low);
     const hasBegun = await game(
       ({ name, auto, isGame }) => {
         const { game } = window;
@@ -101,12 +123,13 @@ export default async ({ game, shot, check, log, options }) => {
           }
           const { sunk = 0, altitude, touch, sea, speed } = flight;
           return {
-            isPlaying: pilot.isPlaying,
+            isPlaying: pilot.isPlaying || flight.thrown.isOn,
             sunk: Math.round(sunk),
             altitude: Math.round(altitude),
             touch: touch.strength.toFixed(2),
             sea: !!sea,
             speed: Math.round(speed),
+            rings: Number((flight.near.loops?.list.reduce((most, { shine }) => Math.max(most, shine), 0) ?? 0).toFixed(2)),
           };
         },
         { seconds: Number(every), auto, name, isGame },
@@ -130,6 +153,16 @@ export default async ({ game, shot, check, log, options }) => {
       check(
         'ride: it was thrown up',
         seen.some(({ altitude }) => altitude > high * 0.6),
+      );
+    if (name === 'ring')
+      check(
+        'ring: it sang to the star',
+        seen.some(({ rings }) => rings > 0.3),
+      );
+    if (name === 'hoop')
+      check(
+        'hoop: it was thrown out',
+        seen.some(({ altitude }) => altitude > low * 4),
       );
     check(`${name} comes to an end`, !seen.at(-1)?.isPlaying);
   }

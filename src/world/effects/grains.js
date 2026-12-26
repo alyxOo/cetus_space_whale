@@ -16,8 +16,9 @@ import { createPool } from './pool.js';
  *   spark   it glows, cools down, and bounces where it falls
  *   sheet   hundreds of grains at once, thrown up like a curtain
  *   plume   dust where there is no air: it flies in an arc and does not billow
+ *   flame   glowing gas, thrown up like a curtain, that thins out into tongues
  */
-const KINDS = { grain: 0.9, cloud: 2.4, drop: 0.22, flake: 3, chip: 0.5, leaf: 2.2, spark: 0.7, sheet: 1.3, plume: 0.16 };
+const KINDS = { grain: 0.9, cloud: 2.4, drop: 0.22, flake: 3, chip: 0.5, leaf: 2.2, spark: 0.7, sheet: 1.3, plume: 0.16, flame: 1.1 };
 /** @typedef {keyof typeof KINDS} Grain */
 const NAMES = Object.keys(KINDS);
 const numberOf = (/** @type {Grain} */ name) => NAMES.indexOf(name);
@@ -38,7 +39,7 @@ const vertex = `
     vec3 way=aSpeed.xyz*spent+aFall.xyz*(t-spent)/drag,rush=aSpeed.xyz*exp(-t*drag)+aFall.xyz*spent,
       up=dot(aFall.xyz,aFall.xyz)>0.?-normalize(aFall.xyz):vec3(0.);
     float size=aColour.w*on,high=dot(way,up);vec2 q=position.xy;vQ=q;vN=vec3(0.,0.,1.);
-    bool soft=${is('cloud', 'plume')},fast=${is('grain', 'drop', 'spark', 'sheet')},flat3=${is('chip', 'leaf')};
+    bool soft=${is('cloud', 'plume')},fast=${is('grain', 'drop', 'spark', 'sheet', 'flame')},flat3=${is('chip', 'leaf')};
     if(${is('spark')}&&high<0.)way+=up*(-high+min(-high*.35,abs(aSpeed.w)*.4)*abs(sin(t*11.+own*9.)));
     if(${is('leaf', 'flake')}){
       float s=t*(2.2+own*2.5)+own*40.;
@@ -62,9 +63,10 @@ const vertex = `
     }else if(fast){
       // drops fly along with whoever leaps out of the water, and so does the eye. What stands still for the eye leaves no streak
       vec2 dash=(modelViewMatrix*vec4(${is('drop')}?rush-uGlide:rush,0.)).xy;float l=length(dash);dash=l>1e-3?dash/l:vec2(0.,1.);
-      float longer=1.+min(l*(${is('sheet')}?.05:${is('drop')}?.012:.022)/max(size,.01),${is('sheet')}?1.6:${is('drop')}?1.3:9.);
+      bool wide=${is('sheet', 'flame')};
+      float longer=1.+min(l*(wide?.05:${is('drop')}?.012:.022)/max(size,.01),wide?1.6:${is('drop')}?1.3:9.);
       if(${is('drop')})vN=vec3(dash,longer);
-      if(${is('sheet')}){size*=.55+1.5*sqrt(k);vN.z=clamp(size/uSize*17./(-m.z/uSize),.8,4.);} // the closer it is, the finer its grains are drawn
+      if(wide){size*=.55+1.5*sqrt(k);vN.z=clamp(size/uSize*17./(-m.z/uSize),.8,4.);} // the closer it is, the finer its grains are drawn
       m.xy+=(dash*q.y*longer+vec2(dash.y,-dash.x)*q.x)*size;
     }else{float turn=own*40.+t*(own-.5)*1.1,c=cos(turn),s=sin(turn);vQ=q;m.xy+=mat2(c,s,-s,c)*q*size;}
     gl_Position=projectionMatrix*m;
@@ -101,6 +103,11 @@ const fragment = `uniform samplerCube uSky;varying vec2 vQ;varying vec4 vC;varyi
         left=.52+.20*k+.16*r;
       a=smoothstep(left,left+.10,n)*(1.-smoothstep(.35,1.,r))*.85*smoothstep(-.1,.7,vHigh);
       float ahead=pow(max(-L.z,0.),6.);c=vC.rgb*(sun*(.42+.55*n+ahead*.9)+air);
+    }else if(${is('flame')}){
+      // tongues that tear apart from their edge inward, white hot where they are thick
+      vec2 g=vec2(q.x*.42,q.y*.15+k*.12);float n=VOL(vec3(g,own*9.+k*.16)).g*.72+VOL(vec3(g*2.9,own*5.+k*.3)).g*.36,left=.40+.30*k+.22*r,body=smoothstep(left,left+.20,n);
+      c=vC.rgb*(.9+2.4*body*(1.-k)*(1.-k))+vec3(1.,.55,.18)*body*body*(1.-k)*1.1;
+      a=body*(1.-smoothstep(.25,1.,r))*mix(.85,.5,k)*smoothstep(-.1,.6,vHigh);
     }else if(${is('chip')}){
       // a shard with five corners, none like the other. Its edges are cut, and each of its faces is a mirror
       float edge=-1.;vec2 to=vec2(0.);

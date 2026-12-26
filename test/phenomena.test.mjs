@@ -22,6 +22,8 @@ const { createPath } = await import('../src/world/phenomena/comet/path.js');
 const { meteors } = await import('../src/world/phenomena/meteors.js');
 const { createLightning } = await import('../src/world/bodies/lightning.js');
 const { pulsar } = await import('../src/world/phenomena/pulsar.js');
+const { createMarks } = await import('../src/world/bodies/marks.js');
+const { createWaves } = await import('../src/world/bodies/waves.js');
 const { createStar } = await import('../src/world/star.js');
 const { createSurvey } = await import('../src/world/survey.js');
 const { scene, shared } = await import('../src/render/stage.js');
@@ -307,7 +309,10 @@ test('in calm motion no bright light flashes, and the storm goes on all the same
     const flash = new Vector4();
     const lightning = createLightning(flash, 1);
     const parent = new Group();
-    const star = createStar({ ...VOYAGES.cetus.bodies.find((body) => body.flares) }, { parent, awake: true });
+    const star = createStar(
+      { ...VOYAGES.cetus.bodies.find((body) => body.flares) },
+      { parent, awake: true, marks: createMarks(), waves: createWaves() },
+    );
     const { uFlare } = parent.children[0].children[0].material.uniforms;
     const lights = { lightning: () => flash.w, pulsar: () => glow.value, flares: () => uFlare.value };
     const before = {};
@@ -372,7 +377,7 @@ test('the Sun leans as it really does, and turns the way its planets go', () => 
   const sun = VOYAGES.solar.bodies.find((body) => body.id === 'sun');
   assert.ok(Math.abs(sun.axis.angleTo(v3(0, 1, 0)) * (180 / Math.PI) - 7.25) < 0.05, 'its axis against the pole of the orbit of Earth');
   const parent = new Group();
-  const star = createStar(sun, { parent, awake: true });
+  const star = createStar(sun, { parent, awake: true, marks: createMarks(), waves: createWaves() });
   const spotAt = (local) => local.applyQuaternion(parent.children[0].quaternion);
   star.update(0, v3(), 0);
   assert.ok(spotAt(v3(0, 1, 0)).distanceTo(sun.axis) < 1e-6);

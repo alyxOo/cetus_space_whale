@@ -5,7 +5,6 @@ import { createCeiling } from './ceiling.js';
 import { bendNose } from './facing.js';
 import { createUnderside } from './underside.js';
 
-const STAR = 0.07; // a star is touched so many radii above its surface already
 /**
  * Whoever swims along low without wanting more keeps a little air. The wish to get down lets go of it. down, up: how far the stick has to be pushed for that.
  * steep: whoever comes down as steeply as this wants it as well. stays: seconds it lies there after the stick was let go. The others are rates per second
@@ -13,7 +12,7 @@ const STAR = 0.07; // a star is touched so many radii above its surface already
 const WISH = { down: -0.3, up: 0.15, steep: -0.38, comes: 3.4, goes: 5, stays: 1.7, fades: 0.75 };
 const KEEPS = { aside: 0.6, ends: 0.35 }; // the share of the air that there is below its fins and flanks, and how much less of it at the nose and at the tail
 /** how deep a body lies in what gives way, in units for a humpback. Everything else is hard */
-const SOFT = { sand: 0.2, snow: 0.28, dust: 0.18, ash: 0.18, leaves: 0.24, earth: 0.07, salt: 0.05 };
+const SOFT = { sand: 0.2, snow: 0.28, dust: 0.18, ash: 0.18, leaves: 0.24, earth: 0.07, salt: 0.05, fire: 0.24 };
 const HARD = -0.12; // so far off the hard ground, for the pose is one picture old
 const FIN = { soft: 3, hard: 2 }; // a fin lies so many times as deep in the one, and keeps so many times as far off the other
 const SLACK = 0.055; // lengths. Half as far stand the places apart that are asked for, and whoever is not level with the ground may be lower in between
@@ -31,6 +30,7 @@ const CLIMBS = 0.1; // how far the nose points up from the ground then, for whoe
 const FEELS = { on: 11, off: 6, rub: 3 }; // how quickly a touch is felt and forgotten, per second
 const LANDING = { free: 7, costs: 0.0065, most: 0.4, takes: 7 }; // units a second straight down that cost nothing, what every one more costs of the speed, and
 // how quickly it does, per second
+const BREATHES = [30, 220]; // units. The ground of Mira rises and falls, and takes along whoever is close to it: up to the first fully, beyond the second no more
 const SLIPS = 7; // units a second to the side for a slope of 1. Whoever lies askew on a bank slides off it
 
 /** From its nose and its fins it also looks ahead: a wall lifts it before it is there and not all at once */
@@ -60,14 +60,15 @@ const awayFromHoles = ({ position, length }, { ice, position: middle }) =>
 const isRamming = ({ animal, near, speed, brisk }) => near.ice && near.wake >= 1 && -animal.forward.dot(out) * speed > RAMS * brisk;
 
 /**
- * What one touches at a place on the ground. The sea and the clouds of a world that sleeps are frozen hard, in a hole in the ice there is water, and the floor of
- * every sea is sand
+ * What one touches at a place on the ground. The sea and the clouds of a world that sleeps are frozen hard, and ash lies on a star that does. In a hole in the ice
+ * there is water, and the floor of every sea is sand
  * @param {any} body @param {import('three').Vector3} p
  * @returns {import('../../world/surfaces.js').Stuff}
  */
 function stuffAt(body, p) {
   const { stuff = 'dust', deep, ice, wake } = body;
   if (stuff === 'gas') return wake < 1 ? 'snow' : 'gas';
+  if (stuff === 'fire') return wake < 1 ? 'ash' : 'fire';
   if (!deep) return stuff;
   const floor = body.exactFloor(p);
   if (p.distanceTo(body.position) - body.radius < floor * 0.5) return 'sand';
@@ -126,13 +127,13 @@ export function createContact({ world, rocks, on }) {
   let wish = 0; // 0: it keeps a little air, 1: it wants to touch
   let free = FREE; // seconds since the last touch
   let stun = 0; // the share of its speed that a landing still costs
-  /** how the ground holds it at the moment, in units. air: it keeps so much, shell: a star stops it so far above its surface, soft: so deep it sinks in */
-  const hold = { air: 0, shell: 0, soft: 0 };
+  /** how the ground holds it at the moment, in units. air: it keeps so much, soft: so deep it sinks in */
+  const hold = { air: 0, soft: 0 };
   /** room: until it is as low as it can get, skin: from its skin to the ground */
   const left = { room: Infinity, skin: Infinity };
 
   /** units between a place and what stops it there */
-  const roomAt = (p, body) => world.exactRoom(p, body) - hold.shell;
+  const roomAt = (p, body) => world.exactRoom(p, body);
   const feelSlope = createSlope(roomAt);
 
   /** measures what is left under the body, below 0 it has to rise, and finds the place where it touches. climbs: how steep the ground is there */
@@ -251,8 +252,7 @@ export function createContact({ world, rocks, on }) {
     wish = feelWish(flight, stick, dt);
     const air = airOver(near, flight);
     hold.air = air * (1 - wish) * awayFromHoles(animal, near);
-    hold.shell = near.kind === 'star' ? near.radius * STAR : 0;
-    const height = animal.position.distanceTo(near.position) - near.radius - hold.shell;
+    const height = animal.position.distanceTo(near.position) - near.radius;
     if (height > near.highest + animal.length + air * 1.7 + 10 * brisk) return leave(flight, dt);
 
     const climbs = feelSlope(flight);
@@ -267,6 +267,7 @@ export function createContact({ world, rocks, on }) {
     const { room } = left;
     if (room < 0) animal.position.addScaledVector(out, -room);
     else if (wish > 0.5 && room < SETTLES.within * view) animal.position.addScaledVector(out, -min(room, SETTLES.fast * brisk * wish * dt));
+    if (near.rises) animal.position.addScaledVector(out, near.rises * dt * (1 - smoothstep(...BREATHES, room)));
     touch.place.addScaledVector(out, -roomAt(touch.place, near));
     feel(flight, dt, left.skin - min(0, room) < CLOSE * view);
   }

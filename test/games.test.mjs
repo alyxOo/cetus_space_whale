@@ -67,7 +67,9 @@ test('every species has games, and only such that exist', () => {
   for (const [species, { games, stays }] of Object.entries(TEMPER)) {
     assert.ok(Object.keys(games).length > 0, species);
     for (const [name, share] of Object.entries(games))
-      assert.ok(['dive', 'leap', 'rub', 'ram', 'ride'].includes(name) && share > 0, `${species} ${name}`);
+      assert.ok(['dive', 'leap', 'rub', 'ram', 'ride', 'ring', 'hoop'].includes(name) && share > 0, `${species} ${name}`);
+    // everybody plays with a star, or the autopilot would only swim round it. How it does that stands in test/stars.test.mjs
+    assert.ok(games.ring && games.hoop, species);
     assert.ok(stays[0] > 3 && stays[1] < 40 && stays[0] < stays[1], species);
   }
 });

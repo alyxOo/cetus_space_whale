@@ -1,4 +1,5 @@
-// What an animal swims through: gates that push it on, clouds that it dives into and leaps out of, the surface of a sea, and wormholes that lead somewhere else.
+// What an animal swims through: gates that push it on, clouds that it dives into and leaps out of, the surface of a sea, loops of fire on a star that throw it out
+// into space, and wormholes that lead somewhere else.
 import { FLIGHT } from '../../config.js';
 import { clamp, damp, max, min, smoothstep, UP } from '../../core/math.js';
 import { facing } from './facing.js';
@@ -75,6 +76,16 @@ export function createPassages({ world, gates, phenomena, on }) {
     animal.position.addScaledVector(up, (BUOYANT.rise * brisk * share ** BUOYANT.soft + sinks * share ** BUOYANT.stop) * dt);
   }
 
+  /** right through a loop of fire, or against its gas: it snaps */
+  function passLoop(flight, before) {
+    const { near, animal } = flight;
+    const loop = near?.loops?.cross(before, animal.position);
+    if (!loop) return;
+    near.snap(loop);
+    flight.thrown.begin(flight, near);
+    on.snap(near, loop);
+  }
+
   function passWormhole(flight, before) {
     const { animal } = flight;
     const portal = phenomena?.portal(animal.position, animal.forward);
@@ -95,6 +106,7 @@ export function createPassages({ world, gates, phenomena, on }) {
       passGate(flight, before, dt);
       passCloud(flight, dt);
       passSurface(flight, dt);
+      passLoop(flight, before);
       passWormhole(flight, before);
     },
     /** it was put somewhere else: the cloud or the sea that it was in is not around it any more, and the next gate begins a new chain */
@@ -102,6 +114,7 @@ export function createPassages({ world, gates, phenomena, on }) {
       chainLeft = 0;
       flight.cloud = 0;
       wasPut = true;
+      flight.thrown.forget();
       const { sea } = flight;
       flight.sea = null;
       if (sea) on.breach(sea, 0);

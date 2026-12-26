@@ -67,12 +67,14 @@ const WORLDS = [
     glow: '#ff7a4a',
     seed: 3,
     pulse: 33,
+    loops: { count: 5, high: [0.18, 0.29], wide: [0.16, 0.24], ink: ['#ffc070', '#ff3d6e', '#c43cff'] },
     line: 'The Wonderful. It breathes in and out, slowly, like something asleep.',
     facts: [
       'Mira is a red giant that swells and shrinks once in about 332 days.',
       'At its brightest you can see it with the naked eye, at its faintest you need a telescope.',
       'It drags a tail of gas behind it that is 13 light-years long.',
       'David Fabricius noticed it in 1596.',
+      'Radio telescopes found a spot on it that was about 10,000 degrees hot, perhaps a giant flare.',
     ],
   },
   {
@@ -264,11 +266,13 @@ const WORLDS = [
     calm: 0.3,
     seed: 5,
     flares: 22,
+    loops: { count: 6, high: [0.22, 0.4], wide: [0.15, 0.23], ink: ['#ffb070', '#ff3a7c', '#8a5cff'] },
     line: 'Quiet, quiet, quiet, and then all of a sudden not.',
     facts: [
       'UV Ceti is a red dwarf 8.8 light-years away that flares up without warning.',
       'In 1952 it became 75 times brighter within 20 seconds.',
       'It circles a second red dwarf that looks almost the same.',
+      'Radio telescopes saw its hot gas glow high above its poles, two of its own radii up and more.',
     ],
   },
   {

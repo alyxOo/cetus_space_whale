@@ -7,6 +7,7 @@ import { ALONE } from '../data/helps.js';
 import { createContact } from './flight/contact.js';
 import { facing } from './flight/facing.js';
 import { createPassages } from './flight/passages.js';
+import { createThrow } from './flight/thrown.js';
 
 const START = 30; // units a second at which a humpback begins
 const FADE = 0.42; // how quickly a boost fades, per second
@@ -36,8 +37,9 @@ const b = v3();
 /** @typedef {ReturnType<typeof createFlight>} Flight */
 
 /**
- * on: { bump(rock, direction), gate(gate, how many in a row), dive(), surface(isLeap), plunge(body, speed), breach(body, speed), touch(touch), warp(), edge() }
- * hears what happens on the way. plunge and breach: into the sea or the clouds of a world, and out of them. touch: the ground, after it was free for a while.
+ * on: { bump(rock, direction), gate(gate, how many in a row), dive(), surface(isLeap), plunge(body, speed), breach(body, speed), touch(touch), snap(star, loop),
+ * warp(), edge() } hears what happens on the way. plunge and breach: into the sea or the clouds of a world, and out of them. touch: the ground, after it was free
+ * for a while. snap: it has torn a loop of fire on a star.
  * Without phenomena, gates, rocks or swarms there is simply nothing of that kind in the sky
  */
 export function createFlight({ world, phenomena = null, gates = null, rocks = null, swarms = null, on }) {
@@ -74,6 +76,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
      *   stuff: import('../world/surfaces.js').Stuff, hit: number, rub: number }}
      */
     touch: { strength: 0, place: v3(), up: v3(0, 1, 0), body: null, stuff: 'dust', hit: 0, rub: 0 },
+    thrown: createThrow(), // the push of a star that has thrown it out into space
     /** how fast it is close to things, 1 is a humpback. Small animals swim slower and are still the quicker ones for their size */
     brisk: 1,
     /** how far it is from the middle to the end of the sky */
@@ -111,13 +114,11 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
     /** where it is: the closest world, the height above it, the room around and which way is up */
     look() {
       const p = flight.animal.position;
-      const near = world.nearest(p);
-      flight.near = near;
+      const near = (flight.near = world.nearest(p));
       flight.altitude = near ? world.exactAltitude(p, near) : Infinity;
       flight.sunk = near ? max(0, world.sunk(p, near)) : 0;
       flight.room = max(0, min(world.room(p), phenomena?.room(p) ?? Infinity, roomBeforeFood(p)));
-      flight.level =
-        near && near.kind !== 'star' ? 1 - smoothstep(near.radius * GROUND.near, near.radius * GROUND.far, flight.altitude) : 0;
+      flight.level = near ? 1 - smoothstep(near.radius * GROUND.near, near.radius * GROUND.far, flight.altitude) : 0;
       flight.up.copy(UP);
       if (!near) return;
       a.subVectors(p, near.position).normalize();
@@ -204,6 +205,7 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
     a.set(0, 0, 0);
     phenomena?.current(animal.position, a);
     world.vents?.current(animal.position, a);
+    flight.thrown.push(dt, flight, a);
     velocity.copy(animal.forward).multiplyScalar(flight.speed).add(a);
     animal.position.addScaledVector(velocity, dt);
     if (!near || level <= 0) return;

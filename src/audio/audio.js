@@ -184,6 +184,7 @@ export const audio = {
   rumble: once('rumble'),
   eruption: once('eruption'),
   lift: once('lift'),
+  flare: once('flare'),
   scrape: sound('scrape'),
   land: once('land'),
   crack: once('crack'),

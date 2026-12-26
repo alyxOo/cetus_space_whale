@@ -23,7 +23,7 @@ registerHooks({
 });
 
 const KINDS = ['call', 'answer', 'song', 'click', 'buzz', 'whisper'];
-const PLACES = ['blackhole', 'wind', 'ice', 'star', 'pulsar', 'geyser', 'volcano', 'whirl', 'sparks'];
+const PLACES = ['blackhole', 'wind', 'ice', 'star', 'loop', 'pulsar', 'geyser', 'volcano', 'whirl', 'sparks'];
 /** everything the game asks audio.js for, once. Whatever is new in audio.js needs a line here */
 const REQUESTS = {
   piece: ['solar', 3],
@@ -58,6 +58,7 @@ const REQUESTS = {
   rumble: [1, 0],
   eruption: ['volcano', 1, 0],
   lift: [],
+  flare: [1, 0.3],
   scrape: ['sand', { strength: 1, pace: 1, size: 1, rub: 1 }],
   land: ['metal', 1, 1],
   crack: [1, 0.3],

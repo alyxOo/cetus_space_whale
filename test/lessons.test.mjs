@@ -67,6 +67,18 @@ test('every lesson is taught at some moment, and learned by doing it', () => {
   flight.sea = null;
   flight.touch.strength = 0.5;
   step();
+  // then over a star, first while it sleeps, and at last before one of its loops
+  let far = 900;
+  const star = { radius: 3000, wake: 0.4, deep: 0, ice: null, loops: { closest: () => ({ far }) } };
+  Object.assign(flight, { near: star, altitude: 800 });
+  step();
+  assert.ok(!taught.has('ring') && !taught.has('hoop'), 'it sleeps');
+  star.wake = 1;
+  far = 6000;
+  step();
+  assert.ok(taught.has('ring') && !taught.has('hoop'), 'there is no loop anywhere near');
+  far = 900;
+  step();
   // others swim with you, but so far there is nothing that they could do
   assert.ok(!taught.has('help'));
   company.isReady = true;

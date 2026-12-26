@@ -60,6 +60,22 @@ vec2 songSince(vec3 w,out float after){
 }
 `;
 
+/**
+ * The same for the ground of a star, over which rings run like those of a stone in a pond: a few of them, one behind the other. It stands after WAVES.
+ *   quakeAt(w)  how high the ground stands at the place w in space, from 1 on a crest down to -0.7 between two of them
+ */
+export const QUAKES = `float quakeAt(vec3 w){
+  float all=0.;
+  if(uSongs<.5)return all;
+  for(int i=0;i<${MOST};i++){
+    if(uSongOf[i].x<=0.)continue;
+    float far=distance(w,uSongAt[i].xyz),behind=(uSongAt[i].w-far)/uSongOf[i].y;
+    all+=carried(uSongOf[i],far)*(behind<0.?exp(-behind*behind*9.):cos(behind*4.2)*exp(-behind*.5));
+  }
+  return clamp(all,-.8,1.6);
+}
+`;
+
 /** one set for all worlds of a voyage */
 export function createWaves() {
   const rings = Array.from({ length: MOST }, () => ({ from: v3(), age: 0, strength: 0, wide: 1, speed: 1, reach: 1 }));

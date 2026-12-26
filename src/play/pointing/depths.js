@@ -23,9 +23,12 @@ const place = v3();
 
 /** @typedef {import('../pointing.js').Goal} Goal */
 
-/** Worlds turn, and a place on one of them or in its sea moves along @param {Goal} goal */
+/** Worlds turn, and a place on one of them or in its sea moves along. The ground of a star may rise and fall as well @param {Goal} goal */
 export function moveAlong({ thing, position, own }) {
-  if (own) thing.own.outward(position.copy(own)).add(thing.position);
+  if (!own) return;
+  thing.own.outward(position.copy(own));
+  if (thing.kind === 'star') position.setLength(thing.radius + thing.ground(position));
+  position.add(thing.position);
 }
 /** a place belongs to its world from now on @param {any} goal @returns {Goal} */
 const fasten = (goal, body) => Object.assign(goal, { thing: body, own: body.own?.inward(v3().subVectors(goal.position, body.position)) });

@@ -41,6 +41,7 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
   const to = v3();
   let swing = 0; // how far it is in its swinging from side to side, in radians
   let comesUp = false; // it is on its way out from below the ice, where it has nothing to do
+  let flies = false; // a star has thrown it out into space
 
   /** whoever has something to do does not stand around */
   function isBusy() {
@@ -73,6 +74,16 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
     const stick = comesUp && games.current ? games.step(dt) : null;
     comesUp = !!stick;
     return stick;
+  }
+  /** A loop of fire has thrown it out into space. It lets itself be carried, and whatever it had in mind at that star is done */
+  function fly() {
+    const { kind, thing } = errand.goal;
+    if (!flies) {
+      pilot.rest();
+      if (kind === 'animal' || thing === flight.near) errand.goOn(1);
+    }
+    flies = true;
+    return { x: 0, y: 0, fast: true };
   }
   /** round the rocks, and never too low */
   function takeCare(stick) {
@@ -155,6 +166,8 @@ export function createPilot({ world, swarms, gates, phenomena, life, flight, way
         games.stop();
       }
       if (escape.hunter) return ways.past(escape.step(dt));
+      if (flight.thrown?.isOn) return fly();
+      flies = false;
       meetings.greet(temper, !!games.current);
       if (tricks.current) return tricks.step(dt);
       const wayOut = comeUp(dt);

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { linear, v3 } from '../../core/math.js';
 import { createMaterial } from '../../render/material.js';
+import { SHINE, STARLIGHT } from '../../world/star/shine.js';
 import { RIM } from '../anatomy/mouth.js';
 import { BEND } from '../motion/bend.js';
 
@@ -48,7 +49,7 @@ const VERTEX = `
  *   c, ro      its colour, and how rough it is         ao   how open it is to the light
  *   cy, pk     the two colours of light of its own     o    the light that reaches the eye
  */
-const WORDS = `
+const WORDS = `${SHINE}
   uniform vec3 uIrisA,uIrisB,uGum,uThroat,uHorn,uLips,uLight,uHole;
   uniform vec4 uJaw,uGaze,uForm;
   uniform vec3 uPouch;
@@ -167,6 +168,7 @@ const LIGHT = `
   vec3 R=reflect(-V,N);
   float F=.030+.60*pow(1.-nv,5.);
   o+=(sky(R,ro)+glow(R,L)*.8+ambient(R,L)*.30)*F*ao+SUNLIGHT*(shine(N,V,L,ro)*.55+shine(normalize(G+T*sl.x*.4+B*sl.y*.4),V,L,.26)*.14)*ao;
+  if(uStarlight.r>.002)o+=(c*starlight(vW,N)*1.7+starlight(vW,R)*(F*.9+.012))*(.3+.7*ao); // a star fills the sky below it, and wet skin mirrors it
   float rim=pow(1.-clamp(dot(G,V),0.,1.),4.);
   o+=(vec3(.06,.42,.62)*smoothstep(.25,-.65,dot(G,L))+vec3(1.,.16,.30)*smoothstep(-.2,.7,dot(G,L))*.38)*rim*ao*(part>5.5&&part<9.5?.12:.85);`;
 
@@ -222,6 +224,7 @@ export function createLook(shape, pose, flesh, { slopes, paint }) {
   const [across, along] = ('holes' in form && form.holes?.size) || [0.11, 0.055]; // a half moon, if the drawing says nothing else
   const uniforms = {
     ...pose,
+    ...STARLIGHT,
     uSlopes: { value: slopes },
     uPaint: { value: paint },
     uIrisA: { value: linear(flesh.iris[0]) },

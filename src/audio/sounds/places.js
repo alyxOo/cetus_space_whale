@@ -4,6 +4,7 @@ import { hertz } from '../music/notation.js';
 import { clicks, DEEP, rush, tone } from '../synth.js';
 import { NEBULAE_HUM } from './nebulae.js';
 import { ringing } from './ringing.js';
+import { LOOP_HUM } from './stars.js';
 
 /** @typedef {import('../engine.js').Engine} Engine */
 /** @typedef {import('./ringing.js').Ringing} Ringing */
@@ -58,6 +59,7 @@ function paintTick(strip) {
  */
 const HUMS = {
   ...NEBULAE_HUM,
+  loop: LOOP_HUM,
   /** the lowest, slowest sound of all, with a voice in it that is none */
   blackhole: {
     level: 0.17,

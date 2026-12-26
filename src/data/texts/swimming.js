@@ -134,6 +134,12 @@ export const swimming = {
       touch: 'Hold Sing close to a geyser. It answers, and it can throw you up',
       gamepad: 'Hold [A] close to a geyser. It answers, and it can throw you up',
     },
+    hoop: { any: 'Swim through a loop of fire, and it throws you far out into space' },
+    ring: {
+      keys: 'Hold [Space] close to a star. It rings like a bell, and its loops rise',
+      touch: 'Hold Sing close to a star. It rings like a bell, and its loops rise',
+      gamepad: 'Hold [A] close to a star. It rings like a bell, and its loops rise',
+    },
     rub: {
       keys: 'Roll about down here with [Q] or [E]',
       touch: 'Roll about down here with a curved arrow',
@@ -164,6 +170,7 @@ export const swimming = {
     helm: 'You steer',
     helmHint: 'Let go and the autopilot goes on',
     gate: 'Gate',
+    loop: 'Loop of fire',
     fathoms: (n) => `${n.toLocaleString('en-US')} ${n === 1 ? 'fathom' : 'fathoms'}`,
     soon: (seconds) => `about ${seconds} s`,
     percent: (n) => `${n}%`,

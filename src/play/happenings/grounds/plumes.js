@@ -110,9 +110,10 @@ const PLUMES = {
     { ...billows, rate: 5, seconds: [1.2, 2.2] },
   ],
   gas: [{ ...billows, rate: 9, burst: 16, size: [1.8, 3.4], fall: 0 }],
+  // it sprays up on both sides as water does before a ship, and falls back into the glow
   fire: [
-    { ...grit, kind: 'spark', rate: 60, burst: 90, size: [0.06, 0.14], seconds: [0.9, 2.2], up: [6, 22], fall: 0.8, tone: 'glow' },
-    { ...billows, kind: 'cloud', rate: 0, burst: 0 },
+    { ...curtain, kind: 'flame', rate: 34, burst: 40, size: [1.1, 2.6], seconds: [0.7, 1.5], out: [5, 14], up: [4, 13], fall: 0.9 },
+    { ...grit, kind: 'spark', rate: 46, burst: 110, size: [0.05, 0.13], seconds: [0.9, 2.2], up: [6, 22], fall: 0.8, tone: 'glow' },
   ],
 };
 /** dust where there is no air flies in wide arcs and takes its time */
@@ -133,6 +134,7 @@ const SUNK = {
 const STONE = 22; // units a second squared for a humpback
 const USUAL = 30; // units a second at which a humpback slides along
 const LEAST = 0.12; // a lighter touch stirs up nothing
+const CALM = 0.3; // so much is left of it in the middle of a dark spot on a star
 const MOST = 26; // of one kind at once, however slowly the pictures come
 const NIGHT = [0.12, -0.12]; // the sine of how high the sun stands: at the first the ground begins to light up what flies over it, at the second it does so fully
 /** how much brighter that makes it, how much of the light of the ground there is in its colour, and how much of all that is left for smoke and soil */
@@ -146,6 +148,9 @@ const colour = v3();
 
 /** Does it touch the ice from the sea below? Up is away from what one touches, so there it leads down to the middle of the world, and what falls floats up */
 export const isBelowIce = ({ body, place, up }) => up.dot(push.subVectors(place, body.position)) < 0;
+
+/** 0 to 1, how lively the ground is that it touches: a dark spot on a star is calmer than the rest of it */
+export const heatAt = ({ body, place }) => (body?.heat ? CALM + (1 - CALM) * body.heat(place) : 1);
 
 /** effects: see world/effects.js, sun(): where the sun is */
 export function createPlumes(effects, sun) {
@@ -194,7 +199,8 @@ export function createPlumes(effects, sun) {
         .addScaledVector(forward, chance.span(...look.along) * speed);
       if (look.tone === 'both') colour.lerpVectors(tones.usual, tones.other, chance());
       else colour.copy(tones[look.tone]);
-      if (look.kind !== 'spark') colour.lerp(tones.glow, LIT.tinted * lit).multiplyScalar(chance.span(0.85, 1.12) * (1 + LIT.bright * lit));
+      if (look.kind !== 'spark' && look.kind !== 'flame')
+        colour.lerp(tones.glow, LIT.tinted * lit).multiplyScalar(chance.span(0.85, 1.12) * (1 + LIT.bright * lit));
       return [spot, push, chance.span(...look.seconds), colour, chance.span(...look.size) * view];
     });
   }
@@ -209,7 +215,7 @@ export function createPlumes(effects, sun) {
       if (strength < LEAST || !body) return owed.clear();
       [who, touch] = [animal, now];
       const pace = clamp(animal.speed / (USUAL * animal.spec.view ** 0.7), 0.15, 3);
-      const much = strength * (0.25 + 0.75 * pace ** 0.8) * (1 + 0.7 * rub);
+      const much = strength * heatAt(now) * (0.25 + 0.75 * pace ** 0.8) * (1 + 0.7 * rub);
       for (const { one, look } of jetsOf(now)) {
         const due = (owed.get(one) ?? chance()) + look.rate * much * dt;
         const count = min(MOST, floor(due));

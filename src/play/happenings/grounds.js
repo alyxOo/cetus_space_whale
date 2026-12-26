@@ -1,7 +1,7 @@
 // The touch of a ground, as you see and hear it: sand, snow, ash or sparks fly up, and something stays behind.
 import { clamp, lerp, v3 } from '../../core/math.js';
 import { createIceWork } from './grounds/ice.js';
-import { createPlumes } from './grounds/plumes.js';
+import { createPlumes, heatAt } from './grounds/plumes.js';
 import { createTrail } from './grounds/trail.js';
 
 const LANDS = { soft: 6, hard: 46 }; // units a second straight down for a humpback: the first stirs up nothing by itself, the second as much as there is
@@ -76,7 +76,7 @@ export function createGrounds({ trip, player, effects, audio }) {
       trail.draw(animal, touch);
       const pace = flight.speed / (USUAL * flight.brisk);
       ice.press(touch, pace, dt);
-      audio.scrape(stuff, { strength, pace, size: animal.spec.view, rub });
+      audio.scrape(stuff, { strength: strength * heatAt(touch), pace, size: animal.spec.view, rub });
     },
   };
 }
