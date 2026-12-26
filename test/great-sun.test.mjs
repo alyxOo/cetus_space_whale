@@ -113,6 +113,30 @@ test('when the story is over the sign leads to the great sun, until somebody has
   assert.equal(rules.marked, null);
 });
 
+test('the autopilot visits it when the story is over: it sings in the middle of it and leaves with a full song', async () => {
+  await game.start({ voyage: 'cetus', fresh: true, auto: true });
+  const sun = placeOf('greatSun');
+  const { rules, world, pilot } = game.parts;
+  delete game.logbook.phenomena.greatSun; // nobody has been there yet
+  run(1);
+  for (const body of storyOf(world)) rules.wakeUp(body);
+  run(30, () => game.state.mode === 'finale');
+  menus.handlers.resume();
+  const isOnIt = () => pilot.goal?.thing === sun;
+  assert.ok(run(240, isOnIt) < 240, 'it sets out for it');
+  let sung = 0;
+  let deepest = Infinity;
+  const seconds = run(300, () => {
+    if (rules.voice) sung += 1 / 30;
+    deepest = Math.min(deepest, game.player.position.distanceTo(sun.position) / sun.radius);
+    return !isOnIt();
+  });
+  assert.ok(seconds < 300, 'and goes on afterwards');
+  assert.ok(deepest < 0.4 && sung > 6, `${sung.toFixed(1)} seconds of song, ${deepest.toFixed(2)} radii from the middle`);
+  assert.ok(game.state.song > 90, `${game.state.song.toFixed(0)}%`);
+  game.leave();
+});
+
 test('a click on the great sun leads to the place in there that was meant, and its name in the logbook to the whole of it', async () => {
   await begin({ voyage: 'cetus' });
   const { rules } = game.parts;

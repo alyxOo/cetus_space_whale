@@ -4,6 +4,7 @@ import { clamp, v3 } from '../../core/math.js';
 const MIDDLE = 0.35; // radii: this close it has been in the middle
 const CARRIED = 40; // units a second. A current this strong is worth going along
 const LONGER = 8; // seconds that it stays longer than at a world
+const WAY_IN = { greatSun: 60 }; // seconds more that the way to its middle may take, and only there the visit begins
 const SONGS = { auroraField: 5, greatSun: 9 }; // seconds of a song for whatever answers
 
 export function createLandmarkVisit({ phenomena, flight, ways, errand }) {
@@ -20,8 +21,12 @@ export function createLandmarkVisit({ phenomena, flight, ways, errand }) {
       // out of the other mouth of a wormhole it swims on, the pull would only take it back again and again
       const isThrough = thing.kind === 'wormhole' && thing.position.distanceTo(goal.from) > thing.radius;
       if (isThrough) errand.goOn(1);
-      else if (errand.clock > goal.stay + LONGER) errand.goOn();
-      goal.passed ||= far < thing.radius * MIDDLE;
+      const wayIn = goal.passed ? 0 : (WAY_IN[thing.kind] ?? 0);
+      if (!isThrough && errand.clock > goal.stay + LONGER + wayIn) errand.goOn();
+      if (!goal.passed && far < thing.radius * MIDDLE) {
+        goal.passed = true;
+        if (wayIn) errand.clock = 0;
+      }
       if (!goal.passed) return ways.head(thing.position, thing);
       goal.song ??= SONGS[thing.kind] ?? 0;
       goal.song -= dt;
