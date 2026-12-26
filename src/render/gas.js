@@ -224,7 +224,8 @@ export const GAS = `
         vec3 x=y+d*t;
         vec4 n=gasNoise(x);
         float r=length(o+d*t),dent=gGrain.w*n.x,s=mix(s0,s1,f)+dent,edge=gasEnd(r)*smoothstep(12.,R*.16,t);
-        // right where it crosses the shell the place is exact. Beside that, and where the ray runs along the shell, it may lie anywhere within the step
+        // right where it crosses the shell the place is exact. Beside that, and where the ray runs along the shell, it may lie anywhere
+        // within the step
         float along=sqrt(max(span*span-ds*ds,0.))/max(length(x),${RAYS}),graze=gShells.y/(gShells.y+abs(ds));
         vec2 blur=along*(f>0.&&f<1.?graze*graze:1.)*vec2(${STEEP.join()})*gGrain.xy;
         float g=gasWeave(n,blur)*dot(gasShells(s0+dent,s1+dent),gBright.xy)*edge,du=0.;
