@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { now } from '../src/core/clock.js';
+import { createRandom } from '../src/core/random.js';
 import { HELPS } from '../src/data/helps.js';
-import { call, game, hands, join, placeOf, run, start, state, steerAway, steerTo } from './beside.mjs';
+import { erupt } from '../src/world/vents/vent.js';
+import { brisk, call, game, hands, join, placeOf, run, start, state, steerAway, steerTo } from './beside.mjs';
 import { hud, menus } from './whole.mjs';
 
 const FAR = 50000; // units. The mouths of the wormhole lie farther apart, and nothing that is close by does
@@ -73,6 +75,59 @@ test('what others have found for you is forgotten when you come out of a wormhol
     run(HELPS.spermwhale.lasts, () => void (late += target()?.isFound && target().distance > FAR ? 1 : 0));
     assert.equal(late, 0, 'and nothing of it comes later');
     if (!isFamily) assert.notEqual(group.mood, 'follow', 'wild ones stay behind');
+  }
+});
+
+test('the sign to a geyser counts down to the eruption that it tells of, and not to the one after it', async () => {
+  await start('humpback');
+  join('spermwhale');
+  const { swarms, world } = game.parts;
+  bringGeyser();
+  const vent = world.vents.list.at(-1);
+  vent.next = now() + 3;
+  const signs = new Set();
+  for (const swarm of swarms.list) swarm.left = 0; // the food would come first
+  call();
+  run(5, () => {
+    if (now() >= vent.next) erupt(vent, now(), createRandom(1));
+    if (target()?.isFound) signs.add(target().name);
+  });
+  assert.deepEqual([...signs], ['Geyser, erupts in 2 s', 'Geyser, erupts in 1 s', 'Geyser']);
+});
+
+test('the sign to the floor of the sea stays straight below you, and where a coast begins it stays behind', async () => {
+  for (const you of ['dolphin', 'humpback', 'bluewhale']) {
+    await start(you);
+    const near = placeOf('diphda');
+    const upAt = (place) => place.clone().sub(near.position).normalize();
+    let shore = Infinity; // of the way round the world, from here on there is land
+    const from = upAt(game.player.position);
+    const isSea = (place) => upAt(place).angleTo(from) < shore;
+    const floor = (place) => (isSea(place) ? -400 : 20);
+    Object.assign(near, { wake: 1, awake: true, deep: 400, floor, exactFloor: floor });
+    join('spermwhale');
+    for (const swarm of game.parts.swarms.list) swarm.left = 0;
+    call();
+    const height = () => game.player.position.distanceTo(near.position) - near.radius;
+    let shown = 0;
+    const look = () => {
+      if (!target()?.isFound) return;
+      shown++;
+      assert.equal(target().name, 'Floor of the sea');
+      const { position } = game.parts.company.sign;
+      const aside = upAt(position).angleTo(upAt(game.player.position)) * near.radius;
+      const step = game.parts.flight.speed / 30; // of the picture before
+      if (isSea(game.player.position)) assert.ok(aside < 1 + step, `${you}: ${aside.toFixed(1)} units beside you`);
+      else assert.ok(isSea(position), 'there is still water where it points to');
+      const deep = height() + 400 - 16 * brisk(); // a place counts as reached a little above it
+      if (shore === Infinity)
+        assert.ok(Math.abs(target().distance - deep) < 5 + step, `${you}: ${target().distance.toFixed(0)}, not ${deep.toFixed(0)}`);
+    };
+    run(3, look);
+    shore = upAt(game.player.position).angleTo(from) + 60 / near.radius;
+    run(3, look);
+    assert.ok(shown > 100, `${you}: ${shown} pictures with the sign`);
+    assert.ok(!isSea(game.player.position), 'you are over land by now');
   }
 });
 
