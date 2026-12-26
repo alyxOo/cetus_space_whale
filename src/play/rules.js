@@ -66,6 +66,8 @@ export function createRules({
     get marked() {
       return course.marked;
     },
+    /** you are somewhere else all of a sudden: out of a wormhole, or back at the beginning */
+    jump: course.jump,
     display: display.update,
     /** how many worlds of the story are done */
     progress: progress.count,

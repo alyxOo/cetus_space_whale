@@ -27,6 +27,8 @@ const place = v3();
 export function moveAlong({ thing, position, own }) {
   if (own) thing.own.outward(position.copy(own)).add(thing.position);
 }
+/** It was meant because it is close by. A world or a landmark as a whole is worth the way from anywhere @param {Goal} goal */
+export const isCloseBy = ({ kind, close }) => !!close || !['world', 'sight'].includes(kind);
 /** a place belongs to its world from now on @param {any} goal @returns {Goal} */
 const fasten = (goal, body) => Object.assign(goal, { thing: body, own: body.own?.inward(v3().subVectors(goal.position, body.position)) });
 

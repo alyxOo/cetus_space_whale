@@ -231,6 +231,7 @@ function leave() {
   audio.start();
   state.mode = 'title';
   g.company.forget();
+  g.rules.jump();
   happenings.forget();
   g.flight.put(g.world.start.position, g.world.start.lookAt);
   g.feeding.take(player);

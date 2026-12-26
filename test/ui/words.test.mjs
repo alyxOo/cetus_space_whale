@@ -53,6 +53,24 @@ test('names, news and lessons do not outlast the place where they belong', { ski
   assert.equal(await page.textContent('#news'), 'Tau Ceti is marked', 'what was said on the title is still to come');
 });
 
+test('a sign tells how long it still takes, and right after a jump nothing of the way before', { skip }, async () => {
+  const [before, after] = await page.evaluate(() => {
+    ui.scene('steer');
+    let distance = 90000;
+    /** what stands on the sign when you have come so much closer each second */
+    const swim = (seconds, speed) => {
+      for (let t = 0; t < seconds; t += 1 / 30) {
+        distance -= speed / 30;
+        ui.hud.update(1 / 30, { ...ui.view, target: { name: 'Mira', distance, x: 0, y: 0.3, behind: false } });
+      }
+      return document.querySelector('#target span').textContent;
+    };
+    return [swim(8, 1500), ((distance = 20000), swim(0.1, 0))];
+  });
+  assert.equal(before, '47,000 fathoms, about 52 s');
+  assert.equal(after, '12,000 fathoms');
+});
+
 test('a marker does not stand under the big name of a place, and comes back after it', { skip }, async () => {
   const at = (x, y) => ({ name: 'Orca', distance: 100, x, y, behind: false });
   const places = { 'in the picture': [at(0, 0.3), false], 'above it': [at(0, 3), false], 'to the side': [at(3, 0), true] };

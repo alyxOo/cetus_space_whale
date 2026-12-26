@@ -1,5 +1,5 @@
 // Where to go: what you have marked with the mouse or in the logbook, or else the closest world of the story that is still to do.
-import { moveAlong } from '../pointing/depths.js';
+import { isCloseBy, moveAlong } from '../pointing/depths.js';
 import { isDone } from '../story.js';
 
 const KEEPS = 0.8; // the world it points to already counts as this much closer, so that the sign does not jump to and fro
@@ -55,6 +55,11 @@ export function createCourse({ flight, progress }) {
     /** you have come to a place */
     reach(place) {
       if (place === marked?.thing) marked = null;
+    },
+    /** You are somewhere else all of a sudden. What was marked because it was close by lies far behind, and another world may be the closest one */
+    jump() {
+      if (marked && isCloseBy(marked)) marked = null;
+      next = null;
     },
   };
   return course;

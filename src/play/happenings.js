@@ -5,6 +5,7 @@ import { chance } from '../core/random.js';
 import { texts } from '../data/texts.js';
 import { createGrounds } from './happenings/grounds.js';
 import { createWaters } from './happenings/waters.js';
+import { isCloseBy } from './pointing/depths.js';
 
 const PINK = v3(1.2, 0.05, 0.26);
 const GOLD = v3(1, 0.42, 0.06);
@@ -90,6 +91,11 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
         trip().view.jump();
         trip().view.shake(0.8);
         for (const i of TIPS) trails.fill(i, player().position);
+        // whatever was found, marked or meant because it was close by lies far behind now
+        const { company, pointing, rules } = trip();
+        company.forget();
+        rules.jump();
+        if (pointing.goal && isCloseBy(pointing.goal)) pointing.stop();
       },
       edge: () => hud.say(texts.news.edge, 4),
       ...Object.assign({}, ...parts.map((part) => part.on)),
