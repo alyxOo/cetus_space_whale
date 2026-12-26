@@ -3,7 +3,7 @@
 const SINGLE = ['resolution0.5', 'resolution1.5', 'cloudslow', 'cloudsfinest', 'edgesoff', 'glowoff', 'shafts', 'film', 'brightness1.8'];
 const KEPT = /\breliefOf\b/; // the relief of its skin is painted once for every species, see src/life/skins.js
 
-export default async ({ page, game, complete, run, shot, check, log, options }) => {
+export default async ({ page, game, complete, pastStory, run, shot, check, log, options }) => {
   await complete();
   /** presses a button of the page while the game is free to answer, and waits until everything is built */
   const press = (selector) =>
@@ -49,6 +49,8 @@ export default async ({ page, game, complete, run, shot, check, log, options }) 
   // on the way, far from the start
   await press('#settings [data-back]');
   await press('#watch');
+  await game(() => window.game.hold(false));
+  await pastStory();
   await run(40);
   const where = () =>
     game(() => {

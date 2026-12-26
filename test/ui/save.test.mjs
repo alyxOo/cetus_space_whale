@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, afterEach, before, test } from 'node:test';
 import { pack, unpack } from '../../src/play/savefile.js';
-import { isMissing as skip } from '../chrome.mjs';
+import { BROWSER, isMissing as skip } from '../chrome.mjs';
 import { claimSlot } from '../slots.mjs';
 import { createPage, open } from './page.mjs';
 
@@ -355,6 +355,7 @@ test('in a frame that forbids everything the save goes out and in as text', { sk
   assert.equal(await frame.textContent('#start'), 'Keep swimming');
 });
 
+const isReadOnly = skip || (BROWSER === 'webkit' && 'WebKit cannot write to the file that stands in for the one on the disk');
 /** A browser with the dialog for one file. The file is real, only that it lives in the private folder of the page, because nobody can press the buttons of a system dialog here */
 async function visitWithDialog() {
   const page = await visit();
@@ -382,7 +383,7 @@ async function visitWithDialog() {
   return { page, file };
 }
 
-test('a browser that holds nothing asks for an old file first, because the dialog could replace it', { skip }, async () => {
+test('a browser that holds nothing asks for an old file first, because the dialog could replace it', { skip: isReadOnly }, async () => {
   const { page } = await visitWithDialog();
   const asked = () => page.evaluate(() => window.asked.length);
   await scene(page, 'title');
@@ -435,7 +436,7 @@ test('what has happened to a file can be seen wherever it was dropped, also on a
   }
 });
 
-test('one file is chosen once, survives a reload, and the browser is only asked by a click on start', { skip }, async () => {
+test('one file is chosen once, survives a reload, and the browser is only asked by a click on start', { skip: isReadOnly }, async () => {
   const { page, file } = await visitWithDialog();
   await scene(page, 'title');
   await scene(page, 'file');
