@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { texts } from '../src/data/texts.js';
 import { GROUNDS } from '../src/data/voyages/endless/grounds.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
-import { events, game, hands, menus, placeOf, putOver, run, sound } from './whole.mjs';
+import { drawNext, events, game, hands, locks, menus, placeOf, putOver, run, sound } from './whole.mjs';
 
 const { state } = game;
 const { story } = texts;
@@ -56,6 +56,9 @@ test('whoever lets it swim does not have to turn the pages', async () => {
   await game.start({ voyage: 'solar', fresh: true, tells: true, auto: true });
   heard('page');
   assert.equal(state.mode, 'opening');
+  drawNext();
+  await new Promise((go) => setTimeout(go));
+  assert.equal(locks.size, 1, 'and the screen stays on, although nobody touches it');
   const seconds = run(90, () => state.mode === 'play');
   assert.deepEqual(heard('page'), story.openings.solar.slice(1));
   assert.ok(seconds > 30 && seconds < 70, `there is time to read, and it does not take for ever: ${seconds.toFixed(0)} s`);

@@ -318,10 +318,13 @@ onBack(() => {
   return true;
 });
 
+/** nobody has to touch the screen now: it swims by itself, the pages of the story turn, or the whale of the finale appears */
+const goesOn = () => ({ play: state.auto, opening: tale.isAuto, finale: !menus.open })[state.mode] ?? false;
+
 let last = 0; // when the last picture was drawn
 function frame(time) {
   requestAnimationFrame(frame);
-  keepAwake(state.mode === 'play' && state.auto && !lost);
+  keepAwake(goesOn() && !lost);
   if (!isDue(time)) return;
   const ms = time - last;
   last = time;

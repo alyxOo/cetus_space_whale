@@ -92,6 +92,10 @@ export function createTale({ trip, player, hud, menus, begin }) {
       if (state.voyage !== 'cetus') trip().view.glide(2.5); // the animal moves aside for the words
       show();
     },
+    /** the pages turn by themselves */
+    get isAuto() {
+      return auto;
+    },
     /** the next page, and after the last one the voyage */
     turn,
     /** straight to the voyage */
