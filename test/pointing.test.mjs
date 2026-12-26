@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
 import { SPECIES_IDS } from '../src/data/species.js';
+import { EDGE } from '../src/config.js';
 import { createFlight } from '../src/play/flight.js';
 import { createPointing } from '../src/play/pointing.js';
 import { signOf } from '../src/play/pointing/depths.js';
@@ -214,7 +215,7 @@ test('a click into the open sky is a place as well', () => {
   assert.ok(closest < goal.radius + 5 && seconds < 80, `${closest} units, ${seconds} s`);
   assert.ok(start.distanceTo(flight.animal.position) > 700);
   // also at the very end of the sky, from where a current brings everybody back
-  flight.animal.position.setLength(flight.edge - 300);
+  flight.animal.position.setLength(EDGE - 300);
   flight.put(flight.animal.position.clone(), flight.animal.position.clone().multiplyScalar(2));
   const last = pointing.mark(0, 200);
   assert.equal(last.kind, 'spot');

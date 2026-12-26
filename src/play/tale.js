@@ -3,6 +3,7 @@
 import { audio } from '../audio/audio.js';
 import { later } from '../core/clock.js';
 import { store } from '../core/store.js';
+import { HER, RECORD } from '../data/singers.js';
 import { SPECIES } from '../data/species.js';
 import { texts } from '../data/texts.js';
 import { state } from './state.js';
@@ -10,8 +11,6 @@ import { state } from './state.js';
 const BEGINS = 20; // seconds of swimming. Whoever has left a voyage before that has not really begun it
 const READS = 14; // letters a second, where nobody turns the pages
 const SETTLES = 2.5; // seconds more for each of them
-const HER = { seed: 88, distance: 60, pan: 0, strength: 1 }; // the voice of the whale in the sky
-const RECORD = { seed: 1970, distance: 60, pan: 0, strength: 0.7 }; // the voice on the golden record, as in ambience.js
 
 /**
  * trip(): the voyage that is loaded. player(): the animal that you are. menus: they show the pages. begin(auto, seconds): the voyage begins, and the camera takes

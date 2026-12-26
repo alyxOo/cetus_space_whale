@@ -9,6 +9,7 @@ import { createDisplay } from './rules/display.js';
 import { watchFriendships } from './rules/friendships.js';
 import { createLessons } from './rules/lessons.js';
 import { createProgress } from './rules/progress.js';
+import { createSunlight } from './rules/sunlight.js';
 import { createVoice } from './rules/voice.js';
 import { createWaking } from './rules/waking.js';
 import { saveVoyage, state } from './state.js';
@@ -37,7 +38,7 @@ export function createRules({
   const progress = createProgress({ world, onFinale });
   const waking = createWaking({ world, flight, effects, audio, life, hud, view, constellation, progress, onWake });
   const voice = createVoice({ world, flight, feeding, effects, audio, life, hud, company, onAwake: waking.wakeUp });
-  const course = createCourse({ flight, progress, pointing });
+  const course = createCourse({ flight, progress, pointing, phenomena });
   const arrivals = createArrivals({ flight, phenomena, audio, hud, progress, course });
   const lessons = createLessons({ world, flight, swarms, hud, voice, company });
   const display = createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice, company });
@@ -45,6 +46,13 @@ export function createRules({
   watchCompany({ life, company, hud });
   const childhood = createChildhood({ flight, life, hud });
   let saveIn = SAVES;
+  /** the song gets fuller by so many percent, from food or from light */
+  function addToSong(percent) {
+    const before = state.song;
+    state.song = min(100, before + percent);
+    if (before < 100 && state.song >= 100) hud.flash('food');
+  }
+  const sunlight = createSunlight({ world, phenomena, flight, effects, audio, hud, view, fill: addToSong });
   /** what those who swim with you have to know, see company.js */
   const news = {
     get hearing() {
@@ -83,10 +91,8 @@ export function createRules({
     },
     /** you have eaten so many percent of a song */
     fill(percent) {
-      const before = state.song;
-      state.song = min(100, before + percent);
+      addToSong(percent);
       state.krill = feeding.eaten;
-      if (before < 100 && state.song >= 100) hud.flash('food');
       hud.learned('feed');
       const { uPulse } = flight.animal.uniforms;
       if (uPulse.value > 0.45) uPulse.value = 0; // light runs along the body
@@ -106,6 +112,7 @@ export function createRules({
       lessons.step();
       waking.step(dt);
       childhood.step(dt);
+      sunlight.step();
       if ((saveIn -= dt) < 0) {
         saveIn = SAVES;
         saveVoyage();

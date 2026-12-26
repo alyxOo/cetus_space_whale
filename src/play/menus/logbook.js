@@ -38,7 +38,8 @@ function describeWorld(body) {
 function describePhenomenon(thing) {
   const isKnown = thing.id in logbook.phenomena;
   const status = isKnown ? texts.logbook.seen : '';
-  const entry = { ...take(thing), known: isKnown, heard: isHeard(thing.id, isKnown), bright: isKnown, status };
+  const isBeyond = thing.kind === 'greatSun'; // it stands behind everything else
+  const entry = { ...take(thing), known: isKnown, heard: isHeard(thing.id, isKnown), bright: isKnown, status, isBeyond };
   // shooting stars have no place of their own. While none fall, they wait far away from everything, and nobody should be sent there
   return thing.kind === 'meteors' ? { ...entry, position: null, comes: true } : entry;
 }

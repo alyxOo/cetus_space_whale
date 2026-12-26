@@ -5,6 +5,7 @@ import { abs, hypot, v3 } from '../core/math.js';
 import { prefs } from '../core/store.js';
 import { texts } from '../data/texts.js';
 import { signOf } from './pointing/depths.js';
+import { isHollow } from './pointing/finder.js';
 import { state } from './state.js';
 
 const HANDS_OFF = 4; // seconds without steering until the autopilot goes on
@@ -12,8 +13,11 @@ const FIRST_TURN = 3.5; // seconds in which it still turns toward its first goal
 const AHEAD = 0.2; // the cosine of the angle to a mark. Whoever has turned farther away from it does not want to go there any more
 /** these are close, and you still reach them yourself before the autopilot goes on: food, gates and places on the ground below */
 const isNear = (goal) => !!goal && (goal.close || ['food', 'gate'].includes(goal.kind));
-/** The autopilot finds its own way to animals, landmarks and stars. It is led by the hand to everything else: to a place on a world or in a cloud of gas, as well */
-const isLed = ({ kind, thing }) => (kind === 'world' ? thing.kind !== 'star' : kind === 'sight' ? !!thing.gas : kind !== 'animal');
+/** The autopilot finds its own way to animals, landmarks and worlds. It is led by the hand to everything else, and to a place on a world or in a cloud of gas */
+function isLed({ kind, thing, pin }) {
+  if (kind === 'world') return !!pin && thing.kind !== 'star';
+  return kind === 'sight' ? !!pin && isHollow(thing) : kind !== 'animal';
+}
 const scratch = v3();
 /** you have steered for a moment on the way to a mark, and have not turned away from it */
 const isWanted = (goal, { position, forward }) =>
@@ -100,7 +104,6 @@ export function createHelm({ trip, player, input, hud, roll }) {
   }
   /** What was marked with the mouse or in the logbook gets a sign, and the autopilot sets out. Null takes the mark away */
   function goTo(goal) {
-    if (goal && !goal.pin) trip().pointing.complete(goal);
     trip().rules.mark(goal);
     if (!goal) return;
     if (state.auto) setOut(goal);

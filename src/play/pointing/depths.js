@@ -93,8 +93,6 @@ export function createDepths({ world, flight, ways }) {
       pinTo(goal, a.addScaledVector(ray, seen < Infinity ? seen : ball));
       if (isClose(thing, eye)) land(goal);
     },
-    /** nobody has pointed at the picture, only at the name of a world. Then it is the side that is seen from here @param {Goal} goal */
-    choose: (goal, from) => pinTo(goal, a.subVectors(from, goal.position)),
     /** a goal in every frame: it turns with its world, and as soon as that is close it is a real place there @param {Goal} goal */
     follow(goal) {
       const { kind, thing, pin, close, position } = goal;

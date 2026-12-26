@@ -2,14 +2,14 @@
 // to what is worth the way: animals, food, gates, landmarks and worlds. The small thing in front wins over the large one behind it.
 import { abs, hypot, max, min, v3 } from '../core/math.js';
 import { createDepths, signOf } from './pointing/depths.js';
-import { createFinder } from './pointing/finder.js';
+import { createFinder, isHollow } from './pointing/finder.js';
 
 const CATCH = { finger: 60, mouse: 26 }; // pixels around the point in which it catches on to something
 // Where a click into the open sky leads to: so many units away, or as a share of the free space around if that is more, because out there everybody is fast
 // and would circle round a place nearby for ever. radius: how close is close enough, as a share of the way
 const SKY = { far: 900, room: 1.2, radius: 0.05 };
 const INSIDE = 0.9; // a place in a landmark lies so many radii from its middle at most
-const CLOUD = 0.12; // radii of a cloud of gas. So close to the place that was meant it has arrived there
+const THERE = { cloud: 0.12, sun: 0.04 }; // radii of what one swims into. So close to the place that was meant it has arrived there
 
 const ray = v3();
 const a = v3();
@@ -26,7 +26,8 @@ const b = v3();
  * @property {number} [born]  a swarm: which of its lives is meant, because the same one is used again elsewhere
  * @property {number} [age]  seconds since it was picked
  * @property {import('three').Vector3} [pin]  where exactly somebody has pointed, and where the sign stands, see signOf() in pointing/depths.js. A world: the direction
- *   from its middle to that place, in the space of the world, which turns. Everything else: the way from its middle
+ *   from its middle to that place, in the space of the world, which turns. Everything else: the way from its middle. What was picked by its name has none, and all
+ *   of it is meant
  * @property {import('three').Vector3} [spot]  a world: the same direction as it is right now
  * @property {boolean} [close]  a world: it is so close that this place is a real one on its ground, in its sea or in its clouds
  * @property {import('three').Vector3} [own]  a place on a close world or in its sea: the way there from its middle, in the space of that world, which turns
@@ -37,9 +38,9 @@ const b = v3();
  */
 
 /** a place in the open sky, but not beyond its end @returns {Goal} */
-function spotAlong(direction, eye, { room, edge }) {
+function spotAlong(direction, eye, { room, limits }) {
   const far = max(SKY.far, room * SKY.room);
-  const position = v3().copy(eye).addScaledVector(direction, far).clampLength(0, edge);
+  const position = limits.hold(v3().copy(eye).addScaledVector(direction, far));
   return { kind: 'spot', thing: {}, name: '', position, radius: far * SKY.radius };
 }
 
@@ -84,10 +85,11 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     },
     sight(place) {
       const { position, radius, thing, pin } = place;
-      const isCloud = thing.gas && pin; // in there every place is as good as its middle
-      const target = isCloud ? signOf(place, b) : position;
+      const isIn = isHollow(thing) && pin; // in there every place is as good as its middle
+      const target = isIn ? signOf(place, b) : position;
       const left = target.distanceTo(flight.animal.position);
-      return left < radius * (isCloud ? CLOUD : 0.4) ? null : { ...ways.approach(target), fast: left > radius * (isCloud ? 0.3 : 1) + 500 };
+      const there = !isIn ? 0.4 : thing.gas ? THERE.cloud : THERE.sun;
+      return left < radius * there ? null : { ...ways.approach(target), fast: left > radius * (isIn ? 0.3 : 1) + 500 };
     },
     food({ thing, position, radius, born }) {
       const { animal } = flight;
@@ -157,12 +159,6 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     ahead() {
       if (goal && ['world', 'sight', 'animal'].includes(goal.kind)) return goal.thing;
       return find(flight.animal.position, flight.animal.forward, 0.16, { kinds: ['world', 'sight'] })?.thing ?? null;
-    },
-    /** a goal that was picked somewhere else, in the logbook, gets its place in the picture */
-    complete(picked) {
-      if (picked.kind === 'world') depths.choose(picked, flight.animal.position);
-      else picked.pin = v3();
-      return picked;
     },
     /** in every frame, for whoever holds a goal: it moves along with its world, and becomes a real place as soon as that is close */
     follow: depths.follow,

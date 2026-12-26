@@ -1,11 +1,12 @@
 // How an animal moves: it always swims forward, the stick turns it. Speed grows with the free space around it, near a world down is toward the ground,
 // and currents carry it. What it touches stands in flight/contact.js, what it swims through in flight/passages.js.
 import { Euler, Quaternion } from 'three';
-import { EDGE, FLIGHT } from '../config.js';
+import { FLIGHT } from '../config.js';
 import { abs, atan2, clamp, damp, exp, max, min, PI, round, smoothstep, TAU, UP, v3 } from '../core/math.js';
 import { ALONE } from '../data/helps.js';
 import { createContact } from './flight/contact.js';
 import { facing } from './flight/facing.js';
+import { createLimits } from './flight/limits.js';
 import { createPassages } from './flight/passages.js';
 
 const START = 30; // units a second at which a humpback begins
@@ -43,7 +44,7 @@ const b = v3();
 export function createFlight({ world, phenomena = null, gates = null, rocks = null, swarms = null, on }) {
   const contact = createContact({ world, rocks, on });
   const passages = createPassages({ world, gates, phenomena, on });
-  const { edge = EDGE } = world.voyage;
+  const limits = createLimits(world.voyage);
   const before = v3(); // where it was one step ago
   let warnIn = 0; // seconds until the end of the sky is worth a word again
 
@@ -76,8 +77,8 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
     touch: { strength: 0, place: v3(), up: v3(0, 1, 0), body: null, stuff: 'dust', hit: 0, rub: 0 },
     /** how fast it is close to things, 1 is a humpback. Small animals swim slower and are still the quicker ones for their size */
     brisk: 1,
-    /** how far it is from the middle to the end of the sky */
-    edge,
+    /** where the sky ends, see flight/limits.js */
+    limits,
     get onBack() {
       return round(flight.animal.turnedGoal / PI) % 2 !== 0;
     },
@@ -159,13 +160,13 @@ export function createFlight({ world, phenomena = null, gates = null, rocks = nu
   /** beyond the end of the sky a current turns it round: the stick for that, or null inside */
   function turnBack(dt) {
     const p = flight.animal.position;
-    if (p.length() <= edge) {
+    if (limits.isIn(p)) {
       warnIn -= dt;
       return null;
     }
     if (warnIn <= 0) on.edge();
     warnIn = WARN;
-    return flight.toward(a.copy(p).multiplyScalar(-1).normalize());
+    return flight.toward(limits.back(p, a).sub(p).normalize());
   }
   /** @param {number} dt @param {Stick} stick @param {number} stream */
   function speedUp(dt, stick, stream) {

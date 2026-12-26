@@ -6,8 +6,8 @@ import { feeling, MANNERS } from '../../life/social.js';
 import { isFriend, logbook, state } from '../state.js';
 import { isDone, isWorld, storyOf } from '../story.js';
 
-// what a visit is worth. again: it has been there already. home: animals live there that do not trust it yet. heard: a blue whale has got an answer from there
-const WORTH = { world: 0.5, sight: 0.62, again: 0.07, home: 0.2, heard: 0.15 };
+// what a visit is worth. sun: that of the great sun, when the story is over. again: it has been there already. home: animals live there that do not trust it yet. heard: a blue whale has got an answer from there
+const WORTH = { world: 0.5, sight: 0.62, sun: 6, again: 0.07, home: 0.2, heard: 0.15 };
 const PATIENCE = 26; // a detour of this many seconds cuts the worth of a visit to a third
 const ENOUGH = { first: 0.24, more: 0.2 }; // what an aside has to be worth, and how much more after every other one
 const TURN = { any: 6, onward: 60 }; // seconds that turning right round counts, and how many more if it wants to go on ahead
@@ -26,6 +26,8 @@ export function createPlans({ world, phenomena, life, flight, company }) {
   const story = storyOf(world);
   // a shower of shooting stars happens around you, wherever you are
   const places = [...world.bodies, ...phenomena.list.filter((place) => place.kind !== 'meteors')];
+  /** Nobody gets to a probe beyond the end of the sky, and the great sun is a journey for the time after the story */
+  const isTooFar = ({ position, kind }) => position.length() > (world.voyage.edge ?? EDGE) && !(kind === 'greatSun' && state.finished);
   const isKnown = (place) => (isWorld(place) ? isDone(place) : place.id in logbook.phenomena);
 
   /** seconds for a way of so many units: slow at both ends, fast in the open space between */
@@ -43,7 +45,8 @@ export function createPlans({ world, phenomena, life, flight, company }) {
   function worthOf(place) {
     if (isKnown(place)) return WORTH.again;
     const isHome = Object.entries(world.voyage.homes).some(([species, homes]) => !isFriend(species) && [homes].flat().includes(place.id));
-    return (isWorld(place) ? WORTH.world : WORTH.sight) + (isHome ? WORTH.home : 0) + (state.heard?.has(place.id) ? WORTH.heard : 0);
+    const worth = isWorld(place) ? WORTH.world : place.kind === 'greatSun' ? WORTH.sun : WORTH.sight;
+    return worth + (isHome ? WORTH.home : 0) + (state.heard?.has(place.id) ? WORTH.heard : 0);
   }
 
   /** does this kind come along with it, and is it of use right now? */
@@ -60,7 +63,7 @@ export function createPlans({ world, phenomena, life, flight, company }) {
       // the first journey goes to the world before your eyes, whatever else there is
       let most = !main ? 0 : lately.length ? ENOUGH.first + ENOUGH.more * asides : Infinity;
       for (const place of places) {
-        if (open.includes(place) || lately.includes(place.id) || place.position.length() > (world.voyage.edge ?? EDGE)) continue;
+        if (open.includes(place) || lately.includes(place.id) || isTooFar(place)) continue;
         const direct = main ? cost(main) : 0;
         const onFromThere = main ? seconds(between(place.position, main) - place.radius) : 0;
         const detour = max(0, cost(place) + onFromThere - direct);

@@ -5,6 +5,19 @@ import { GROWTH } from '../scale.js';
 /** the scale of doors and machines, which have to fit those who come to them */
 export const BESIDE_YOU = 2;
 
+/** the great sun behind Cetus and behind every invented sky, see greatSunOf() */
+export const GREAT_SUN = {
+  id: 'greatSun',
+  kind: 'greatSun',
+  name: 'The great sun',
+  todo: 'It is hollow. Swim in between its slices and sing',
+  facts: [
+    'No real sun is hollow. The core of ours is about 15 million degrees hot.',
+    'Pictures with suns like this one are called outrun, after a racing game from 1986.',
+    'The light of the Sun is old. From the core to the surface it takes tens of thousands of years.',
+  ],
+};
+
 export const KINDS = {
   galaxy: { kind: 'galaxy', radius: 2400, todo: 'Let the black hole fling you around itself' },
   irregular: { kind: 'irregular', radius: 1700, todo: 'Drift through its loose stars' },

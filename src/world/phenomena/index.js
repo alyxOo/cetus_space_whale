@@ -4,6 +4,7 @@ export { belt } from './belt.js';
 export { comet } from './comet.js';
 export { earendel } from './earendel.js';
 export { galaxy } from './galaxy.js';
+export { greatSun } from './great-sun.js';
 export { heliopause } from './heliopause.js';
 export { hexagon } from './hexagon.js';
 export { ioTorus } from './io-torus.js';

@@ -111,6 +111,8 @@ export async function createWorld(voyage, { awake = [], onProgress = () => {} } 
     bodies,
     clouds,
     sun: { position: sun.position, radius: sun.radius },
+    /** the sliced sun, if there is one, see phenomena/great-sun.js */
+    slicedSun,
     start: { position: v3().copy(voyage.start.position), lookAt: v3().copy(voyage.start.lookAt) },
     sky: deepSky,
     /** everything behind the worlds: the sky, the stars, the sun */

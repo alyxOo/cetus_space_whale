@@ -11,8 +11,10 @@ const to = v3();
 const a = v3();
 const b = v3();
 
-/** a nebula that the eye is in. Nobody can point at it, and a click in there means a place */
-const isAround = ({ gas, position, radius }, eye) => !!gas && position.distanceTo(eye) < radius;
+/** one swims right into it: a cloud of gas, or the great sun */
+export const isHollow = ({ gas, kind }) => !!gas || kind === 'greatSun';
+/** the eye is in there. Nobody can point at it any more, and a click in there means a place */
+const isAround = (sight, eye) => isHollow(sight) && sight.position.distanceTo(eye) < sight.radius;
 
 /** worlds and landmarks have a name of their own */
 const NAMES = {
@@ -70,7 +72,7 @@ export function createFinder({ world, swarms, gates, phenomena, life, flight, vi
       if (beside > wider) continue;
       const score = (beside / wider) * 0.6 + COST[kind] + min(0.3, wide * 0.4);
       if (score >= least) continue;
-      b.copy(to);
+      b.copy(beside ? to : direction); // of something as large as the sun other places are seen than its middle
       if (hidden(from, thing, far)) continue;
       least = score;
       best = { kind, thing, name: nameOf(kind, thing), position, radius, born: thing.born };

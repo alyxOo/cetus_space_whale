@@ -222,6 +222,7 @@ export const swimming = {
     marked: (goal) => `You have marked ${theOne(goal)}. The autopilot would swim there`,
     meteors: 'Look, shooting stars',
     record: 'The golden record of Voyager 1 is playing. The song of a humpback whale is really on it',
+    sunlight: 'The light in here fills your song',
   },
 
   /** directions seen from the animal that you are */

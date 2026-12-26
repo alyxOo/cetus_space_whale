@@ -1,9 +1,17 @@
 // The landmarks between the worlds, plain data. Each voyage has a file in phenomena/, what builds and draws them stands in world/phenomena/.
 import { CETUS_LANDMARKS } from './phenomena/cetus.js';
+import { GREAT_SUN } from './phenomena/kinds.js';
 import { SOLAR_LANDMARKS } from './phenomena/solar.js';
 
 export { COMPANIONS, VISITORS } from './phenomena/endless.js';
 export const PHENOMENA = { cetus: CETUS_LANDMARKS, solar: SOLAR_LANDMARKS };
+
+/** The sliced sun behind an outrun sky is a place as well. In the solar system the Sun is a world like all others @returns {any[]} */
+export function greatSunOf({ seed, sun }) {
+  if (sun?.style !== 'sliced') return [];
+  const { position, radius } = sun;
+  return [{ ...GREAT_SUN, id: seed ? `${GREAT_SUN.id}-${seed}` : GREAT_SUN.id, position, radius, scale: 1 }];
+}
 
 /** @typedef {import('three').Vector3} Vector3 */
 

@@ -2,7 +2,7 @@
 // Each of them counts in a space of its own, from its middle and in units of the map (see phenomena/parts/space.js). Places and speeds are translated here.
 import { max, min, smoothstep, v3 } from '../core/math.js';
 import { createRandom } from '../core/random.js';
-import { PHENOMENA } from '../data/phenomena.js';
+import { greatSunOf, PHENOMENA } from '../data/phenomena.js';
 import * as makers from './phenomena/index.js';
 import { inventLandmarks } from './phenomena/invented.js';
 
@@ -25,11 +25,15 @@ function build(entry, number, { seed, world }) {
 
 export function createPhenomena(voyage, world) {
   const seed = voyage.seed ?? 1;
-  const entries = PHENOMENA[voyage.id] ?? [...inventLandmarks(seed, world), ...voyage.clouds];
+  const entries = [...(PHENOMENA[voyage.id] ?? [...inventLandmarks(seed, world), ...voyage.clouds]), ...greatSunOf(voyage)];
   const list = entries.map((entry, i) => build(entry, i, { seed, world })).filter(Boolean);
   const galaxy = list.find(({ thing }) => thing.hides); // no sky has two of them
   const handlers = [];
-  const tellers = list.map((item) => (event, details) => handlers.forEach((handle) => handle(event, { ...details, phenomenon: item })));
+  const tellers = list.map(
+    (item) =>
+      (event, details = {}) =>
+        handlers.forEach((handle) => handle(event, { ...details, phenomenon: item })),
+  );
   const q = v3();
   const flow = v3();
   const eyeThere = v3();
@@ -48,7 +52,7 @@ export function createPhenomena(voyage, world) {
     list,
     /** { position, radius } of the picture around the black hole, which hides the gas behind it, or null if there is none */
     blackHole: galaxy ? { position: galaxy.position, radius: galaxy.thing.hides * galaxy.scale } : null,
-    /** handle(event, { phenomenon, strength? }) hears of: sweep, ride, portal, meteors, record */
+    /** handle(event, { phenomenon, strength? }) hears of: sweep, ride, portal, meteors, record, and of the great sun: slice, warm */
     on: (handle) => handlers.push(handle),
     /** eye: position of the camera, player: { position, forward, voice } */
     update(dt, eye, player) {

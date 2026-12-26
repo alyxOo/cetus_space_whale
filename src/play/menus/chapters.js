@@ -23,21 +23,21 @@ function describePart(body) {
     status: isAwake && part ? body.name : '',
   };
 }
-/** the record flies through the solar system, and somebody has to find it first */
+/** a page that waits at a landmark, and somebody has to find that first. told: what it says then, hint: what it says until then */
+function describePlace({ id, kind, position, radius }, { name, told, hint, facts = [] }) {
+  const known = id in logbook.phenomena;
+  const isBeyond = kind === 'greatSun';
+  return { id, name, position, radius, lines: [known ? told : hint], facts: known ? facts : [], known, status: '', isBeyond };
+}
+/** the record that flies through the solar system */
 function describeRecord(place) {
   const { book, truths } = texts.story;
-  const known = place.id in logbook.phenomena;
-  const { id, position, radius } = place;
-  return {
-    id,
-    name: book.record,
-    position,
-    radius,
-    lines: [known ? texts.news.record + '.' : book.flies],
-    facts: known ? truths.solar.record : [],
-    known,
-    status: '',
-  };
+  return describePlace(place, { name: book.record, told: `${texts.news.record}.`, hint: book.flies, facts: truths.solar.record });
+}
+/** what rings in the great sun */
+function describeSun(place) {
+  const { book, sun } = texts.story;
+  return describePlace(place, { name: book.sun, told: sun[here.voyage.id], hint: sun.calls });
 }
 
 /** every page, in the order of the story */
@@ -49,6 +49,7 @@ export function chapters() {
   const facts = truths[voyage.id];
   const isOver = state.finished;
   const record = phenomena.find(({ id }) => id === 'voyager');
+  const sun = phenomena.find(({ kind }) => kind === 'greatSun');
   const middle =
     voyage.id === 'solar'
       ? [record].filter(Boolean).map(describeRecord)
@@ -64,5 +65,6 @@ export function chapters() {
       known: isOver,
       status: '',
     },
+    ...[sun].filter(Boolean).map(describeSun),
   ].map((entry) => ({ ...entry, bright: entry.known }));
 }

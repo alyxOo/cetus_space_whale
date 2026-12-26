@@ -95,10 +95,18 @@ export const story = {
     craters: 'Every crater keeps an echo. It has room for all of them.',
   },
 
+  /** the great sun, see play/rules/sunlight.js. calls: what you hear of it when everything else is done, and inside it what it has to tell in each voyage */
+  sun: {
+    calls: 'There is still something ringing, over there in the great sun.',
+    cetus: 'She was on her way here when she turned to stone. Her last song flew on ahead, and it has been ringing in this sun ever since.',
+    endless: 'This sun is hollow like a bell. Whatever you sing in here comes back to you.',
+  },
+
   /** the pages of the logbook that belong to no world. facts: what is true about the story */
   book: {
     opening: 'How it began',
     record: 'The golden record',
+    sun: 'The great sun',
     ending: 'How it ends',
     /** as long as they are not known */
     kept: 'A sleeping world keeps this part.',

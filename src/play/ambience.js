@@ -1,18 +1,26 @@
 // What the places around you sound like, which mood the music is in, and what the landmarks do when you come close.
 import { clamp, v3 } from '../core/math.js';
 import { later, now } from '../core/clock.js';
+import { RECORD } from '../data/singers.js';
 import { texts } from '../data/texts.js';
 import { groundOf } from '../life/homes.js';
 import { camera } from '../render/stage.js';
 
 /** landmarks with a voice of their own, by their kind in data/phenomena.js */
-const VOICES = { galaxy: 'blackhole', pulsar: 'pulsar' };
+const VOICES = { galaxy: 'blackhole', pulsar: 'pulsar', greatSun: 'star' };
 /** and worlds, by their kind or by their ground, see world/surfaces/ */
 const SOUNDS = { star: 'star', giant: 'wind', ice: 'ice', heart: 'ice' };
 const HEARD = 0.6; // radii from its edge inward: from there on a nebula is heard in full. Each kind has a hum of its own, see audio/sounds/nebulae.js
+const WALLS = 0.3; // radii: from so far away you hear the wall of the great sun, on both sides of it
 const CARRIES = 4.5; // so many of its own heights away a geyser is still heard
 const LIFT = 0.8; // how much faster you are once it has thrown you up, see flight.boost
 const TREMBLES = 0.5; // and the ground shakes you from so close on, 1 is right at it
+
+/** up to 1: how close a landmark is, for the ear. From 0 down nobody hears it. A nebula is loudest deep inside, the great sun at its wall */
+function closenessOf({ phenomenon: { kind, gas, radius }, distance }) {
+  if (gas) return -distance / (radius * HEARD);
+  return 1 - (kind === 'greatSun' ? Math.abs(distance) / (radius * WALLS) : distance / (radius * 1.3));
+}
 
 export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
   let mood = '';
@@ -37,7 +45,7 @@ export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
       // the golden record on board really holds the song of a humpback whale
       recordAt = now();
       hud.say(texts.news.record, 7);
-      later(1.5, () => audio.voice('humpback', 'song', { seed: 1970, distance: 60, pan: 0, strength: 0.7 }));
+      later(1.5, () => audio.voice('humpback', 'song', RECORD));
     }
   });
 
@@ -66,8 +74,10 @@ export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
     for (const [kind, { loud, place }] of Object.entries(loudest)) audio.near(kind, loud, pan(place));
   }
 
-  function moodHere() {
+  /** landmark: the closest one, see phenomena.nearest() */
+  function moodHere(landmark) {
     const { near, altitude, fast, room } = flight;
+    if (landmark?.phenomenon.kind === 'greatSun' && landmark.distance < 0) return 'finale'; // in there no song ever ends
     if (near && altitude < near.radius * 0.9) return 'near';
     return fast > 0.5 && room > 1500 ? 'travel' : 'drift';
   }
@@ -89,16 +99,16 @@ export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
         if (voice) audio.near(voice, close, pan(near.position));
       }
       const landmark = phenomena.nearest?.(p);
-      const { kind: sort, gas, radius } = landmark?.phenomenon ?? {};
+      const { kind: sort, gas } = landmark?.phenomenon ?? {};
       const kind = gas ?? VOICES[sort];
       if (kind) {
-        const close = gas ? -landmark.distance / (radius * HEARD) : 1 - landmark.distance / (radius * 1.3);
+        const close = closenessOf(landmark);
         if (close > 0) audio.near(kind, close, pan(landmark.phenomenon.position));
       }
       calm += dt;
       if (mode === 'opening')
         mood = null; // the story has a mood of its own, see tale.js
-      else if (calm >= 6) changeMood(mode === 'finale' ? 'finale' : moodHere());
+      else if (calm >= 6) changeMood(mode === 'finale' ? 'finale' : moodHere(landmark));
     },
   };
 }
