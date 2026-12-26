@@ -1,5 +1,5 @@
 // The whale as star atlases draw it, laid around the figure of the constellation.
-import { CatmullRomCurve3 } from 'three';
+import { CatmullRomCurve3, ShapeUtils, Vector2 } from 'three';
 import { cos, curve, hypot, max, min, pow, sin, TAU, v3 } from '../../core/math.js';
 import { place } from '../../data/constellation.js';
 
@@ -39,55 +39,80 @@ const EYE = Array.from({ length: 13 }, (_, i) => [0.185 + 0.011 * cos((i / 12) *
 /** in the order in which they appear: the outline, the fin, mouth and eye */
 export const WHALE_PARTS = 3;
 
+const NOSE = place(49.4, 8.3);
+const ALONG = place(2, -14.5).sub(NOSE);
+/** where she lies: her nose, the whole way from there to her tail, and the direction of her back */
+export const AXIS = { nose: NOSE, along: ALONG, back: v3(ALONG.z, 0, -ALONG.x).normalize() };
+
+const SIZE = ALONG.length();
+/** s: along the way from nose to tail, h: toward its back, both as shares of its length */
+const at = (s, h) =>
+  NOSE.clone()
+    .addScaledVector(ALONG, s)
+    .addScaledVector(AXIS.back, h * SIZE);
+/** how the body is bent there: units toward the back for each unit along it, and how long such a step is */
+function bendAt(s) {
+  const [from, to] = [max(0, s - 0.01), min(1, s + 0.01)];
+  const slope = (MIDDLE(to) - MIDDLE(from)) / (to - from);
+  return { slope, long: hypot(1, slope) };
+}
+/** a place that follows the bend of the body. k: 1 on its back, -1 on its belly */
+function rim(s, k) {
+  const { slope, long } = bendAt(s);
+  const t = HALF(s) * k;
+  return at(s - (t * slope) / long, MIDDLE(s) + t / long);
+}
+/** a place on the tail, see FLUKE */
+function fluke(f, n) {
+  const { slope, long } = bendAt(1);
+  return at(1 + (f - n * slope) / long, MIDDLE(1) + (f * slope + n) / long);
+}
+const smooth = (points, pieces) => new CatmullRomCurve3(points, false, 'centripetal').getPoints(pieces);
+const tail = () => [...FLUKE.map(([f, n]) => fluke(f, n)), ...FLUKE.toReversed().map(([f, n]) => fluke(f, -n))];
+const fin = () =>
+  smooth(
+    FIN.map(([s, k]) => rim(s, k)),
+    40,
+  );
+
 /** the strokes of the drawing, smooth lines through points in space: [{ part, points }] */
 export function drawWhale() {
-  const nose = place(49.4, 8.3);
-  const tail = place(2, -14.5);
-  const axis = tail.clone().sub(nose);
-  const size = axis.length();
-  const back = v3(axis.z, 0, -axis.x).divideScalar(size);
-  if (back.z > 0) back.negate();
-  /** s: along the way from nose to tail, h: toward its back, both as shares of its length */
-  const at = (s, h) =>
-    nose
-      .clone()
-      .addScaledVector(axis, s)
-      .addScaledVector(back, h * size);
-  /** a place that follows the bend of the body. k: 1 on its back, -1 on its belly */
-  const rim = (s, k) => {
-    const slope = (MIDDLE(min(1, s + 0.01)) - MIDDLE(max(0, s - 0.01))) / (min(1, s + 0.01) - max(0, s - 0.01));
-    const l = hypot(1, slope);
-    const t = HALF(s) * k;
-    return at(s - (t * slope) / l, MIDDLE(s) + t / l);
-  };
-  const slope = (MIDDLE(1) - MIDDLE(0.98)) / 0.02;
-  const l = hypot(1, slope);
-  const fluke = (f, n) => at(1 + (f - n * slope) / l, MIDDLE(1) + (f * slope + n) / l);
-
   const steps = Array.from({ length: 27 }, (_, i) => pow(i / 26, 1.3)); // closer together at the nose
-  const outline = [
-    ...steps.map((s) => rim(s, 1)),
-    ...FLUKE.map(([f, n]) => fluke(f, n)),
-    ...FLUKE.toReversed().map(([f, n]) => fluke(f, -n)),
-    ...steps.toReversed().map((s) => rim(s, -1)),
-  ];
-  const stroke = (part, points, pieces) => ({ part, points: new CatmullRomCurve3(points, false, 'centripetal').getPoints(pieces) });
+  const outline = [...steps.map((s) => rim(s, 1)), ...tail(), ...steps.toReversed().map((s) => rim(s, -1))];
+  const across = ([s, h]) => at(s, h);
   return [
-    stroke(0, outline, 220),
-    stroke(
-      1,
-      FIN.map(([s, k]) => rim(s, k)),
-      40,
-    ),
-    stroke(
-      2,
-      MOUTH.map(([s, h]) => at(s, h)),
-      20,
-    ),
-    stroke(
-      2,
-      EYE.map(([s, h]) => at(s, h)),
-      16,
-    ),
+    { part: 0, points: smooth(outline, 220) },
+    { part: 1, points: fin() },
+    { part: 2, points: smooth(MOUTH.map(across), 20) },
+    { part: 2, points: smooth(EYE.map(across), 16) },
   ];
+}
+
+const RIBS = 90; // slices of the body from nose to tail
+const ACROSS = 8; // pieces of each, from the belly to the back
+/** what lies between the strokes. places: x, y, z, parts: along the body and across it, as in rim(), and 2 across for fins and tail. index: triangles */
+export function fillWhale() {
+  const [places, parts, index] = [[], [], []];
+  const put = ({ x, y, z }, s, k) => {
+    places.push(x, y, z);
+    parts.push(s, k);
+    return parts.length / 2 - 1;
+  };
+  for (let i = 0; i <= RIBS; i++) {
+    const s = pow(i / RIBS, 1.2);
+    for (let j = 0; j <= ACROSS; j++) {
+      const k = (j / ACROSS) * 2 - 1;
+      const o = put(rim(s, k), s, k);
+      if (i && j) index.push(o, o - 1, o - ACROSS - 1, o - 1, o - ACROSS - 2, o - ACROSS - 1);
+    }
+  }
+  const flat = (p) => new Vector2(p.x, p.z);
+  for (const [points, s] of /** @type {[import('three').Vector3[], number][]} */ ([
+    [smooth([rim(0.99, 1), ...tail(), rim(0.99, -1)], 60), 1],
+    [fin(), 0.4],
+  ])) {
+    const first = points.map((p) => put(p, s, 2))[0];
+    for (const face of ShapeUtils.triangulateShape(points.map(flat), [])) index.push(...face.map((n) => n + first));
+  }
+  return { places, parts, index };
 }

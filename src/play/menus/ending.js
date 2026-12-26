@@ -7,12 +7,12 @@ import { friends, state } from '../state.js';
 
 export function drawFinale() {
   const words = texts.finale;
-  const { heading, line } = words[state.voyage] ?? words.endless;
+  const { heading, lines: story } = words[state.voyage] ?? words.endless;
+  const { done: worlds, total } = here.voyage ? countWorlds(here.voyage) : { done: state.awake.size, total: state.awake.size };
   at('finaleHeading').textContent = heading;
-  at('finaleLine').textContent = line;
+  at('finaleLines').replaceChildren(...story(total - worlds).map((line) => make('p', {}, line)));
   const { stats } = words;
   const bites = round(state.krill);
-  const worlds = here.voyage ? countWorlds(here.voyage).done : state.awake.size;
   const species = friends().length;
   const lines = [
     [words.time(state.seconds), stats.time()],

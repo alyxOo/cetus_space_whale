@@ -2,9 +2,10 @@
 // Elements in index.html name their text with data-text="title.start", data-label does the same for the spoken name.
 import { animals } from './texts/animals.js';
 import { menus } from './texts/menus.js';
+import { story } from './texts/story.js';
 import { swimming } from './texts/swimming.js';
 
-export const texts = { ...menus, ...swimming, ...animals };
+export const texts = { ...menus, ...swimming, ...animals, story };
 
 /** 'Tap [Space] to call' as pieces: { key: 'Space' } or { text: 'to call' } */
 export const pieces = (line) =>

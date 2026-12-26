@@ -3,6 +3,7 @@ import { abs, max, v3 } from '../../core/math.js';
 import { texts } from '../../data/texts.js';
 import { feeling, MANNERS } from '../../life/social.js';
 import { camera } from '../../render/stage.js';
+import { signOf } from '../pointing/depths.js';
 import { isFriend, state, trust } from '../state.js';
 import { isWorld, songFor } from '../story.js';
 import { nameOf } from './names.js';
@@ -44,19 +45,19 @@ export function createDisplay({ world, flight, feeding, life, hud, view, pointin
     return { name: name(), distance, isFound: true, ...onScreen(position) };
   }
   /**
-   * The sign in the picture: what your finger has picked or your mouse has marked, what others have just found for you, or else where to go next. The film only shows
-   * the first two
+   * The sign in the picture: what your finger has picked or your mouse has marked, right at the place where you have pointed, what others have just found for you, or
+   * else where to go next, above it. The film only shows the first two
    */
   function signpost(next) {
     const picked = pointing.goal ?? course.marked;
-    if (!picked && company.sign) return showFound(company.sign);
-    const target = picked ?? (state.alone ? null : next);
-    if (!target) return null;
-    const { position, radius, name } = target;
     const p = flight.animal.position;
-    const distance = !picked && isWorld(target) ? world.altitude(p, target) : max(0, position.distanceTo(p) - radius);
-    if (!picked && distance < radius * BELOW) return null;
-    return { name, distance, picked: !!picked, ...onScreen(top.copy(position).addScaledVector(camera.up, radius * 1.08)) };
+    if (picked) return { name: picked.name, distance: signOf(picked, top).distanceTo(p), picked: true, ...onScreen(top) };
+    if (company.sign) return showFound(company.sign);
+    if (state.alone || !next) return null;
+    const { position, radius, name } = next;
+    const distance = isWorld(next) ? world.altitude(p, next) : max(0, position.distanceTo(p) - radius);
+    if (distance < radius * BELOW) return null;
+    return { name, distance, picked: false, ...onScreen(top.copy(position).addScaledVector(camera.up, radius * 1.08)) };
   }
   /** what they do for you, and whether they are at it: 'on', 'ready' or 'rests' */
   const helpOf = (species) => ({ words: texts.helps.words(species), state: company.stateOf(species) ?? 'rests' });

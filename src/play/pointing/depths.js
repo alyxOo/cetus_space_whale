@@ -1,7 +1,7 @@
-// Pointing at a world that is close: at a place on its ground, in its sea or in the clouds of a giant. And at a place in the sea, for whoever is in there already.
+// Pointing at a place on a world: on its ground, in its sea or in the clouds of a giant. And at a place in the sea, for whoever is in there already.
 import { max, min, sqrt, v3 } from '../../core/math.js';
 
-const CLOSE = 2.4; // radii from its middle. Farther away a world is meant as a whole
+const CLOSE = 2.4; // radii from its middle. From there on the ground is looked at closely, before that a world is a ball
 /**
  * The way down. deep: that share of the way to the floor of a sea, or of the clouds of a giant. high: it comes down from so many radii. last: so many units ahead for
  * each one down, and it goes straight to the place, also when that is not beyond the horizon. keeps: once it does, until it is so many times as far away. low: that
@@ -27,6 +27,12 @@ const place = v3();
 export function moveAlong({ thing, position, own }) {
   if (own) thing.own.outward(position.copy(own)).add(thing.position);
 }
+/** Where exactly somebody has pointed. A place on a far world turns with it, and one in a cloud of gas stays where it is @param {Goal} goal */
+export function signOf({ kind, thing, position, radius, close, pin }, out) {
+  if (!pin || close) return out.copy(position);
+  if (kind !== 'world') return out.copy(position).add(pin);
+  return (thing.own ? thing.own.outward(out.copy(pin)) : out.copy(pin)).multiplyScalar(radius).add(position);
+}
 /** a place belongs to its world from now on @param {any} goal @returns {Goal} */
 const fasten = (goal, body) => Object.assign(goal, { thing: body, own: body.own?.inward(v3().subVectors(goal.position, body.position)) });
 
@@ -48,6 +54,18 @@ export function createDepths({ world, flight, ways }) {
     return deep ? sunk > deep * 0.8 : touch?.strength > 0.5;
   }
   const isClose = (body, eye) => eye.distanceTo(body.position) < body.radius * CLOSE;
+  /** a place on a world, as a direction from its middle, that turns with it @param {any} goal */
+  function pinTo(goal, direction) {
+    goal.spot = v3().copy(direction).normalize();
+    goal.pin = v3().copy(goal.spot);
+    goal.thing.own?.inward(goal.pin);
+  }
+  /** the world is close, and that place is a real one now: on its ground, in its sea or in its clouds. Nobody comes that close to a star */
+  function land(goal) {
+    const { thing } = goal;
+    goal.close = true;
+    fasten(Object.assign(goal, placeAt(thing, goal.spot), { radius: 0 }), thing);
+  }
   /** units from the eye along a ray to the ground of a close world, or Infinity. Hills stand before the plain behind them, and before the sky */
   function reach(body, eye, ray) {
     if (!isClose(body, eye)) return Infinity;
@@ -65,19 +83,24 @@ export function createDepths({ world, flight, ways }) {
   }
   return {
     reach,
-    /** the ground of a close world is a place of its own: the one under the finger. A far world is meant as a whole. ray: from the eye @param {Goal} goal */
+    /** Of a world the place under the finger is meant. ray: from the eye @param {Goal} goal */
     narrow(goal, eye, ray) {
       const { thing, position, radius } = goal;
-      goal.close = isClose(thing, eye);
       const seen = reach(thing, eye, ray);
       a.subVectors(eye, position);
       const along = a.dot(ray);
       const ball = max(0, -along - sqrt(max(0, radius * radius - a.lengthSq() + along * along))); // or the closest place, if it leads right past it
-      goal.spot = v3()
-        .copy(a)
-        .addScaledVector(ray, seen < Infinity ? seen : ball)
-        .normalize();
-      if (goal.close) fasten(Object.assign(goal, placeAt(thing, goal.spot), { radius: 0 }), thing);
+      pinTo(goal, a.addScaledVector(ray, seen < Infinity ? seen : ball));
+      if (isClose(thing, eye)) land(goal);
+    },
+    /** nobody has pointed at the picture, only at the name of a world. Then it is the side that is seen from here @param {Goal} goal */
+    choose: (goal, from) => pinTo(goal, a.subVectors(from, goal.position)),
+    /** a goal in every frame: it turns with its world, and as soon as that is close it is a real place there @param {Goal} goal */
+    follow(goal) {
+      const { kind, thing, pin, close, position } = goal;
+      if (close || kind !== 'world' || !pin) return moveAlong(goal);
+      signOf(goal, goal.spot).sub(position).normalize();
+      if (thing.kind !== 'star' && isClose(thing, flight.animal.position)) land(goal);
     },
     /** a place in the sea that it swims in: right before the floor or the ice, or a little above the surface @returns {Goal} */
     spotInSea(direction, eye, body) {

@@ -6,6 +6,7 @@ import { createAnimals } from './menus/animals.js';
 import { drawCredits, drawFinale } from './menus/ending.js';
 import { createFocus } from './menus/focus.js';
 import { createLoading } from './menus/loading.js';
+import { drawPage } from './menus/opening.js';
 import { countFound, createLogbook } from './menus/logbook.js';
 import { createPause } from './menus/pause.js';
 import { createProgress } from './menus/progress.js';
@@ -38,6 +39,8 @@ function whyLost() {
 /**
  * @typedef {object} Handlers what the menus ask the game to do
  * @property {(wish: { voyage: string, seed: number, species: string, auto?: boolean, fresh?: boolean }) => void} start
+ * @property {() => void} turnPage of the story before a voyage
+ * @property {() => void} skipTale straight to the voyage
  * @property {() => void} resume from a pause or after the finale
  * @property {() => void} restart
  * @property {() => void} leave back to the title
@@ -133,6 +136,7 @@ export function createMenus(handlers) {
   }
   function back() {
     if (screens.open === 'question') question.close();
+    else if (screens.open === 'opening') handlers.skipTale();
     else if (!screens.back() && (screens.open === 'pause' || screens.open === 'finale')) resume();
   }
   /** what Escape, the B button and the back button of a phone do. The button at the top leaves the logbook at once, they go back to its list first */
@@ -157,6 +161,8 @@ export function createMenus(handlers) {
 
   const actions = {
     resume,
+    turnPage: handlers.turnPage,
+    skipTale: handlers.skipTale,
     /** the autopilot takes over, or gives back the helm */
     other() {
       handlers.setAuto(!state.auto);
@@ -186,6 +192,11 @@ export function createMenus(handlers) {
     },
     /** names: loading, title, voyages, animals, logbook, settings, credits, pause, finale, lost */
     show: screens.show,
+    /** a page of the story before a voyage */
+    tell(text, isLast) {
+      if (screens.open !== 'opening') screens.show('opening');
+      drawPage(text, isLast);
+    },
     /** opens the settings with one of their tabs: controls, graphics, sound or file */
     showSettings(tab) {
       settings.turnTo(tab);

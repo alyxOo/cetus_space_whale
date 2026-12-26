@@ -251,6 +251,11 @@
   #logbookTabs button {
     padding: 0 14px 3px;
   }
+  /* four of them only fit beside the heading if the numbers stand below the names */
+  #logbookTabs small {
+    display: block;
+    margin: 0;
+  }
   /* two beside each other, below the one that goes on */
   #pause .ways {
     grid-template-columns: 1fr 1fr;
@@ -305,10 +310,6 @@
   #settingsTabs {
     flex: 1 0 100%;
   }
-  #logbookTabs small {
-    display: block;
-    margin: 0;
-  }
   #pause .ways {
     grid-template-columns: 6fr 5fr; /* 'Start this voyage over' is the longest */
   }
@@ -340,12 +341,12 @@
 }
 /* on a low screen the whale is drawn on the left and the words stand beside it. showConstellation() in play/camera/stage.js has the same limits */
 @media (max-height: 479px) and (min-width: 561px) {
-  #finale {
+  .stage {
     justify-items: end;
     align-items: center;
     background: linear-gradient(90deg, rgb(11 4 36 / 0) 38%, rgb(11 4 36 / 0.82) 64%);
   }
-  #finale .foot {
+  .stage .foot {
     width: 56vw;
     gap: 9px;
     padding-bottom: var(--bottom);
@@ -353,14 +354,24 @@
   #finale h2 {
     font-size: 40px;
   }
+  #openingText {
+    font-size: 20px;
+  }
   #finaleStats {
     flex-wrap: nowrap;
-    gap: 18px;
+    gap: 16px;
   }
-  #finale .row {
+  #finaleStats dd {
+    font-size: 20px;
+    white-space: nowrap;
+  }
+  #finaleStats dt {
+    font-size: 14px;
+  }
+  .stage .row {
     flex-wrap: nowrap;
   }
-  #finale .go {
+  .stage .go {
     min-height: 50px;
     padding: 6px 22px;
     font-size: 21px;

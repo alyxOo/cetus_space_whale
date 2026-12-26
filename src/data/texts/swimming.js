@@ -184,7 +184,8 @@ export const swimming = {
 
   /** lines of news for the rules of the game */
   news: {
-    asleep: (world) => `${world} is asleep. Sing to it`,
+    /** part: what it is of the whale, 'Tail', if it belongs to the story of Cetus */
+    asleep: (world, part) => `${world} is ${part ? `the ${part.toLowerCase()} of the Whale, and it is ` : ''}asleep. Sing to it`,
     hungry: (world) => `${world} needs a fuller song. Eat something first`,
     awake: (world) => `${world} is awake`,
     /** what has changed for you there: its sea, its clouds or its ice are frozen hard as long as it sleeps */

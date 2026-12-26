@@ -4,7 +4,7 @@ import { SPECIES_IDS } from '../data/species.js';
 
 /** the running game. Only play/ modules write to it, the display reads it */
 export const state = {
-  mode: 'loading', // loading, title, play, paused, finale
+  mode: 'loading', // loading, title, opening, play, paused, finale
   voyage: 'cetus', // cetus, solar, endless
   seed: 1, // which endless sky
   species: 'humpback', // who you are
@@ -13,6 +13,10 @@ export const state = {
   /** the animal swims by itself right now */
   get alone() {
     return state.auto && !state.helm;
+  },
+  /** it hangs before the sun, because the voyage has not begun */
+  get waits() {
+    return state.mode === 'title' || state.mode === 'opening';
   },
   song: 0, // percent of a full song
   krill: 0, // how much you have eaten on this voyage, whatever it was. Saved voyages know it by this name

@@ -1,15 +1,17 @@
-// The logbook: a list of worlds, animals and phenomena on one side, the chart and the open entry on the other.
+// The logbook: a list of the story, the worlds, animals and phenomena on one side, the chart and the open entry on the other.
 import { SPECIES, SPECIES_IDS } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
 import { at, make, shape } from '../page/elements.js';
 import { farTo, here, isSleeper, roundFar } from '../page/voyage.js';
 import { isFriend, logbook, state } from '../state.js';
 import { trustDots, whatItDoes } from './animals.js';
+import { chapters } from './chapters.js';
 import { drawChart } from './chart.js';
 import { lookFor, whereItLives } from './places.js';
 import { createTabs } from './tabs.js';
 
-const TABS = ['worlds', 'animals', 'phenomena'];
+const FINDS = ['worlds', 'animals', 'phenomena'];
+const TABS = ['story', ...FINDS];
 
 /** what an entry shows of a world or a phenomenon */
 const take = ({ id, name, position, radius, facts, gloss, line, todo }) => ({
@@ -48,13 +50,14 @@ function describeAnimal(species) {
   return { id: species, species, name: SPECIES[species].name, line: '', facts, known: isKnown, bright: friend, status };
 }
 const ENTRIES = {
+  story: chapters,
   worlds: () => (here.voyage?.bodies ?? []).map(describeWorld),
   phenomena: () => here.phenomena.map(describePhenomenon),
   animals: () => SPECIES_IDS.map(describeAnimal),
 };
 /** how many entries there are in all, and how many of them you know */
 export function countFound() {
-  const all = TABS.flatMap((tab) => ENTRIES[tab]());
+  const all = FINDS.flatMap((tab) => ENTRIES[tab]());
   return { known: all.filter((entry) => entry.known).length, all: all.length };
 }
 
@@ -104,7 +107,7 @@ export function createLogbook({ screens, setCourse, resume }) {
     else resume();
   }
 
-  const nameIn = (entry) => (entry.known || entry.heard ? entry.name : '?');
+  const nameIn = (entry) => (entry.known || entry.heard || entry.lines ? (entry.name ?? '?') : '?');
   /** what stands at the end of a line: how things are, or how far it still is */
   const endOf = (entry) => (entry.known ? entry.status : farTo(entry) ? words.far(roundFar(farTo(entry))) : '');
   const makeLine = (entry) =>
@@ -124,8 +127,9 @@ export function createLogbook({ screens, setCourse, resume }) {
         make('small', {}, endOf(entry)),
       ),
     );
-  /** What you know comes first. Among the rest it is whatever has answered a blue whale, and then what is close */
+  /** What you know comes first. Among the rest it is whatever has answered a blue whale, and then what is close. The story keeps its order */
   function makeList(entries) {
+    if (reading.tab === 'story') return [make('ul', {}, ...entries.map(makeLine))];
     const hidden = entries.filter((entry) => !entry.known).sort((a, b) => Number(!!b.heard) - Number(!!a.heard) || farTo(a) - farTo(b));
     const known = entries.filter((entry) => entry.known);
     return [
@@ -134,10 +138,21 @@ export function createLogbook({ screens, setCourse, resume }) {
       hidden.length > 0 && make('ul', {}, ...hidden.map(makeLine)),
     ].filter(Boolean);
   }
+  const line = (text) => make('p', { class: 'line' }, text);
+  const factsOf = ({ facts }) => make('ul', {}, ...facts.map((fact) => make('li', {}, fact)));
+  const wayTo = ({ id, position }) =>
+    position && setCourse && make('button', { class: 'plate', onclick: () => swimTo(id) }, make('span', {}, words.course));
+  /** a page of the story */
+  const tell = (entry) => [
+    make('h3', {}, nameIn(entry)),
+    ...entry.lines.map(line),
+    !entry.known && entry.position && line(lookFor(entry)),
+    factsOf(entry),
+    wayTo(entry),
+  ];
   /** what is known, and for the rest where to look */
   function describe(entry) {
     const { species, known } = entry;
-    const line = (text) => make('p', { class: 'line' }, text);
     return [
       species && shape(species, { class: known ? 'shape' : 'shape unknown' }),
       make('h3', {}, nameIn(entry)),
@@ -148,8 +163,8 @@ export function createLogbook({ screens, setCourse, resume }) {
       species && known && line(texts.eats(Object.keys(SPECIES[species].eats))),
       species && line(whatItDoes(species, state.species)),
       species && !isFriend(species) && trustDots(species),
-      known && make('ul', {}, ...entry.facts.map((fact) => make('li', {}, fact))),
-      entry.position && setCourse && make('button', { class: 'plate', onclick: () => swimTo(entry.id) }, make('span', {}, words.course)),
+      known && factsOf(entry),
+      wayTo(entry),
     ];
   }
   const chart = (open) =>
@@ -159,6 +174,10 @@ export function createLogbook({ screens, setCourse, resume }) {
       phenomena: ENTRIES.phenomena(),
       open,
       pick: openMark,
+      whale:
+        reading.tab === 'story' && here.voyage.id === 'cetus'
+          ? here.voyage.main.filter((id) => state.awake.has(id)).length / here.voyage.main.length
+          : null,
     });
   function drawEntries() {
     const entries = ENTRIES[reading.tab]();
@@ -167,7 +186,7 @@ export function createLogbook({ screens, setCourse, resume }) {
     const parts = [
       make('button', { class: 'plain to-list', onclick: closeEntry }, words.list),
       reading.tab !== 'animals' && here.voyage && chart(open),
-      ...(open ? describe(open) : [make('p', { class: 'line' }, words.pick)]),
+      ...(!open ? [line(words.pick)] : open.lines ? tell(open) : describe(open)),
     ];
     at('entry').replaceChildren(...parts.filter(Boolean));
   }

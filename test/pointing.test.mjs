@@ -5,6 +5,7 @@ import { Vector3 } from 'three';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { createFlight } from '../src/play/flight.js';
 import { createPointing } from '../src/play/pointing.js';
+import { signOf } from '../src/play/pointing/depths.js';
 import { createWays } from '../src/play/ways.js';
 import { fakeAnimal, fakeWorld } from './standins.mjs';
 
@@ -65,8 +66,52 @@ function setUp({ species = 'humpback', away = 6, animals = [], swarms = [], gate
     }
     return { closest, seconds };
   };
-  return { world, body, flight, pointing, life, swarms: food, gates: gateList, phenomena, swim };
+  return { world, body, flight, pointing, life, swarms: food, gates: gateList, phenomena, view, swim };
 }
+
+test('the sign stands right where somebody has clicked, on a world far away as well, and it swims to exactly that place', () => {
+  for (const [x, y] of [
+    [0, 0],
+    [70, 40],
+    [-80, -50],
+  ]) {
+    const { pointing, body, view, flight, swim } = setUp({ away: 6 });
+    const goal = pointing.mark(x, y);
+    assert.deepEqual([goal.kind, goal.thing], ['world', body]);
+    const sign = signOf(goal, new Vector3());
+    const off = sign
+      .clone()
+      .sub(view.eye)
+      .angleTo(view.ray(x, y, new Vector3()));
+    assert.ok(off < 0.002, `${x}, ${y}: ${off} radians beside the click`);
+    assert.ok(Math.abs(sign.distanceTo(body.position) - body.radius) < 2, 'it is on the ground');
+    assert.ok(sign.clone().sub(body.position).dot(flight.animal.position.clone().sub(body.position)) > 0, 'on the side that is seen');
+    const { closest, seconds } = swim(sign);
+    assert.ok(closest < body.radius * 0.05, `${x}, ${y}: came as close as ${closest}`);
+    assert.ok(seconds < 119, 'and it knows that it is there');
+  }
+});
+
+test('on an animal, food, a gate and a landmark the sign stands on the thing itself, in a cloud of gas right at the place that was meant', () => {
+  const { pointing, view, phenomena, swim } = setUp({ away: 20, animals: [[-200, 0, 500]], sights: [[260, 40, 9000]] });
+  const animal = pointing.mark(-200, 0);
+  assert.equal(animal.kind, 'animal');
+  assert.ok(signOf(animal, new Vector3()).distanceTo(animal.thing.position) < 0.01);
+  const [cloud] = phenomena.list;
+  Object.assign(cloud, { gas: 'silk', radius: 700 });
+  const goal = pointing.mark(290, 70);
+  assert.equal(goal.thing, cloud);
+  const sign = signOf(goal, new Vector3());
+  assert.ok(
+    sign
+      .clone()
+      .sub(view.eye)
+      .angleTo(view.ray(290, 70, new Vector3())) < 0.002,
+  );
+  assert.ok(sign.distanceTo(cloud.position) > 100, 'not in its middle');
+  const { closest } = swim(sign);
+  assert.ok(closest < cloud.radius * 0.13, `came as close as ${closest}`);
+});
 
 test('a finger catches on to what is close to it, and small things win over the world behind them', () => {
   const { pointing, body } = setUp({ animals: [[200, 90, 260]] });
@@ -117,7 +162,7 @@ test('it gets where the finger points, as every species', () => {
     far.pointing.at(0, 0);
     const c = far.swim(far.body.position);
     const height = far.world.altitude(far.flight.animal.position, far.body);
-    assert.ok(c.seconds < 119 && height > 5 && height < far.body.radius * 0.75, `${species}: world after ${c.seconds} s, ${height} high`);
+    assert.ok(c.seconds < 119 && height > 0 && height < far.body.radius * 0.1, `${species}: world after ${c.seconds} s, ${height} high`);
 
     const sky = setUp({ species });
     sky.pointing.at(600, 300);

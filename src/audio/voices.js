@@ -31,6 +31,8 @@ export function createVoices(engine) {
       phrases.length = 0;
       setSea(number);
     },
+    /** whoever is in the middle of a song breaks off */
+    hush: () => void (phrases.length = 0),
     /**
      * One sound of one animal. Returns how many seconds it lasts.
      * kind: call, answer, song (a whole phrase, or `parts` of it), click, buzz, whisper

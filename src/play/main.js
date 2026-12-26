@@ -1,4 +1,4 @@
-// Starts the game, runs the clock, and moves between title, swimming, pause and finale. What belongs to one voyage is built in voyage.js.
+// Starts the game, runs the clock, and moves between title, story, swimming, pause and finale. What belongs to one voyage is built in voyage.js.
 import { audio } from '../audio/audio.js';
 import { later } from '../core/clock.js';
 import { min, v3 } from '../core/math.js';
@@ -26,6 +26,7 @@ import { createRebuild } from './rebuild.js';
 import { createRules } from './rules.js';
 import { calves, isFriend, lastVoyage, loadVoyage, logbook, resetVoyage, saveVoyage, state } from './state.js';
 import { isWorld } from './story.js';
+import { createTale } from './tale.js';
 import { breathe, buildVoyage, finishLoading, raiseCurtain } from './voyage.js';
 import { openWorkbench } from './workbench.js';
 
@@ -57,9 +58,11 @@ const helm = createHelm({ ...seen, input, roll: happenings.roll });
 const { tick, draw } = createFrame({ ...seen, input, effects, trails, audio, happenings, helm, taps });
 const room = createRoom(camera, () => player.position);
 const menus = createMenus({
-  start,
+  start: (wish) => start({ ...wish, tells: true }),
   resume: () => (state.mode === 'finale' ? goOn() : pause(false)),
-  restart: () => start({ voyage: state.voyage, seed: state.seed, species: state.species, auto: state.auto, fresh: true }),
+  restart: () => start({ voyage: state.voyage, seed: state.seed, species: state.species, auto: state.auto, fresh: true, tells: true }),
+  turnPage: () => tale.turn(),
+  skipTale: () => tale.skip(),
   leave,
   change,
   swimAs(species) {
@@ -84,6 +87,7 @@ const menus = createMenus({
 });
 
 const rebuild = createRebuild({ ...seen, load, settle, helm, menus, audio });
+const tale = createTale({ ...seen, menus, begin });
 
 // ---------- a voyage ----------
 
@@ -179,7 +183,8 @@ function swimAs(id) {
 
 // ---------- modes ----------
 
-async function start({ voyage = state.voyage, seed = state.seed, species = state.species, auto = false, fresh = false }) {
+/** fresh: from the beginning. tells: with its story, if that has not been told yet */
+async function start({ voyage = state.voyage, seed = state.seed, species = state.species, auto = false, fresh = false, tells = false }) {
   if (busy) return;
   audio.start();
   if (fresh || !g || voyage !== state.voyage || (voyage === 'endless' && seed !== state.seed)) {
@@ -191,11 +196,13 @@ async function start({ voyage = state.voyage, seed = state.seed, species = state
     await load(voyage, seed);
   }
   if (species !== state.species && isFriend(species)) swimAs(species);
-  begin(auto);
+  if (tells && tale.isDue(fresh)) tale.start(auto);
+  else begin(auto);
 }
-function begin(auto) {
+/** seconds: until the camera is beside you */
+function begin(auto, seconds = 2.8) {
   audio.layers(g.rules.progress(), true);
-  g.view.glide(2.8);
+  g.view.glide(seconds);
   state.mode = 'play';
   menus.hide();
   hud.forget(); // whatever happened while the title was on the screen is no news any more
@@ -248,6 +255,7 @@ function finale() {
   hud.show(false);
   g.view.startFinale();
   audio.mood('finale');
+  tale.farewell();
   later(8.4, () => state.mode === 'finale' && menus.show('finale'));
 }
 function goOn() {
@@ -373,7 +381,7 @@ if (__TEST__)
     // complete resolves when everything that gets ready behind the title is there
     { parts: () => g, player: () => player, complete: () => backstage },
     {
-      ...{ state, logbook, input, hud, menus, effects, audio, camera, room, renderer, shared },
+      ...{ state, logbook, input, hud, menus, tale, effects, audio, camera, room, renderer, shared },
       ...{ tick, draw, start, swimAs, change, pause, finale, goOn, leave, setAuto: helm.setAuto, hold: (on) => (busy = on) },
     },
   );

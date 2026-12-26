@@ -157,6 +157,7 @@ export const audio = {
     wish.singer = [species, seed];
     voices?.prepare(species, seed);
   },
+  hush: voice('hush'),
   singStart: voice('singStart'),
   singMove: voice('singMove'),
   singStop: voice('singStop'),

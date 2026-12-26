@@ -91,7 +91,7 @@ const note =
 const input = createInput();
 const hud = createHud();
 const names = ['start', 'resume', 'restart', 'leave', 'change', 'swimAs', 'fullscreen', 'setAuto', 'setCourse', 'restored'];
-names.push('setVolume', 'tryVolume', 'listen');
+names.push('setVolume', 'tryVolume', 'listen', 'turnPage', 'skipTale');
 /** the painted picture moves aside for the panel */
 const makeRoom = (place) =>
   (document.getElementById('view').style.transform = `translate(${(place?.x ?? 0) * 50}%, ${(place?.y ?? 0) * -50}%)`);
@@ -176,6 +176,25 @@ const SCENES = {
     hud.show(false);
     menus.show('finale');
   },
+  opening() {
+    const pages = texts.story.openings.cetus;
+    Object.assign(state, { mode: 'opening' });
+    hud.show(false);
+    menus.tell(pages[3], false);
+  },
+  /** its last page */
+  ready: () => (SCENES.opening(), menus.tell(texts.story.openings.solar[3], true)),
+  story() {
+    menus.setVoyage(cetus, phenomena);
+    for (const id of ['diphda', 'tauCeti', 'kaffaljidhma']) state.awake.add(id);
+    SCENES.logbook();
+    document.querySelector('#logbookTabs [data-tab="story"]').click();
+    const line = document.querySelector('#entries [data-id="kaffaljidhma"]');
+    line.scrollIntoView({ block: 'center' });
+    line.click();
+  },
+  /** a world remembers */
+  memory: () => (play({ song: 12, companions: company }), hud.tell(texts.story.parts.kaffaljidhma.memory)),
   steer: () => (play({ song: 0 }), hud.teach('steer')),
   hungry: () => ((state.species = 'narwhal'), play({ song: 0, songNeeded: 34 }), hud.teach('feed', { way: 'suction', food: 'halibut' })),
   feeding: () => play({ mouth: 'straining', song: 63, companions: company }),

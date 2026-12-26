@@ -37,7 +37,7 @@ export function createRules({
   const progress = createProgress({ world, onFinale });
   const waking = createWaking({ world, flight, effects, audio, life, hud, view, constellation, progress, onWake });
   const voice = createVoice({ world, flight, feeding, effects, audio, life, hud, company, onAwake: waking.wakeUp });
-  const course = createCourse({ flight, progress });
+  const course = createCourse({ flight, progress, pointing });
   const arrivals = createArrivals({ flight, phenomena, audio, hud, progress, course });
   const lessons = createLessons({ world, flight, swarms, hud, voice, company });
   const display = createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice, company });

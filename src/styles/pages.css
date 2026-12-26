@@ -331,6 +331,16 @@
   stroke: rgb(207 192 245 / 0.3);
   stroke-width: 1.2;
 }
+.chart .whale {
+  fill: rgb(255 45 149 / 0.12);
+  stroke: var(--magenta);
+  stroke-width: 2;
+}
+.chart .whale.stone {
+  fill: rgb(207 192 245 / 0.07);
+  stroke: var(--mist);
+  stroke-dasharray: 14 3;
+}
 .chart circle {
   fill: var(--mist);
   vector-effect: non-scaling-stroke;

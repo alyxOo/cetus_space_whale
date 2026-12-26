@@ -1,33 +1,19 @@
 // Pointing at the picture with a finger or a click: the animal swims to the place that is meant. Thumbs are wide and animals are small, so it catches on
 // to what is worth the way: animals, food, gates, landmarks and worlds. The small thing in front wins over the large one behind it.
-import { abs, acos, asin, clamp, hypot, max, min, v3 } from '../core/math.js';
-import { SPECIES } from '../data/species.js';
-import { texts } from '../data/texts.js';
-import { createDepths, moveAlong } from './pointing/depths.js';
+import { abs, hypot, max, min, v3 } from '../core/math.js';
+import { createDepths, signOf } from './pointing/depths.js';
+import { createFinder } from './pointing/finder.js';
 
 const CATCH = { finger: 60, mouse: 26 }; // pixels around the point in which it catches on to something
-const GRIP = 1.5; // what it has caught already holds this much longer
 // Where a click into the open sky leads to: so many units away, or as a share of the free space around if that is more, because out there everybody is fast
 // and would circle round a place nearby for ever. radius: how close is close enough, as a share of the way
 const SKY = { far: 900, room: 1.2, radius: 0.05 };
-const COST = { animal: 0, food: 0.04, gate: 0.08, sight: 0.14, world: 0.18 }; // who wins when several are close
-const SEEN = { animal: 1500, food: 1100, gate: 2600 }; // units. Beyond this they are too small to mean them
+const INSIDE = 0.9; // a place in a landmark lies so many radii from its middle at most
+const CLOUD = 0.12; // radii of a cloud of gas. So close to the place that was meant it has arrived there
 
 const ray = v3();
-const to = v3();
 const a = v3();
 const b = v3();
-
-/** a nebula that the eye is in. Nobody can point at it, and a click in there means a place */
-const isAround = ({ gas, position, radius }, eye) => !!gas && position.distanceTo(eye) < radius;
-
-/** worlds and landmarks have a name of their own */
-const NAMES = {
-  animal: ({ species }) => SPECIES[species].name,
-  food: ({ food }) => texts.food[food.kind],
-  gate: () => texts.hud.gate,
-};
-const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
 
 /**
  * What somebody has pointed at.
@@ -39,8 +25,10 @@ const nameOf = (kind, thing) => NAMES[kind]?.(thing) ?? thing.name;
  * @property {number} radius
  * @property {number} [born]  a swarm: which of its lives is meant, because the same one is used again elsewhere
  * @property {number} [age]  seconds since it was picked
- * @property {boolean} [close]  a world: not the whole of it is meant, but the ground right there
- * @property {import('three').Vector3} [spot]  a world: from its middle to the ground that was meant
+ * @property {import('three').Vector3} [pin]  where exactly somebody has pointed, and where the sign stands, see signOf() in pointing/depths.js. A world: the direction
+ *   from its middle to that place, in the space of the world, which turns. Everything else: the way from its middle
+ * @property {import('three').Vector3} [spot]  a world: the same direction as it is right now
+ * @property {boolean} [close]  a world: it is so close that this place is a real one on its ground, in its sea or in its clouds
  * @property {import('three').Vector3} [own]  a place on a close world or in its sea: the way there from its middle, in the space of that world, which turns
  * @property {boolean} [wasAhead]  a world: that place has been ahead of it. Whoever still has to turn round to it has not come by
  * @property {number} [deep]  a close world: so many units below the surface of its sea or of its clouds. 0: on the ground
@@ -58,60 +46,24 @@ function spotAlong(direction, eye, { room, edge }) {
 /** view: { eye, ray(x, y, out), pixel (its angle) }, see play/camera.js */
 export function createPointing({ world, swarms, gates, phenomena, life, flight, ways, view }) {
   const depths = createDepths({ world, flight, ways });
+  const { find, isBeyondIce } = createFinder({ world, swarms, gates, phenomena, life, flight, view, reach: depths.reach });
   /** @type {Goal | null} */
   let goal = null; // what it swims to
   let free = null; // a direction in space, when a finger found nothing to catch
   let isHeld = false; // the finger is still there, so nothing is over yet
 
-  /** everything the finger could mean, as [kind, thing, radius] */
-  function* around() {
-    for (const group of life.groups)
-      if (group.near) for (const { body } of group.members) if (!body.ghost) yield ['animal', body, body.length * 0.45];
-    for (const swarm of swarms.list) if (swarm.left > 12) yield ['food', swarm, swarm.radius];
-    for (const gate of gates.list) yield ['gate', gate, gate.radius];
-    for (const sight of phenomena.list) if (!isAround(sight, view.eye)) yield ['sight', sight, sight.radius];
-    // whoever is in a sea has its world all around, and points at a place in there
-    for (const body of world.bodies) if (body !== flight.sea) yield ['world', body, body.radius];
-  }
-  const placeOf = (kind, thing) => (kind === 'food' ? thing.center : thing.position);
-  /** it is above the ice while you are below it. No straight way leads there, and the one through a hole is known to the autopilot only */
-  const isBeyondIce = (position) => !!flight.sea?.ice && world.sunk(position, flight.sea) <= 0;
-
-  /** is a world in between? */
-  function hidden(from, thing, far) {
-    for (const body of world.bodies) {
-      if (body === thing) continue;
-      a.subVectors(body.position, from);
-      const along = a.dot(b);
-      if (along < 0 || along > far) continue;
-      if (a.addScaledVector(b, -along).length() < body.radius * 0.97) return true;
-    }
-    return false;
-  }
-
-  /** the best thing in a direction, or null. reach: how far beside it still counts, in radians */
-  function find(from, direction, reach, kinds = null) {
-    let best = null;
-    let least = Infinity;
-    for (const [kind, thing, radius] of around()) {
-      if (kinds && !kinds.includes(kind)) continue;
-      const position = placeOf(kind, thing);
-      const far = to.subVectors(position, from).length();
-      if (far > (SEEN[kind] ?? Infinity) || far < 1 || (kind in SEEN && isBeyondIce(position))) continue;
-      to.divideScalar(far);
-      const wide = asin(min(1, radius / far));
-      const isHill = kind === 'world' && depths.reach(thing, from, direction) < Infinity; // it stands higher than the ball that a world is from afar
-      const beside = isHill ? 0 : max(0, acos(clamp(to.dot(direction), -1, 1)) - wide);
-      const held = thing === goal?.thing ? GRIP : 1;
-      if (beside > reach * held) continue;
-      const score = (beside / (reach * held)) * 0.6 + COST[kind] + min(0.3, wide * 0.4);
-      if (score >= least) continue;
-      b.copy(to);
-      if (hidden(from, thing, far)) continue;
-      least = score;
-      best = { kind, thing, name: nameOf(kind, thing), position, radius, born: thing.born };
-    }
-    return best;
+  /** The exact place that somebody has pointed at. Of small things all of it is meant, and of a landmark the place where the ray comes closest to its middle */
+  function pinDown(found) {
+    const { kind, position, radius } = found;
+    if (kind === 'world') return depths.narrow(found, view.eye, ray);
+    const pin = (found.pin = v3());
+    if (kind !== 'sight') return;
+    const along = max(0, a.subVectors(position, view.eye).dot(ray));
+    pin
+      .copy(ray)
+      .multiplyScalar(along)
+      .sub(a)
+      .clampLength(0, radius * INSIDE);
   }
 
   /** Each gives the stick that leads there, or null when it has arrived @type {Record<string, (goal: any) => object | null>} */
@@ -130,9 +82,12 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       const passed = place.wasAhead && !isAhead && left < thing.radius * 0.8;
       return passed || left < 70 ? null : ways.along(thing, height, a);
     },
-    sight({ position, radius }) {
-      const left = position.distanceTo(flight.animal.position);
-      return left < radius * 0.4 ? null : { ...ways.approach(position), fast: left > radius + 500 };
+    sight(place) {
+      const { position, radius, thing, pin } = place;
+      const isCloud = thing.gas && pin; // in there every place is as good as its middle
+      const target = isCloud ? signOf(place, b) : position;
+      const left = target.distanceTo(flight.animal.position);
+      return left < radius * (isCloud ? CLOUD : 0.4) ? null : { ...ways.approach(target), fast: left > radius * (isCloud ? 0.3 : 1) + 500 };
     },
     food({ thing, position, radius, born }) {
       const { animal } = flight;
@@ -174,8 +129,8 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       isHeld = true;
       view.ray(x, y, ray);
       const before = goal;
-      goal = find(view.eye, ray, CATCH.finger * view.pixel);
-      if (goal?.kind === 'world') depths.narrow(goal, view.eye, ray);
+      goal = find(view.eye, ray, CATCH.finger * view.pixel, { held: goal?.thing });
+      if (goal) pinDown(goal);
       const isSame = !!goal && goal.thing === before?.thing;
       if (goal) {
         const { age, isStraight, wasAhead } = isSame ? before : { age: 0 };
@@ -187,13 +142,13 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     /** what a mouse would catch here, or null. Nothing sets out for it */
     look(x, y) {
       view.ray(x, y, ray);
-      return find(view.eye, ray, CATCH.mouse * view.pixel);
+      return find(view.eye, ray, CATCH.mouse * view.pixel, { held: goal?.thing });
     },
     /** somebody has clicked here. It swims to what lies there, even if that is only a place in the open sky */
     mark(x, y) {
       free = null;
       goal = pointing.look(x, y);
-      if (goal?.kind === 'world') depths.narrow(goal, view.eye, ray);
+      if (goal) pinDown(goal);
       goal ??= flight.sea ? depths.spotInSea(ray, view.eye, flight.sea) : spotAlong(ray, view.eye, flight);
       goal.age = 0;
       return goal;
@@ -201,8 +156,16 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
     /** what lies straight ahead of the animal, for the autopilot to go on with */
     ahead() {
       if (goal && ['world', 'sight', 'animal'].includes(goal.kind)) return goal.thing;
-      return find(flight.animal.position, flight.animal.forward, 0.16, ['world', 'sight'])?.thing ?? null;
+      return find(flight.animal.position, flight.animal.forward, 0.16, { kinds: ['world', 'sight'] })?.thing ?? null;
     },
+    /** a goal that was picked somewhere else, in the logbook, gets its place in the picture */
+    complete(picked) {
+      if (picked.kind === 'world') depths.choose(picked, flight.animal.position);
+      else picked.pin = v3();
+      return picked;
+    },
+    /** in every frame, for whoever holds a goal: it moves along with its world, and becomes a real place as soon as that is close */
+    follow: depths.follow,
     /** goes for something that was marked before */
     take(marked) {
       free = null;
@@ -213,7 +176,7 @@ export function createPointing({ world, swarms, gates, phenomena, life, flight, 
       let stick = null;
       if (goal) {
         goal.age += dt;
-        moveAlong(goal);
+        depths.follow(goal);
         stick = goal.thing.gone ? null : steer[goal.kind](goal);
       } else if (free) {
         stick = flight.toward(free);

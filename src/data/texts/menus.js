@@ -44,7 +44,7 @@ export const menus = {
     },
     solar: {
       name: 'Solar system',
-      line: 'Visit the planets of our Sun and their moons. Most of them are painted from real photos taken by space probes.',
+      line: 'Swim after a whale song that people have sent to the stars, past all the planets of our Sun. Most of them are painted from real photos.',
       done: (n, total) => `${n} of ${total} worlds visited`,
       unit: 'worlds visited',
       count: (n) => count(n, 'world visited', 'worlds visited'),
@@ -52,7 +52,7 @@ export const menus = {
     },
     endless: {
       name: 'Endless sky',
-      line: 'A sky that nobody has seen before. Its number always leads back to it, so you can give it to a friend.',
+      line: 'Worlds that have never heard a song. The number of a sky always leads back to it, so you can give it to a friend.',
       done: (n, total) => `${n} of ${total} worlds awake`,
       unit: 'worlds awake',
       count: (n) => count(n, 'world awake', 'worlds awake'),
@@ -182,6 +182,7 @@ export const menus = {
 
   logbook: {
     heading: 'Logbook',
+    story: 'Story',
     worlds: 'Worlds',
     animals: 'Animals',
     phenomena: 'Phenomena',
@@ -208,13 +209,26 @@ export const menus = {
     heard: 'It has answered the call of a blue whale. You have not been there yet.',
   },
 
+  /** lines: asleep tells how many worlds still sleep */
   finale: {
-    cetus: { heading: 'The Whale is awake', line: 'From out here its stars draw a whale again. There is more to find on the way back.' },
+    cetus: {
+      heading: 'The Whale is awake',
+      lines: (asleep) => [
+        'She can hear, breathe and swim again, and her song holds the worlds in their places. It has changed a little on its way, the way the songs of whales do. Now she sings it like you.',
+        asleep ? 'Some worlds are still asleep. She leaves those to you.' : 'Not a single world is asleep any more.',
+      ],
+    },
     solar: {
       heading: 'You have seen them all',
-      line: 'Every planet of our Sun, from the hot one to the cold ones. They will be there when you come back.',
+      lines: () => [
+        'Every planet of our Sun, from the hot one to the cold ones. The golden record flies on, and in about 40,000 years it comes near another star.',
+        'From whale to whale a song is faster.',
+      ],
     },
-    endless: { heading: 'This sky is awake', line: 'No one else has swum here, unless you give away its number.' },
+    endless: {
+      heading: 'This sky is awake',
+      lines: () => ['It has a song now. None of its worlds will fall.', 'No one else has swum here, unless you give away its number.'],
+    },
     keep: 'Keep swimming',
     leave: 'Another voyage',
     /** below each number */

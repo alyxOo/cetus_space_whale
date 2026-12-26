@@ -38,7 +38,7 @@ export function createArrivals({ flight, phenomena, audio, hud, progress, course
     if (isNew) state.visited.add(place.id);
     if (isNew && !place.sleeps) discover(place, fact);
     else if (place.awake) tellFact(fact, FACT.world);
-    else if (isNew) later(4.5, () => place.awake || hud.say(texts.news.asleep(place.name), 5));
+    else if (isNew) later(4.5, () => place.awake || hud.say(texts.news.asleep(place.name, texts.story.parts[place.id]?.name), 5));
   }
   /** a world that never sleeps counts as done when you have been there */
   function discover(place, fact) {

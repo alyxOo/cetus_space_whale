@@ -142,7 +142,12 @@ const display = {
     teach: lessons.teach,
     learned: lessons.learned,
   },
-  ...{ say: (text) => note('say', text), arrive: (name) => note('arrive', name), update: (dt, view) => (hud.last = view) },
+  ...{
+    say: (text) => note('say', text),
+    tell: (text) => note('tell', text),
+    arrive: (name) => note('arrive', name),
+    update: (dt, view) => (hud.last = view),
+  },
 };
 /** the hands, as play/input.js would tell it. taps, click and look are taken once, everything else lasts until it is changed */
 export const hands = {
@@ -165,6 +170,8 @@ export const menus = {
     return menus.open === 'settings' && menus.tab === 'sound';
   },
   ...{ progress() {}, refresh() {}, setVoyage() {} },
+  /** a page of the story before a voyage */
+  tell: (text) => ((menus.open = 'opening'), note('page', text)),
 };
 const silent = new Proxy(audio, { get: (known, name) => known[name] ?? (() => 0) });
 globalThis.standins = { element, note, hands, pictures, hud: display, menus, audio: silent, group: () => new Group() };

@@ -1,6 +1,22 @@
 // How the music feels: what each mood leaves of the loudness that every player has in players.js, 0 is silent.
 // open: how far the filters are open, 0..1. In the finale everybody plays, however many worlds are awake.
 export const MOODS = {
+  /** the song has fallen silent, see play/tale.js */
+  hush: {
+    pad: 0.12,
+    choir: 0,
+    deep: 0.35,
+    bell: 0,
+    pulse: 0,
+    bass: 0,
+    kick: 0,
+    hat: 0,
+    arp: 0,
+    snare: 0,
+    lead: 0,
+    harmony: 0,
+    open: 0.05,
+  },
   drift: {
     pad: 1,
     choir: 0.35,

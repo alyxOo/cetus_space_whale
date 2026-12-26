@@ -2,7 +2,7 @@
 //   chase.js   you steer from behind and over one shoulder
 //   film.js    while the animal swims by itself a film crew takes over
 //   free.js    unless you take the camera yourself
-//   stage.js   the title and the farewell
+//   stage.js   the title, the story before a voyage and the farewell
 //   rig.js     what all of them share
 import { Quaternion } from 'three';
 import { atan2, clamp, ease, lerp, min, PI, smoothstep, tan, UP, v3 } from '../core/math.js';
@@ -24,7 +24,8 @@ export function createCamera({ world, flight, camera, screen }) {
   const free = createFree(rig);
   const stage = createStage(rig);
   const cut = { mix: 1, seconds: 2.8, from: v3(), turn: new Quaternion(), lens: 60 }; // the picture from which it glides
-  let moment = 0; // seconds in the finale
+  let moment = 0; // seconds since it left the animal for the stars
+  let isUp = false; // it has left for them although this is not the finale: the story is told up there
   const place = v3(); // where the animal was when the last picture was taken
   const a = v3();
 
@@ -36,6 +37,7 @@ export function createCamera({ world, flight, camera, screen }) {
   /** glide from the present picture to whatever comes next */
   function glide(seconds = 2.8) {
     keepPicture();
+    isUp = false;
     cut.from.sub(rig.moved);
     cut.seconds = seconds;
     cut.mix = 0;
@@ -52,11 +54,11 @@ export function createCamera({ world, flight, camera, screen }) {
     rig.turnOn(cut.turn, before, t);
     camera.fov = lerp(cut.lens, camera.fov, t);
   }
-  /** slowly away from the last picture of the voyage */
-  function finale(dt) {
+  /** slowly away from the last picture beside the animal */
+  function rise(dt) {
     const before = smoothstep(0, 6, moment);
     moment += dt;
-    stage.finale();
+    stage.finale(isUp);
     const t = smoothstep(0, 7.5, moment);
     if (t >= 1) return;
     stage.leave(a.copy(flight.animal.position).add(cut.from), t * t * (1.6 - 0.6 * t), moment);
@@ -71,6 +73,14 @@ export function createCamera({ world, flight, camera, screen }) {
     } else if (free.isYours) free.orbit(dt);
     else film.shoot(dt, { ...how, isGliding: cut.mix < 1 });
     mix(dt);
+  }
+
+  /** from now on it is on its way to the stars */
+  function leave() {
+    moment = 0;
+    free.giveBack();
+    stage.beginFinale();
+    keepPicture();
   }
 
   return {
@@ -95,6 +105,7 @@ export function createCamera({ world, flight, camera, screen }) {
     /** no glide: be there at once */
     jump() {
       rig.catchUp();
+      isUp = false;
       cut.mix = 1;
       film.restart();
     },
@@ -107,11 +118,11 @@ export function createCamera({ world, flight, camera, screen }) {
       free.giveBack();
       glide(1.4);
     },
-    startFinale() {
-      moment = 0;
-      free.giveBack();
-      stage.beginFinale();
-      keepPicture();
+    startFinale: leave,
+    /** the story begins where the finale will be: high above, with the whole sky below. glide() brings it back to the animal */
+    startStory() {
+      leave();
+      isUp = true;
     },
     /**
      * Once per frame, when everything has moved. how: { mode, auto: the animal swims by itself, singing, touch: thumbs cover the lower corners,
@@ -123,12 +134,15 @@ export function createCamera({ world, flight, camera, screen }) {
       // the camera has swum along, so whatever goes on from the last picture stays beside the animal, however fast that is
       camera.position.add(a.subVectors(flight.animal.position, place));
       place.copy(flight.animal.position);
-      if (how.mode === 'title') stage.title();
-      else if (how.mode === 'finale') finale(dt);
-      else swim(dt, how);
+      const isAway = how.mode === 'finale' || isUp;
+      if (isAway) rise(dt);
+      else if (how.mode === 'title' || how.mode === 'opening') {
+        stage.title(how.mode === 'opening');
+        mix(dt);
+      } else swim(dt, how);
       // nothing is cut off right before the lens, however small you are. Farther away a larger number keeps distant worlds apart from their clouds
       const away = camera.position.distanceTo(flight.animal.position);
-      camera.near = clamp(away * 0.045, clamp(rig.size, 0.15, 1), how.mode === 'finale' ? 20 : 1);
+      camera.near = clamp(away * 0.045, clamp(rig.size, 0.15, 1), isAway ? 20 : 1);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
     },

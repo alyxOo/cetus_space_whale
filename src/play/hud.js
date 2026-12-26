@@ -56,6 +56,8 @@ export function createHud() {
     arrive: arrival.show,
     /** one line of news. They queue up */
     say: news.say,
+    /** a line of the story, see data/texts/story.js */
+    tell: news.tell,
     /** may be called in every frame while the moment lasts, see hud/lessons.js */
     teach: lessons.teach,
     /** remembered for good */

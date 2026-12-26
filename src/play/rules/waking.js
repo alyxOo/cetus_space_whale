@@ -1,4 +1,4 @@
-// What happens when a world wakes up: light and sound all around it, the news, and the animals that come to live there.
+// What happens when a world wakes up: light and sound all around it, what it remembers, the news, and the animals that come to live there.
 import { later } from '../../core/clock.js';
 import { damp, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
@@ -10,12 +10,13 @@ import { pluralOf } from './names.js';
 
 const SPARKS = 150;
 const RINGS = 3;
-const FINALE = 9; // seconds until the finale if it was the last one
-const TELLS = { comers: 5, open: 11 }; // and until the news who comes to live there and what you can do there now
+const FINALE = 16; // seconds until the finale if it was the last one
+const TELLS = { memory: 6.4, comers: 5, open: 11 }; // and until you hear what it remembers, who comes to live there and what you can do there now
+const LATER = 9.5; // seconds more for the last two, if it remembers something
 
 /** onWake(world) is called after everybody has heard of it */
 export function createWaking({ world, flight, effects, audio, life, hud, view, constellation, progress, onWake }) {
-  const { news } = texts;
+  const { news, story } = texts;
   const toYou = v3();
   const up = v3(0, 1, 0);
 
@@ -46,17 +47,32 @@ export function createWaking({ world, flight, effects, audio, life, hud, view, c
       ];
     });
   }
-  /** who comes here now: those who live here, or else nomads who stop on their way */
-  function tellWhoComes({ id, name }) {
+  /** The worlds of the story remember something. Those of Cetus were the body of the whale, and in an endless sky nobody has ever sung before */
+  function memoryOf(body) {
+    if (!progress.story.includes(body)) return '';
+    return story.parts[body.id]?.memory ?? story.answers[body.spec.surface] ?? '';
+  }
+  /** who comes here now: those who live here, or else nomads who stop on their way. wait: seconds */
+  function tellWhoComes({ id, name }, wait) {
     const comers = Object.entries(world.voyage.homes).filter(([, home]) => [home].flat().includes(id));
     const [species, home] = comers.find(([, only]) => only === id) ?? comers[0] ?? [];
-    const tell = Array.isArray(home) ? news.stop : news.settle;
-    if (species) later(TELLS.comers, () => hud.say(tell(pluralOf(species), name)));
+    const words = Array.isArray(home) ? news.stop : news.settle;
+    if (species) later(TELLS.comers + wait, () => hud.say(words(pluralOf(species), name)));
   }
 
   /** what you can do there now */
-  function tellWhatIsOpen({ deep, ice, stuff }) {
-    if (deep) later(TELLS.open, () => hud.say(news.thawed[ice ? 'ice' : stuff === 'gas' ? 'gas' : 'sea'], 5));
+  function tellWhatIsOpen({ deep, ice, stuff }, wait) {
+    if (deep) later(TELLS.open + wait, () => hud.say(news.thawed[ice ? 'ice' : stuff === 'gas' ? 'gas' : 'sea'], 5));
+  }
+  function tell(body) {
+    const { id, name } = body;
+    const stirs = story.parts[id]?.stirs;
+    const memory = memoryOf(body);
+    const wait = memory ? LATER : 0;
+    hud.arrive(name, stirs ? `${news.awake(name)}. ${stirs}` : news.awake(name));
+    if (memory) later(TELLS.memory, () => hud.tell(memory));
+    tellWhoComes(body, wait);
+    tellWhatIsOpen(body, wait);
   }
 
   return {
@@ -69,9 +85,7 @@ export function createWaking({ world, flight, effects, audio, life, hud, view, c
       shine(body);
       view.shake(0.8);
       hud.flash('wake');
-      hud.arrive(body.name, news.awake(body.name));
-      tellWhoComes(body);
-      tellWhatIsOpen(body);
+      tell(body);
       life.homecoming(body);
       world.vents?.celebrate(body, body.wakeFrom);
       onWake(body);

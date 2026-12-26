@@ -237,10 +237,20 @@
         </nav>
       </section>
 
-      <section id="finale" class="screen" role="dialog" aria-labelledby="finaleHeading" hidden>
+      <section id="opening" class="screen stage" role="dialog" aria-describedby="openingText" hidden>
+        <div class="foot">
+          <p id="openingText"></p>
+          <div class="row">
+            <button class="go" data-do="turnPage" data-first><span id="openingNext"></span></button>
+            <button class="plate" data-do="skipTale" id="openingSkip"><span data-text="story.skip"></span></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="finale" class="screen stage" role="dialog" aria-labelledby="finaleHeading" hidden>
         <div class="foot">
           <h2 id="finaleHeading"></h2>
-          <p id="finaleLine"></p>
+          <div id="finaleLines"></div>
           <dl id="finaleStats"></dl>
           <div class="row">
             <button class="go" data-do="resume" data-first><span data-text="finale.keep"></span></button>

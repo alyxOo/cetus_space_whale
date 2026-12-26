@@ -30,7 +30,7 @@ export function createLoader({ change, restored }) {
 
   /** isPicked: the player has picked this save by hand @param {import('./check.js').Entries} entries */
   return (entries, isPicked = false) => {
-    if (state.mode !== 'title' && state.mode !== 'loading') saveVoyage(); // what happened since the last time counts too
+    if (!state.waits && state.mode !== 'loading') saveVoyage(); // what happened since the last time counts too
     const chosen = store.get('prefs') ?? {};
     const both = merge(collect(), entries, isPicked);
     learned = entries.lessons ?? [];

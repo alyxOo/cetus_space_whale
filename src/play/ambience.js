@@ -66,6 +66,18 @@ export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
     for (const [kind, { loud, place }] of Object.entries(loudest)) audio.near(kind, loud, pan(place));
   }
 
+  function moodHere() {
+    const { near, altitude, fast, room } = flight;
+    if (near && altitude < near.radius * 0.9) return 'near';
+    return fast > 0.5 && room > 1500 ? 'travel' : 'drift';
+  }
+  function changeMood(wanted) {
+    if (wanted === mood) return;
+    mood = wanted;
+    calm = 0;
+    audio.mood(mood);
+  }
+
   return {
     update(dt, mode) {
       const p = flight.animal.position;
@@ -84,19 +96,9 @@ export function createAmbience({ world, phenomena, flight, view, audio, hud }) {
         if (close > 0) audio.near(kind, close, pan(landmark.phenomenon.position));
       }
       calm += dt;
-      if (calm < 6) return;
-      const wanted =
-        mode === 'finale'
-          ? 'finale'
-          : near && altitude < near.radius * 0.9
-            ? 'near'
-            : flight.fast > 0.5 && flight.room > 1500
-              ? 'travel'
-              : 'drift';
-      if (wanted === mood) return;
-      mood = wanted;
-      calm = 0;
-      audio.mood(mood);
+      if (mode === 'opening')
+        mood = null; // the story has a mood of its own, see tale.js
+      else if (calm >= 6) changeMood(mode === 'finale' ? 'finale' : moodHere());
     },
   };
 }

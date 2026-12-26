@@ -24,7 +24,7 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     happenings.breathe(dt, stick.sing);
     happenings.update(dt);
   }
-  /** on the title the animal hangs before the sun and swims on the spot */
+  /** on the title and while the story is told the animal hangs before the sun and swims on the spot */
   function hang(dt) {
     const t = now();
     const { flight, feeding, world, view } = trip();
@@ -67,7 +67,7 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     gates.update(dt, eye);
     rocks.update(dt, eye, animal.forward);
     phenomena.update(dt, eye, animal);
-    life.update(dt, animal, state.mode !== 'title'); // whoever passes by behind the title is met when you swim
+    life.update(dt, animal, !state.waits); // whoever passes by behind the title is met when you swim
   }
   /** The worlds, and the light on what moves. They are drawn just for the place where the camera is, so it has to be there already */
   function moveWorlds(dt) {
@@ -81,7 +81,7 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     constellation?.update(dt);
     effects.update(dt, { eye, velocity: flight.velocity });
     trails.step(dt, animal.tips);
-    if (state.mode === 'title') trails.shift(backward.copy(flight.velocity).multiplyScalar(-dt));
+    if (state.waits) trails.shift(backward.copy(flight.velocity).multiplyScalar(-dt));
   }
   function moveCamera(dt) {
     const { pilot, rules, view } = trip();
@@ -114,7 +114,7 @@ export function createFrame({ trip, player, hud, input, effects, trails, audio, 
     }
     shared.uBeat.value *= exp(-dt * 6);
     shared.uStill.value = prefs.calm ? 1 : 0;
-    audio.speed(state.mode === 'title' ? 0 : trip().flight.speed);
+    audio.speed(state.waits ? 0 : trip().flight.speed);
     trip().ambience.update(dt, state.mode);
   }
   return {

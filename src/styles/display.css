@@ -179,6 +179,22 @@
   transform: translateX(-50%);
   transition: opacity 0.3s;
 }
+/* a line of the story is no plate with a message, it stands in the sky */
+#news.tale {
+  max-width: min(88vw, 30em);
+  font-size: clamp(19px, 2.2vw, 23px);
+  font-weight: 600;
+  font-style: italic;
+  color: #ffe9f6;
+  text-shadow:
+    0 0 2px #05020f,
+    0 0 14px rgb(255 45 149 / 0.75);
+}
+#news.tale::before {
+  inset: -30% -8%;
+  background: radial-gradient(closest-side, rgb(11 4 36 / 0.66), rgb(11 4 36 / 0));
+  transform: none;
+}
 
 /* markers that follow things in space */
 .marker {

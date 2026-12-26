@@ -125,7 +125,7 @@ const findFocus = () => {
 test('whatever has the focus is in sight, when a page opens and when somebody walks through it', { skip }, () =>
   onEverySize(async (page) => {
     const flaws = [];
-    for (const scene of ['title', 'voyages', 'animals', 'mix', 'file', 'pause', 'logbook']) {
+    for (const scene of ['title', 'voyages', 'animals', 'mix', 'file', 'pause', 'logbook', 'opening', 'ready', 'story']) {
       await page.evaluate((scene) => ui.scene(scene), scene);
       for (const flaw of await page.evaluate(findFocus)) flaws.push(`${scene} opens with ${flaw}`);
       for (let i = 0; i < 16; i++) {
@@ -164,6 +164,9 @@ test('a finger can hit everything that can be pressed', { skip }, () =>
       'pause',
       'question',
       'logbook',
+      'story',
+      'opening',
+      'ready',
       'finale',
       'feeding',
     ])

@@ -1,4 +1,4 @@
-// The two views that nobody steers: the animal before the sun on the title, and the farewell at the end of a voyage.
+// The views that nobody steers: the animal before the sun on the title, and the sky from far above, for the story before a voyage and the farewell after it.
 import { Quaternion } from 'three';
 import { now } from '../../core/clock.js';
 import { atan2, cos, lerp, max, PI, sin, smoothstep, tan, UP, v3 } from '../../core/math.js';
@@ -9,6 +9,8 @@ const ROUND = 0.12; // radians a second, how fast it turns round the animal at t
 /** Where a world lies between the animal and the stars above the camera swings round it first. wide: radii from its middle that a straight way has to stay away,
  * seconds: until it is on the other side, high: radii more than usual half way */
 const BOW = { wide: 1.2, seconds: 2.6, high: 0.5 };
+const ROOMY = 640; // pixels. On screens that are lower than this the words of the end reach up into the picture
+const ASIDE = { wide: 5.2, tall: 9, beside: 15 }; // units at a distance of 40, by which it looks lower or farther to the right than on the title
 
 /** @param {import('./rig.js').Rig} rig */
 export function createStage(rig) {
@@ -22,13 +24,15 @@ export function createStage(rig) {
   const turn = new Quaternion();
   const half = new Quaternion();
 
-  /** the whole constellation of the whale from above, beside the page or above it */
-  function showConstellation() {
+  /** on such a screen the words stand to the right of the picture, on all others below it. The styles in sizes.css have the same limits */
+  const isLow = () => screen.height < 480 && screen.width > 560;
+  /** The whole constellation of the whale from above, beside the words or above them. isTold: these are few, but at the end there are many */
+  function showConstellation(isTold) {
     const aspect = screen.width / screen.height;
-    const isBeside = screen.height < 480 && screen.width > 560;
-    const height = isBeside ? max(66800 / 0.86, 95900 / aspect / 0.44) * SPREAD : max(66800 / 0.55, 95900 / aspect / 0.95) * SPREAD;
-    const x = 3400 * SPREAD + (isBeside ? height * aspect * 0.265 : 0);
-    const z = 3700 * SPREAD + (isBeside ? 0 : height * 0.185);
+    const share = isTold || screen.height > ROOMY ? 0.55 : 0.42; // of the height that she may have
+    const height = (isLow() ? max(66800 / 0.86, 95900 / aspect / 0.44) : max(66800 / share, 95900 / aspect / 0.95)) * SPREAD;
+    const x = 3400 * SPREAD + (isLow() ? height * aspect * 0.265 : 0);
+    const z = 3700 * SPREAD + (isLow() ? 0 : height * (0.46 - share / 2));
     camera.up.set(0, 0, -1);
     camera.position.set(x, (height * 0.5) / tan((27 * PI) / 180), z + 1);
     camera.lookAt(x, 0, z);
@@ -53,8 +57,8 @@ export function createStage(rig) {
     camera.fov = rig.lens;
   }
   return {
-    /** the camera sways beside the animal, unless you want it calm */
-    title() {
+    /** the camera sways beside the animal, unless you want it calm. isTold: a story stands below the picture, or beside it, and so the animal moves aside */
+    title(isTold = false) {
       const t = prefs.calm ? 0 : now();
       const { size } = rig;
       const { tall } = screen;
@@ -70,6 +74,8 @@ export function createStage(rig) {
         .addScaledVector(sun, 40)
         .addScaledVector(side, tall ? -40 * sin(sway) * 0.94 : 1);
       b.y += tall ? 2.6 : 6.2;
+      if (isTold && isLow()) b.addScaledVector(side, ASIDE.beside);
+      else if (isTold) b.y -= tall ? ASIDE.tall : ASIDE.wide;
       camera.position.copy(a);
       camera.up.copy(UP);
       camera.lookAt(b);
@@ -81,7 +87,8 @@ export function createStage(rig) {
       from = atan2(a.z, a.x) - now() * ROUND;
       around = undefined;
     },
-    finale: () => (world.voyage.id === 'cetus' ? showConstellation() : turnRound()),
+    /** the view of the farewell. isTold: it is not the end yet, the story is told there */
+    finale: (isTold = false) => (world.voyage.id === 'cetus' ? showConstellation(isTold) : turnRound()),
     /**
      * The camera has the place of the farewell and gets the one on its way there. start: where it would still be beside the animal, share: of the way, seconds:
      * since it began

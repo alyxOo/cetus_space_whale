@@ -1,13 +1,13 @@
-/* The farewell at the end of a voyage, and the screen when the picture is gone */
+/* The story before a voyage and the farewell after it, which stand below the sky, and the screen when the picture is gone */
 
-#finale {
+.stage {
   display: grid;
   align-items: end;
   overflow: auto;
   pointer-events: none;
   background: linear-gradient(rgb(11 4 36 / 0) 38%, rgb(11 4 36 / 0.86) 78%);
 }
-#finale .foot {
+.stage .foot {
   display: grid;
   gap: 12px;
   justify-items: center;
@@ -28,9 +28,31 @@
     0 0 40px var(--magenta),
     0 3px 0 #7c0f58;
 }
-#finale p {
+.stage p {
   max-width: 46ch;
   text-wrap: balance;
+}
+#finaleLines {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+#openingText {
+  font-size: clamp(21px, 2.1vw, 31px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.stage #openingText {
+  max-width: 42ch;
+}
+#openingText.comes {
+  animation: comes 0.9s ease-out;
+}
+@keyframes comes {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
 }
 #finaleStats {
   display: flex;
@@ -51,7 +73,7 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-#finale .row {
+.stage .row {
   justify-content: center;
   margin-top: 6px;
 }

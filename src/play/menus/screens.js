@@ -4,9 +4,9 @@ import { createPanel } from './panel.js';
 
 /** these belong to another screen and lead back to it. Whoever opens one of the others begins a new trail */
 const BELOW = new Set(['voyages', 'animals', 'logbook', 'settings', 'credits', 'question']);
-const SCREENS = ['loading', 'title', ...BELOW, 'pause', 'finale', 'lost'];
+const SCREENS = ['loading', 'title', ...BELOW, 'opening', 'pause', 'finale', 'lost'];
 /** what the panel does, see panel.js. Beside the picture, if nothing else stands here */
-const PANEL = { logbook: 'wide', ...Object.fromEntries(['loading', 'title', 'finale', 'lost'].map((name) => [name, 'none'])) };
+const PANEL = { logbook: 'wide', ...Object.fromEntries(['loading', 'title', 'opening', 'finale', 'lost'].map((name) => [name, 'none'])) };
 
 /**
  * draw: { name: () => void } fills a screen. onOpen(name, { isFirst, isBack }) hears of every screen that was opened,
