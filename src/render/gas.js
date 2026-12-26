@@ -3,7 +3,6 @@
 // nebula, seen from its heart and counted in its radius, r is how far it is from its middle, and n are the four noises there.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat, Vector4 } from 'three';
 import { abs, clamp, hypot, linear, max, min, smoothstep, sqrt, v3 } from '../core/math.js';
-import { BEFORE_DARK } from './material.js';
 import { noiseAt } from './noise.js';
 
 /** @typedef {import('../data/nebulae.js').Nebula} Nebula */
@@ -92,31 +91,6 @@ export const gasUniforms = {
   uGasLong: list(), // how long it is along x, y and z, and its row in the table
   uGasLook: { value: table },
 };
-
-/**
- * Dust hides whatever lies behind it, and so it would also swallow every light before it, because light leaves no distance in the picture. So the
- * shaders of small lights ask whether a dark nebula lies behind them, see LAMP in material.js. It is the closest one that is meant. Call this
- * before the world is drawn
- * Returns how deep the eye is in such a nebula, 0..1. No light of the sun gets in there
- * @param {Nebula[]} clouds @param {import('three').PerspectiveCamera} camera @param {{ width: number, height: number }} picture
- */
-export function lightBefore(clouds, camera, { width, height }) {
-  let least = Infinity;
-  let shade = 0;
-  BEFORE_DARK.uDark.value.set(0, 0, 0, 2); // nothing lies in a direction whose cosine is 2
-  for (const cloud of clouds) {
-    const { look, position, radius } = cloud;
-    const far = position.distanceTo(camera.position);
-    if (!look.dust?.isBehind || far > least) continue;
-    least = far;
-    shade = far < radius * 2 ? gasAt([cloud], camera.position) : 0;
-    from.copy(position).applyMatrix4(camera.matrixWorldInverse).normalize();
-    BEFORE_DARK.uDark.value.set(from.x, from.y, from.z, far > radius ? sqrt(1 - (radius / far) ** 2) : -1);
-  }
-  const { elements: e } = camera.projectionMatrix;
-  BEFORE_DARK.uLens.value.set(2 / (e[0] * width), 2 / (e[5] * height), (1 - e[8]) / e[0], (1 - e[9]) / e[5]);
-  return shade;
-}
 
 let shown = null;
 /** @param {Nebula[]} clouds @param {import('three').Vector3} eye */
@@ -331,23 +305,36 @@ function weaveOf({ weave: { full, lumps, plain = 1, threads: [a, strong, b, stro
   return clamp(full + dot4(lumps, n) - missingAt(hollow, n), 0, FULLEST) * (plain + line(n[0], a) * strong + line(n[1], b) * stronger);
 }
 const dustOf = ({ from: first, grows, lumps, reach, sharp }, n, s, r) =>
-  clamp(min(first + grows * s + dot4(lumps, n), reach - r + n[3] * DENTS) * sharp);
+  min(first + grows * s + dot4(lumps, n), reach - r + n[3] * DENTS) * sharp;
+/** x becomes the place seen from the middle of the nebula. Returns how far it is from there */
+function enter({ position, radius, stretch }, place) {
+  x.subVectors(place, position).divideScalar(radius);
+  return x.set(x.x / stretch[0], x.y / stretch[1], x.z / stretch[2]).length();
+}
 
 /** how thick it is at p, 0..1: the gas as bright as it is, or the dust @param {Nebula[]} clouds */
 export function gasAt(clouds, place) {
   let thickest = 0;
   for (const cloud of clouds) {
-    const { position, radius, stretch } = cloud;
-    x.subVectors(place, position).divideScalar(radius);
-    x.set(x.x / stretch[0], x.y / stretch[1], x.z / stretch[2]);
-    const r = x.length();
+    const r = enter(cloud, place);
     if (r >= ENDS[1]) continue;
     const { look } = read(cloud);
     x.sub(look.heart);
     const n = noisesOf(look);
     const s = farFromHeart(look) + (look.wobble ?? 0) * n[0];
     const gas = weaveOf(look, n) * look.shells.reduce((sum, shell) => sum + shell[2] * bell(s, shell), 0);
-    thickest = max(thickest, clamp(max(gas, dustOf(look.dust, n, s, r)) * (1 - smoothstep(...ENDS, r))));
+    thickest = max(thickest, clamp(max(gas, clamp(dustOf(look.dust, n, s, r))) * (1 - smoothstep(...ENDS, r))));
   }
   return thickest;
+}
+/**
+ * how much dust of a nebula there is at p: none below 0, and from 1 on as much as there can be. Beyond both it goes on changing evenly, so whoever asks at a few places
+ * can guess what lies beside them @param {Nebula} cloud
+ */
+export function dustAt(cloud, place) {
+  const r = enter(cloud, place);
+  const { look } = read(cloud);
+  x.sub(look.heart);
+  const n = noisesOf(look);
+  return dustOf(look.dust, n, farFromHeart(look) + (look.wobble ?? 0) * n[0], r);
 }

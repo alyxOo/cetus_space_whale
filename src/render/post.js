@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { max, min, round, smoothstep, v3 } from '../core/math.js';
 import { drawPass, FLAT } from './bake.js';
 import { enterFog, FOG, FOG_FROM, isShut } from './fog.js';
-import { GAS, gasUniforms, HIDDEN, lightBefore, showClouds } from './gas.js';
+import { GAS, gasUniforms, HIDDEN, showClouds } from './gas.js';
 import { COMMON } from './glsl.js';
+import { lightBefore } from './lamps.js';
 import { PLUMES, plumeUniforms, showPlumes } from './plumes.js';
 import { DOWN, FIRST, LAST, RISE, SMOOTH, SOFT, STAGGER } from './post/shaders.js';
 import { camera, renderer, scene, shared } from './stage.js';
@@ -201,7 +202,7 @@ function drawWorld(water, mist, shade) {
 export function drawPicture({ clouds: all, plumes = [], water = null, mist = null, blackHole = null, rush, crisp }) {
   const isAlone = !!water || (!!mist && isShut(mist.height)); // nothing out there can be seen from in here
   const clouds = isAlone ? [] : all;
-  drawWorld(water, mist, lightBefore(clouds, camera, main));
+  drawWorld(water, mist, lightBefore(clouds, camera.position, plumes.length > 0));
   const g = gas.uniforms,
     e = camera.matrixWorld.elements,
     p = camera.projectionMatrix.elements;

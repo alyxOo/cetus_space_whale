@@ -1,35 +1,22 @@
 // Everything that makes materials and puts things into the scene.
 import * as THREE from 'three';
 import { COMMON, PAINT } from './glsl.js';
+import { lampFragment, LAMPS, lampVertex } from './lamps.js';
 import { scene, shared } from './stage.js';
 import { SEA } from './water.js';
 
-const SOLID = '#define SOLID(c) gl_FragColor=whole(vec4(sunk(c,vW),length(vW-cameraPosition)*.001))\n';
+// What is farther away than 488 thousand units says 488, for small lights use what lies between that and the open sky, see OWN in lamps.js
+const SOLID = '#define SOLID(c) gl_FragColor=whole(vec4(sunk(c,vW),min(length(vW-cameraPosition)*.001,488.)))\n';
 
-/**
- * toward the closest dark nebula as the camera sees it, and the cosine of how wide it is, and how to get from a pixel to its direction. See gas.js
- */
-export const BEFORE_DARK = { uDark: { value: new THREE.Vector4(0, 0, 0, 2) }, uLens: { value: new THREE.Vector4() } };
-// The gas of a dark nebula ends at the distance that this writes. Whatever is too faint would only tear a hole into it, and before the sun even
-// bright things do
-const BEFORE = `
-  uniform vec4 uDark,uLens;
-  void main(){
-    shine();
-    gl_FragColor.rgb*=gl_FragColor.a;
-    vec3 v=normalize(vec3(gl_FragCoord.xy*uLens.xy-uLens.zw,-1.)),c=gl_FragColor.rgb;
-    bool isBefore=dot(v,uDark.xyz)>uDark.w&&max(c.r,max(c.g,c.b))>.035&&dot(v,normalize((viewMatrix*vec4(uSunP,1.)).xyz))<.93;
-    gl_FragColor.a=isBefore?.001/gl_FragCoord.w:1000.;
-  }`;
 const isLamp = (/** @type {any} */ { blendEquationAlpha }) => blendEquationAlpha === THREE.MinEquation;
 
 /** A shader material with the shared uniforms and shader code. paint: also include the slow noise for painting textures */
 export const createMaterial = ({ vs = '', fs = '', uniforms = {}, paint = false, ...options }) =>
   new THREE.ShaderMaterial({
     ...options,
-    uniforms: { ...shared, ...SEA, ...(isLamp(options) ? BEFORE_DARK : {}), ...uniforms },
-    vertexShader: COMMON + vs,
-    fragmentShader: SOLID + COMMON + (paint ? PAINT : '') + (isLamp(options) ? fs.replace('void main()', 'void shine()') + BEFORE : fs),
+    uniforms: { ...shared, ...SEA, ...(isLamp(options) ? LAMPS : {}), ...uniforms },
+    vertexShader: COMMON + (isLamp(options) ? lampVertex(vs) : vs),
+    fragmentShader: SOLID + COMMON + (paint ? PAINT : '') + (isLamp(options) ? lampFragment(fs) : fs),
   });
 
 // The alpha channel stores distance, so see-through things must leave it alone. What nobody can see through has to write it, or gas behind it is
@@ -46,8 +33,8 @@ const KEEP_DISTANCE = {
 /** light that is added to what is behind it */
 export const GLOW = { ...KEEP_DISTANCE, blendDst: THREE.OneFactor };
 /**
- * the same for small things close to you, such as sparks and jellyfish. They say how far away they are where a dark nebula lies behind them, or it
- * would hide them
+ * the same for small things close to you, such as sparks and jellyfish. They write down which share of a pixel is their own, or the gas of a nebula would hide
+ * them, see lamps.js. The largest share counts, and whatever is solid stays what it is
  */
 export const LAMP = { ...GLOW, blendSrc: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendEquationAlpha: THREE.MinEquation };
 /** something half transparent that covers what is behind it */

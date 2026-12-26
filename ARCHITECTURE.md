@@ -137,7 +137,7 @@ The pass takes only 14 to 36 steps through a nebula, much longer ones than a thr
 What a ray sees still depends on where its first step begins. Four pixels that touch begin at four places (`STAGGER`), and the blur after it takes a quarter from each of them (`SOFT`, both in `render/post/shaders.js`), so nothing of that pattern is left.
 `gasAt()` is the same formula on the processor side. `test/nebulae.test.mjs` runs the shader in Node (`test/glsl.mjs`) and compares them, so whoever changes one has to change both.
 
-Light that is added to the picture leaves no distance there, so a dark nebula would hide a jellyfish right before your eyes. Small lights are made with `LAMP` instead of `GLOW` (`render/material.js`) and say how far away they are when a dark one lies behind them.
+Light that is added to the picture leaves no distance there, so the dust of a nebula would hide a jellyfish right before your eyes. Small lights are made with `LAMP` instead of `GLOW` (`render/material.js`). They write down which share of a pixel is their own, less where dust lies before them, and the gas leaves that share alone (`render/lamps.js`).
 
 ## The rules
 
