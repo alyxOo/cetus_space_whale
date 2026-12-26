@@ -1,0 +1,108 @@
+// The moving picture at the top of the README: short scenes one after the other, every picture of them a file of its own. tools/trailer.py joins them.
+//   node build.mjs --test && node test/game.mjs test/plays/trailer.mjs 800 450 && python3 tools/trailer.py
+// options: only=sun,kelp (these scenes), rate=15 (pictures a second)
+import fs from 'node:fs';
+
+/**
+ * at: the id of a world or a landmark. Without it the scene is where the voyage begins. side: degrees away from the point below the sun, 130 is night, high:
+ * degrees above the equator, above: units over the ground, far: radii from the middle instead of that. does: what the animal does there, see `drive` below, or
+ * a game of the autopilot. before: seconds that have passed when the picture begins, lasts: seconds that one sees of it
+ */
+const SCENES = [
+  { name: 'sun', voyage: 'cetus', me: 'humpback', does: 'straight', before: 1.5, lasts: 2.6 },
+  { name: 'kelp', voyage: 'cetus', me: 'humpback', at: 'diphda', side: 40, high: 8, above: 60, does: 'dive', before: 9, lasts: 2.6 },
+  { name: 'ice', voyage: 'cetus', me: 'humpback', at: 'kaffaljidhma', side: 40, high: 8, above: 60, does: 'ram', before: 2.6, lasts: 2.6 },
+  { name: 'woods', voyage: 'cetus', me: 'orca', at: 'thetaCeti', side: 118, high: 14, above: 30, does: 'sing', before: 2, lasts: 2.6 },
+  { name: 'saturn', voyage: 'solar', me: 'manta', at: 'saturn', side: 62, high: 16, far: 2.6, does: 'straight', before: 1, lasts: 2.4 },
+];
+
+export default async ({ game, log, check, options }) => {
+  const rate = Number(options.rate ?? 15);
+  const wanted = options.only?.split(',');
+  await game(prepare);
+  let now = '';
+  for (const scene of SCENES) {
+    if (wanted && !wanted.includes(scene.name)) continue;
+    if (now !== scene.voyage + scene.me) await game((s) => window.trailer.begin(s), scene);
+    now = scene.voyage + scene.me;
+    const found = await game((s) => window.trailer.go(s), scene);
+    check(`${scene.name}: there is such a place`, found);
+    if (!found) continue;
+    const count = Math.round(scene.lasts * rate);
+    for (let i = 0; i < count; i++) {
+      const data = await game(({ does, step }) => window.trailer.picture(does, step), { does: scene.does, step: 1 / rate });
+      const file = `trailer-${SCENES.indexOf(scene)}-${scene.name}-${String(i).padStart(3, '0')}.jpg`;
+      fs.writeFileSync(new URL(`../../shots/${file}`, import.meta.url), Buffer.from(data.split(',')[1], 'base64'));
+    }
+    log(`${scene.name}: ${count} pictures`);
+  }
+};
+
+/** runs in the page */
+function prepare() {
+  const { game } = window;
+  const { sin, cos, PI } = Math;
+  const turn = (degrees) => (degrees * PI) / 180;
+  const up = () => game.player.up.clone().set(0, 1, 0);
+
+  /** what the player would do with the keys */
+  const drive = {
+    straight: () => ({ x: 0, y: 0 }),
+    along: () => game.parts.ways.along(game.parts.flight.near, 22 * game.player.spec.view + 8),
+    sing: () => ({ ...drive.along(), sing: true }),
+  };
+  function swim(seconds, does) {
+    const { pilot } = game.parts;
+    for (let t = 0; t < seconds - 1e-6; t += 1 / 60) {
+      const { sing = false, fast = false, ...steer } = drive[does]?.() ?? pilot.step(1 / 60);
+      for (const tap of pilot.taps.splice(0)) game.player.turnOver(1, tap === 'rollRight' ? 1 : -1);
+      const own = ['steer', 'fast', 'sing'].map((key) => [key, Object.getOwnPropertyDescriptor(game.input, key)]);
+      for (const [key, value] of Object.entries({ steer, fast, sing }))
+        Object.defineProperty(game.input, key, { configurable: true, get: () => value });
+      game.tick(1 / 60);
+      for (const [key, value] of own) value ? Object.defineProperty(game.input, key, value) : delete game.input[key];
+    }
+  }
+
+  window.trailer = {
+    async begin({ voyage, me }) {
+      game.hold(false);
+      game.logbook.animals[me] = 9;
+      await game.start({ voyage, seed: 1, species: me, auto: false });
+      game.hold(true);
+      await game.complete;
+    },
+    async go({ at, side = 0, high = 0, above, far, does, before }) {
+      const { world, flight, view, phenomena } = game.parts;
+      if (at) {
+        const place = [...world.bodies, ...phenomena.list].find(({ id }) => id === at);
+        if (!place) return false;
+        Object.assign(place, { wake: 1, awake: true });
+        const out = world.sun.position.clone().sub(place.position).setY(0).normalize().applyAxisAngle(up(), turn(side));
+        out.multiplyScalar(cos(turn(high))).y = sin(turn(high));
+        const spot = out
+          .clone()
+          .multiplyScalar(place.radius * (far ?? 1))
+          .add(place.position);
+        if (!far) spot.addScaledVector(out, Math.max(0, place.ground(spot)) + above);
+        const ahead = far ? place.position : spot.clone().addScaledVector(out.clone().cross(up()).normalize(), 100);
+        flight.put(spot, ahead);
+        view.jump();
+        for (let i = 0; i < 40; i++) game.tick(1 / 30);
+        await world.sharpen?.(game.player.position);
+        for (let i = 0; i < 20; i++) {
+          game.tick(1 / 30);
+          await new Promise((go) => setTimeout(go, 20)); // the heights around the eye are read back meanwhile
+        }
+      }
+      if (!drive[does] && !game.parts.pilot.play(does)) return false;
+      swim(before, does);
+      return true;
+    },
+    picture(does, step) {
+      swim(step, does);
+      game.draw();
+      return document.querySelector('canvas').toDataURL('image/jpeg', 0.92);
+    },
+  };
+}

@@ -1,27 +1,45 @@
 # Cetus, Space whale
 
-**Play it here: https://alyxoo.github.io/cetus_space_whale/**
+![A humpback whale and her calf swim past a sun of neon, through a sea, through ice and over glowing woods](docs/trailer.webp)
 
-![A humpback whale before the sun](docs/title.jpg)
+**[Play it now](https://alyxoo.github.io/cetus_space_whale/)** in your browser. No account, nothing to install, and after the first visit it also runs offline.
 
-Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fill your song, sing dark worlds awake, talk to the animals you meet and swim as one of them when they trust you. It runs in the browser on computers, tablets and phones, needs no account and can be installed from the browser menu to play offline.
+You are a whale in an outrun sky. Eat what your kind eats in the sea until you are full of song, sing dark worlds awake, and make friends with the animals that you meet. Whoever swims with you helps you with what it does best, and once one of them trusts you, you can swim as one of its kind.
+
+| ![A whale before a nebula with burning pillars](docs/nebula.jpg) | ![A whale and her calf above rocks on the floor of a sea](docs/reef.jpg)   |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| The burning pillars, one of eight nebulae of the first voyage    | The sea of Xi Ceti                                                         |
+| ![A whale over glowing woods at night](docs/woods.jpg)           | ![A whale and her calf between a sea world and the sun](docs/swimming.jpg) |
+| Woods on Theta Ceti light up where your song passes              | A calf stays beside its mother until it is grown                           |
+
+## Three skies
+
+- **Cetus**: 20 worlds at the real places of the stars in the constellation of the Whale, and eight invented moons. Six of the worlds tell the story, the others are there to be found.
+- **Solar system**: the planets and moons where they really are today, most of them painted from photos taken by space probes. Come back in a month, and they have moved on.
+- **Endless sky**: a new sky from a number. The same number always leads to the same sky, so you can share it.
 
 ## What there is to do
 
-- **Cetus**: 20 worlds at the real positions of the stars in the constellation of the Whale, and eight invented moons. Six of the worlds tell the story, the others are there to be found.
-- **Solar system**: the planets and moons where they really are today, most of them painted from photos taken by space probes. Come back in a month, and they have moved on.
-- **Endless sky**: a new sky from a number. The same number always leads to the same sky, so you can share it.
-- **Worlds that answer**: dive into their seas and into the clouds of giants, leap out again, rub on sand and snow, break through the ice and swim in the sea below it, let a geyser throw you up. Sing low over the ground, and woods, reefs and crystals light up and ring. A world that still sleeps is frozen hard, your song opens it.
-- **Nine animals** with their own bodies, skins, voices and habits: humpback whale, blue whale, sperm whale, orca, bottlenose dolphin, narwhal, whale shark, scalloped hammerhead and reef manta ray. No two of them wear the same pattern.
-- **What they eat** is what they eat in the sea: krill for the blue whale, squid for the sperm whale, salmon and herring for the orca, Arctic cod and halibut for the narwhal, plankton for the manta.
+- **Worlds that answer.** Dive into their seas and into the clouds of giants, leap out again, rub on sand and snow, break through the ice and swim in the sea below it, let a geyser throw you up. Sing low over the ground, and woods, reefs and crystals light up and ring. A world that still sleeps is frozen hard, and your song opens it.
+- **Nebulae of seven kinds.** Burning pillars, blue silk around young stars, black dust that swallows the light, the web that an exploded star has left, shells of a dying one, an hourglass and a bubble. Each has its own look, its own hum and something true to tell. Black holes, comets, pulsars, auroras and more lie on the way.
 - **Your calf** grows up beside you when you are a whale or a dolphin. At first it drinks and hardly leaves you, later it plays, learns to eat by itself, and in the end it goes its own way or stays with the family, whatever its kind does. Then another one is born.
-- **Autopilot**: the animal swims by itself. It plans its way, eats in time, wakes worlds, makes friends and does what its kind does in the sea. Meanwhile you can look around and tell it where to go.
+- **Autopilot.** The animal swims by itself. It plans its way, eats in time, wakes worlds, makes friends and does what its kind does in the sea. Meanwhile you can look around and tell it where to go.
 
-![A whale and her calf between a sea world and the sun](docs/swimming.jpg)
+## Nine animals
 
-| ![A whale over glowing woods at night](docs/woods.jpg) | ![A whale and her calf above rocks on the floor of a sea](docs/reef.jpg) |
-| ------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Woods on Theta Ceti light up where your song passes    | The sea of Xi Ceti                                                       |
+Each has its own body, skin, voice and habits, and no two of them wear the same pattern. Call one and wait for its answer. After a few answers it swims with you for a while, and then it helps you by itself or when you call.
+
+| Animal               | Eats                       | At your side it                                                                        |
+| -------------------- | -------------------------- | -------------------------------------------------------------------------------------- |
+| Humpback whale       | krill, herring             | sings along, so worlds wake sooner with less of your song                              |
+| Blue whale           | krill                      | calls far out, and places that you have not found yet answer                           |
+| Sperm whale          | squid                      | clicks and shows you the best food, geysers and the deep                               |
+| Orca                 | salmon, herring            | strikes your food with its tail, and it cannot flee any more. Only orcas get this help |
+| Bottlenose dolphin   | sardines, squid            | drives your food together, and every bite brings more                                  |
+| Narwhal              | Arctic cod, halibut, squid | finds holes in the ice for you, and it breaks more easily                              |
+| Whale shark          | plankton, krill            | draws small life around it, and some of that is food for you                           |
+| Scalloped hammerhead | sardines, squid            | knows the currents and takes you faster through open space                             |
+| Reef manta ray       | plankton                   | circles, and what you have left of a swarm comes together again                        |
 
 ## Controls
 
@@ -37,17 +55,20 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 | Autopilot                 | T                                  | Auto                             | Y                     |
 | Pause, sound, full screen | P, M, F                            | pause button                     | Start                 |
 
-A finger or a click catches on to what is close to it: animals, food, gates, phenomena and worlds. You can steer at any time while the autopilot is on. It steps aside and goes on four seconds after you let go.
+A finger or a click catches on to what is close to it: animals, food, gates, landmarks and worlds. You can steer at any time while the autopilot is on. It steps aside and goes on four seconds after you let go.
 
-The settings have four pages. **Controls** shows every key, **Graphics** has ready mixes from weak to strong machines and, under fine tuning, sharpness, detail, clouds, edges, glow and more. **Sound** has a volume each for music, animals and effects, and **Save file** keeps your progress. On its own the game takes what runs smoothly. You see the game beside every page, so you see at once what you change.
+## Good to know
 
-## Your progress
+- **Where it runs**: Chrome and Edge 109, Firefox 115, Safari 16.4 or newer, on computers, tablets and phones. It needs WebGL 2 and hardware acceleration.
+- **If it is not smooth**: the game measures what your graphics card can do and chooses the sharpness by itself. A weaker mix under **Settings**, **Graphics** makes everything lighter.
+- **If it is too loud**: music, animals and effects each have a volume under **Settings**, **Sound**.
+- **If moving pictures make you dizzy**: with **Calm motion** under **Settings** the camera does not shake or lean, and no bright light flashes. Whoever has asked the system for less motion gets it from the start.
+- **Your progress** stays on your device. Under **Settings**, **Save file** you can also keep it as a file, by hand or automatically, and load it on another device. Both states are united then.
+- **Apps** for Linux, Windows, macOS and Android hold the whole game and never go online. They are listed under [Releases](https://github.com/alyxOo/cetus_space_whale/releases) as soon as a version is released.
 
-It stays on your device by itself. In the settings you can also keep it as a file: switched to automatic, Chrome and Edge write into one file of your choice, the Android app keeps one in the downloads, and other browsers save a new one when you pause after something new. Load the file on another device, and both states are united. A voyage that you have started over stays started over, unless you load a file from before by hand.
+## What is true
 
-## Apps
-
-Besides the web version there are apps for Linux, Windows, macOS and Android that hold the whole game and never go online. As soon as a version is released they are listed under [Releases](https://github.com/alyxOo/cetus_space_whale/releases). How they are made stands in [docs/releasing.md](docs/releasing.md).
+The places of the stars, the planets and what the logbook tells about them are real, and the animals eat, sing, hunt, sleep and raise their young as they do in the sea. Distances are much shorter, or a whale would swim for ages, and worlds that nobody has seen are invented. Every source has a link: [animals](research/animals.md), [space](research/space.md).
 
 ## Work on it
 
@@ -56,12 +77,24 @@ You need [Node.js](https://nodejs.org) 22 or newer.
 ```bash
 npm install
 npm start        # builds and serves the game at http://localhost:8080
-npm test         # steering, autopilot, animal behaviour, the sky and much more
+npm test         # everything that can be tested without a browser
 npm run check    # style, types and common mistakes
 npm run format   # tidies up the code
 ```
 
-`src/` holds the sources. `npm run build` turns them into `index.html` and `sw.js`, which use the pictures in `maps/` and `icons/`. GitHub Pages shows the `main` branch, so a change is online about a minute after
+| Folder                | What is in it                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| `src/`                | the sources in seven layers: `core`, `data`, `render`, `world`, `life`, `audio` and `play` |
+| `maps/`, `icons/`     | pictures of the real planets, and the icons                                                |
+| `test/`               | tests, and in `test/plays/` rounds that a machine plays in a real browser                  |
+| `lab/`                | small scenes to look at one thing alone, such as an animal, a sea or a nebula              |
+| `research/`           | what is known about the animals and about space, with sources                              |
+| `apps/`               | the shells for desktop and Android                                                         |
+| `index.html`, `sw.js` | the finished page. It is built, so change the sources instead                              |
+
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together and how to add a world, an animal, a nebula or a setting. [docs/releasing.md](docs/releasing.md) tells how the apps are made.
+
+GitHub Pages shows the `main` branch, so a change is online about a minute after
 
 ```bash
 npm run build
@@ -69,8 +102,6 @@ git add .
 git commit -m "Describe the change"
 git push
 ```
-
-[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together and how to add a world, an animal or a voyage. What is known about the behaviour of the animals, with sources, stands in [research/animals.md](research/animals.md), and where the facts about space come from in [research/space.md](research/space.md).
 
 ## Credits
 
