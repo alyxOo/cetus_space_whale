@@ -73,7 +73,7 @@ How they live stands as plain data in `life/social.js` (group sizes, distances, 
 All of it comes from studies, see [research/animals.md](research/animals.md).
 
 - `groups.js` says what happens in every frame in which order. In `groups/` stands what they are (`group`, `member`, `calves`, `scene`), what they are up to (`moods`, `answering`, `meeting`, `talking`, `looking`), where the group goes (`goals`, `guiding`, `frame`),
-  where each of them belongs (`shapes`, `feeding`, `company`, `neighbours`, `track`, `whims`, `touching`) and how it gets there (`swimming`, `avoiding`). No drawing, so tests cover it
+  where each of them belongs (`shapes`, `feeding`, `company`, `neighbours`, `track`, `whims`, `touching`) and how it gets there (`swimming`, `avoiding`, `wave`: the water that you push aside carries them along). No drawing, so tests cover it
 - `steering.js` turns and glides, and measures the distance between two skins with all fins. `createGhost` is an animal without a mesh, for groups far away and for tests. Groups never vanish: out of sight they swim on as ghosts
 - `homes.js`: residents stay around one world, nomads swim from world to world, rest and feed there for a while
 - `calf.js`: a young one and its mother. Its place is a point on a cylinder round her body (`calf/berth.js`), so it never swims through her. `mind` and `games` say what it is up to, `growing` how all of that changes with its age

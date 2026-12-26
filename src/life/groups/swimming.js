@@ -9,6 +9,7 @@ import { isBound, moodOf } from './moods.js';
 import { lieDown } from './rubbing.js';
 import { placeInShape, shapeOf } from './shapes.js';
 import { closeGap } from './touching.js';
+import { rideWave } from './wave.js';
 import { stray, wave } from './whims.js';
 
 /** @import { Frame } from './frame.js' */
@@ -52,13 +53,14 @@ export function swimMember(member, dt, scene, frame) {
   if (flow > 0) water.addScaledVector(carrier.forward, flow);
   const through = water.length();
   pointNose(member, dt, frame, off, through);
-  swimAhead(member, dt, carrier, flow, through);
+  swimAhead(member, dt, carrier, flow, through); // step is how fast it swims from now on
   if (group.body && group.far < 3000) {
     // whoever wants to lie on the ground is not pushed off until it has got away again
     if (member.whim.turns || member.rubs > 0.01) lieDown(member, group.body, scene.world, dt);
     else keepOff(member, group.body, scene.world, dt, isBound(group) || group.dives || group.leaps);
     watchSurface(member, group.body, scene);
   }
+  rideWave(member, step, dt, scene);
   pose(member, dt, through);
 }
 
