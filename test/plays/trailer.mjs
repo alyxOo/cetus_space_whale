@@ -5,8 +5,9 @@ import fs from 'node:fs';
 
 /**
  * at: the id of a world or a landmark. Without it the scene is where the voyage begins. side: degrees away from the point below the sun, 130 is night, high:
- * degrees above the equator, above: units over the ground, far: radii from the middle instead of that. does: what the animal does there, see `drive` below, or
- * a game of the autopilot. before: seconds that have passed when the picture begins, lasts: seconds that one sees of it
+ * degrees above the equator, above: units over the ground, far: radii from the middle instead of that. loop: on a star, so many radii before a loop of fire
+ * instead of all that. does: what the animal does there, see `drive` below, or a game of the autopilot. before: seconds that have passed when the picture
+ * begins, lasts: seconds that one sees of it
  */
 const SCENES = [
   { name: 'sun', voyage: 'cetus', me: 'humpback', does: 'straight', before: 1.5, lasts: 2.6 },
@@ -15,6 +16,7 @@ const SCENES = [
   { name: 'kelp', voyage: 'cetus', me: 'humpback', at: 'diphda', side: 40, high: 8, above: 60, does: 'dive', before: 9, lasts: 2.6 },
   { name: 'ice', voyage: 'cetus', me: 'humpback', at: 'kaffaljidhma', side: 40, high: 8, above: 60, does: 'ram', before: 2.6, lasts: 2.6 },
   { name: 'woods', voyage: 'cetus', me: 'orca', at: 'thetaCeti', side: 118, high: 14, above: 30, does: 'sing', before: 2, lasts: 2.6 },
+  { name: 'fire', voyage: 'solar', me: 'humpback', at: 'sun', loop: 0.14, does: 'hoop', before: 3.9, lasts: 3 },
   { name: 'saturn', voyage: 'solar', me: 'manta', at: 'saturn', side: 62, high: 16, far: 2.6, does: 'straight', before: 1, lasts: 2.4 },
 ];
 
@@ -67,6 +69,28 @@ function prepare() {
     }
   }
 
+  /** Where a scene begins, and what lies ahead there */
+  function around(place, { side = 0, high = 0, above, far }) {
+    const toSun = game.parts.world.sun.position.clone().sub(place.position);
+    if (!toSun.lengthSq()) toSun.copy(place.position).negate(); // the great sun itself, seen from the middle of the voyage
+    const out = toSun.setY(0).normalize().applyAxisAngle(up(), turn(side));
+    out.multiplyScalar(cos(turn(high))).y = sin(turn(high));
+    const spot = out
+      .clone()
+      .multiplyScalar(place.radius * (far ?? 1))
+      .add(place.position);
+    if (!far) spot.addScaledVector(out, Math.max(0, place.ground(spot)) + above);
+    return [spot, far ? place.position : spot.clone().addScaledVector(out.clone().cross(up()).normalize(), 100)];
+  }
+  /** the same so many radii before a loop of fire, a little to the side */
+  function beforeLoop({ loops, position, radius }, far) {
+    const loop = loops.list.find(loops.isWhole);
+    const out = loop.place.clone().sub(position).normalize();
+    const through = loops.through(loop, out.clone());
+    const spot = loop.place.clone().addScaledVector(through, radius * far);
+    return [spot.addScaledVector(out.cross(through), radius * far * 0.25), loop.place];
+  }
+
   window.trailer = {
     async begin({ voyage, me }) {
       game.hold(false);
@@ -75,23 +99,13 @@ function prepare() {
       game.hold(true);
       await game.complete;
     },
-    async go({ at, side = 0, high = 0, above, far, does, before }) {
+    async go({ at, does, before, ...where }) {
       const { world, flight, view, phenomena } = game.parts;
       if (at) {
         const place = [...world.bodies, ...phenomena.list].find(({ id }) => id === at);
         if (!place) return false;
         if (place.kind !== 'greatSun') Object.assign(place, { wake: 1, awake: true });
-        const toSun = world.sun.position.clone().sub(place.position);
-        if (!toSun.lengthSq()) toSun.copy(place.position).negate(); // the great sun itself, seen from the middle of the voyage
-        const out = toSun.setY(0).normalize().applyAxisAngle(up(), turn(side));
-        out.multiplyScalar(cos(turn(high))).y = sin(turn(high));
-        const spot = out
-          .clone()
-          .multiplyScalar(place.radius * (far ?? 1))
-          .add(place.position);
-        if (!far) spot.addScaledVector(out, Math.max(0, place.ground(spot)) + above);
-        const ahead = far ? place.position : spot.clone().addScaledVector(out.clone().cross(up()).normalize(), 100);
-        flight.put(spot, ahead);
+        flight.put(...(where.loop ? beforeLoop(place, where.loop) : around(place, where)));
         view.jump();
         for (let i = 0; i < 40; i++) game.tick(1 / 30);
         await world.sharpen?.(game.player.position);
