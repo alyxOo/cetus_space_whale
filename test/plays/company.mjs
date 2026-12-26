@@ -3,7 +3,7 @@
 const SCENES = {
   dolphin: { at: [1.8, 2.9] },
   orca: { at: [2, 3.4], you: 'orca' },
-  humpback: { place: 'tauCeti', at: [1.2, 3], sleeps: true, high: 1500, dips: 2.6 },
+  humpback: { place: 'tauCeti', at: [2, 3.4], sleeps: true, high: 1300, dips: 2.6, settles: 3 },
   bluewhale: { at: [1.6, 6.6], isOut: true },
   spermwhale: { at: [1.3, 3.2] },
   narwhal: { place: 'kaffaljidhma', at: [2.2, 4], high: 90, dips: 0.3 },
@@ -16,7 +16,7 @@ const HUNGRY = ['dolphin', 'orca', 'manta']; // they need a swarm before them
 export default async ({ page, game, run, shot, log, options, complete }) => {
   let last = '';
   for (const species of (options.kinds ?? Object.keys(SCENES).join(',')).split(',')) {
-    const { place = 'diphda', sleeps, isOut = false, isFast = false, high = 120, dips = 0.1, ...scene } = SCENES[species];
+    const { place = 'diphda', sleeps, isOut = false, isFast = false, high = 120, dips = 0.1, settles = 0.4, ...scene } = SCENES[species];
     const you = options.you ?? scene.you ?? 'humpback';
     await game(
       async ({ species, you, place: id, sleeps, isNew }) => {
@@ -104,7 +104,7 @@ export default async ({ page, game, run, shot, log, options, complete }) => {
     for (let i = 0; i < 24 && !(await game((species) => window.game.parts.company.stateOf(species), species)); i++) await run(0.5);
     await run(4); // the news are read
     await compose(isOut);
-    await run(0.4);
+    await run(settles); // in the open the others need a while until they are as fast as you
     if (HUNGRY.includes(species))
       await game((species) => {
         const { swarms, flight } = window.game.parts;
