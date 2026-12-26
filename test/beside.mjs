@@ -35,7 +35,8 @@ export async function start(species, { isOut = false, voyage = 'cetus' } = {}) {
 /** a wild group of this kind is all around you */
 export function bring(species, mood) {
   const { player } = game;
-  const group = game.parts.life.groups.find((one) => one.species === species && !one.kin && one.mood !== 'follow');
+  const wild = game.parts.life.groups.filter((one) => one.species === species && !one.kin);
+  const group = wild.find((one) => one.mood !== 'follow') ?? wild[0];
   group.centre.copy(player.position);
   group.members.forEach(({ body }, i) => {
     const aside = (i % 2 ? 1 : -1) * (player.length + group.L * (1.2 + 0.7 * i));
