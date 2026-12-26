@@ -9,8 +9,8 @@ import { createSeats } from '../voices/seats.js';
 /**
  * What rings, by the names in world/growth/kinds.js, and a star. base: the pitch at which it is painted, in Hz, seconds: how long it can be heard, swell: seconds
  * until it is loudest, level: how loud it is. tones: how many times higher than the note each tone of the body is, how strong, and the seconds it takes to fade.
- * range: from which note the largest play to that of the smallest ones, 69 is the A at 440 Hz
- * @typedef {{ base: number, seconds: number, swell: number, level: number, tones: [number, number, number][], range: [number, number] }} Body
+ * range: from which note the largest play to that of the smallest ones, 69 is the A at 440 Hz. rate: samples a second, fewer are enough for deep ones
+ * @typedef {{ base: number, seconds: number, swell: number, level: number, tones: [number, number, number][], range: [number, number], rate?: number }} Body
  * @type {Record<string, Body>}
  */
 const BODIES = {
@@ -67,15 +67,16 @@ const BODIES = {
   },
   // a whole star, as deep as the ear goes, with sound waves that swell in it and beat against each other. Its upper tones are what a small speaker still plays
   star: {
-    ...{ base: 65, seconds: 7.5, swell: 0.8, level: 1.6, range: [31, 46] },
+    ...{ base: 65, seconds: 7.5, swell: 0.8, level: 1.6, range: [31, 46], rate: 12000 },
     tones: [
       [1, 1, 2.6],
       [1.006, 0.7, 2.6],
       [2, 0.62, 2.1],
       [2.009, 0.45, 2.1],
-      [3.01, 0.4, 1.7],
-      [4.02, 0.24, 1.3],
-      [6.03, 0.11, 0.9],
+      [3.01, 0.42, 1.7],
+      [4.02, 0.44, 1.6],
+      [6.03, 0.46, 1.4],
+      [8.05, 0.4, 1.2],
     ],
   },
 };
@@ -97,7 +98,13 @@ function* paintBody(strip, { base, seconds, swell, tones }) {
 const CHIMES = Object.fromEntries(
   Object.entries(BODIES).map(([name, body]) => [
     name,
-    { name: `chime ${name}`, seconds: body.seconds, rate: BRIGHT, level: 0.5, paint: (strip) => paintBody(strip, body) },
+    {
+      name: `chime ${name}`,
+      seconds: body.seconds,
+      rate: body.rate ?? BRIGHT,
+      level: 0.5,
+      paint: (strip) => paintBody(strip, body),
+    },
   ]),
 );
 

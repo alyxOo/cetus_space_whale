@@ -141,7 +141,7 @@ const GROUNDS = {
   metal: { loop: 'grind', pitch: 1500, loud: 0.16, body: 0.35, thump: 1200 },
   water: { loop: 'rustle', pitch: 1300, loud: 0.18, body: 0.3, thump: 1400 },
   gas: { loop: 'glide', pitch: 700, loud: 0.18, body: 0.2, thump: 300 },
-  fire: { loop: 'rustle', pitch: 760, loud: 0.17, body: 0.7, thump: 260 }, // glowing gas sprays like water, only deeper
+  fire: { loop: 'rustle', pitch: 760, loud: 0.21, body: 0.7, thump: 260 }, // glowing gas sprays like water, only deeper
 };
 const HUM = { loud: 0.12, pitch: 420 }; // the purr of whoever rolls about
 const BONES = { pitch: 150, loud: 0.19 };

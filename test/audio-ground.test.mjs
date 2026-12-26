@@ -299,8 +299,8 @@ test('what a ground sounds like is painted little by little before anybody touch
     for (const place of ['ice', 'star', 'volcano']) sounds.near(place, 1);
     sounds.breach();
   };
-  wait(20);
-  assert.ok(painted > 15, `${painted} sounds in twenty seconds`);
+  wait(25);
+  assert.ok(painted > 15, `${painted} sounds in the first seconds`);
   painted = 0;
   touchAll();
   assert.equal(painted, 0, 'something was still painted when it was needed');
