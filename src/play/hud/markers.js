@@ -9,6 +9,7 @@ const OTHERS = { arrival: '#arrival', lesson: '#lesson', news: '#news', company:
 const DOTS = 18; // pixels that the dots of whoever listens hang below the name
 const LOOKS = 0.25; // seconds until it looks again where all of them are, if none has come or gone
 const FOLLOWS = 9; // how quickly it steps aside, per second
+const JUMP = 60000; // units a second. Nobody swims as fast as that, so you have come out of a wormhole
 /**
  * How far the parts of a marker reach from its place, in pixels, as display.css puts them. arrow: to all sides. beside: the words to the right or the left of an
  * arrow, near: those above or below one, and below a mark that you have picked, under: those below or above any other. gap: free room before the next thing,
@@ -122,7 +123,9 @@ export function createTarget() {
 
   function tellDistance(dt, { name, distance }) {
     if (goal.name !== name) Object.assign(goal, { name, distance, closing: 0, wait: 0 });
-    if (dt > 0) goal.closing = damp(goal.closing, (goal.distance - distance) / dt, 1.5, dt);
+    const closer = dt > 0 ? (goal.distance - distance) / dt : goal.closing;
+    if (abs(closer) > JUMP) Object.assign(goal, { closing: 0, wait: 0 });
+    else goal.closing = damp(goal.closing, closer, 1.5, dt);
     goal.distance = distance;
     if ((goal.wait -= dt) > 0) return;
     goal.wait = 0.25;

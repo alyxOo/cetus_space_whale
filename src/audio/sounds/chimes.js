@@ -3,7 +3,7 @@
 import { clamp, exp, min } from '../../core/math.js';
 import { FLIGHT } from '../../config.js';
 import { closest, hertz } from '../music/notation.js';
-import { BRIGHT, tone } from '../synth.js';
+import { BRIGHT, slowly } from '../synth.js';
 import { createSeats } from '../voices/seats.js';
 
 /**
@@ -71,15 +71,22 @@ const NEAR = 130; // units after which it is half as loud
 const FAINTEST = 0.004;
 
 /** @param {import('../synth.js').Strip} strip @param {Body} body */
-function paintBody(strip, { base, seconds, swell, tones }) {
+function* paintBody(strip, { base, seconds, swell, tones }) {
   for (const [ratio, strength, fades] of tones)
-    tone(strip, {
+    yield* slowly.tone(strip, {
       seconds,
       pitch: () => base * ratio,
       level: (u) => strength * min(1, (u * seconds) / swell) * exp((-u * seconds) / fades) * min(1, (1 - u) * 12),
       overtones: [1],
     });
 }
+/** by the names of the bodies @type {Record<string, import('./shelf.js').Painting>} */
+const CHIMES = Object.fromEntries(
+  Object.entries(BODIES).map(([name, body]) => [
+    name,
+    { name: `chime ${name}`, seconds: body.seconds, rate: BRIGHT, level: 0.5, paint: (strip) => paintBody(strip, body) },
+  ]),
+);
 
 /**
  * One plant that answers. rings: one of BODIES, wait: seconds until the song is there, size: 0 for the smallest of its kind to 1, distance: units, pan: -1 left ..
@@ -89,12 +96,13 @@ function paintBody(strip, { base, seconds, swell, tones }) {
 
 /**
  * @param {import('../engine.js').Engine} engine
- * @param {ReturnType<typeof import('./shelf.js').createShelf>} painted
+ * @param {import('./shelf.js').Shelf} shelf
  * @param {() => import('../music.js').Music} currentMusic
  */
-export function createChimes(engine, painted, currentMusic) {
+export function createChimes(engine, shelf, currentMusic) {
   const { context, light, gain, filter, panner, play, out } = engine;
   const takeSeat = createSeats(context, light ? 12 : 26);
+  shelf.expect(...Object.values(CHIMES));
 
   /** @param {Answer} answer */
   function ring({ rings, wait, size, distance, pan, strength }) {
@@ -107,13 +115,12 @@ export function createChimes(engine, painted, currentMusic) {
     const until = at + body.seconds;
     let stop = null;
     if (!takeSeat({ loud, until, stop: () => stop() })) return;
-    const buffer = painted(`chime ${rings}`, { seconds: body.seconds, rate: BRIGHT, level: 0.5 }, (strip) => paintBody(strip, body));
     const dull = filter('lowpass', 900 + 14000 * exp(-distance / 260), 0.4, panner(clamp(pan, -0.85, 0.85), out.effects.water));
     // the farther away, the more of it comes back from the hills
     const dry = gain(loud, dull);
     const far = gain(loud * (0.5 + min(1.4, distance / 160)), out.effects.reverb);
     const echo = gain(loud * 0.35, out.effects.echo);
-    const source = play(buffer, { at, to: dry, speed: hertz(note) / body.base });
+    const source = play(shelf.take(CHIMES[rings]), { at, to: dry, speed: hertz(note) / body.base });
     source.connect(far);
     source.connect(echo);
     stop = () => {

@@ -1,8 +1,9 @@
 // The bodies that are drawn. Far away an animal is only a ghost. When its group comes close it gets its real body, and loses it again where nobody sees it.
 import { max, min } from '../../core/math.js';
+import { inMoments } from '../../core/slices.js';
 import { SPECIES } from '../../data/species.js';
 import { byTier } from '../../render/stage.js';
-import { createAnimal } from '../animal.js';
+import { createAnimal, growShape } from '../animal.js';
 import { bodyAt, youthAt } from '../calf/growing.js';
 import { prepareSkins } from '../skins.js';
 import { copyPose, createGhost, usualLength } from '../steering.js';
@@ -91,13 +92,17 @@ export function createWardrobe(groups, parent) {
         const shape = detail + (both && bull);
         if (!known.has(shape)) {
           known.add(shape);
-          createAnimal(species, { seed, bull, detail, skin: 64, parent }).dispose();
+          const like = { seed, bull, detail };
+          yield* inMoments(growShape(species, like));
+          createAnimal(species, { ...like, skin: 64, parent }).dispose();
           yield;
         }
         const stage = m.calf && 'calf' + youthAt(m.calf.age);
         if (stage && !known.has(stage)) {
           known.add(stage);
-          createAnimal(species, { seed: 1, detail: 'low', skin: 64, parent, ...bodyAt(species, m.calf.age) }).dispose();
+          const like = /** @type {const} */ ({ seed: 1, detail: 'low', ...bodyAt(species, m.calf.age) });
+          yield* inMoments(growShape(species, like));
+          createAnimal(species, { ...like, skin: 64, parent }).dispose();
           yield;
         }
       }

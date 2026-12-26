@@ -33,6 +33,8 @@ export function signOf({ kind, thing, position, radius, close, pin }, out) {
   if (kind !== 'world') return out.copy(position).add(pin);
   return (thing.own ? thing.own.outward(out.copy(pin)) : out.copy(pin)).multiplyScalar(radius).add(position);
 }
+/** It was meant because it is close by. A world or a landmark as a whole is worth the way from anywhere @param {Goal} goal */
+export const isCloseBy = ({ kind, close }) => !!close || !['world', 'sight'].includes(kind);
 /** a place belongs to its world from now on @param {any} goal @returns {Goal} */
 const fasten = (goal, body) => Object.assign(goal, { thing: body, own: body.own?.inward(v3().subVectors(goal.position, body.position)) });
 

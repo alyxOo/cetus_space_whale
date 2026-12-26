@@ -21,9 +21,9 @@ export function createLoader({ change, restored }) {
   });
 
   // The game may be open twice, in two tabs or as an app beside a tab. Both hold their progress in memory, and the one that is used last would write its own
-  // over that of the other. So what is done there comes in here at once, unless somebody swims in both
+  // over that of the other. So what is done there comes in here at once, unless somebody swims in both. The settings follow by themselves, see core/store.js
   store.watchOthers((key) => {
-    if (!isEntry(key) || state.mode === 'play' || state.mode === 'loading') return;
+    if (!isEntry(key) || key === 'prefs' || state.mode === 'play' || state.mode === 'loading') return;
     takeIn();
     restored();
   });

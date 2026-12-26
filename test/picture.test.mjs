@@ -24,6 +24,7 @@ Object.assign(renderer, {
   setRenderTarget() {},
   clear() {},
   render() {},
+  compileAsync: async () => {},
   setSize: (width, height) => Object.assign(canvas, { width, height }),
   getContext: () => card,
   capabilities: { maxTextureSize: 16384 },
@@ -34,6 +35,7 @@ const { drawPicture, dressPicture, pictureMaterials, resizePictures } = await im
 const { crispness, keepPace, resetPace, resize, view, watch } = await import('../src/render/quality.js');
 const { SOFT, STAGGER } = await import('../src/render/post/shaders.js');
 const { createStopwatch } = await import('../src/render/stopwatch.js');
+const { createRelief } = await import('../src/world/bodies/relief.js');
 const { createWaking } = await import('../src/play/rules/waking.js');
 const { state } = await import('../src/play/state.js');
 
@@ -89,6 +91,35 @@ test('a surface that is given up half painted leaves nothing on the graphics car
   assert.deepEqual(gone, []);
   job.dispose();
   assert.deepEqual(gone, ['brush', 'picture']);
+});
+
+test('the ground of a world is painted one side with every picture, and whoever leaves meanwhile leaves nothing on the graphics card', async () => {
+  const { render, setRenderTarget } = renderer;
+  const steps = [];
+  let target = null;
+  renderer.render = () => steps.push('side');
+  renderer.setRenderTarget = (next) => void (target = next);
+  globalThis.requestAnimationFrame = (go) =>
+    setImmediate(() => {
+      assert.equal(target, null, 'the next picture does not go to the ground of a world');
+      steps.push('picture');
+      go();
+    });
+  const create = () => createRelief('vec4 paint(vec3 d){return vec4(1.);}', { ingredients: {}, radius: 3000, lift: 0 });
+  const whole = create();
+  await whole.paint();
+  assert.equal(steps.join(' '), Array(6).fill('side').join(' picture '));
+  assert.ok(whole.isReady());
+
+  steps.length = 0;
+  const left = create();
+  const gone = [];
+  renderer.setRenderTarget = (next) => next && !gone.length && next.addEventListener('dispose', () => gone.push('target'));
+  renderer.render = () => steps.push('side') === 3 && left.dispose(); // the second one, after a picture
+  await left.paint();
+  assert.deepEqual(steps, ['side', 'picture', 'side', 'picture']);
+  assert.ok(gone.length && !left.isReady());
+  Object.assign(renderer, { render, setRenderTarget });
 });
 
 /**

@@ -17,16 +17,27 @@ import { createWater } from './sounds/water.js';
  */
 export function createSounds(engine, currentMusic) {
   const tones = createTones(engine);
-  const painted = createShelf(engine);
+  const shelf = createShelf(engine);
+  // what is painted for the first ones is ready first
+  const [eating, ground, places] = [
+    createEating(engine, tones, shelf),
+    createGround(engine, tones, shelf, currentMusic),
+    createPlaces(engine, tones, shelf, currentMusic),
+  ];
   return {
     ...createSwimming(engine, tones),
-    ...createEating(engine, tones, painted),
+    ...eating,
     ...createBreathing(engine),
     ...createFanfares(engine, tones, currentMusic),
-    ...createPlaces(engine, tones, painted, currentMusic),
-    ...createGround(engine, tones, painted, currentMusic),
-    ...createChimes(engine, painted, currentMusic),
+    ...places,
+    ...ground,
+    ...createChimes(engine, shelf, currentMusic),
     ...createVentSounds(engine, tones, currentMusic),
-    ...createWater(engine, tones, painted),
+    ...createWater(engine, tones, shelf),
+    /** every now and then as long as there is sound */
+    tick() {
+      places.tick();
+      shelf.tick();
+    },
   };
 }

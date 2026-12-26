@@ -12,6 +12,7 @@ import { byTier, camera, canvas, renderer, scene, shared } from '../render/stage
 import { createEffects } from '../world/effects.js';
 import { createAmbience } from './ambience.js';
 import { createRoom } from './camera/room.js';
+import { followOtherTabs } from './elsewhere.js';
 import { createFrame } from './frame.js';
 import { createHappenings } from './happenings.js';
 import { createHelm } from './helm.js';
@@ -239,6 +240,7 @@ function leave() {
   audio.start();
   state.mode = 'title';
   g.company.forget();
+  g.rules.jump();
   happenings.forget();
   g.flight.put(g.world.start.position, g.world.start.lookAt);
   g.feeding.take(player);
@@ -342,14 +344,16 @@ function frame(time) {
 // ---------- the page ----------
 
 let sizing = 0;
+function redraw() {
+  if (!g || lost) return;
+  resize();
+  if (!busy) draw();
+}
 addEventListener('resize', () => {
   clearTimeout(sizing);
-  sizing = setTimeout(() => {
-    if (!g || lost) return;
-    resize();
-    if (!busy) draw();
-  }, 90);
+  sizing = setTimeout(redraw, 90);
 });
+followOtherTabs({ rate, menus, redraw });
 document.addEventListener('visibilitychange', () => {
   if (lost) return;
   if (document.hidden) {

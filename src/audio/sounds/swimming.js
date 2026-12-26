@@ -58,11 +58,11 @@ export function createSwimming({ context, gain, filter, panner, play, whileAsked
     },
     bump() {
       const at = context.currentTime;
-      thud({ at, high: 190, low: 60, seconds: 0.22, level: 0.5, to: wet });
+      thud({ at, high: 190, low: 60, seconds: 0.22, level: 0.49, to: wet });
       hiss({
         at,
         shape: [
-          [0.002, 0.22],
+          [0.002, 0.28],
           [0.12, 0],
         ],
         pitch: 900,

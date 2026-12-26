@@ -29,6 +29,7 @@ const REQUESTS = {
   piece: ['solar', 3],
   layers: [4],
   mood: ['travel'],
+  hush: [],
   inCloud: [true],
   inSea: [true],
   sea: [0.5],

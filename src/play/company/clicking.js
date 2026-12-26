@@ -1,6 +1,6 @@
 // Sperm whales click, and what is hidden shines as the sound comes back: the fullest swarm around, the geyser that erupts next, the floor of the sea or the deep
 // clouds below you.
-import { round, v3 } from '../../core/math.js';
+import { max, round, v3 } from '../../core/math.js';
 import { now } from '../../core/clock.js';
 import { texts } from '../../data/texts.js';
 
@@ -14,6 +14,8 @@ const SOON = 60; // seconds: a geyser that erupts later is not worth a word
 /** @param {import('./tools.js').Tools} tools @param {import('../../data/helps.js').Help} help */
 export function createClicking({ world, flight, swarms, life, effects, farFor, flash, show, isEaten, soon, travels, tints }, { within }) {
   const way = v3();
+  const surface = v3();
+  const isGas = ({ stuff }) => stuff === 'gas';
   /** the swarm with the most in it, a little rather one that is close */
   function richest() {
     const { position } = flight.animal;
@@ -40,20 +42,28 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
     const waits = ({ next, always }) => (always ? Infinity : next - now());
     const [first] = [...(world.vents?.list ?? [])].filter((one) => waits(one) > 0 && waits(one) < SOON).sort((a, b) => waits(a) - waits(b));
     if (!first) return null;
-    const { kind, place, wide } = first;
-    return { name: () => texts.helped.vent(kind, waits(first) > 0 ? round(waits(first)) : 0), position: place, radius: wide * 3 };
+    const { kind, place, wide, next } = first;
+    /** once it blows, `next` is the time of the one after that, and that is no news */
+    const seconds = () => (first.next === next ? max(0, round(next - now())) : 0);
+    return { name: () => texts.helped.vent(kind, seconds()), position: place, radius: wide * 3 };
   }
-  /** straight below you, if there is water or cloud enough */
+  /** Straight below you, if there is water or cloud enough. follow(): it stays below you as you swim on, and where a coast begins it stays behind */
   function deep() {
-    const { animal, near, altitude, sea } = flight;
-    if (!near?.deep || !(near.wake >= 1) || near.ice || altitude > near.radius * 0.5) return null;
-    way.subVectors(animal.position, near.position).normalize();
-    const isGas = near.stuff === 'gas';
-    const position = v3().copy(near.position).addScaledVector(way, near.radius);
-    const floor = isGas ? -0.6 * near.deep : near.floor(position);
-    const below = sea ? animal.position.distanceTo(near.position) - near.radius - floor : -floor;
-    if (below < farFor(DEEP)) return null;
-    return { name: () => texts.helped.deep(isGas), position: position.addScaledVector(way, floor), radius: farFor(16) };
+    const position = v3();
+    const follow = () => {
+      const { animal, near, altitude, sea } = flight;
+      if (!near?.deep || !(near.wake >= 1) || near.ice || altitude > near.radius * 0.5) return false;
+      way.subVectors(animal.position, near.position).normalize();
+      surface.copy(near.position).addScaledVector(way, near.radius);
+      const floor = isGas(near) ? -0.6 * near.deep : near.floor(surface);
+      const below = sea ? animal.position.distanceTo(near.position) - near.radius - floor : -floor;
+      if (below < farFor(DEEP)) return false;
+      position.copy(surface).addScaledVector(way, floor);
+      return true;
+    };
+    if (!follow()) return null;
+    const isCloud = isGas(flight.near);
+    return { name: () => texts.helped.deep(isCloud), position, radius: farFor(16), follow };
   }
   const find = () => [richest(), vent(), deep()].filter(Boolean);
 
@@ -81,6 +91,7 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
       });
     },
     step(dt, helper) {
+      for (const one of helper.found) one.follow?.();
       if ((helper.pulseIn -= dt) > 0) return true;
       helper.pulseIn = PULSES;
       for (const one of helper.found)

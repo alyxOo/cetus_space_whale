@@ -1,21 +1,22 @@
 // What strange places sound like. Black holes, giants, ice, stars, pulsars and everything that blows out of a ground hum while you are near, comets pass, pulsars tick.
 import { clamp, exp, floor, min } from '../../core/math.js';
 import { hertz } from '../music/notation.js';
-import { clicks, DEEP, rush, tone } from '../synth.js';
+import { DEEP, slowly } from '../synth.js';
 import { NEBULAE_HUM } from './nebulae.js';
 import { ringing } from './ringing.js';
 
 /** @typedef {import('../engine.js').Engine} Engine */
 /** @typedef {import('./ringing.js').Ringing} Ringing */
+/** @typedef {import('./shelf.js').Shelf} Shelf */
 
 /** Ice that cracks: in a sheet of ice high notes run ahead of the low ones, so every crack falls like a drop of light */
-function paintIce(strip, random) {
+function* paintIce(strip, random) {
   let at = 0.2;
   while (at < 8.6) {
     const seconds = random.span(0.05, 0.16);
     const top = random.span(3200, 6200);
     const loud = random.span(0.15, 1) ** 2;
-    tone(strip, {
+    yield* slowly.tone(strip, {
       at,
       seconds,
       pitch: (u) => 260 + (top - 260) * exp(-u * 5),
@@ -24,12 +25,12 @@ function paintIce(strip, random) {
     });
     at += random() < 0.35 ? random.span(0.04, 0.12) : random.span(0.3, 1.5);
   }
-  rush(strip, { seconds: 9, level: () => 0.02, low: 300, high: 1800, random });
+  yield* slowly.rush(strip, { seconds: 9, level: () => 0.02, low: 300, high: 1800, random });
 }
-function paintCrackle(strip, random) {
+function* paintCrackle(strip, random) {
   const list = [];
   for (let t = 0; t < 4.9; t += random() * 0.09) list.push({ at: t, level: random() ** 5 });
-  clicks(
+  yield* slowly.clicks(
     strip,
     [
       { pitch: 1500, decay: 0.0012, level: 1 },
@@ -39,8 +40,8 @@ function paintCrackle(strip, random) {
   );
 }
 /** Radio telescopes hear a pulsar as a dry tick */
-function paintTick(strip) {
-  clicks(
+function* paintTick(strip) {
+  yield* slowly.clicks(
     strip,
     [
       { pitch: 820, decay: 0.009, level: 1 },
@@ -50,17 +51,20 @@ function paintTick(strip) {
     [{ at: 0.001, level: 1 }],
   );
 }
+const ICE = { name: 'ice', seconds: 9, rate: DEEP, paint: paintIce };
+const CRACKLE = { name: 'crackle', seconds: 5, rate: DEEP, paint: paintCrackle };
+const TICK = { name: 'tick', seconds: 0.12, rate: DEEP, level: 0.3, paint: paintTick };
 
 /**
- * The places that hum. level: how loud it is when you are right there. build: puts the sound together and sends it to a node, `painted` is the shelf. What rings
+ * The places that hum. level: how loud it is when you are right there. build: puts the sound together and sends it to a node. What rings
  * in it is given back, and near() keeps that in tune with the music
- * @type {Record<string, { level: number, build: (engine: Engine, to: AudioNode, painted: ReturnType<typeof import('./shelf.js').createShelf>) => void | Ringing[] }>}
+ * @type {Record<string, { level: number, build: (engine: Engine, to: AudioNode, shelf: Shelf) => void | Ringing[] }>}
  */
 const HUMS = {
   ...NEBULAE_HUM,
   /** the lowest, slowest sound of all, with a voice in it that is none */
   blackhole: {
-    level: 0.17,
+    level: 0.168,
     build({ random, noise, gain, filter, swing, play }, to) {
       for (const [pitch, level] of [
         [36.7, 0.7],
@@ -72,9 +76,15 @@ const HUMS = {
         const { frequency } = swing(pitch, gain(level, to), { type: 'triangle' });
         swing(0.05 + random() * 0.09, gain(pitch * 0.018, frequency));
       }
-      const moan = filter('bandpass', 190, 9, gain(2.2, to));
-      swing(0.07, gain(60, moan.frequency));
-      play(noise, { to: moan, loop: true, speed: 0.5 });
+      // the voice, and an overtone of it, which is all that a phone can play
+      for (const [pitch, q, level, speed] of [
+        [190, 9, 2.2, 0.07],
+        [540, 7, 1.35, 0.05],
+      ]) {
+        const moan = filter('bandpass', pitch, q, gain(level, to));
+        swing(speed, gain(pitch * 0.32, moan.frequency));
+        play(noise, { to: moan, loop: true, speed: 0.5 });
+      }
     },
   },
   /** gas racing round a giant */
@@ -94,18 +104,16 @@ const HUMS = {
   },
   ice: {
     level: 0.23,
-    build({ random, gain, play }, to, painted) {
-      const cracks = painted('ice', { seconds: 9, rate: DEEP }, (strip) => paintIce(strip, random));
-      play(cracks, { to: gain(1.4, to), loop: true });
+    build({ gain, play }, to, shelf) {
+      play(shelf.take(ICE), { to: gain(1.4, to), loop: true });
     },
   },
   /** a star boils */
   star: {
     level: 0.28,
-    build({ random, noise, gain, filter, play }, to, painted) {
+    build({ noise, gain, filter, play }, to, shelf) {
       play(noise, { to: filter('lowpass', 150, 0.8, gain(2.4, to)), loop: true, speed: 0.4 });
-      const crackle = painted('crackle', { seconds: 5, rate: DEEP }, (strip) => paintCrackle(strip, random));
-      play(crackle, { to: gain(0.5, to), loop: true });
+      play(shelf.take(CRACKLE), { to: gain(0.5, to), loop: true });
     },
   },
   /** a column of steam */
@@ -121,13 +129,12 @@ const HUMS = {
   /** a throat full of lava, and the stones that fall round it */
   volcano: {
     level: 0.25,
-    build({ random, noise, gain, filter, swing, play }, to, painted) {
+    build({ noise, gain, filter, swing, play }, to, shelf) {
       const throat = filter('lowpass', 95, 2.2, gain(3.2, to));
       swing(0.33, gain(28, throat.frequency));
       play(noise, { to: throat, loop: true, speed: 0.45 });
       play(noise, { to: filter('bandpass', 520, 0.6, gain(0.5, to)), loop: true, speed: 0.7 });
-      const crackle = painted('crackle', { seconds: 5, rate: DEEP }, (strip) => paintCrackle(strip, random));
-      play(crackle, { to: gain(0.6, to), loop: true, speed: 0.7 });
+      play(shelf.take(CRACKLE), { to: gain(0.6, to), loop: true, speed: 0.7 });
     },
   },
   /** wind that runs round and round */
@@ -168,17 +175,18 @@ const HUMS = {
 /**
  * @param {Engine} engine
  * @param {ReturnType<typeof import('./tones.js').createTones>} tones
- * @param {ReturnType<typeof import('./shelf.js').createShelf>} painted
+ * @param {Shelf} shelf
  * @param {() => import('../music.js').Music} currentMusic
  */
-export function createPlaces(engine, { ping }, painted, currentMusic) {
+export function createPlaces(engine, { ping }, shelf, currentMusic) {
   const { context, random, gain, panner, play, hiss, out } = engine;
+  shelf.expect(ICE, CRACKLE, TICK);
   // each is built when you first come near and runs quietly from then on
   const places = new Map();
   const build = (kind) => {
     const side = panner(0, gain(1, out.effects.water, gain(0.3, out.effects.reverb)));
     const level = gain(0, side);
-    const rings = HUMS[kind].build(engine, level, painted) || [];
+    const rings = HUMS[kind].build(engine, level, shelf) || [];
     return { level: level.gain, pan: side.pan, rings, goal: 0, heard: 0 };
   };
 
@@ -202,8 +210,7 @@ export function createPlaces(engine, { ping }, painted, currentMusic) {
     },
     /** One flash of a pulsar */
     pulsar(closeness = 1) {
-      const tick = painted('tick', { seconds: 0.12, rate: DEEP, level: 0.3 }, paintTick);
-      play(tick, { to: gain(0.35 * clamp(closeness) ** 1.5, out.effects.clear, gain(0.8, out.effects.reverb)) });
+      play(shelf.take(TICK), { to: gain(0.35 * clamp(closeness) ** 1.5, out.effects.clear, gain(0.8, out.effects.reverb)) });
     },
     /** a comet passes, pan: from -1 to 1 where it comes from */
     comet(pan = -0.8) {

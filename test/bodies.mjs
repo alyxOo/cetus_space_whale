@@ -25,7 +25,8 @@ registerHooks({
     return end ? { format: 'module', source: STANDINS[end], shortCircuit: true } : next(url, context);
   },
 });
-const { buildAnimal } = await import('../src/life/anatomy.js');
+const { finish } = await import('../src/core/slices.js');
+const { growAnimal } = await import('../src/life/anatomy.js');
 const { bendPoint } = await import('../src/life/motion.js');
 export const { createAnimal } = await import('../src/life/animal.js');
 export const { advanceClock } = await import('../src/core/clock.js');
@@ -37,7 +38,7 @@ function outlineOf(animal) {
   const young = animal.youth;
   const key = [animal.species, animal.bull, young].join();
   if (outlines.has(key)) return outlines.get(key);
-  const { form, scale } = buildAnimal(animal.species, SPECIES[animal.species].length, 'low', { bull: animal.bull, young });
+  const { form, scale } = finish(growAnimal(animal.species, SPECIES[animal.species].length, 'low', { bull: animal.bull, young }));
   const pieces = [];
   const piece = (part, core, points) =>
     pieces.push({ part, core, points: points.map(([x, y, z, u = 0, side = 1]) => [x * scale, y * scale, z * scale, u, side]) });

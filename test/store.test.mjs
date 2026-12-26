@@ -117,3 +117,60 @@ test('only settings that somebody has chosen are kept', async () => {
   damaged.savePrefs();
   assert.deepEqual(damaged.store.get('prefs'), { calm: true });
 });
+
+/** the game open so many times in one browser: a change in one tab is told to all others, as browsers do it. isAsleep: those that hear nothing */
+async function openTabs(count, storage = createStorage()) {
+  const tabs = [];
+  for (let i = 0; i < count; i++) {
+    const tab = { listeners: [], isAsleep: false };
+    globalThis.addEventListener = /** @type {any} */ ((name, handler) => name === 'storage' && tab.listeners.push(handler));
+    tabs.push(Object.assign(tab, await visit(storage)));
+  }
+  delete globalThis.addEventListener;
+  /** somebody chooses something there */
+  const choose = (tab, change) => {
+    const before = storage.getItem('cetus2-prefs');
+    Object.assign(tab.prefs, change);
+    tab.savePrefs();
+    if (storage.getItem('cetus2-prefs') === before) return;
+    for (const other of tabs) if (other !== tab && !other.isAsleep) other.listeners.forEach((hear) => hear({ key: 'cetus2-prefs' }));
+  };
+  return { tabs, choose, kept: () => JSON.parse(storage.getItem('cetus2-prefs')) };
+}
+
+test('of the settings in two tabs the last change of each one counts, also when a tab has not heard of the other', async () => {
+  for (const isAsleep of [false, true]) {
+    const { tabs, choose, kept } = await openTabs(2);
+    const [one, two] = tabs;
+    two.isAsleep = isAsleep;
+    choose(one, { sound: false });
+    choose(two, { calm: true });
+    assert.deepEqual(kept(), { sound: false, calm: true });
+    choose(two, { sound: true });
+    choose(one, { invert: true });
+    // whoever sleeps had the sound on all the time, so it has changed nothing
+    assert.deepEqual(kept(), { sound: !isAsleep, calm: true, invert: true });
+  }
+});
+
+test('what is set in one tab holds in the other one at once, and that one hears of it once', async () => {
+  const { tabs, choose } = await openTabs(2);
+  const [one, two] = tabs;
+  const heard = [];
+  two.onPrefs((keys) => heard.push(keys));
+  choose(one, { volumes: { ...one.prefs.volumes, music: 0.5 } });
+  assert.deepEqual(two.prefs.volumes, { all: 1, music: 0.5, animals: 1, sounds: 1 });
+  choose(two, { volumes: { ...two.prefs.volumes, sounds: 0.3 } });
+  assert.deepEqual(one.prefs.volumes, { all: 1, music: 0.5, animals: 1, sounds: 0.3 });
+  choose(one, { quality: 'low', brightness: 1.2 });
+  assert.deepEqual(heard, [['volumes'], ['quality', 'brightness']]);
+});
+
+test('each tab keeps its own save file, so that wish does not wander', async () => {
+  const { tabs, choose, kept } = await openTabs(2);
+  const [one, two] = tabs;
+  choose(one, { saveFile: true });
+  assert.equal(two.prefs.saveFile, false, 'it has no file, and would hand over one download after the other');
+  choose(two, { calm: true });
+  assert.deepEqual(kept(), { saveFile: true, calm: true });
+});

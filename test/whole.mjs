@@ -81,6 +81,11 @@ const listen = (type, handler) => (listeners[type] ??= []).push(handler);
 const kept = new Map();
 /** something that is kept from one visit to the next, see core/store.js */
 export const saved = (key) => JSON.parse(kept.get('cetus2-' + key) ?? 'null');
+/** the same game writes this in another tab */
+export function inOtherTab(key, value) {
+  kept.set('cetus2-' + key, JSON.stringify(value));
+  for (const handler of listeners.storage) handler({ key: 'cetus2-' + key });
+}
 /** the locks that keep the screen on */
 export const locks = new Set();
 /** the tab goes to the background, or comes back. A browser takes the lock of the screen away then */
@@ -121,10 +126,11 @@ Object.defineProperty(globalThis, 'navigator', { value: { wakeLock: { request: l
 
 /* ---------- what the game sees and hears ---------- */
 /** what the sound card would be doing */
-export const sound = { isOn: false, isMuffled: false, rush: 0, isSinging: false };
+export const sound = { isOn: false, isMuted: false, isMuffled: false, rush: 0, isSinging: false };
 const audio = {
   ...{ kicks: [], now: 0, start: () => (sound.isOn = true), sleep: () => (sound.isOn = false) },
   ...{ inCloud: (on) => (sound.isMuffled = on), filterRush: (amount) => (sound.rush = amount) },
+  ...{ mute: (on) => (sound.isMuted = on), follow: (part) => note('follow', part) },
   ...{ singStart: () => (sound.isSinging = true), singStop: () => (sound.isSinging = false) },
   splash: (strength, isLeap) => note('splash', isLeap),
 };

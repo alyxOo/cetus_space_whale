@@ -6,7 +6,7 @@ import { createEngine } from '../src/audio/engine.js';
 import { createMusic } from '../src/audio/music.js';
 import { createSounds } from '../src/audio/sounds.js';
 import { createVoices } from '../src/audio/voices.js';
-import { createEarCard, loudest } from './ear.mjs';
+import { createEarCard, loudest, onPhone } from './ear.mjs';
 
 mock.timers.enable({ apis: ['setTimeout'] }); // sounds tidy up after themselves with timers, which nobody has to wait for here
 
@@ -14,6 +14,8 @@ mock.timers.enable({ apis: ['setTimeout'] }); // sounds tidy up after themselves
 export const BAND = -16.4;
 /** LU above the band, for each kind of sound. A great moment may stand out a little, and so may many at once. What goes on and on must not cover the music */
 const ABOVE = { great: 2, crowd: 2, moment: 0, lasts: -6 };
+/** LU. So much softer may a sound be on the small loudspeaker of a phone. Rumbles that have nothing but the lowest tones cannot be heard there at all */
+const LOST = 12;
 
 /** @returns {Float32Array[]} left and right. steps: [seconds, (desk) => what happens] */
 export function hear(seconds, steps, { withBand = false } = {}) {
@@ -41,10 +43,27 @@ export function bandLoudness() {
   return loudest(hear(12, beats, { withBand: true }));
 }
 
+/** @type {Map<string, { loud: number, small: number }>} */
+const known = new Map();
+/** how loud a sound of the list is, and how loud on a phone. Each is worked out only once */
+function loudnessOf({ name, seconds, steps }) {
+  if (!known.has(name)) {
+    const sides = hear(seconds, steps);
+    known.set(name, { loud: loudest(sides), small: loudest(onPhone(sides)) });
+  }
+  return known.get(name);
+}
+const listOf = (kinds) => LIST.filter(({ kind }) => kinds.includes(kind));
+
 /** all sounds of these kinds that are louder than they may be, and by how much */
-export function tooLoud(kinds) {
-  return LIST.filter(({ kind }) => kinds.includes(kind))
-    .map(({ name, kind, seconds, steps }) => ({ name, more: loudest(hear(seconds, steps)) - BAND - ABOVE[kind] }))
+export const tooLoud = (kinds) =>
+  listOf(kinds)
+    .map((sound) => ({ name: sound.name, more: loudnessOf(sound).loud - BAND - ABOVE[sound.kind] }))
     .filter(({ more }) => more > 0)
     .map(({ name, more }) => `${name}: ${more.toFixed(1)} LU too loud`);
-}
+/** and all of which too little is left on a phone */
+export const tooDeep = (kinds) =>
+  listOf(kinds)
+    .map((sound) => ({ name: sound.name, lost: loudnessOf(sound).loud - loudnessOf(sound).small }))
+    .filter(({ lost }) => lost > LOST)
+    .map(({ name, lost }) => `${name}: ${lost.toFixed(1)} LU softer on a phone`);

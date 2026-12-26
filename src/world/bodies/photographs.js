@@ -1,7 +1,8 @@
 // The photographs of the real planets: small ones to begin with, large ones for the world you swim to.
 import * as THREE from 'three';
 import { min, PI, v3 } from '../../core/math.js';
-import { byTier, device, renderer } from '../../render/stage.js';
+import { byTier, device } from '../../render/stage.js';
+import { unroll } from '../../render/strips.js';
 import { SURFACES } from '../surfaces.js';
 import { globe } from './spin.js';
 
@@ -29,7 +30,15 @@ const fetchFile = (name) =>
       throw problem;
     }));
 
-async function loadMap(name, width, isColour) {
+/** how a photograph lies round a planet */
+const lookOf = (isColour) => ({
+  colorSpace: isColour ? THREE.SRGBColorSpace : THREE.NoColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  magFilter: THREE.LinearFilter,
+  minFilter: THREE.LinearMipmapLinearFilter,
+  anisotropy: device.anisotropy,
+});
+async function loadSmall(name, width, isColour) {
   const file = await fetchFile(name);
   let picture;
   try {
@@ -37,15 +46,7 @@ async function loadMap(name, width, isColour) {
   } catch {
     picture = await createImageBitmap(file);
   }
-  const texture = new THREE.Texture(picture);
-  Object.assign(texture, {
-    flipY: false,
-    colorSpace: isColour ? THREE.SRGBColorSpace : THREE.NoColorSpace,
-    wrapS: THREE.RepeatWrapping,
-    minFilter: THREE.LinearMipmapLinearFilter,
-    anisotropy: device.anisotropy,
-    needsUpdate: true,
-  });
+  const texture = Object.assign(new THREE.Texture(picture), lookOf(isColour), { flipY: false, needsUpdate: true });
   texture.onUpdate = () => {
     picture.close?.(); // the picture lives on the graphics card from here on
     texture.onUpdate = null;
@@ -61,7 +62,7 @@ export async function fetchLooks(spec) {
   if (!SURFACES[spec.surface]?.map) return { spec, maps: null };
   const width = byTier(512, 1024, 1024);
   try {
-    const maps = await Promise.all(KINDS.map(({ key, isColour }) => (spec[key] ? loadMap(spec[key], width, isColour) : blank)));
+    const maps = await Promise.all(KINDS.map(({ key, isColour }) => (spec[key] ? loadSmall(spec[key], width, isColour) : blank)));
     return { spec, maps };
   } catch (problem) {
     console.warn('drawing', spec.name, 'without its photograph:', problem.message);
@@ -102,15 +103,13 @@ export function createPhotographs(spec, small) {
       const mine = (order = { done: false, dropped: false, maps: [] });
       const width = min(byTier(2048, 4096, 4096), WIDTHS[spec.map] ?? 4096);
       try {
+        const size = { width, height: width / 2, isWanted: () => !mine.dropped };
         for (const { key, uniform, isColour } of KINDS) {
-          if (!spec[key]) continue;
-          const map = await loadMap(spec[key], width, isColour);
-          if (mine.dropped) {
-            map.dispose();
-            continue;
-          }
+          if (!spec[key] || mine.dropped) continue;
+          const picture = await createImageBitmap(await fetchFile(spec[key]));
+          const map = await unroll(picture, { ...size, look: lookOf(isColour) });
+          if (!map) continue;
           mine.maps.push(map);
-          renderer.initTexture(map);
           uniforms[uniform].value = map;
         }
       } catch {

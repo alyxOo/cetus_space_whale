@@ -6,6 +6,7 @@ import './bodies.mjs'; // the voices of the animals want to know where the camer
 import { createEngine } from '../src/audio/engine.js';
 import { createMusic } from '../src/audio/music.js';
 import { createSounds } from '../src/audio/sounds.js';
+import { createShelf } from '../src/audio/sounds/shelf.js';
 import { FLIGHT } from '../src/config.js';
 import { createDesk } from './desk.mjs';
 import { createSoundCard } from './soundcard.mjs';
@@ -276,4 +277,66 @@ test('however many plants answer, a phone can take it, and in the end it is quie
   }
   wait(12);
   assert.equal(sounding(), 0);
+});
+
+test('what a ground sounds like is painted little by little before anybody touches one, so that the picture does not stop at the first touch', () => {
+  const { card, sounds, wait } = createDesk();
+  let painted = 0;
+  const { createBuffer } = card;
+  card.createBuffer = (...size) => (painted++, createBuffer(...size));
+  const touchAll = () => {
+    for (const stuff of GROUNDS) sounds.scrape(stuff, { strength: 1, rub: 1 });
+    for (let i = 0; i < 9; i++) sounds.crack(1);
+    sounds.shatter();
+    sounds.chimes(
+      ['glass', 'wood', 'bowl', 'crystal', 'metal'].map((rings) => ({
+        ...{ rings, wait: 0, size: 0.5 },
+        distance: 5,
+        pan: 0,
+        strength: 1,
+      })),
+    );
+    for (const place of ['ice', 'star', 'volcano']) sounds.near(place, 1);
+    sounds.breach();
+  };
+  wait(20);
+  assert.ok(painted > 15, `${painted} sounds in twenty seconds`);
+  painted = 0;
+  touchAll();
+  assert.equal(painted, 0, 'something was still painted when it was needed');
+});
+
+test('a sound that is needed at once is the same as one that had all the time, and nothing of it is painted twice', () => {
+  let strokes = 0;
+  const painting = {
+    ...{ name: 'test', seconds: 1, rate: 8000 },
+    *paint({ samples }, random) {
+      for (let i = 0; i < samples.length; i++) {
+        samples[i] = random() - 0.5;
+        if (i % 100) continue;
+        strokes++;
+        yield;
+      }
+    },
+  };
+  const listOf = (samples) => /** @type {any} */ ([...samples]);
+  const [early, late] = [createShelf({ bufferOf: listOf }), createShelf({ bufferOf: listOf })];
+  early.expect(painting);
+  let most = 0;
+  for (let i = 0; i < 80; i++) {
+    const before = strokes;
+    early.tick();
+    most = Math.max(most, strokes - before);
+  }
+  assert.ok(strokes === 80 && most <= 4, `${strokes} strokes, at most ${most} of them at once`);
+  const sound = early.take(painting);
+  assert.equal(strokes, 80);
+  late.expect(painting);
+  for (let i = 0; i < 5; i++) late.tick();
+  assert.ok(strokes < 160, 'it is not through yet');
+  assert.deepEqual(late.take(painting), sound);
+  assert.equal(strokes, 160);
+  late.tick();
+  assert.equal(late.take(painting), late.take(painting));
+  assert.equal(strokes, 160);
 });

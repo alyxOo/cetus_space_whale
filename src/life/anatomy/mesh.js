@@ -1,10 +1,13 @@
 // Collects the points and triangles of a body and makes one shape of them, without a crease where two sheets of skin meet.
 import * as THREE from 'three';
 import { abs, sign, v3 } from '../../core/math.js';
+import { finish } from '../../core/slices.js';
 import { attribute } from '../../render/material.js';
 import { OFF_CHART } from './parts.js';
 
 /** @typedef {ReturnType<typeof createBuilder>} Builder */
+
+const ROWS = 24; // of a large sheet, in one slice
 
 export function createBuilder() {
   const positions = [];
@@ -15,9 +18,33 @@ export function createBuilder() {
   const index = [];
   const joints = { seams: [], leans: [], middles: [] };
   const count = () => positions.length / 3;
+  /**
+   * A sheet of rows times columns, in slices. point(i, j) adds each of its points, hole(i, j) leaves a square out, flip turns the outside of the sheet inward.
+   * Returns the number of its first point
+   * @param {number} rows @param {number} columns @param {(i: number, j: number) => void} point
+   * @param {boolean} [flip] @param {((i: number, j: number) => boolean) | null} [hole]
+   */
+  function* spread(rows, columns, point, flip = false, hole = null) {
+    const first = count();
+    for (let i = 0; i <= rows; i++) {
+      if (i && i % ROWS === 0) yield;
+      for (let j = 0; j <= columns; j++) {
+        point(i, j);
+        if (i === rows || j === columns || hole?.(i, j)) continue;
+        const a = first + i * (columns + 1) + j;
+        const b = a + columns + 1;
+        if (flip) index.push(a, b, a + 1, b, b + 1, a + 1);
+        else index.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+    return first;
+  }
 
   return {
     count,
+    spread,
+    /** the same at once, for a small one @param {Parameters<typeof spread>} sheet */
+    patch: (...sheet) => finish(spread(...sheet)),
     /**
      * Adds a point and returns its number.
      * @param {number[]} place
@@ -36,30 +63,14 @@ export function createBuilder() {
       return count() - 1;
     },
     triangle: (a, b, c) => index.push(a, b, c),
-    /**
-     * A sheet of rows times columns. point(i, j) adds each of its points, hole(i, j) leaves a square out, flip turns the outside of the sheet inward.
-     * Returns the number of its first point
-     */
-    patch(rows, columns, point, flip = false, hole = null) {
-      const first = count();
-      for (let i = 0; i <= rows; i++)
-        for (let j = 0; j <= columns; j++) {
-          point(i, j);
-          if (i === rows || j === columns || hole?.(i, j)) continue;
-          const a = first + i * (columns + 1) + j;
-          const b = a + columns + 1;
-          if (flip) index.push(a, b, a + 1, b, b + 1, a + 1);
-          else index.push(a, a + 1, b, b, a + 1, b + 1);
-        }
-      return first;
-    },
     /** two points in the same place that must meet without a crease */
     seam: (a, b, share = 1) => joints.seams.push([a, b, share]),
     /** where a fin flows out of the skin it takes the light like the skin */
     lean: (point, toward, share) => joints.leans.push([point, toward, share]),
     /** a point on the plane between two halves, so its normal has nothing along that axis */
     middle: (point, axis) => joints.middles.push([point, axis]),
-    finish(scale) {
+    /** makes one shape of all of it, in slices */
+    *finish(scale) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', attribute(positions, 3));
       g.setAttribute('aI', attribute(marks, 4));
@@ -67,8 +78,11 @@ export function createBuilder() {
       g.setAttribute('aB', attribute(skins, 3));
       g.setAttribute('uv', attribute(pictures, 2));
       g.setIndex(index);
+      yield;
       g.computeVertexNormals();
+      yield;
       smoothNormals(g.attributes.normal, joints);
+      yield;
       g.setAttribute('aT', attribute(tangents(positions, pictures, index, g.attributes.normal), 4));
       g.scale(scale, scale, scale);
       return g;

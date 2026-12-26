@@ -17,30 +17,32 @@ const SUNK = 0.0006; // how deep the rim of a fin lies below the skin, as a shar
 const THICKEST = 1.27; // the column where a fin is thickest, a third of the way from its front to its rear edge. See trackOf() for the angle
 
 /**
- * All fins that a drawing has. Returns the joint of the left side fin
+ * All fins that a drawing has, one after the other. Returns the joint of the left side fin
  * @param {Builder} build
  * @param {import('./drawing.js').TubeDrawing} form
  * @param {Hull} hull
  * @param {import('./detail.js').Detail} fine
  */
-export function growFins(build, form, hull, fine) {
+export function* growFins(build, form, hull, fine) {
   const { fin: cut, smallFin } = fine;
   const withRows = (share) => ({ ...cut, rows: (cut.rows * share) | 0 });
-  growPair(build, hull, form.sideFin, withRows(form.knobbly ?? 1), {
+  yield* growPair(build, hull, form.sideFin, withRows(form.knobbly ?? 1), {
     part: PART.sideFin,
     over: lengthwise(CHART.finOver),
     under: lengthwise(CHART.finUnder),
   });
   const halves = { over: lengthwise(CHART.tailOver), under: lengthwise(CHART.tailUnder) };
-  if (form.tail) growPair(build, hull, form.tail, cut, { part: PART.tail, ...halves });
+  if (form.tail) yield* growPair(build, hull, form.tail, cut, { part: PART.tail, ...halves });
   if (form.tailUp) growUpright(build, hull, form.tailUp, cut, { part: PART.tail, half: 1, chart: halves.over });
   if (form.tailDown) growUpright(build, hull, form.tailDown, cut, { part: PART.tail, half: -1, chart: halves.under });
+  yield;
   if (form.backFin) growUpright(build, hull, form.backFin, withRows(0.8), { part: PART.backFin, half: 1, chart: crosswise(CHART.backFin) });
+  yield;
   form.small?.forEach((fin, i) =>
     growUpright(build, hull, fin, smallFin, { part: PART.smallFin, half: i ? -1 : 1, chart: crosswise(CHART.smallFins[i]) }),
   );
   const belly = crosswise(CHART.smallFins[2]);
-  if (form.pelvic) growPair(build, hull, form.pelvic, smallFin, { part: PART.smallFin, over: belly, under: belly });
+  if (form.pelvic) yield* growPair(build, hull, form.pelvic, smallFin, { part: PART.smallFin, over: belly, under: belly });
   return jointOf(hull, form.sideFin);
 }
 
@@ -49,10 +51,12 @@ const lengthwise = (chart) => (x, y) => onChart(chart, x, y);
 const crosswise = (chart) => (x, y) => onChart(chart, y, x);
 
 /** a pair that stands out to the sides */
-function growPair(build, hull, fin, cut, { part, over, under }) {
+function* growPair(build, hull, fin, cut, { part, over, under }) {
   const tracks = tracksOf(hull, fin, cut);
-  for (const side of [1, -1])
+  for (const side of [1, -1]) {
+    yield;
     addBlade(build, hull, fin, tracks, { cut, mark: [part, side], mirror: side, charts: { over, under }, flip: side > 0 });
+  }
 }
 
 /** one that stands upright. half: 1, or -1 for a second one of the same part */

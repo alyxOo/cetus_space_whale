@@ -1,6 +1,6 @@
 // Where to go: what you have marked with the mouse or in the logbook, or else the closest world of the story that is still to do.
 import { v3 } from '../../core/math.js';
-import { signOf } from '../pointing/depths.js';
+import { isCloseBy, signOf } from '../pointing/depths.js';
 import { isHollow } from '../pointing/finder.js';
 import { logbook, state } from '../state.js';
 import { isDone } from '../story.js';
@@ -71,6 +71,11 @@ export function createCourse({ flight, progress, pointing, phenomena }) {
     /** you have come to a place */
     reach(place) {
       if (place === marked?.thing && !isPlace(marked)) marked = null;
+    },
+    /** You are somewhere else all of a sudden. What was marked because it was close by lies far behind, and another world may be the closest one */
+    jump() {
+      if (marked && isCloseBy(marked)) marked = null;
+      next = null;
     },
   };
   return course;
