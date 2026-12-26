@@ -62,6 +62,8 @@ What the logbook says about planets, stars and phenomena (`src/data/voyages/`, `
 | The Butterfly Nebula: a ring of dust makes two wings, its star is more than 200,000 degrees hot, the gas more than 600 kilometres a second fast | [Wikipedia][butterfly]: 200,000 to 250,000 degrees                                                                                        |
 | One day Mira will throw off its gas as such a nebula                                                                                            | [NASA, JPL][mira]                                                                                                                         |
 | The Bubble Nebula: seven light-years wide, blown by the wind of a star of 45 Suns, more than six million kilometres an hour fast                | [NASA, Hubble][bubble]: over four million miles an hour                                                                                   |
+| The great sun: the core of the Sun is about 15 million degrees hot, and its energy takes about 170,000 years from there to the surface          | [NASA, facts about the Sun][sunfacts]: as long as that to the top of the convection zone                                                  |
+| Pictures with suns like this one are called outrun, after a racing game from 1986                                                               | [Wikipedia][synthwave], [Know Your Meme][outrun]                                                                                          |
 
 [jupiter]: https://en.wikipedia.org/wiki/Moons_of_Jupiter
 [saturn]: https://en.wikipedia.org/wiki/Moons_of_Saturn
@@ -130,3 +132,6 @@ What the logbook says about planets, stars and phenomena (`src/data/voyages/`, `
 [butterfly]: https://en.wikipedia.org/wiki/NGC_6302
 [mira]: https://www.jpl.nasa.gov/news/speeding-bullet-star-leaves-enormous-streak-across-sky/
 [bubble]: https://science.nasa.gov/missions/hubble/hubble-sees-a-star-inflating-a-giant-bubble/
+[sunfacts]: https://science.nasa.gov/sun/facts/
+[synthwave]: https://en.wikipedia.org/wiki/Synthwave
+[outrun]: https://knowyourmeme.com/memes/outrun

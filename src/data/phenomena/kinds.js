@@ -14,7 +14,7 @@ export const GREAT_SUN = {
   facts: [
     'No real sun is hollow. The core of ours is about 15 million degrees hot.',
     'Pictures with suns like this one are called outrun, after a racing game from 1986.',
-    'The light of the Sun is old. From the core to the surface it takes tens of thousands of years.',
+    'The light of the Sun is old. From the core to the surface its energy takes about 170,000 years.',
   ],
 };
 
