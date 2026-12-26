@@ -49,6 +49,7 @@ What the logbook says about planets, stars and phenomena (`src/data/voyages/`, `
 | Whirls of dust run over Mars                                                                                                                    | [Wikipedia][dustdevil]                                                                                                                    |
 | The Skull Nebula, NGC 246: 1,600 light-years away, the first one of its kind with three stars in its heart, red hydrogen, pale blue oxygen      | [ESO][skull]. [Wikipedia][ngc246] gives about 3,500 light-years                                                                           |
 | William Herschel found it in 1785, and where it stands: right ascension 11.76 degrees, declination -11.87                                       | [Wikipedia][ngc246]                                                                                                                       |
+| Two dark hollows beside its star look like the eyes of a skull, and a smaller one below it like a nose. In the game they look toward Diphda     | [ESO, the picture][skullphoto]. Through a telescope of 400 mm they are two faint dark spots: [Deep Sky Corner][skulleyes]                 |
 | The Cetus Arc, a loop of radio waves 92 degrees wide, faint threads of gas at its edge that look like the Veil                                  | [Meaburn 1970, Nature][arc]. The middle of the loop: [arXiv 1304.1078][loops]                                                             |
 | It is probably the shell of a very old supernova, about 300 light-years away                                                                    | [arXiv astro-ph/0702284][loop2]: 97 parsecs                                                                                               |
 | Hydrogen in the light of hot young stars shines red                                                                                             | [Wikipedia][emission], [Wikipedia][hii]                                                                                                   |
@@ -115,6 +116,8 @@ What the logbook says about planets, stars and phenomena (`src/data/voyages/`, `
 [dustdevil]: https://en.wikipedia.org/wiki/Dust_devil
 [skull]: https://eso.org/public/news/eso2019/
 [ngc246]: https://en.wikipedia.org/wiki/NGC_246
+[skullphoto]: https://eso.org/public/images/eso2019a/
+[skulleyes]: https://www.deepskycorner.ch/obj/ngc246.en.php
 [arc]: https://www.nature.com/articles/2261236a0.pdf
 [loops]: https://arxiv.org/abs/1304.1078
 [loop2]: https://arxiv.org/abs/astro-ph/0702284

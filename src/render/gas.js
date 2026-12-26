@@ -2,7 +2,7 @@
 // processor side. One formula makes all of them, and what each kind looks like are the numbers in data/nebulae.js. Here x is a place inside a
 // nebula, seen from its heart and counted in its radius, r is how far it is from its middle, and n are the four noises there.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat, Vector4 } from 'three';
-import { abs, clamp, linear, max, min, smoothstep, sqrt, v3 } from '../core/math.js';
+import { abs, clamp, hypot, linear, max, min, smoothstep, sqrt, v3 } from '../core/math.js';
 import { BEFORE_DARK } from './material.js';
 import { noiseAt } from './noise.js';
 
@@ -14,9 +14,24 @@ const RAYS = 0.25; // radii from the heart. Closer to it the columns do not get 
 const DENTS = 0.6; // how much the middling noise dents the outline of the dust
 const STEEP = [2.2, 5.4].map((x) => x.toFixed(1)); // so much the coarse and the fine noise change on their way through one tile
 const FULLEST = 1.5; // so much gas a lump has at most
+/**
+ * Two hollows, counted in how wide they are. beside: so far from the heart are their middles. size: squared, right there. opens: so much more of that with every
+ * step toward the back, so that one still sees through who does not stand right before them. less: so much gas is missing in there, and that is more than there
+ * is. The noises tear at their edges
+ */
+const HOLLOW = { beside: 1.6, size: 1.8, opens: 0.3, less: 1.1 };
 const NO_DUST = { from: -9, grows: 0, lumps: [0, 0, 0, 0], reach: 1, sharp: 1, opaque: 0, skin: 0, rim: '#000000', burns: 0 };
 
 /* ================= the numbers of each nebula ================= */
+/**
+ * What takes a place to where the hollows lie: x and z to how far it is beside the heart, y and how far it is toward the front to how high it is there
+ * @param {import('../data/nebulae.js').Hollows} hollows
+ */
+function readHollows({ toward: [x, y, z], wide, high }) {
+  const flat = hypot(x, z);
+  const far = hypot(flat, y);
+  return [z / flat / wide, -x / flat / wide, flat / far / high, ((-y / far) * wide) / high];
+}
 /**
  * a row of the table for each nebula, with four numbers in each of these columns. The shader reads them by the same names @type {Record<string,
  * (look: any) => number[]>}
@@ -26,13 +41,14 @@ const COLUMNS = {
   gSeed: ({ seed, rays = 0 }) => [...seed, rays],
   gGrain: ({ grain, wobble = 0 }) => [...grain, wobble],
   gForm: ({ waist, thin }) => [...(waist ? [1, ...waist] : [0, 1, 0]), thin ? 1 : 0],
-  gShells: ({ shells: [a, b] }) => [a[0], a[1], b[0], b[1]],
+  gShells: ({ shells: [a, b] }) => [a[0], 1 / a[1], b[0], 1 / b[1]],
   gBright: ({ shells: [a, b], weave, dust }) => [a[2], b[2], weave.opaque, dust.opaque],
   gLumps: ({ weave }) => weave.lumps,
   gThreads: ({ weave }) => weave.threads ?? [0, 0, 0, 0],
   gWeave: ({ weave, dust }) => [weave.full, weave.plain ?? 1, dust.skin, dust.isBehind ? 1 : 0],
   gDust: ({ dust }) => [dust.from, dust.grows, dust.sharp, dust.reach],
   gDustLumps: ({ dust }) => dust.lumps,
+  gHollow: ({ hollow }) => hollow,
   gHue: ({ hue }) => hue,
   gInk0: ({ ink, light }) => [...ink[0], light[0]],
   gInk1: ({ ink, light }) => [...ink[1], light[1]],
@@ -43,6 +59,8 @@ const COLUMNS = {
 };
 const NAMES = Object.keys(COLUMNS);
 const WIDE = NAMES.length;
+/** what only some of them have is only read for those. The others get zeros */
+const SELDOM = { 'gWeave.y<1.': ['gThreads'], 'gBright.w>0.': ['gDust', 'gDustLumps', 'gRim'] };
 
 const known = new WeakMap(); // what has been worked out for a nebula
 /** its look with colours in linear light and an axis of length 1, and its row of the table @param {Nebula} nebula */
@@ -56,6 +74,7 @@ function read(nebula) {
     heart: v3(...(look.heart ?? [0, 0, 0])),
     ink: look.ink.map(linear),
     dust: { ...dust, rim: linear(dust.rim) },
+    hollow: look.hollows ? readHollows(look.hollows) : [0, 0, 0, 0], // there is nothing at 0
   };
   const row = Object.values(COLUMNS).flatMap((column) => column(full));
   known.set(nebula, { look: full, row });
@@ -120,6 +139,8 @@ export function showClouds(clouds, eye) {
   });
 }
 
+const isSeldom = (name) => Object.values(SELDOM).flat().includes(name);
+const fetching = (name) => `${name}=texelFetch(uGasLook,ivec2(${NAMES.indexOf(name)},row),0);`;
 /**
  * GLSL. takeGas(row) reads the numbers of a nebula, and gasAt(q) is the function below: how thick it is at q, seen from its middle and counted in
  * its radius. The others are the parts of that formula
@@ -128,7 +149,10 @@ export const GAS_AT = `
   uniform sampler2D uGasLook;
   vec4 ${NAMES.join()};
   void takeGas(int row){
-    ${NAMES.map((name, i) => `${name}=texelFetch(uGasLook,ivec2(${i},row),0);`).join('\n  ')}
+    ${NAMES.map((name) => (isSeldom(name) ? `${name}=vec4(0.);` : fetching(name))).join('\n  ')}
+    ${Object.entries(SELDOM)
+      .map(([when, names]) => `if(${when}){${names.map(fetching).join('')}}`)
+      .join('\n  ')}
   }
   // how far it is from the heart. In an hourglass its wall is at 1
   float gasFar(vec3 x){
@@ -142,9 +166,13 @@ export const GAS_AT = `
     return vec4(a.r,b.g,VOL(w*gGrain.z+b.g*.3+gSeed.zxy).g,b.r)-.5;
   }
   // blur: how much the coarse and the fine noise change on the way that is looked at. No thread is drawn finer than that, but fainter
-  float gasWeave(vec4 n,vec2 blur){
+  float gasWeave(vec3 x,vec4 n,vec2 blur){
     vec2 soft=1./(1.+gThreads.xz*blur),line=max(1.-abs(n.xy)*gThreads.xz*soft,0.);
-    return clamp(gWeave.x+dot(n,gLumps),0.,${FULLEST})*(gWeave.y+dot(line*line,gThreads.yw*soft));
+    // beside the heart and toward the front, and from there to the middle of the closer hollow
+    vec2 at=vec2(dot(x.xz,gHollow.xy),dot(x.xz,vec2(-gHollow.y,gHollow.x))),
+      off=vec2(abs(at.x)-${HOLLOW.beside},x.y*gHollow.z+at.y*gHollow.w)+n.wy;
+    float less=max(${HOLLOW.size}-at.y*${HOLLOW.opens}-dot(off,off),0.)*${HOLLOW.less};
+    return clamp(gWeave.x+dot(n,gLumps)-less,0.,${FULLEST})*(gWeave.y+dot(line*line,gThreads.yw*soft));
   }
   // above 0 there is dust, from 1 on nothing else
   float gasDust(vec4 n,float s,float r){
@@ -158,7 +186,7 @@ export const GAS_AT = `
   vec2 gasSum(vec2 x){return x*inversesqrt(1.+x*x);}
   // how much there is of both shells on a way from s0 to s1
   vec2 gasShells(float s0,float s1){
-    vec2 a=(vec2(s0)-gShells.xz)/gShells.yw,b=(vec2(s1)-gShells.xz)/gShells.yw,d=b-a,level=vec2(lessThan(abs(d),vec2(.02)));
+    vec2 a=(vec2(s0)-gShells.xz)*gShells.yw,b=(vec2(s1)-gShells.xz)*gShells.yw,d=b-a,level=vec2(lessThan(abs(d),vec2(.02)));
     return mix((gasSum(b)-gasSum(a))/(d+level),gasBell((a+b)*.5),level);
   }
   float gasEnd(float r){
@@ -169,7 +197,7 @@ export const GAS_AT = `
     if(r>=${ENDS[1].toFixed(3)})return 0.;
     vec3 x=q-gHeart.xyz;
     vec4 n=gasNoise(x);
-    float s=gasFar(x)+gGrain.w*n.x,g=gasWeave(n,vec2(0.))*dot(gasShells(s,s),gBright.xy);
+    float s=gasFar(x)+gGrain.w*n.x,g=gasWeave(x,n,vec2(0.))*dot(gasShells(s,s),gBright.xy);
     return clamp(max(g,clamp(gasDust(n,s,r),0.,1.))*gasEnd(r),0.,1.);
   }`;
 
@@ -203,7 +231,7 @@ export const GAS = `
       if(t1<=t0)continue;
       takeGas(int(uGasLong[i].w));
       vec3 y=o-gHeart.xyz;
-      float dt=(t1-t0)/(uSteps-1.),e0=t0,s0=gasFar(y+d*t0),u0=0.,aura=0.;
+      float dt=(t1-t0)/(uSteps-1.),before=1./(R*.16-12.),e0=t0,s0=gasFar(y+d*t0),u0=0.,aura=0.;
       float ahead=pow(max(dot(rd,normalize(uSunP-uCam-uGasAt[i].xyz)),0.),6.);
       bool fresh=true;
       for(float m=0.;m<uSteps;m++){
@@ -211,7 +239,7 @@ export const GAS = `
         if(span<1e-5)continue;
         float s1=gasFar(y+d*e1),low=min(s0,s1),high=max(s0,s1);
         // nobody has to ask the noise where there can be nothing
-        vec2 off=(max(low-gShells.xz,gShells.xz-high)-gGrain.w*.33)/gShells.yw;
+        vec2 off=(max(low-gShells.xz,gShells.xz-high)-gGrain.w*.33)*gShells.yw;
         if(min(off.x,off.y)>4.&&gHeart.w+max(gDust.y*low,gDust.y*high)<-.1){
           e0=e1;
           s0=s1;
@@ -223,12 +251,12 @@ export const GAS = `
         if(seen<.004)break;
         vec3 x=y+d*t;
         vec4 n=gasNoise(x);
-        float r=length(o+d*t),dent=gGrain.w*n.x,s=mix(s0,s1,f)+dent,edge=gasEnd(r)*smoothstep(12.,R*.16,t);
+        float r=length(o+d*t),dent=gGrain.w*n.x,s=mix(s0,s1,f)+dent,close=clamp((t-12.)*before,0.,1.),edge=gasEnd(r)*close*close*(3.-2.*close);
         // right where it crosses the shell the place is exact. Beside that, and where the ray runs along the shell, it may lie anywhere
         // within the step
-        float along=sqrt(max(span*span-ds*ds,0.))/max(length(x),${RAYS}),graze=gShells.y/(gShells.y+abs(ds));
+        float along=sqrt(max(span*span-ds*ds,0.))/max(length(x),${RAYS}),graze=1./(1.+abs(ds)*gShells.y);
         vec2 blur=along*(f>0.&&f<1.?graze*graze:1.)*vec2(${STEEP.join()})*gGrain.xy;
-        float g=gasWeave(n,blur)*dot(gasShells(s0+dent,s1+dent),gBright.xy)*edge,du=0.;
+        float g=gasWeave(x,n,blur)*dot(gasShells(s0+dent,s1+dent),gBright.xy)*edge,du=0.;
         vec2 dust=vec2(0.);
         if(gBright.w>0.){
           float u1=gasDust(n,s,r);
@@ -292,9 +320,15 @@ function noisesOf({ axis, comb = 0, rays = 0, grain, seed: [a, b, c] }) {
     .addScalar(fine * 0.3);
   return [coarse, fine, noiseAt(at.x + c, at.y + a, at.z + b, 1), middling].map((noise) => noise - 0.5);
 }
-function weaveOf({ full, lumps, plain = 1, threads: [a, strong, b, stronger] = [0, 0, 0, 0] }, n) {
+function missingAt([right, back, up, leans], n) {
+  const front = x.z * right - x.x * back;
+  const aside = abs(x.x * right + x.z * back) - HOLLOW.beside + n[3];
+  const above = x.y * up + front * leans + n[1];
+  return max(0, HOLLOW.size - front * HOLLOW.opens - aside ** 2 - above ** 2) * HOLLOW.less;
+}
+function weaveOf({ weave: { full, lumps, plain = 1, threads: [a, strong, b, stronger] = [0, 0, 0, 0] }, hollow }, n) {
   const line = (noise, fine) => max(0, 1 - abs(noise) * fine) ** 2;
-  return clamp(full + dot4(lumps, n), 0, FULLEST) * (plain + line(n[0], a) * strong + line(n[1], b) * stronger);
+  return clamp(full + dot4(lumps, n) - missingAt(hollow, n), 0, FULLEST) * (plain + line(n[0], a) * strong + line(n[1], b) * stronger);
 }
 const dustOf = ({ from: first, grows, lumps, reach, sharp }, n, s, r) =>
   clamp(min(first + grows * s + dot4(lumps, n), reach - r + n[3] * DENTS) * sharp);
@@ -312,7 +346,7 @@ export function gasAt(clouds, place) {
     x.sub(look.heart);
     const n = noisesOf(look);
     const s = farFromHeart(look) + (look.wobble ?? 0) * n[0];
-    const gas = weaveOf(look.weave, n) * look.shells.reduce((sum, shell) => sum + shell[2] * bell(s, shell), 0);
+    const gas = weaveOf(look, n) * look.shells.reduce((sum, shell) => sum + shell[2] * bell(s, shell), 0);
     thickest = max(thickest, clamp(max(gas, dustOf(look.dust, n, s, r)) * (1 - smoothstep(...ENDS, r))));
   }
   return thickest;

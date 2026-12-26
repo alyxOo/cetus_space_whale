@@ -109,6 +109,44 @@ test('the way of the story leads past most of them, so close that nobody misses 
   assert.ok(clouds.filter((nebula) => beside(nebula) < 1).length >= 4, 'and right through four of them');
 });
 
+test('whoever comes to the Skull Nebula from Diphda sees two dark eyes in it, and from beside or above it is only gas', () => {
+  const skull = clouds.find(({ id }) => id === 'skull');
+  const { radius, position } = skull;
+  /** how much gas there is behind a point of its face, seen from `side`. x, y: so many radii to the right and up */
+  const seen = (side, x, y) => {
+    const right = new Vector3(0, 1, 0).cross(side).normalize();
+    const up = side.clone().cross(right);
+    const at = new Vector3();
+    let sum = 0;
+    for (let z = -1; z <= 1; z += 0.008) {
+      at.copy(position).addScaledVector(right, x * radius);
+      sum += gasAt([skull], at.addScaledVector(up, y * radius).addScaledVector(side, z * radius));
+    }
+    return sum;
+  };
+  /** the same in a circle, on average */
+  const round = (side, x, y, wide, count = 24) =>
+    mean(
+      Array.from({ length: count }, (_, i) => {
+        const [turn, far] = [i * 2.4, wide * Math.sqrt((i + 0.5) / count)];
+        return seen(side, x + far * Math.cos(turn), y + far * Math.sin(turn));
+      }),
+    );
+  /** how dark both eyes are at least, compared with forehead, cheeks and what is between them */
+  const eyes = (side) => {
+    const face = [round(side, 0, 0.1, 0.05), round(side, 0, 0.32, 0.1), round(side, -0.22, -0.3, 0.07), round(side, 0.22, -0.3, 0.07)];
+    return Math.max(...[-0.23, 0.23].map((x) => round(side, x, 0, 0.07))) / mean(face);
+  };
+  const from = (at) => new Vector3().subVectors(at, position).normalize();
+  for (const [name, at] of [
+    ['the start', VOYAGES.cetus.start.position],
+    ['Diphda', STARS.diphda.at],
+  ])
+    assert.ok(eyes(from(at)) < 0.5, `from ${name} the eyes are ${eyes(from(at)).toFixed(2)} times as bright as the face`);
+  for (const [name, side] of Object.entries({ left: [-1, 0, 0.2], right: [1, 0, -0.2], above: [0.1, 1, 0.1], below: [0.1, -1, 0.1] }))
+    assert.ok(eyes(new Vector3(...side).normalize()) > 0.55, `${name}: ${eyes(new Vector3(...side).normalize()).toFixed(2)}`);
+});
+
 test('in an endless sky no two of them are alike, each has a name of its own, and a number always leads to the same ones', () => {
   const first = new Set();
   for (const sky of skies) {

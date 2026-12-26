@@ -188,11 +188,13 @@ const REAL = [
     position: place(11.76, -11.87, 3000), // so high that it is seen behind the title too, at the right
     radius: 2900,
     stretch: [1, 1.12, 0.94],
+    // two dark hollows gave it its name. They look toward Diphda, from where one sees it first
+    look: { seed: [0.228, 0.851, 0.37], hollows: { toward: [0.24, -0.2, 0.95], wide: 0.145, high: 0.155 } },
     facts: [
       'The shells of a dying star, about 1,600 light-years away. In catalogues it is called NGC 246.',
       'Three stars belong together in its heart. No nebula of this kind was known to have so many before.',
       'The red light in it comes from hydrogen, the pale blue one from oxygen.',
-      'William Herschel found it in 1785.',
+      'Two dark hollows beside its star look like the eyes of a skull. William Herschel found it in 1785.',
     ],
   }),
 ];
