@@ -79,7 +79,14 @@ All of it comes from studies, see [research/animals.md](research/animals.md).
 - `calf.js`: a young one and its mother. Its place is a point on a cylinder round her body (`calf/berth.js`), so it never swims through her. `mind` and `games` say what it is up to, `growing` how all of that changes with its age
 - `life/family.js`: your own young over time, their birth, their bodies and what becomes of them. `kin.js`: those who are grown. `sight.js`: whether you can see a body right now, for nothing about a calf may change before your eyes
 - `school.js` is how small fish live, `shoals.js` draws them and finds places for them. `escorts.js` is who rides on others, `plankton.js` the sparks in the wake
+- Whoever swims with you may work for you: `groups/tasks.js` takes a group to a place and back without letting anybody swim through you, `groups/helping.js` says how they swim there, and `life/helping.js` is what the game may ask of them. Why they do it stands in `play/company.js`, see below
 - `life.js` tells the rules what happened: `answer`, `join`, `leave`, `meet`, `befriend`, `calf`
+
+## Those who swim with you
+
+Each of the nine species helps you with one thing that it is good at in the sea. `data/helps.js` holds all numbers, `play/company.js` knows who is with you, begins now and then by itself and at once when you call, and ends it. Each file in `play/company/` is one act:
+`use()` says what there is to do right now, `begin()`, `step()` and `end()` carry it out with what `company/tools.js` offers (find a swarm, let something shine, a sign on the display, ribbons of light). What comes of it is one small object, `company.now`: the flight, the mouth, the voice and the ice read it, and without company it is `ALONE`, which changes nothing.
+What others do to a swarm stands in `world/swarms/helped.js` and wears off by itself. Your own grown young only help when you call and then rest longer, so wild friends are worth having. The autopilot asks `isWanted()` whom to call and whom to get to know. `state.heard` holds the places that have answered a blue whale.
 
 ## Food
 
@@ -123,7 +130,7 @@ The autopilot plays with all of that: `autopilot/games.js`, and `temper.js` says
 
 ## The rules
 
-`story.js` says which worlds a voyage is about and how much of a song each needs. `rules.js` puts together `voice`, `waking`, `arrivals`, `friendships`, `childhood`, `course`, `display`, `lessons` and `progress` from its folder.
+`story.js` says which worlds a voyage is about and how much of a song each needs. `rules.js` puts together `voice`, `waking`, `arrivals`, `friendships`, `company`, `childhood`, `course`, `display`, `lessons` and `progress` from its folder.
 `state.js` holds what is going on, and what outlives the page: the logbook and how old your calves are.
 
 `savefile.js` makes one small JSON file of everything in `core/store.js` and reads it back. Chrome and Edge get one file that is written again and again, other browsers a new download at a good moment, the Android app keeps one file in the downloads, and where nothing works there is a text to copy.
@@ -152,8 +159,9 @@ One screen is open at a time (`menus/screens.js`), and the trail remembers the w
 - **A game of the autopilot with a world**: its moves in `play/autopilot/games/moves.js`, what it needs in `games.js`, and who likes it in `temper.js`
 - **A voyage**: a file of the same shape in `data/voyages/`, a list in `data/phenomena/`, its texts in `data/texts/menus.js`, a piece of music in `audio/music/`
 - **A landmark**: an entry in `data/phenomena/` and a maker for its `kind` in `world/phenomena/`
-- **An animal**: the same id in `data/species.js`, `life/species/` (shape, skin, gait), `life/social.js` and `life/social/pairs.js` (groups, distances, moods), `life/groups/company.js`, `life/steering/ghost.js` and `outline.js`,
+- **An animal**: the same id in `data/species.js`, `life/species/` (shape, skin, gait), `life/social.js` and `life/social/pairs.js` (groups, distances, moods), `life/groups/company.js`, `data/helps.js` (what it does for you), `life/steering/ghost.js` and `outline.js`,
   `audio/calls/` (voice), `audio/sounds/eating.js` and `audio/sounds/breathing.js` (size of its mouth and its breath), `play/autopilot/temper.js` (habits) and `data/texts/animals.js`
+- **Another help of those who swim with you**: its numbers in `data/helps.js`, its words in `HELPS` in `data/texts/animals.js`, an act in `play/company/` with a line each in `acts` and in `WANTED` in `play/company.js`, and a shape in `life/groups/helping.js` if they swim somewhere for it. `test/company.test.mjs` measures what each of them is worth
 - **A kind of food**: its habits in `world/swarms/habits.js`, its body in `world/prey.js`, its movement and skin in `world/swarms/singles/picture.js`, its name in `data/texts/swimming.js`, and somebody who `eats` it
 - **A shape, a mood or a whim of a group**: an entry in `life/groups/shapes.js` (`feeding.js` when they eat), `moods.js` or `whims.js`, and its name in `life/social.js`. A test tells you if one is missing
 - **A page of the settings**: a file in `play/menus/` that gives its rows, an entry in `settings.js`, its words in `data/texts/menus.js`

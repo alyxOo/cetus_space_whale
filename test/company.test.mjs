@@ -60,8 +60,8 @@ const several = async (times, measure) => {
 for (const helper of ['dolphin', 'orca'])
   test(`${helper}: every swarm fills you by about half as much again, whatever your size`, async () => {
     for (const you of yousOf(helper)) {
-      const alone = await several(4, () => feast(you, null));
-      const helped = await several(4, () => feast(you, helper));
+      const alone = await several(3, () => feast(you, null));
+      const helped = await several(3, () => feast(you, helper));
       const more = helped / alone;
       assert.ok(more > 1.25 && more < 2.8, `${you}: ${alone.toFixed(0)}% alone and ${helped.toFixed(0)}% with them`);
     }

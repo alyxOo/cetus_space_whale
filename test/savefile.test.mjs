@@ -230,6 +230,20 @@ test('both sides keep every world, place, animal and friend', () => {
   assert.deepEqual(merge(both, evenings()), both, 'loading the same file twice changes nothing');
 });
 
+test('places that have answered a blue whale are in the file, two devices put theirs together, and nothing else gets in', () => {
+  const heard = (list) => ({ 'voyage-cetus': { ...voyage([], [], 1, 1), heard: list } });
+  const here = check(heard(['mira', 'comet', 'mira', 'earth', 'nowhere', 7, '__proto__']));
+  assert.deepEqual(here['voyage-cetus'].heard, ['mira', 'comet'], 'worlds of another voyage are none of this one');
+  const both = merge(here, check(heard(['menkar'])));
+  assert.deepEqual([...both['voyage-cetus'].heard].sort(), ['comet', 'menkar', 'mira']);
+  assert.deepEqual(merge(here, evenings())['voyage-cetus'].heard, ['mira', 'comet'], 'the other one is older than all of that');
+  assert.ok(!('heard' in check(evenings())['voyage-cetus']), 'and whoever has heard nothing saves nothing');
+  assert.ok(
+    check({ 'voyage-endless-4711': { ...voyage([], [], 1, 1), heard: ['e4711-doune', 'e4712-doune'] } })['voyage-endless-4711'].heard
+      .length === 1,
+  );
+});
+
 test('the next calf comes as soon as the sooner of two saves says, and nonsense about it is dropped', () => {
   const grown = (waits) => ({ calves: { orca: { age: 1, number: 2, ...(waits !== undefined && { waits }) } } });
   for (const [a, b, best] of [

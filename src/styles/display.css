@@ -836,7 +836,9 @@
   #company p {
     display: none;
   }
-  /* wide, but low: all in one line */
+}
+/* wide, but low: what they do for you stands beside their names */
+@media (max-height: 500px) and (min-width: 761px) {
   #company small {
     display: inline;
     margin-left: 5px;

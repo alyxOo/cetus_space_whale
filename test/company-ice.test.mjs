@@ -70,11 +70,6 @@ test('narwhals swim to the next hole that you fit through, or to a place where t
   const hole = at(120, -250);
   ice.open(hole, 26);
   ice.open(at(0, -280), 1.2); // too narrow for you
-  console.log(
-    ice.holes
-      .filter((h) => h.wide > 0)
-      .map((h) => `${h.at.x.toFixed(0)},${h.at.y.toFixed(0)} wide ${h.wide.toFixed(1)} full ${h.full?.toFixed(1)}`),
-  );
   const { one, company, sent, step } = swimWith('humpback', at(0, -330, 60), at(0, 0, 60), true);
   for (let t = 0; t < 1; t += DT) await step(one.animal.forward.clone());
   assert.equal(company.stateOf('narwhal'), 'ready');

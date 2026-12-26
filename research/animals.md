@@ -312,6 +312,24 @@ The first half of a review on mixed groups of whales and dolphins names no blue 
 
 How orcas hunt whales, from an older review: one to five orcas against a large whale, six to ten against a herd of dolphins. They bite flukes and flippers, leap onto the back and ram with the snout. The hunted flee, fall silent or hide in shallow water and kelp ([Jefferson 1991][jefferson]). The tables of that review were hard to read, so take its counts as approximate.
 
+## Swimming with you: what each of them is good at
+
+What a species does for you while it swims with you stands in `src/data/helps.js`. Each help comes from something that it really does. The last column says where the game goes further.
+
+| Animal      | In the sea                                                                                                                                                                                                                                                                                                                                                                      | In the game                                                                                                                                                                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dolphin     | Off Florida one of a group swims fast round the fish and drives them toward a wall of the others. In 93.5 percent of the bouts it was the same one, and a bout took about 20 s ([driver and barrier dolphins 2005][drivers]). About 20 spinner dolphins closed a circle round lanternfish, which got denser, and then went in by twos for some 15 s ([phys.org 2008][spinners]) | They circle a swarm, it shrinks to 0.6 of its width, and each portion counts half as much again                                                                                                                                                      |
+| Orca        | Adults stunned at least one herring with 76.5 percent of 51 slaps of the tail, calves with 36.6 percent. The fish were eaten one by one, only those that were stunned, and could swim again after 3 to 52 s ([tail slaps 2000][tailslaps])                                                                                                                                      | A blow every 2.6 s stuns the whole swarm for a while                                                                                                                                                                                                 |
+| Humpback    | Songs passed from one population to the next, eastward through the South Pacific within 11 years ([song across the ocean 2011][songspread]). Off Hawaii the chorus of all singers makes most of the sound in the sea in winter ([chorus off Hawaii 2021][chorus])                                                                                                               | They sing the same song together with you, and a world wakes 1.5 times as fast. Whether they really sing together, or each for himself, is not known                                                                                                 |
+| Blue whale  | Calls of 189 dB, which could be located up to 200 km away ([Southern Ocean 2007][bluerange])                                                                                                                                                                                                                                                                                    | Something that you have not found yet answers. Finding a goal by echo from so far away is made up                                                                                                                                                    |
+| Sperm whale | Clicks of up to 235 dB, with which it finds squid up to about 500 m away ([Baleines en direct][clicksfar])                                                                                                                                                                                                                                                                      | What it finds shines: the fullest swarm, the geyser that erupts next, the floor of the sea. "The deepest diver" would be wrong: the record of 2,992 m belongs to a beaked whale ([Natural History Museum][deepest])                                  |
+| Narwhal     | Winters where less than 3 percent of the water is open from mid January to mid April ([Laidre and Heide-Jørgensen 2005][openwater]). It cannot break holes or keep them open itself and needs the few cracks there are ([NOAA Ocean Exploration][leads]). Its sonar beam is only 5 degrees wide and up to 222 dB loud ([narwhal beam 2016][beam])                               | It leads you to holes and to thin ice, which breaks at half the force. That it lifts thin ice from below is true, see [above](#what-they-do-with-the-ground-the-ice-and-the-surface). The first idea was that it keeps holes open, and that is wrong |
+| Whale shark | Thousands of small fish swim round its head and body, and trevallies hunt them there. Whether the small ones look for shelter is one of three explanations, and the data rather speak against it ([fish around whale sharks 2023][around])                                                                                                                                      | A small swarm of your food gathers round it. So the texts do not speak of shelter                                                                                                                                                                    |
+| Hammerhead  | On their way at night their tracks followed slopes, ridges and valleys of the magnetic field at a seamount ([Klimley 1993][magnetic])                                                                                                                                                                                                                                           | It leads you along currents through open space, 1.6 times as fast. There are no such currents between the stars                                                                                                                                      |
+| Manta       | They swim in a chain that closes into a ring, and the water in it turns like a small eddy and draws plankton in ([Divernet][cyclone]). One such ring was 20 m wide with about 30 mantas, and there may be up to 150 ([University of the Sunshine Coast 2023][cyclones])                                                                                                         | What was left or lost of a swarm comes back into the ring                                                                                                                                                                                            |
+
+**Who comes along with whom.** Narwhals and the animals of warm seas never meet, so they keep their distance and take four answers instead of two or three before one comes along, and then stay shorter. That it is possible at all has an example: a young narwhal has lived among 60 to 80 belugas in the St. Lawrence since July 2016 ([CBC 2018][belugas]). Orcas only swim with orcas.
+
 ## Jellyfish
 
 How they swim ([review in the Journal of Experimental Biology 2021][jets]):
@@ -455,6 +473,22 @@ Opened and used:
 44. [Au and Lammers, chapter on the acoustics of whales and dolphins in a handbook][aulammers], first three quarters
 45. [Blackwell et al. 2018, clicks, buzzes and calls of narwhals, PLoS ONE][blackwell]
 46. [Fish, Weber, Murray and Howle 2011, the knobs on the flippers of humpbacks, Integrative and Comparative Biology][knobs]
+47. [Driver and barrier dolphins 2005, a division of labour, Proceedings of the Royal Society B][drivers]
+48. [phys.org 2008, spinner dolphins that herd lanternfish][spinners]
+49. [Tail slaps 2000, how killer whales stun herring, Journal of Experimental Biology][tailslaps]
+50. [Song across the ocean 2011, how humpback songs spread, St Andrews][songspread]
+51. [Chorus off Hawaii 2021, Frontiers in Marine Science][chorus]
+52. [Southern Ocean 2007, how loud blue and fin whales are and how far they carry][bluerange]
+53. [Baleines en direct, how far sperm whales detect their prey][clicksfar]
+54. [Natural History Museum, secrets of deep-diving whales][deepest]
+55. [Laidre and Heide-Jørgensen 2005, Arctic sea ice trends and narwhal vulnerability][openwater]
+56. [NOAA Ocean Exploration, climate and narwhals in Baffin Bay][leads]
+57. [Narwhal beam 2016, PLoS ONE][beam]
+58. [CBC 2018, a narwhal among belugas][belugas]
+59. [Fish around whale sharks 2023, Marine Biology][around]
+60. [Klimley 1993, highly directional swimming by hammerheads][magnetic]
+61. [Divernet, cycloning manta rays][cyclone]
+62. [University of the Sunshine Coast 2023, inside a manta ray cyclone][cyclones]
 
 Found by search and read in excerpts only, for the table of food, the tusks and single facts:
 
@@ -543,3 +577,19 @@ Found by search and read in excerpts only, for the table of food, the tusks and 
 [coralrubbing]: https://www.eurekalert.org/news-releases/952463
 [hummocks]: https://www.noaa.gov/media/digital-library-photo/pl23anim1117jpg
 [chafing]: https://www.darwinfoundation.org/en/news/stories/when-a-sandy-patch-becomes-a-shark-scratching-post-learning-about-chafing-behavior/
+[drivers]: https://pmc.ncbi.nlm.nih.gov/articles/PMC1634948
+[spinners]: https://phys.org/news/2008-10-dolphin-predation.pdf
+[tailslaps]: https://journals.biologists.com/jeb/article-pdf/1545243/2459.pdf
+[songspread]: https://research-portal.st-andrews.ac.uk/en/publications/dynamic-horizontal-cultural-transmission-of-humpback-whale-song-a/
+[chorus]: https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2021.735664/full
+[bluerange]: https://pubmed.ncbi.nlm.nih.gov/17672667/
+[clicksfar]: https://baleinesendirect.org/en/how-far-away-can-sperm-whales-detect-their-prey/
+[deepest]: https://www.nhm.ac.uk/discover/secrets-of-deep-diving-whales.html
+[openwater]: https://faculty.washington.edu/klaidre/docs/LaidreandHJ_2005a.pdf
+[leads]: https://oceanexplorer.noaa.gov/explorations/06arctic/background/climate/climate.html
+[beam]: https://doaj.org/article/8e8dbcc074fb4356a5d29bc0d5c2d9f2
+[belugas]: https://amp.cbc.ca/lite/story/1.4820602
+[around]: https://link.springer.com/article/10.1007/s00227-023-04291-4
+[magnetic]: https://tethys.pnnl.gov/publications/highly-directional-swimming-scalloped-hammerhead-sharks-sphyrna-lewini-subsurface
+[cyclone]: https://divernet.com/world-dives/perfect-storm-cycloning-manta-rays
+[cyclones]: https://www.unisc.edu.au/about/unisc-news/news-archive/2023/november/inside-a-manta-ray-cyclone-mass-feeding-frenzies-hold-clues-to-ocean-giant-s-future

@@ -232,6 +232,8 @@ let last = performance.now();
   last,
   (window.ui = {
     taps: [],
+    /** what this kind does for you, as the display says it */
+    helps: texts.helps.words,
     hud,
     menus,
     input,

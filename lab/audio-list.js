@@ -203,3 +203,12 @@ add('moment', 'a rock that you hit', 0.8, ({ sounds }) => sounds.bump());
 add('great', 'a world wakes', 1.8, ({ sounds }) => sounds.awake(0));
 add('moment', 'a new friend', 2.6, ({ sounds }) => sounds.friend());
 add('moment', 'a discovery', 2.4, ({ sounds }) => sounds.discover());
+add('moment', 'a place far out answers a blue whale', 3.4, ({ sounds }) => sounds.farAnswer(0.6));
+
+/* ---------- those who swim with you and help ---------- */
+add(
+  'crowd',
+  'orcas strike a swarm beside you',
+  6,
+  row(0.1, 3, 2.6, ({ sounds }) => sounds.splash(0.55, false, 0)),
+);

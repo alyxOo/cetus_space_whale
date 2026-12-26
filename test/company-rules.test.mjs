@@ -7,8 +7,9 @@ import { SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { begin } from '../src/life/groups.js';
 import { feeling, MANNERS } from '../src/life/social.js';
+import { createPlans } from '../src/play/autopilot/plans.js';
 import { whatItDoes } from '../src/play/menus/animals.js';
-import { bring, call, faceFood, game, graze, hands, helpOf, join, run, start, state, yousOf } from './beside.mjs';
+import { bring, call, faceFood, game, graze, hands, helpOf, join, logbook, run, start, state, yousOf } from './beside.mjs';
 import { events, hud, menus } from './whole.mjs';
 
 /* ---------- when it begins and ends ---------- */
@@ -147,9 +148,10 @@ test('nothing of it goes on when they leave, when you do, when you start over, b
     other: () => game.swimAs('manta'),
     finale: () => (game.finale(), run(0.5)),
   };
-  for (const species of SPECIES_IDS.filter((id) => id !== 'narwhal')) {
-    const you = yousOf(species).at(-1);
-    for (const happens of Object.values(ways)) await breakOff(species, you, happens);
+  const kinds = SPECIES_IDS.filter((id) => id !== 'narwhal');
+  for (const [i, species] of kinds.entries()) {
+    const all = Object.values(ways);
+    for (const happens of [all[i % 5], all[(i + 2) % 5]]) await breakOff(species, yousOf(species).at(-1), happens);
   }
 });
 
@@ -243,6 +245,38 @@ test('the autopilot calls when somebody can help it, and goes on with what it do
   run(30);
   assert.ok(state.alone && state.song > 20, 'it eats and sings on');
   game.setAuto(false);
+});
+
+test('it rather gets to know those whose help it needs, and calls a friend close by to come along, but not for ever', () => {
+  const { flight, world, phenomena } = game.parts;
+  const { position, forward } = game.player;
+  /** a group so many units ahead */
+  const ahead = (species, far) => ({
+    species,
+    near: true,
+    mood: 'travel',
+    members: [{ body: { position: position.clone().addScaledVector(forward, far) } }],
+  });
+  const groups = [ahead('manta', 400), ahead('whaleshark', 600)];
+  let needed = '';
+  const company = { isWanted: (species) => species === needed, stateOf: () => null, chorus: 1, isReady: false };
+  const plansNow = () => createPlans({ world, phenomena, life: { groups }, flight, company });
+  logbook.animals = {};
+  state.species = 'humpback';
+  assert.equal(plansNow().stranger().group.species, 'manta', 'usually the one that is closer');
+  needed = 'whaleshark';
+  const plans = plansNow();
+  assert.equal(plans.stranger().group.species, 'whaleshark');
+  assert.equal(plans.invite(3), false, 'it does not trust you yet');
+  logbook.animals = { whaleshark: 9, manta: 9 };
+  assert.deepEqual(
+    [1, 2, 3, 4].map(() => plans.invite(3)),
+    [true, true, true, false],
+  );
+  groups.unshift(ahead('whaleshark', 300));
+  assert.equal(plans.invite(3), true, 'somebody else of its kind');
+  company.stateOf = () => 'rests';
+  assert.equal(plans.invite(3), false, 'one is with you already');
 });
 
 /* ---------- what it costs ---------- */

@@ -14,6 +14,7 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 - **Worlds that answer**: dive into their seas and into the clouds of giants, leap out again, rub on sand and snow, break through the ice and swim in the sea below it, let a geyser throw you up. Sing low over the ground, and woods, reefs and crystals light up and ring. A world that still sleeps is frozen hard, your song opens it.
 - **Nine animals** with their own bodies, skins, voices and habits: humpback whale, blue whale, sperm whale, orca, bottlenose dolphin, narwhal, whale shark, scalloped hammerhead and reef manta ray. No two of them wear the same pattern.
 - **What they eat** is what they eat in the sea: krill for the blue whale, squid for the sperm whale, salmon and herring for the orca, Arctic cod and halibut for the narwhal, plankton for the manta.
+- **Good company**: animals that trust you swim along for a while, and each kind helps you with what it is good at in the sea. They do it by themselves now and then, and your call asks for it at once.
 - **Your calf** grows up beside you when you are a whale or a dolphin. At first it drinks and hardly leaves you, later it plays, learns to eat by itself, and in the end it goes its own way or stays with the family, whatever its kind does. Then another one is born.
 - **Autopilot**: the animal swims by itself. It plans its way, eats in time, wakes worlds, makes friends and does what its kind does in the sea. Meanwhile you can look around and tell it where to go.
 
@@ -22,6 +23,20 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 | ![A whale over glowing woods at night](docs/woods.jpg) | ![A whale and her calf above rocks on the floor of a sea](docs/reef.jpg) |
 | ------------------------------------------------------ | ------------------------------------------------------------------------ |
 | Woods on Theta Ceti light up where your song passes    | The sea of Xi Ceti                                                       |
+
+## Who helps you with what
+
+| Animal               | Swims with you and                                                                           | True to the sea                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Humpback whale       | sings along, so worlds wake sooner with less of your song                                    | many of them sing at once in winter, and songs spread from sea to sea |
+| Blue whale           | calls far out, and places that you have not found yet answer                                 | its calls can be heard 200 km away                                    |
+| Sperm whale          | clicks and shows you the best food, geysers and the deep                                     | finds squid by its echo in the dark                                   |
+| Orca                 | strikes your food with its tail, and it cannot flee any more. It only swims with other orcas | stuns herring with blows of its tail                                  |
+| Bottlenose dolphin   | drives your food together, and every bite brings more                                        | drives fish into a ball or against a wall of others                   |
+| Narwhal              | finds holes in the ice for you, and it breaks more easily                                    | lives all winter where hardly any water is open                       |
+| Whale shark          | draws small life around it, and some of that is food for you                                 | is surrounded by thousands of small fish                              |
+| Scalloped hammerhead | knows the currents and takes you faster through open space                                   | finds its way along the magnetic field of the Earth                   |
+| Reef manta ray       | circles, and what you have left of a swarm comes together again                              | circles in a chain, and the water in it gathers plankton              |
 
 ## Controls
 

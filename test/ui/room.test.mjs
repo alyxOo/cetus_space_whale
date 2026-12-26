@@ -26,7 +26,11 @@ const pages = [];
 /** puts tools into the page: from now on the display only moves when a test says so, and boxes can be compared */
 function prepare() {
   const { ui } = window;
-  const company = ['humpback', 'orca', 'dolphin'].map((species) => ({ species, name: `Your ${species}` }));
+  const company = ['humpback', 'orca', 'dolphin'].map((species) => ({
+    species,
+    name: `Your ${species}`,
+    help: { words: ui.helps(species), state: 'on' },
+  }));
   const usual = { song: 46, songNeeded: 60, sleeper: 'Mira', mouth: 'open', singing: false, hearing: null, target: null, talk: null };
   const parts = {
     ...{
@@ -143,7 +147,7 @@ test('no mark lies on the names of those who swim with you, however many they ar
       const companions = kinds.map((species) => ({
         species,
         name: 'Scalloped hammerhead',
-        help: { words: 'gathering what is left', state: 'on' },
+        help: { words: ui.helps(species), state: 'on' },
       }));
       const target = { name: 'Kaffaljidhma', distance: 94000, behind: false };
       const places = [];
@@ -238,15 +242,16 @@ test('news stand below a lesson, however long it is, and not under it', { skip }
 test('the names of those who swim with you are not cut short', { skip }, () =>
   onEverySize((page) =>
     page.evaluate(() => {
-      const companions = [
-        { species: 'humpback', name: 'Your calf, still small' },
-        { species: 'hammerhead', name: 'Scalloped hammerhead' },
-      ];
-      ui.lay.show({ companions });
-      const names = [...document.querySelectorAll('#company li span')].filter((e) => e.offsetWidth); // the smallest phones only show who it is
-      return names
-        .filter((e) => e.scrollWidth > e.clientWidth + 1)
-        .map((e) => `${e.textContent}: ${e.clientWidth} of ${e.scrollWidth} pixels`);
+      const kinds = ['spermwhale', 'bluewhale', 'hammerhead', 'narwhal', 'dolphin', 'orca', 'humpback', 'whaleshark', 'manta'];
+      const names = kinds.map((species) => ({ species, name: 'Scalloped hammerhead', help: { words: ui.helps(species), state: 'ready' } }));
+      return [names.slice(0, 3), names.slice(3, 6), names.slice(6)].flatMap(cutShort);
+      function cutShort(others) {
+        ui.lay.show({ companions: [{ species: 'humpback', name: 'Your calf, still small' }, ...others] });
+        const lines = [...document.querySelectorAll('#company li span, #company li small')].filter((e) => e.offsetWidth); // the smallest phones only show who it is
+        return lines
+          .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getClientRects().length > 2)
+          .map((e) => `${e.textContent}: ${e.clientWidth} of ${e.scrollWidth} pixels`);
+      }
     }),
   ),
 );
