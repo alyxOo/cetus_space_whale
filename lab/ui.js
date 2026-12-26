@@ -190,7 +190,7 @@ const SCENES = {
       ],
       target: { ...target, name: texts.helped.food(texts.food.herring), distance: 740, isFound: true },
     }),
-    hud.teach('help')
+    hud.say(texts.helps.now('dolphin', false, { food: 'herring' }), 30)
   ),
   full: () => play({ mouth: 'full', song: 34, companions: company.slice(0, 1) }),
   arrival: () => (play({ target: null }), hud.arrive('Kaffaljidhma', 'A world of cracked ice, and something glows in the cracks')),

@@ -7,8 +7,10 @@ import { SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { begin } from '../src/life/groups.js';
 import { feeling, MANNERS } from '../src/life/social.js';
+import { advanceClock } from '../src/core/clock.js';
 import { createPlans } from '../src/play/autopilot/plans.js';
 import { whatItDoes } from '../src/play/menus/animals.js';
+import { watchCompany } from '../src/play/rules/company.js';
 import { askFor, bring, call, game, graze, hands, helpOf, join, logbook, run, start, state, yousOf } from './beside.mjs';
 import { events, hud, menus } from './whole.mjs';
 
@@ -262,6 +264,83 @@ test('when somebody joins you the news says what they do for you, three times fo
   const told = [];
   for (let i = 0; i < 5; i++) told.push(befriend('dolphin').some((text) => line.test(text)));
   assert.deepEqual(told, [true, true, true, false, false]);
+});
+
+/** the news of those who swim with you, without the game around it. tell(event, detail): something has happened, wait(seconds): the clock goes on */
+function newsroom() {
+  localStorage.removeItem('cetus2-helps');
+  const handlers = {};
+  const on = (event, handle) => (handlers[event] = handle);
+  const said = [];
+  const display = { isTelling: false, say: (text) => said.push(text) };
+  const world = { bodies: [{ sleeps: true, awake: false }] };
+  const news = watchCompany(/** @type {any} */ ({ world, life: { on }, company: { on, canHelp: () => true }, hud: display }));
+  const wait = (seconds) => {
+    for (let t = 0; t < seconds; t += 0.5) {
+      advanceClock(0.5);
+      news.step();
+    }
+  };
+  const tell = (event, species, more) => handlers[event]({ species, group: { species, members: [{}, {}], kin: false }, ...more });
+  return { said, display, tell, wait };
+}
+
+test('you are told when others have done something that you can use now: the first times, and then only after a long while', () => {
+  const { said, display, tell, wait } = newsroom();
+  const drive = () => (tell('help', 'dolphin', { food: 'sardines' }), wait(30));
+  for (let i = 0; i < 6; i++) drive();
+  assert.deepEqual(said, Array(2).fill('The dolphins have driven the sardines together. Swim right through'));
+  wait(900);
+  for (let i = 0; i < 3; i++) drive();
+  assert.equal(said.length, 3);
+  // never while something else is on the screen, and not when its moment is over
+  said.length = 0;
+  display.isTelling = true;
+  tell('help', 'orca', { food: 'herring' });
+  wait(2);
+  assert.deepEqual(said, []);
+  display.isTelling = false;
+  wait(1);
+  assert.deepEqual(said, ['The orcas have stunned the herring. Now they cannot flee']);
+  display.isTelling = true;
+  tell('help', 'orca', { food: 'herring' });
+  wait(10);
+  display.isTelling = false;
+  wait(10);
+  assert.equal(said.length, 1, 'it comes too late');
+  // the autopilot makes use of it by itself
+  state.auto = true;
+  drive();
+  tell('help', 'manta', { food: 'krill' });
+  wait(5);
+  state.auto = false;
+  assert.equal(said.length, 1);
+});
+
+test('every kind has words for the moment, for one of them and for more, and they say what you can do', () => {
+  const about = {
+    dolphin: [{ food: 'krill' }],
+    orca: [{ food: 'salmon' }],
+    humpback: [
+      { world: 'Tau Ceti', withYou: true },
+      { world: 'Tau Ceti', withYou: false },
+      { world: null, withYou: true },
+      { world: null, withYou: false },
+    ],
+    spermwhale: [{ food: 'herring' }, { vent: 'geyser' }, { vent: 'whirl' }, { isGas: true }, { isGas: false }],
+    narwhal: [true, false].flatMap((isHole) => [true, false].map((isBelow) => ({ isHole, isBelow }))),
+    whaleshark: [{ food: 'plankton' }],
+    hammerhead: [{}],
+    manta: [{ food: 'plankton' }],
+  };
+  for (const [species, all] of Object.entries(about))
+    for (const more of all)
+      for (const isAlone of [true, false]) {
+        const line = texts.helps.now(species, isAlone, more);
+        assert.match(line, /^The [a-z ]+ (has|have|is|are|sings?|takes?) /, line);
+        assert.ok(line.length <= 80 && !/[;–—]|undefined|null|\.$/.test(line), line);
+      }
+  assert.equal(texts.helps.now('bluewhale', true, {}), null, 'whatever has answered is news of its own');
 });
 
 /* ---------- the autopilot ---------- */

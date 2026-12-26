@@ -9,7 +9,7 @@ const RESTS = 45; // and until it may come again
 const GLAD = 0.9; // a learned one still shines for so long
 const BETWEEN = 0.5; // a short pause before the next one
 const FRESH = 12; // seconds. A lesson that nobody has asked for since then has missed its moment
-const BY_ITSELF = ['feed', 'sing', 'call', 'roll', 'talk', 'ride', 'help']; // the autopilot does these as well, and nobody learns anything from that
+const BY_ITSELF = ['feed', 'sing', 'call', 'roll', 'talk', 'ride']; // the autopilot does these as well, and nobody learns anything from that
 
 /** isBusy(): something else stands where the lessons are shown */
 export function createLessons({ announce, isBusy }) {

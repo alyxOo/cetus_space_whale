@@ -39,10 +39,10 @@ export function createRules({
   const voice = createVoice({ world, flight, feeding, effects, audio, life, hud, company, onAwake: waking.wakeUp });
   const course = createCourse({ flight, progress });
   const arrivals = createArrivals({ flight, phenomena, audio, hud, progress, course });
-  const lessons = createLessons({ world, flight, swarms, hud, voice, company });
+  const lessons = createLessons({ world, flight, swarms, hud, voice });
   const display = createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice, company });
   watchFriendships({ life, hud, audio });
-  watchCompany({ world, life, company, hud });
+  const helpers = watchCompany({ world, life, company, hud });
   const childhood = createChildhood({ flight, life, hud });
   let saveIn = SAVES;
   /** what those who swim with you have to know, see company.js */
@@ -104,6 +104,7 @@ export function createRules({
       voice.step(dt, isSinging);
       arrivals.step();
       lessons.step();
+      helpers.step();
       waking.step(dt);
       childhood.step(dt);
       if ((saveIn -= dt) < 0) {

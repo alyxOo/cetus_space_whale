@@ -36,8 +36,7 @@ test('every lesson is taught at some moment, and learned by doing it', () => {
   const world = { vents: { list: [] } };
   // the first minutes of a voyage: there is food, half a song and a world that hears it
   const swarms = { nearest: () => ({ food: { kind: 'krill' } }) };
-  const company = { isReady: false };
-  const { step } = createMoments({ world, flight, hud, swarms, voice: { hearing: {} }, company });
+  const { step } = createMoments({ world, flight, hud, swarms, voice: { hearing: {} } });
   Object.assign(state, { song: 35, seconds: 0 });
   step();
   assert.ok(!taught.has('roll') && !taught.has('autopilot'), 'everything at once');
@@ -66,10 +65,6 @@ test('every lesson is taught at some moment, and learned by doing it', () => {
   assert.ok(!taught.has('ride'), 'it stands up on the ice, and nobody down in the sea sees it');
   flight.sea = null;
   flight.touch.strength = 0.5;
-  step();
-  // others swim with you, but so far there is nothing that they could do
-  assert.ok(!taught.has('help'));
-  company.isReady = true;
   step();
   // and an animal that listens
   const life = {};

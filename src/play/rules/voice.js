@@ -143,7 +143,7 @@ export function createVoice({ world, flight, feeding, effects, audio, life, hud,
         );
       life.hear({ from: position, species, kind: 'call', strength: 1 });
       echo();
-      if (company.ask()) hud.learned('help');
+      company.ask();
     },
   };
 }

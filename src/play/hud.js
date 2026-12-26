@@ -56,6 +56,10 @@ export function createHud() {
     arrive: arrival.show,
     /** one line of news. They queue up */
     say: news.say,
+    /** something is on the screen to read: the big name of a place or a line of news. Whatever is less important waits for the end of it */
+    get isTelling() {
+      return arrival.isShown || !at('news').classList.contains('away');
+    },
     /** may be called in every frame while the moment lasts, see hud/lessons.js */
     teach: lessons.teach,
     /** remembered for good */
