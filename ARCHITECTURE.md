@@ -84,9 +84,9 @@ All of it comes from studies, see [research/animals.md](research/animals.md).
 
 ## Those who swim with you
 
-Each of the nine species helps you with one thing that it is good at in the sea. `data/helps.js` holds all numbers, `play/company.js` knows who is with you, begins now and then by itself and at once when you call, and ends it. Each file in `play/company/` is one act:
-`use()` says what there is to do right now, `begin()`, `step()` and `end()` carry it out with what `company/tools.js` offers (find a swarm, let something shine, a sign on the display, ribbons of light). What comes of it is one small object, `company.now`: the flight, the mouth, the voice and the ice read it, and without company it is `ALONE`, which changes nothing.
-What others do to a swarm stands in `world/swarms/helped.js` and wears off by itself. Your own grown young only help when you call and then rest longer, so wild friends are worth having. The autopilot asks `isWanted()` whom to call and whom to get to know. `state.heard` holds the places that have answered a blue whale.
+Each of the nine species helps you with one thing that it is good at in the sea. `data/helps.js` holds all numbers, `play/company.js` knows who is with you, begins by itself as soon as it is of use and they have rested, and ends it. A call of yours only brings them to it a little earlier. Each file in `play/company/` is one act:
+`use()` says what there is to do right now, `isTime()` whether it is of use to you, `isPossible()` whether this sky has anything for it, `begin()`, `step()` and `end()` carry it out with what `company/tools.js` offers (find a swarm, let something shine, a sign on the display, ribbons of light). What comes of it is one small object, `company.now`: the flight, the mouth, the voice and the ice read it, and without company it is `ALONE`, which changes nothing.
+What others do to a swarm stands in `world/swarms/helped.js` and wears off by itself. Your own grown young rest longer after it, so wild friends are worth having. The autopilot asks `isWanted()` whom to call and whom to get to know. `state.heard` holds the places that have answered a blue whale.
 
 ## Food
 

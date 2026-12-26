@@ -1,8 +1,9 @@
 // What the animals that swim with you do for you, each kind what it is good at in the sea. Here it is decided who can help right now, that they do it by themselves
-// now and then, and that your call asks for it. How each of them does it stands in company/, the numbers in data/helps.js, what they swim for it in life/groups/tasks.js.
+// as soon as it is of use and they have rested, and that your call brings them to it a little earlier. How each of them does it stands in company/, the numbers in
+// data/helps.js, what they swim for it in life/groups/tasks.js.
 import { max, min } from '../core/math.js';
 import { chance } from '../core/random.js';
-import { ALONE, FAMILY_RESTS, HELPS, STAYS_LONGER } from '../data/helps.js';
+import { ALONE, ASKED, FAMILY_RESTS, HELPS, STAYS_LONGER } from '../data/helps.js';
 import { createCalling } from './company/calling.js';
 import { createClicking } from './company/clicking.js';
 import { createCurrents } from './company/currents.js';
@@ -19,7 +20,10 @@ import { state } from './state.js';
 /** @typedef {import('../life/groups/group.js').Group} Group */
 
 const HUNGRY = 60; // percent of a song. With less food is what counts
+const FULL = 96; // and with more than that nobody has to bring you any
 const isHungry = () => state.song < HUNGRY;
+/** whoever brings you food does it while there is room for it in your song, and not while you sing it */
+const FEEDS = ['dolphin', 'orca', 'whaleshark', 'manta'];
 /** When each kind would be of use, for whoever has to decide whom to call @type {Record<string, (now: { world: any, flight: any }) => boolean>} */
 const WANTED = {
   dolphin: isHungry,
@@ -32,7 +36,9 @@ const WANTED = {
   narwhal: ({ flight: { near } }) => !!near?.ice && near.wake >= 1,
   hammerhead: ({ flight: { room } }) => room > 1200,
 };
-const LOOKS = 0.5; // seconds from one look who is with you, and what there is to do for them, to the next
+const LOOKS = 0.25; // seconds from one look who is with you, and what there is to do for them, to the next
+const BESIDE = 260; // units. Whoever is farther away still has to get to your side, and can do nothing for you
+const IN_VAIN = 0.3; // the share of their rest, when what they went for was gone before they were there
 const FIRST = [3, 7]; // seconds after they have joined you until they may do it for the first time
 
 /**
@@ -40,10 +46,12 @@ const FIRST = [3, 7]; // seconds after they have joined you until they may do it
  * @typedef {object} Helper
  * @property {string} species
  * @property {Group} group
- * @property {boolean} isFamily  your own young that are grown. They help only when you call
+ * @property {boolean} isFamily  your own young that are grown. They rest longer
  * @property {any} use  what there is to do for them right now, or null
  * @property {boolean} isOn  they are at it
  * @property {boolean} isUsed  and you have something of it
+ * @property {boolean} hasCome  something has come of it, whether you use it or not
+ * @property {any} news  what comes of it from this moment on, for whoever tells you about it. Read once
  * @property {number} left  seconds until it is over
  * @property {number} nextIn  seconds until they do it by themselves
  * @property {number} askIn  seconds until your call can ask for it
@@ -58,8 +66,9 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
   const tell = (event, detail) => handlers[event]?.forEach((handle) => handle(detail));
   const tools = createTools({ world, phenomena, flight, swarms, feeding, life, effects, audio, wakes, count });
   /**
-   * Who does what. use(about): what there is to do for them, or null. isTime(about): they may begin by themselves. begin, step and end carry it out, step() returns
-   * false when it is over. always(now): what they do for you also in between, again(): when you call in the middle of it
+   * Who does what. use(about): what there is to do for them, or null. isTime(about): it is of use to you, so they begin by themselves. isAtOnce(about): so much that
+   * they do not rest before it. begin, step and end carry it out, step() returns false when it is over. always(now): what they do for you also in between, again():
+   * when you call in the middle of it, isPossible(): there is something in this sky that they could ever do it for
    */
   const acts = {
     dolphin: createHerding(tools, HELPS.dolphin),
@@ -78,21 +87,19 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
   /** what the rules know: the sleeping world that hears you, whether you sing, and give(percent), which wakes it a little */
   let about = { hearing: null, singing: false, give: (percent) => {} };
 
+  /** they are at your side and have nothing else to do */
+  const isFree = ({ group, isOn }) => isOn || (!group.task && group.centre.distanceTo(flight.animal.position) < BESIDE);
+  const restOf = ({ species, isFamily }) => HELPS[species].rests * (isFamily ? FAMILY_RESTS : 1);
   function begin(helper, isAsked) {
     const { group, species, use } = helper;
-    Object.assign(helper, { isOn: true, isUsed: false, left: HELPS[species].lasts });
+    Object.assign(helper, { isOn: true, isUsed: false, hasCome: false, news: null, left: HELPS[species].lasts });
     tools.follow(group);
     acts[species].begin(helper, use, isAsked);
   }
   function stop(helper) {
-    const { species, group, isFamily, isUsed, longer } = helper;
-    const { every, rests } = HELPS[species];
-    Object.assign(helper, {
-      isOn: false,
-      use: null,
-      nextIn: every ? chance.span(...every) : 0,
-      askIn: rests * (isFamily ? FAMILY_RESTS : 1),
-    });
+    const { species, group, isFamily, isUsed, hasCome, longer } = helper;
+    const rests = restOf(helper) * (isUsed || hasCome ? 1 : IN_VAIN);
+    Object.assign(helper, { isOn: false, use: null, nextIn: rests, askIn: rests * ASKED });
     acts[species].end(helper);
     tools.letGo(group);
     if (!isUsed || isFamily) return;
@@ -114,10 +121,20 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
       const known = helpers.get(species);
       if (known && (known.group === group || !known.isFamily || group.kin)) continue;
       if (known?.isOn) stop(known);
-      const none = { use: null, isOn: false, isUsed: false, left: 0, longer: 0, askIn: 0 };
+      const none = { use: null, isOn: false, isUsed: false, hasCome: false, news: null, left: 0, longer: 0, askIn: 0 };
       helpers.set(species, { species, group, isFamily: !!group.kin, nextIn: chance.span(...FIRST), ...none });
     }
-    for (const helper of helpers.values()) if (!helper.isOn) helper.use = acts[helper.species].use(about);
+    for (const helper of helpers.values()) if (!helper.isOn) helper.use = useOf(helper);
+  }
+  const useOf = (helper) => (isFree(helper) ? acts[helper.species].use(about) : null);
+  /** a call of yours would bring them to it */
+  const isReady = (helper) => !!helper.use && helper.askIn <= 0 && isFree(helper);
+  /** is it time for them to begin by themselves? */
+  function isTime({ species, nextIn }) {
+    const { isTime: isOfUse, isAtOnce } = acts[species];
+    if (isAtOnce?.(about)) return true;
+    if (nextIn > 0 || (FEEDS.includes(species) && (about.singing || state.song > FULL))) return false;
+    return isOfUse?.(about) ?? true;
   }
   function run(helper, dt) {
     const { species, group } = helper;
@@ -126,28 +143,38 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
     if (helper.isOn) {
       helper.left -= dt;
       const goesOn = group.mood === 'follow' && act.step(dt, helper, now, about) && helper.left > 0;
+      if (helper.news) {
+        tell('help', { species, group, ...helper.news });
+        Object.assign(helper, { news: null, hasCome: true });
+      }
       if (!goesOn) stop(helper);
       return;
     }
     helper.nextIn -= dt;
     helper.askIn = max(0, helper.askIn - dt);
-    if (helper.use && !helper.isFamily && helper.nextIn <= 0 && (act.isTime?.(about) ?? true)) begin(helper, false);
+    if (helper.use && isTime(helper)) begin(helper, false);
   }
 
   return {
     now,
-    /** on(event, handler): answer(place), when somewhere far out something has answered a blue whale */
+    /**
+     * on(event, handler): answer(place), when somewhere far out something has answered a blue whale. help({ species, group, ...more }), when others have done
+     * something that you can use from this moment on. more: what the act says about it
+     */
     on: (event, handler) => void (handlers[event] ??= []).push(handler),
     /** What those of a kind who swim with you are up to: 'on' while they help, 'ready' when a call of yours would bring them to it, 'rests' for a while after it or when
      * there is nothing to do. Null if nobody of them is with you @param {string} species */
     stateOf(species) {
       const helper = helpers.get(species);
       if (!helper) return null;
-      return helper.isOn ? 'on' : helper.use && helper.askIn <= 0 ? 'ready' : 'rests';
+      if (helper.isOn) return 'on';
+      return isReady(helper) ? 'ready' : 'rests';
     },
-    /** somebody would help if you called now */
+    /** Is there anything in this sky that this kind could ever do for you? Narwhals find no holes where there is no ice @param {string} species */
+    canHelp: (species) => acts[species].isPossible?.() ?? true,
+    /** Somebody who is of use right now would help earlier if you called */
     get isReady() {
-      return [...helpers.values()].some(({ isOn, use, askIn }) => !isOn && use && askIn <= 0);
+      return [...helpers.values()].some((helper) => !helper.isOn && isReady(helper) && WANTED[helper.species]({ world, flight }));
     },
     /** how much faster a world would wake, with as much less of your song, because others would sing along */
     get chorus() {
@@ -168,9 +195,9 @@ export function createCompany({ world, phenomena, flight, swarms, feeding, life,
         if (isOn) {
           if (!acts[species].again) continue;
           acts[species].again(helper);
-          helper.askIn = HELPS[species].rests;
+          helper.askIn = restOf(helper);
         } else {
-          helper.use = acts[species].use(about);
+          helper.use = useOf(helper);
           if (!helper.use) continue;
           begin(helper, true);
         }

@@ -20,6 +20,9 @@ const HELPS = {
     words: 'singing along',
     one: 'sings along, so worlds wake sooner with less of your song',
     many: 'sing along, so worlds wake sooner with less of your song',
+    /** where no world sleeps any more */
+    oneAwake: 'sings along, so the ground lights up and geysers answer',
+    manyAwake: 'sing along, so the ground lights up and geysers answer',
   },
   bluewhale: {
     words: 'calling far out',
@@ -85,8 +88,11 @@ export const animals = {
   helps: {
     /** beside the name on the display */
     words: (species) => HELPS[species].words,
-    /** the news when they have joined you */
-    line: (species, isAlone) => `${isAlone ? 'It' : 'They'} ${HELPS[species][isAlone ? 'one' : 'many']}`,
+    /** the news when they have joined you. isAwake: nothing sleeps in this sky any more */
+    line(species, isAlone, isAwake = false) {
+      const { one, many, oneAwake = one, manyAwake = many } = /** @type {any} */ (HELPS[species]);
+      return isAlone ? `It ${isAwake ? oneAwake : one}` : `They ${isAwake ? manyAwake : many}`;
+    },
   },
   /** the signs to what they have found for you, beside the distance */
   helped: {

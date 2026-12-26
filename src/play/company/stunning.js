@@ -33,8 +33,10 @@ export function createStunning(
     step(dt, helper, now) {
       const { swarm, born, group } = helper;
       if (swarm.born !== born || !swarm.left || !group.task) return false;
-      helper.isThere ||= group.centre.distanceTo(swarm.center) < swarm.radius;
-      if (!helper.isThere) return true;
+      if (!helper.isThere) {
+        if (group.centre.distanceTo(swarm.center) > swarm.radius) return true;
+        Object.assign(helper, { isThere: true, news: { food: swarm.food.kind } });
+      }
       if ((helper.strikeIn -= dt) <= 0) {
         helper.strikeIn = EVERY;
         strike(helper);

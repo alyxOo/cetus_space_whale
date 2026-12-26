@@ -3,11 +3,13 @@
 import { round, v3 } from '../../core/math.js';
 import { now } from '../../core/clock.js';
 import { texts } from '../../data/texts.js';
+import { state } from '../state.js';
 
 const EACH = 5; // seconds for which the display points to one of the things that were found
 const PULSES = 1.5; // seconds from one shine of them to the next
 const CLICKS = { count: 3, every: 1.1 };
 const RICH = 0.6; // so much of a swarm has to be there, or it is not worth the way
+const FULL = 96; // percent of a song. With more than that nobody looks for food
 const DEEP = 45; // units of water below a humpback, with less nobody has to be told
 const SOON = 60; // seconds: a geyser that erupts later is not worth a word
 
@@ -16,6 +18,7 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
   const way = v3();
   /** the swarm with the most in it, a little rather one that is close */
   function richest() {
+    if (state.song > FULL) return null;
     const { position } = flight.animal;
     let best = null;
     let most = 0;
@@ -27,6 +30,7 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
     }
     return (
       best && {
+        news: { food: best.food.kind },
         name: () => texts.helped.food(texts.food[best.food.kind]),
         position: best.center,
         radius: best.radius,
@@ -41,7 +45,12 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
     const [first] = [...(world.vents?.list ?? [])].filter((one) => waits(one) > 0 && waits(one) < SOON).sort((a, b) => waits(a) - waits(b));
     if (!first) return null;
     const { kind, place, wide } = first;
-    return { name: () => texts.helped.vent(kind, waits(first) > 0 ? round(waits(first)) : 0), position: place, radius: wide * 3 };
+    return {
+      news: { vent: kind },
+      name: () => texts.helped.vent(kind, waits(first) > 0 ? round(waits(first)) : 0),
+      position: place,
+      radius: wide * 3,
+    };
   }
   /** straight below you, if there is water or cloud enough */
   function deep() {
@@ -53,7 +62,7 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
     const floor = isGas ? -0.6 * near.deep : near.floor(position);
     const below = sea ? animal.position.distanceTo(near.position) - near.radius - floor : -floor;
     if (below < farFor(DEEP)) return null;
-    return { name: () => texts.helped.deep(isGas), position: position.addScaledVector(way, floor), radius: farFor(16) };
+    return { news: { isGas }, name: () => texts.helped.deep(isGas), position: position.addScaledVector(way, floor), radius: farFor(16) };
   }
   const find = () => [richest(), vent(), deep()].filter(Boolean);
 
@@ -64,7 +73,8 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
     },
     begin(helper) {
       const { group } = helper;
-      Object.assign(helper, { found: find(), pulseIn: 1.4, isUsed: true });
+      const found = find();
+      Object.assign(helper, { found, pulseIn: 1.4, isUsed: true, news: found[0]?.news ?? null });
       for (let i = 0; i < CLICKS.count; i++)
         soon(i * CLICKS.every, () => {
           if (group.mood !== 'follow') return;

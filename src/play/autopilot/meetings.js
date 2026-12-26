@@ -8,8 +8,8 @@ const FIRST_CALL = 1.5; // seconds after it has joined somebody
 const CALLS = { stranger: [5, 8], friend: [20, 40] }; // seconds between two calls to an animal at its side
 const PATIENCE = { seconds: 75, calls: 7, far: 2600 }; // when it gives up: after so long without trust, after so many calls, or this far apart
 const JOY = [9, 15]; // seconds side by side with a new friend
-/** Calls that have a reason. asks: seconds until it calls those at its side once they could help, invites: seconds between two calls to somebody close by whose help it
- * needs, most: so many of them to one group, looks: seconds until it looks again whether there is somebody */
+/** Calls that have a reason. asks: seconds until it calls those at its side once they could help earlier, invites: seconds between two calls to somebody close by whose
+ * help it needs, most: so many of them to one group, looks: seconds until it looks again whether there is somebody */
 const REASONS = { asks: [1.5, 6], invites: [8, 13], most: 3, looks: 2 };
 
 export function createMeetings({ flight, ways, plans, errand, tricks, taps, company }) {
@@ -18,7 +18,7 @@ export function createMeetings({ flight, ways, plans, errand, tricks, taps, comp
   let askIn = null; // seconds until it asks those at its side for help, null as long as there is nothing to ask for
   let inviteIn = 0;
 
-  /** somebody at its side could help right now, or somebody close by would come along and is of use. Now and then that is worth a call */
+  /** Those at its side help by themselves, but a call brings them to it earlier. And somebody close by would come along and is of use. Now and then that is worth one */
   function callForHelp() {
     if (!company.isReady) askIn = null;
     else askIn ??= chance.span(...REASONS.asks);

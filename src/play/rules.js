@@ -42,7 +42,7 @@ export function createRules({
   const lessons = createLessons({ world, flight, swarms, hud, voice, company });
   const display = createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice, company });
   watchFriendships({ life, hud, audio });
-  watchCompany({ life, company, hud });
+  watchCompany({ world, life, company, hud });
   const childhood = createChildhood({ flight, life, hud });
   let saveIn = SAVES;
   /** what those who swim with you have to know, see company.js */
