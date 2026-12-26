@@ -75,7 +75,7 @@ const discFragment = (front) => `
     col+=uTones[2]*ring*2.2;
     gl_FragColor=vec4(col,bar);
   }`;
-/** The slices once more, for whatever is drawn after them: how far away they are, so that nothing behind a slice shines through it. See SOLID() in glsl.js */
+/** The slices once more, for whatever is drawn after them: how far away they are, so that nothing behind a slice shines through it. See SOLID() in material.js */
 const SHUTS = {
   vs: discVertex,
   fs: `
@@ -84,7 +84,7 @@ const SHUTS = {
     void main(){
       float y=normalize(vP).y,k,gap=gapAt(y,k);
       if(y<${num(SLICES.from)}&&k<gap)discard;
-      gl_FragColor=vec4(0.,0.,0.,length(vW-cameraPosition)*.001);
+      gl_FragColor=vec4(0.,0.,0.,min(length(vW-cameraPosition)*.001,488.));
     }`,
   blending: THREE.CustomBlending,
   blendEquation: THREE.AddEquation,
