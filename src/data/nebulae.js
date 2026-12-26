@@ -19,7 +19,8 @@ import { GROWTH } from './scale.js';
  * @property {number[]} [waist] an hourglass around the axis instead of a ball: the radius of its waist, squared, and how fast it opens. The wall
  *   is at 1 then
  * @property {number} [wobble] how far the coarse noise dents everything
- * @property {boolean} [thin] the first shell is so thin that each step has to look where it crosses it
+ * @property {number} [thin] the first shell is so thin that a step has to look where it crosses it. 1: the less, the more it runs along it, for soft gas,
+ *   in which one would see a circle otherwise. 1000: always, for threads and skins
  * @property {number[][]} shells two of them: how far from the heart, how thick, how bright. One at 0 is no shell but a ball
  * @property {Weave} weave the pattern of the gas
  * @property {Hollows} [hollows] two empty places beside each other, as the eyes of a skull
@@ -121,7 +122,7 @@ export const NEBULAE = {
       seed: [0.3, 0.9, 0.2],
       grain: [0.7, 2, 7],
       wobble: 1.1,
-      thin: true,
+      thin: 1,
       shells: [
         [0.45, 0.09, 2.2],
         [0, 0.3, 0.5],
@@ -175,7 +176,7 @@ export const NEBULAE = {
       rays: 1.7,
       grain: [0.6, 2, 6],
       wobble: 0.16,
-      thin: true,
+      thin: 1,
       shells: [
         [0.5, 0.05, 2.6],
         [0.78, 0.06, 0.9],
@@ -201,7 +202,7 @@ export const NEBULAE = {
       rays: 2,
       grain: [0.6, 1.1, 4],
       wobble: 0.5,
-      thin: true,
+      thin: 1000,
       shells: [
         [0.7, 0.035, 2.6],
         [0, 0.6, 0.02],
@@ -230,7 +231,7 @@ export const NEBULAE = {
       rays: 2,
       grain: [0.7, 1.4, 5],
       wobble: 0.45,
-      thin: true,
+      thin: 1000,
       shells: [
         [1, 0.09, 3.6],
         [0.3, 0.45, 0.45],
@@ -261,7 +262,7 @@ export const NEBULAE = {
       rays: 2,
       grain: [0.35, 0.9, 5],
       wobble: 0.14,
-      thin: true,
+      thin: 1000,
       shells: [
         [0.7, 0.012, 6],
         [0.86, 0.05, 0.25],

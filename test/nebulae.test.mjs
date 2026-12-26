@@ -10,7 +10,7 @@ import { NEBULAE } from '../src/data/nebulae.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
 import { check } from '../src/play/savefile/check.js';
 
-const { dustAt, GAS_AT, gasAt, gasUniforms, showClouds } = await import('../src/render/gas.js');
+const { dustAt, GAS, GAS_AT, gasAt, gasUniforms, showClouds } = await import('../src/render/gas.js');
 const { LAMPS, lampVertex, lightBefore, OWN } = await import('../src/render/lamps.js');
 const { createMaterial, GLOW, LAMP } = await import('../src/render/material.js');
 const { noiseAt } = await import('../src/render/noise.js');
@@ -62,6 +62,33 @@ test('the processor finds the same gas as the shader, in every kind of nebula', 
     });
   }
   for (const kind of KINDS) assert.ok(seen.has(kind), kind);
+});
+
+test('no circle shows where the rays run along a soft shell, and a thin one is met right where it is', () => {
+  const shader = readShader(`vec4 gForm,gShells;${/float gasLook[^]*?\n {2}\}/.exec(GAS)[0]}`);
+  const look = (s0, s1, through = 1) => shader.gasLook(s0, s1, through);
+  const found = Object.entries(NEBULAE).map(([gas, { look: one }]) => {
+    const [[middle]] = one.shells;
+    Object.assign(shader, { gForm: [0, 1, 0, one.thin ?? 0], gShells: [middle, 1, 0, 1] });
+    // a step that touches the shell with its middle, and the same step in the pixels beside that one, where it begins and ends a little later or earlier. If each
+    // of them looked at the end that is closer to the shell, they would see two different places
+    const places = Array.from({ length: 41 }, (_, i) => {
+      const [s0, s1] = [i - 60, i + 20].map((x) => Math.hypot(middle + 0.001, x / 1000));
+      return look(s0, s1, ((s1 - s0) / 0.08) ** 2);
+    });
+    const aside = Math.max(...places.map((place) => Math.abs(place - 0.5)));
+    // and one that goes straight through it
+    return [gas, aside < 0.01, +look(middle - 0.02, middle + 0.06).toFixed(6)];
+  });
+  assert.deepEqual(found, [
+    ['pillars', true, 0.5],
+    ['silk', true, 0.25],
+    ['dark', true, 0.5],
+    ['rings', true, 0.25],
+    ['web', false, 0.25],
+    ['hourglass', false, 0.25],
+    ['bubble', false, 0.25],
+  ]);
 });
 
 test('a nebula ends where it should, and the closest one comes first', () => {

@@ -13,6 +13,7 @@ const RAYS = 0.25; // radii from the heart. Closer to it the columns do not get 
 const DENTS = 0.6; // how much the middling noise dents the outline of the dust
 const STEEP = [2.2, 5.4].map((x) => x.toFixed(1)); // so much the coarse and the fine noise change on their way through one tile
 const FULLEST = 1.5; // so much gas a lump has at most
+const REST = 0.02; // a ray stops when less than that comes through. How much is left then depends on its steps, so nothing of it may be seen
 /**
  * Two hollows, counted in how wide they are. beside: so far from the heart are their middles. size: squared, right there. opens: so much more of that with every
  * step toward the back, so that one still sees through who does not stand right before them. less: so much gas is missing in there, and that is more than there
@@ -39,7 +40,7 @@ const COLUMNS = {
   gAxis: ({ axis, comb = 0 }) => [...axis, comb],
   gSeed: ({ seed, rays = 0 }) => [...seed, rays],
   gGrain: ({ grain, wobble = 0 }) => [...grain, wobble],
-  gForm: ({ waist, thin }) => [...(waist ? [1, ...waist] : [0, 1, 0]), thin ? 1 : 0],
+  gForm: ({ waist, thin = 0 }) => [...(waist ? [1, ...waist] : [0, 1, 0]), thin],
   gShells: ({ shells: [a, b] }) => [a[0], 1 / a[1], b[0], 1 / b[1]],
   gBright: ({ shells: [a, b], weave, dust }) => [a[2], b[2], weave.opaque, dust.opaque],
   gLumps: ({ weave }) => weave.lumps,
@@ -185,6 +186,12 @@ export const GAS = `
   uniform int uGasCount;
   uniform vec4 uGasAt[${MOST}],uGasLong[${MOST}];
   ${GAS_AT}
+  // where a step looks that goes from s0 to s1: at 0.5, in its middle, or where it crosses the first shell. through: 1 if it goes straight through that,
+  // and 0 if it runs along it. There that place would jump from one end of the step to the other between two pixels, and one would see a line
+  float gasLook(float s0,float s1,float through){
+    float ds=s1-s0;
+    return mix(.5,clamp((gShells.x-s0)/(abs(ds)<1e-4?1e-4:ds),0.,1.),min(gForm.w*through,1.));
+  }
   // how much dust there is on a way on which gasDust() goes from u0 to u1, and how much light of its edge, which is brightest where the ray runs
   // along it
   vec2 gasEdge(float u0,float u1,float span){
@@ -220,15 +227,14 @@ export const GAS = `
           fresh=true;
           continue;
         }
-        // it looks in the middle of the step, or where that crosses the first shell
-        float ds=s1-s0,f=mix(.5,clamp((gShells.x-s0)/(abs(ds)<1e-4?1e-4:ds),0.,1.),gForm.w),t=mix(e0,e1,f),seen=t>hole?left:1.;
+        float ds=s1-s0,through=ds*ds/(span*span),f=gasLook(s0,s1,through),t=mix(e0,e1,f),seen=t>hole?left:1.;
         if(seen<.004)break;
         vec3 x=y+d*t;
         vec4 n=gasNoise(x);
         float r=length(o+d*t),dent=gGrain.w*n.x,s=mix(s0,s1,f)+dent,close=clamp((t-12.)*before,0.,1.),edge=gasEnd(r)*close*close*(3.-2.*close);
         // right where it crosses the shell the place is exact. Beside that, and where the ray runs along the shell, it may lie anywhere
         // within the step
-        float along=sqrt(max(span*span-ds*ds,0.))/max(length(x),${RAYS}),graze=1./(1.+abs(ds)*gShells.y);
+        float along=span*sqrt(max(1.-through,0.))/max(length(x),${RAYS}),graze=1./(1.+abs(ds)*gShells.y);
         vec2 blur=along*(f>0.&&f<1.?graze*graze:1.)*vec2(${STEEP.join()})*gGrain.xy;
         float g=gasWeave(x,n,blur)*dot(gasShells(s0+dent,s1+dent),gBright.xy)*edge,du=0.;
         vec2 dust=vec2(0.);
@@ -251,8 +257,9 @@ export const GAS = `
         C+=T*seen*span*e;
         T*=1.-seen*(1.-pass);
         aura+=dust.y*span*seen;
-        if(T<.02)break;
+        if(T<${REST})break;
       }
+      T=max(T-${REST},0.)*${(1 / (1 - REST)).toFixed(4)};
       // an edge that is lit from behind shines wherever anything comes through
       C+=T*gRim.rgb*aura*gRim.w*gWeave.w*(.35+3.*ahead);
     }
