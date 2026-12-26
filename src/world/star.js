@@ -4,10 +4,10 @@ import { damp, exp, linear, max, PI, sin, UP, v3 } from '../core/math.js';
 import { add, createMaterial, GLOW } from '../render/material.js';
 import { shared } from '../render/stage.js';
 import { createRecord } from './bodies/record.js';
-import { standOf } from './bodies/spin.js';
+import { standOf, turningOf } from './bodies/spin.js';
 import { createWaking } from './bodies/waking.js';
 
-const TURNING = 2.2; // units a second at the equator
+const TURNING = 2.2; // units a second at the equator, for all stars but our own, for which it is known how long it takes
 const STAND = { tilt: 7, lean: 0 }; // degrees, for all stars but our own, whose axis is known
 const BREATH = 0.012; // how much a pulsing star swells
 const SWELLS = 0.7; // how quickly its flares rise in calm motion, as a rate per second. Otherwise they are there at once
@@ -103,6 +103,7 @@ export function createStar(spec, { parent, awake }) {
   );
   corona.position.copy(position);
   const stand = standOf({ ...STAND, ...spec });
+  const speed = spec.turnsIn ? turningOf(spec) : TURNING / radius;
   const turned = new THREE.Quaternion();
   let angle = 0;
   return Object.assign(record, {
@@ -115,7 +116,7 @@ export function createStar(spec, { parent, awake }) {
     stream() {},
     async finish() {},
     update(dt, eye, time) {
-      angle += (TURNING / radius) * dt;
+      angle += speed * dt;
       holder.quaternion.copy(stand).multiply(turned.setFromAxisAngle(UP, angle));
       holder.updateMatrixWorld();
       waking.update(holder.quaternion);

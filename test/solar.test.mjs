@@ -4,6 +4,7 @@ import test from 'node:test';
 import { createSolar } from '../src/data/voyages/solar.js';
 import { axisOf, placeOfMoon, planetOf } from '../src/data/voyages/solar/moons.js';
 import { placeOfPlanet, PLANETS, wayOfPlanet } from '../src/data/voyages/solar/planets.js';
+import { turningOf } from '../src/world/bodies/spin.js';
 
 const day = (text) => new Date(text + 'Z');
 const degrees = (a, b) => (Math.acos(Math.max(-1, Math.min(1, a.dot(b) / a.length() / b.length()))) * 180) / Math.PI;
@@ -84,4 +85,36 @@ test('in the game they keep their directions and their order, and the outer ones
     [...far].sort((a, b) => a - b),
   );
   assert.ok(far[7] - far[6] > 2 * (far[3] - far[2]), 'Uranus and Neptune are farther apart than Earth and Mars');
+});
+
+test('worlds turn in their true order, Jupiter first and Venus last, as long as their facts say, and never so fast that the ground runs away', () => {
+  const { bodies } = createSolar(day('2026-12-24T12:00'));
+  const find = (id) => bodies.find((body) => body.id === id);
+  const speed = (id) => turningOf(find(id));
+  const planets = ['jupiter', 'saturn', 'neptune', 'uranus', 'earth', 'mars', 'pluto', 'mercury', 'venus'];
+  assert.deepEqual(
+    [...planets].sort((a, b) => speed(b) - speed(a)),
+    planets,
+  );
+  assert.deepEqual([...PLANETS].sort(), [...planets].sort());
+  // a day on each of them compared with one on Earth, and what the logbook tells about it
+  const hours = (id) => (23.9345 * speed('earth')) / speed(id);
+  for (const [id, real] of Object.entries({
+    jupiter: 9.925,
+    saturn: 10.656,
+    uranus: 17.24,
+    neptune: 16.11,
+    mars: 24.62,
+    moon: 655.7,
+    io: 42.46,
+  }))
+    assert.ok(Math.abs(hours(id) / real - 1) < 0.002, `${id}: ${hours(id)} hours`);
+  assert.ok(find('jupiter').facts.some((fact) => fact.includes('once in less than ten hours')) && hours('jupiter') < 10);
+  assert.ok(find('mars').facts.some((fact) => fact.includes('24.7 hours')) && Math.abs(hours('mars') - 24.7) < 0.1);
+  assert.ok(find('venus').isBackwards && !find('jupiter').isBackwards);
+  // units a second at the equator. The wind in the clouds of a giant is 5.5 units a second fast, and a humpback swims at 42 without any haste
+  for (const { id, kind, radius } of bodies) {
+    const pace = speed(id) * radius;
+    assert.ok(pace > 0 && pace < (kind === 'giant' ? 5.5 : 1), `the ground of ${id} goes by at ${pace.toFixed(1)}`);
+  }
 });

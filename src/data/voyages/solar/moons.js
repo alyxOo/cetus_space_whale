@@ -34,6 +34,11 @@ const POLES = {
 };
 /** seen from above their north pole they turn clockwise. Triton always shows Neptune the same side, so it turns the way it circles */
 const BACKWARDS = ['venus', 'uranus', 'triton'];
+/** in how many of our days they turn once: https://ssd.jpl.nasa.gov/planets/phys_par.html, and the Sun as that working group has it. The moons: turnsIn() */
+const TURNS = {
+  ...{ jupiter: 0.41354, saturn: 0.44401, neptune: 0.67125, uranus: 0.71833, earth: 0.99726968, mars: 1.02595676 },
+  ...{ pluto: 6.3872, sun: 25.38, mercury: 58.6462, venus: 243.018 },
+};
 
 /**
  * around: the planet. far: how far away it stands, in radii of the planet. That is much closer than in truth, but the order is right
@@ -53,8 +58,14 @@ const MOONS = {
 };
 /** the planet that a moon circles */
 export const planetOf = (moon) => (moon === 'moon' ? 'earth' : MOONS[moon].around);
-/** how a world stands: { axis: the direction of its north pole, isBackwards } */
-export const axisOf = (id) => ({ axis: direction(...(POLES[id] ?? POLES[planetOf(id)])), isBackwards: BACKWARDS.includes(id) });
+/** a moon always shows its planet the same side, so it turns once while it circles it once */
+const turnsIn = (id) => TURNS[id] ?? 360 / (id === 'moon' ? OURS.mean[1] : MOONS[id].day);
+/** how a world stands and turns: { axis: the direction of its north pole, isBackwards, turnsIn: how many of our days that takes } */
+export const axisOf = (id) => ({
+  axis: direction(...(POLES[id] ?? POLES[planetOf(id)])),
+  isBackwards: BACKWARDS.includes(id),
+  turnsIn: turnsIn(id),
+});
 
 /** Our own moon, for which it matters most. Its orbit is tipped against that of Earth and turns once in 18.6 years, and it is no circle */
 const OURS = {

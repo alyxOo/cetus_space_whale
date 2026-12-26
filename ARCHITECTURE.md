@@ -40,7 +40,7 @@ Shaders read it as `uSize`, and `flight.brisk` is how fast you are close to thin
 The data files hold a small map of the sky. Three numbers in `data/scale.js` blow it up: `SPREAD` for all distances, `GROWTH` for the size of the worlds, `LANDMARK` for what stands between them. `data/map.js` does the work. A landmark counts in map units in a space of its own.
 Neighbouring worlds are 25,000 to 110,000 units apart, in the solar system much more. Swimming speed is 40 to 110 units a second near things and grows with the free space around you, so a journey takes about half a minute, beyond Mars one to three minutes, and the planet grows all the way. `world.room(p)` is that free space.
 
-The solar system stands as it really does on the day you play (`data/voyages/solar.js`): planets and moons in their true directions, axes with their true lean. Only distances from the Sun are drawn as their square roots, or most of the voyage would be empty.
+The solar system stands as it really does on the day you play (`data/voyages/solar.js`): planets and moons in their true directions, axes with their true lean. They turn as they really do, but three times as fast (`world/bodies/spin.js`). Only distances from the Sun are drawn as their square roots, or most of the voyage would be empty.
 
 Animals look forward along +z of their own space, up is +y, their LEFT side is +x (right is -x).
 

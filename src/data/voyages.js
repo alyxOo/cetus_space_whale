@@ -28,6 +28,7 @@ export const VOYAGES = { cetus: CETUS, solar: createSolar(new Date()) };
  * @property {number} [lean] and to the side, 8 if nothing else is said
  * @property {Vector3} [axis] the direction of its north pole, if that is known. Then it needs neither tilt nor lean
  * @property {boolean} [isBackwards] seen from above that pole it turns clockwise
+ * @property {number} [turnsIn] so many of our days it takes to turn once, if that is known. The others turn the slower the larger they are
  *
  * what it is made of
  * @property {string} [surface] a recipe from world/surfaces.js
