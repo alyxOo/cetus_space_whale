@@ -35,7 +35,7 @@ vec3 songOn(vec3 w,vec3 q,vec3 alb,vec3 air,float wet,float night){
     if(uSongOf[i].x<=0.)continue;
     float far=distance(w,uSongAt[i].xyz),behind=(uSongAt[i].w-far)/uSongOf[i].y,much=carried(uSongOf[i],far);
     crest+=much*exp(-behind*behind*(behind<0.?26.:7.));
-    trail+=much*step(0.,behind)*exp(-behind*.42);
+    trail+=much*step(0.,behind)*exp(-max(behind,0.)*.42); // far away the plain power would have no end, and the ground there would be white
   }
   if(crest+trail<.004)return vec3(0.);
   // behind the crest light runs on through the ground as through veins, and water glitters
