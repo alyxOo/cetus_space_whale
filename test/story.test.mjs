@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { texts } from '../src/data/texts.js';
 import { GROUNDS } from '../src/data/voyages/endless/grounds.js';
 import { createEndless, VOYAGES } from '../src/data/voyages.js';
-import { events, game, menus, placeOf, putOver, run, sound } from './whole.mjs';
+import { events, game, hands, menus, placeOf, putOver, run, sound } from './whole.mjs';
 
 const { state } = game;
 const { story } = texts;
@@ -144,3 +144,22 @@ test('the numbers in the story are right', () => {
 });
 
 test('nobody sings on when the story is over', () => assert.equal(sound.isSinging, false));
+
+test('nobody has to wait for the words at the end, and they never cover another page', async () => {
+  await game.start({ voyage: 'cetus', fresh: true });
+  run(1);
+  game.finale();
+  menus.hide();
+  run(1);
+  assert.equal(menus.open, null, 'the whale comes first');
+  hands.taps.push('pause');
+  run(0.1);
+  assert.deepEqual([state.mode, menus.open], ['finale', 'finale'], 'one press, and there they are');
+  menus.show('voyages');
+  run(10);
+  assert.equal(menus.open, 'voyages');
+  menus.show('finale');
+  menus.handlers.resume();
+  assert.deepEqual([state.mode, menus.open], ['play', null]);
+  game.leave();
+});

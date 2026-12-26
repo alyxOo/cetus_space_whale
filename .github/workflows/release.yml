@@ -163,6 +163,14 @@ jobs:
           merge-multiple: true
       - name: the tag fits the version
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-      - run: gh release create "$GITHUB_REF_NAME" files/* --draft --title "Cetus ${GITHUB_REF_NAME#v}" --generate-notes
+      - name: which file is for whom, see docs/release-page.md
+        run: |
+          android=android trial=
+          if [ ! -f files/*-android.apk ]; then
+            android=android-trial
+            trial='The Android app is a trial version: remove the old one before you install a newer one, and take a save file along.'
+          fi
+          sed -e "s/VERSION/${GITHUB_REF_NAME#v}/" -e "s/ANDROID/$android/" -e "s/TRIAL/$trial/" docs/release-page.md > page.md
+      - run: gh release create "$GITHUB_REF_NAME" files/* --draft --title "Cetus, Space whale ${GITHUB_REF_NAME#v}" --notes-file page.md --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

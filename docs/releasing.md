@@ -27,7 +27,7 @@ Both carry the whole game inside, never go online and keep the progress on the d
 
    The same happens again, and at the end there is a draft under **Releases** with all files. Nobody else sees it.
 
-5. Open the draft, write what is new, press **Publish release**.
+5. Open the draft, write what is new, press **Publish release**. Which file is for whom stands there already, it comes from [release-page.md](release-page.md).
 
 ## Keys
 

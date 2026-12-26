@@ -215,6 +215,7 @@ function begin(auto, seconds = 2.8) {
 }
 
 function pause(on) {
+  if (state.mode === 'finale') return showEnding(); // nobody has to wait for the words
   if (lost || (state.mode !== 'play' && state.mode !== 'paused')) return;
   state.mode = on ? 'paused' : 'play';
   stirring = 0;
@@ -256,7 +257,11 @@ function finale() {
   g.view.startFinale();
   audio.mood('finale');
   tale.farewell();
-  later(8.4, () => state.mode === 'finale' && menus.show('finale'));
+  later(8.4, showEnding);
+}
+/** the words at the end of a voyage. Whoever is on another page already has read them */
+function showEnding() {
+  if (state.mode === 'finale' && !menus.open && !lost) menus.show('finale');
 }
 function goOn() {
   state.mode = 'play';
@@ -291,8 +296,8 @@ function taps() {
     if (tap === 'mute') change('sound', !prefs.sound);
     else if (tap === 'fullscreen') toggleFullscreen();
     else if (tap === 'pause') {
-      if (state.mode === 'play') pause(true);
-      else if (state.mode === 'paused' && menus.open === 'pause') pause(false);
+      if (state.mode === 'paused' && menus.open === 'pause') pause(false);
+      else if (['play', 'finale'].includes(state.mode)) pause(true);
     } else if (state.mode !== 'play') continue;
     else if (tap === 'auto') helm.toggle();
     else if (tap === 'steer') helm.take();
