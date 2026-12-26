@@ -1,5 +1,5 @@
-// Hammerheads find their way through the open sea along the field of the planet. Out in open space they swim ahead of you and know where the currents run: you get
-// clearly faster, and your call asks for a push.
+// Hammerheads find their way through the open sea along the field of the planet. Out in open space they swim ahead of you and know where the currents run: a push
+// at first, and then you are clearly faster. Your call asks for another push.
 import { damp, max, v3 } from '../../core/math.js';
 
 const OPEN = { from: 1200, to: 800 }; // units of free space around you: from here on it is a journey, and with less than this it is over
@@ -23,13 +23,14 @@ export function createCurrents({ flight, life, effects, audio, tints }, { stream
   }
   return {
     use: () => (isOut(OPEN.to) ? flight.near : null),
-    /** by itself on a real journey only */
-    isTime: () => isOut(OPEN.from),
+    /** by themselves on every real journey */
+    isAtOnce: () => isOut(OPEN.from),
+    isTime: () => false,
     begin(helper, use, isAsked) {
-      Object.assign(helper, { strength: 0, ringIn: 0, turn: 0 });
+      Object.assign(helper, { strength: 0, ringIn: 0, turn: 0, news: {} });
       life.lead(helper.group, true);
       life.say(helper.group, 'call', { strength: 0.5 });
-      if (isAsked) pushOn(helper);
+      if (isAsked || helper.nextIn <= 0) pushOn(helper); // what begins again after a moment is still the same journey
     },
     /** you call in the middle of it */
     again: pushOn,

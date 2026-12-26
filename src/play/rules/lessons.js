@@ -8,8 +8,8 @@ const HEARS = 420; // units. A geyser this close hears your song
 const ROLLS = 0.5; // how much it rolls about on the ground, see flight.touch
 const STAR = { rings: 0.7, loop: 0.9 }; // radii: so high above a star it is worth learning that it rings, and so far from a loop of fire what that does
 
-/** voice: see voice.js, company: see play/company.js */
-export function createLessons({ world, flight, swarms, hud, voice, company }) {
+/** voice: see voice.js */
+export function createLessons({ world, flight, swarms, hud, voice }) {
   /** food that is close, and how you eat it */
   function findFood() {
     const { position, spec } = flight.animal;
@@ -53,7 +53,6 @@ export function createLessons({ world, flight, swarms, hud, voice, company }) {
     hoop: () => hasLoop(star()),
     ring: () => isOver(star()),
     rub: () => flight.touch.strength > 0.3,
-    help: () => company.isReady,
     call: () => state.seconds > 45,
     roll: () => state.seconds > 70,
     autopilot: () => state.seconds > 110,

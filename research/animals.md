@@ -254,6 +254,16 @@ The game shows the reef manta. What only the giant manta does is marked.
 | Hammerhead  | sardines, squid            | Fish and squid ([Save Our Seas][saveourseas], stomachs of 232 young ones: [Torres-Rojas 2010][torres])                                                                                               |
 | Reef manta  | plankton                   | Copepods and other small animals of the plankton ([study of 2021][mantafood])                                                                                                                        |
 
+### What they eat beside you
+
+Whoever swims with you eats along when you have found something that it takes in the sea as well, although it does not look for it in the game itself (`also` in `src/data/species.js`). Looked up on 26 December 2026.
+
+- **Humpback, sardines.** Off California skin samples from 1993 to 2012 show years with mostly krill and years with mostly sardines and anchovies ([Fleming and others 2016](https://repository.library.noaa.gov/view/noaa/53139/noaa_53139_DS1.pdf)).
+- **Dolphin, herring.** On the list of the [Scottish Wildlife Trust](https://snorkel.scottishwildlifetrust.org.uk/species/bottle-nosed-dolphin), beside salmon, mackerel and cod.
+- **Whale shark, sardines and squid.** Both are named by the [Animal Diversity Web][adw].
+- **Hammerhead, herring.** Named beside sardines and mackerel on [Wikipedia](https://en.wikipedia.org/wiki/Sphyrna_lewini). The page that it cites does not name single fish, so this is the weakest of them.
+- **Manta, krill.** In the Bohol Sea 14 of 19 stomachs of giant mantas held krill ([Rohner and others 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5451799)). Reef mantas, as the one in the game, were not among them.
+
 ### How the food looks and swims
 
 The bodies stand in `src/world/prey.js`, their skins in `src/world/swarms/singles/picture.js`. Looked up in December 2026, all pages opened.

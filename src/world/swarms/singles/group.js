@@ -3,6 +3,7 @@
 import { createCrowd, moveOver } from '../../../core/crowd.js';
 
 export const NOBODY = -1; // the portion of an animal that got away
+export const GUEST = -2; // and of one that swims into the mouth of somebody else, see guests.js
 // what an animal has to find out anew among others: how it turns, what its neighbours want of it, and its fright
 const NEWS = ['tx', 'ty', 'tz', 'sx', 'sy', 'sz', 'fx', 'fy', 'fz', 'fear'];
 

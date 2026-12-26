@@ -16,13 +16,14 @@ export function createCalling({ world, phenomena, flight, life, effects, audio, 
   const isFound = (place) =>
     state.heard.has(place.id) ||
     (isWorld(place) ? state.visited.has(place.id) || (place.sleeps && place.awake) : place.id in logbook.phenomena);
-  /** the closest place that nobody has shown you yet, or null. Shooting stars come to you by themselves, and where you are nobody has to look for */
+  /** the places that nobody has shown you yet. Shooting stars come to you by themselves */
+  const hidden = () => [...world.bodies, ...phenomena.list].filter((place) => place.id && place.kind !== 'meteors' && !isFound(place));
+  /** the closest one of them, or null. Where you are nobody has to look for */
   function use() {
     const { position } = flight.animal;
     let best = null;
     let least = Infinity;
-    for (const place of [...world.bodies, ...phenomena.list]) {
-      if (!place.id || place.kind === 'meteors' || isFound(place)) continue;
+    for (const place of hidden()) {
       const far = place.position.distanceTo(position) - place.radius;
       if (far > place.radius && far < least) [best, least] = [place, far];
     }
@@ -38,6 +39,7 @@ export function createCalling({ world, phenomena, flight, life, effects, audio, 
     tell('answer', place);
   }
   return {
+    isPossible: () => hidden().length > 0,
     use,
     begin(helper, place) {
       const { group } = helper;

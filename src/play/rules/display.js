@@ -59,8 +59,9 @@ export function createDisplay({ world, flight, feeding, life, hud, view, pointin
     if (distance < radius * BELOW) return null;
     return { name, distance, picked: false, ...onScreen(top.copy(position).addScaledVector(camera.up, radius * 1.08)) };
   }
-  /** what they do for you, and whether they are at it: 'on', 'ready' or 'rests' */
-  const helpOf = (species) => ({ words: texts.helps.words(species), state: company.stateOf(species) ?? 'rests' });
+  /** What they do for you, and whether they are at it: 'on', 'ready' or 'rests'. Nothing where they could never do it */
+  const helpOf = (species) =>
+    company.canHelp(species) ? { words: texts.helps.words(species), state: company.stateOf(species) ?? 'rests' } : undefined;
   function companions() {
     if (countIn-- > 0) return list;
     countIn = COUNT;

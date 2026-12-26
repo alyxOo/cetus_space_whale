@@ -3,11 +3,13 @@
 import { max, round, v3 } from '../../core/math.js';
 import { now } from '../../core/clock.js';
 import { texts } from '../../data/texts.js';
+import { state } from '../state.js';
 
 const EACH = 5; // seconds for which the display points to one of the things that were found
 const PULSES = 1.5; // seconds from one shine of them to the next
 const CLICKS = { count: 3, every: 1.1 };
 const RICH = 0.6; // so much of a swarm has to be there, or it is not worth the way
+const FULL = 96; // percent of a song. With more than that nobody looks for food
 const DEEP = 45; // units of water below a humpback, with less nobody has to be told
 const SOON = 60; // seconds: a geyser that erupts later is not worth a word
 
@@ -18,6 +20,7 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
   const isGas = ({ stuff }) => stuff === 'gas';
   /** the swarm with the most in it, a little rather one that is close */
   function richest() {
+    if (state.song > FULL) return null;
     const { position } = flight.animal;
     let best = null;
     let most = 0;
@@ -29,6 +32,7 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
     }
     return (
       best && {
+        news: { food: best.food.kind },
         name: () => texts.helped.food(texts.food[best.food.kind]),
         position: best.center,
         radius: best.radius,
@@ -45,7 +49,7 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
     const { kind, place, wide, next } = first;
     /** once it blows, `next` is the time of the one after that, and that is no news */
     const seconds = () => (first.next === next ? max(0, round(next - now())) : 0);
-    return { name: () => texts.helped.vent(kind, seconds()), position: place, radius: wide * 3 };
+    return { news: { vent: kind }, name: () => texts.helped.vent(kind, seconds()), position: place, radius: wide * 3 };
   }
   /** Straight below you, if there is water or cloud enough. follow(): it stays below you as you swim on, and where a coast begins it stays behind */
   function deep() {
@@ -63,7 +67,7 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
     };
     if (!follow()) return null;
     const isCloud = isGas(flight.near);
-    return { name: () => texts.helped.deep(isCloud), position, radius: farFor(16), follow };
+    return { news: { isGas: isCloud }, name: () => texts.helped.deep(isCloud), position, radius: farFor(16), follow };
   }
   const find = () => [richest(), vent(), deep()].filter(Boolean);
 
@@ -74,7 +78,8 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
     },
     begin(helper) {
       const { group } = helper;
-      Object.assign(helper, { found: find(), pulseIn: 1.4, isUsed: true });
+      const found = find();
+      Object.assign(helper, { found, pulseIn: 1.4, isUsed: true, news: found[0]?.news ?? null });
       for (let i = 0; i < CLICKS.count; i++)
         soon(i * CLICKS.every, () => {
           if (group.mood !== 'follow') return;

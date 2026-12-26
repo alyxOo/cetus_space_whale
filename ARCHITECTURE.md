@@ -74,7 +74,7 @@ How they live stands as plain data in `life/social.js` (group sizes, distances, 
 All of it comes from studies, see [research/animals.md](research/animals.md).
 
 - `groups.js` says what happens in every frame in which order. In `groups/` stands what they are (`group`, `member`, `calves`, `scene`), what they are up to (`moods`, `answering`, `meeting`, `talking`, `looking`), where the group goes (`goals`, `guiding`, `frame`),
-  where each of them belongs (`shapes`, `feeding`, `company`, `neighbours`, `track`, `whims`, `touching`) and how it gets there (`swimming`, `avoiding`). No drawing, so tests cover it
+  where each of them belongs (`shapes`, `feeding`, `company`, `neighbours`, `track`, `whims`, `touching`) and how it gets there (`swimming`, `avoiding`, `wave`: the water that you push aside carries them along). No drawing, so tests cover it
 - `steering.js` turns and glides, and measures the distance between two skins with all fins. `createGhost` is an animal without a mesh, for groups far away and for tests. Groups never vanish: out of sight they swim on as ghosts
 - `homes.js`: residents stay around one world, nomads swim from world to world, rest and feed there for a while
 - `calf.js`: a young one and its mother. Its place is a point on a cylinder round her body (`calf/berth.js`), so it never swims through her. `mind` and `games` say what it is up to, `growing` how all of that changes with its age
@@ -85,9 +85,12 @@ All of it comes from studies, see [research/animals.md](research/animals.md).
 
 ## Those who swim with you
 
-Each of the nine species helps you with one thing that it is good at in the sea. `data/helps.js` holds all numbers, `play/company.js` knows who is with you, begins now and then by itself and at once when you call, and ends it. Each file in `play/company/` is one act:
-`use()` says what there is to do right now, `begin()`, `step()` and `end()` carry it out with what `company/tools.js` offers (find a swarm, let something shine, a sign on the display, ribbons of light). What comes of it is one small object, `company.now`: the flight, the mouth, the voice and the ice read it, and without company it is `ALONE`, which changes nothing.
-What others do to a swarm stands in `world/swarms/helped.js` and wears off by itself. Your own grown young only help when you call and then rest longer, so wild friends are worth having. The autopilot asks `isWanted()` whom to call and whom to get to know. `state.heard` holds the places that have answered a blue whale.
+Each of the nine species helps you with one thing that it is good at in the sea. `data/helps.js` holds all numbers, `play/company.js` knows who is with you, begins by itself as soon as it is of use and they have rested, and ends it. A call of yours only brings them to it a little earlier. Each file in `play/company/` is one act:
+`use()` says what there is to do right now, `isTime()` whether it is of use to you, `isPossible()` whether this sky has anything for it, `begin()`, `step()` and `end()` carry it out with what `company/tools.js` offers (find a swarm, let something shine, a sign on the display, ribbons of light). What comes of it is one small object, `company.now`: the flight, the mouth, the voice and the ice read it, and without company it is `ALONE`, which changes nothing.
+
+In between they eat as you do, see `company/eating.js`: whoever has food of its taste before its mouth (`eats` and `also` in `data/species.js`) opens it in the manner of its kind, and now and then a group without anything else to do swims right through a swarm close by. What swims into their mouths are single animals only, `swarms/singles/guests.js`. The portions that the rules count stay yours, and another animal grows up for each one that is eaten.
+What others do to a swarm stands in `world/swarms/helped.js` and wears off by itself. Your own grown young rest longer after it, so wild friends are worth having. The autopilot asks `isWanted()` whom to call and whom to get to know. `state.heard` holds the places that have answered a blue whale.
+An act writes `helper.news` at the moment from which on you have something of it. `rules/company.js` makes a line of that, the first times and then only after a long while, and never over something else that is on the screen.
 
 ## Food
 

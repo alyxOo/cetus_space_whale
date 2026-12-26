@@ -35,7 +35,7 @@ The stars of Cetus were once a whale. Her song kept the worlds around her awake,
 
 ## Nine animals
 
-Each has its own body, skin, voice and habits, and no two of them wear the same pattern. Call one and wait for its answer. After a few answers it swims with you for a while, and then it helps you by itself or when you call.
+Each has its own body, skin, voice and habits, and no two of them wear the same pattern. Call one and wait for its answer. After a few answers it swims with you for a while, and then it helps you and eats beside you by itself.
 
 | Animal               | Eats                       | At your side it                                                                              | True to the sea                                                       |
 | -------------------- | -------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |

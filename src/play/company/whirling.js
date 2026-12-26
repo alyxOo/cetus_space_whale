@@ -12,12 +12,13 @@ const SHOWS = 7; // seconds for which the display points there, for it mostly li
 
 /** @param {import('./tools.js').Tools} tools @param {import('../../data/helps.js').Help} help */
 export function createWhirling(tools, { within, portions, lasts }) {
-  const { findSwarm, flash, show, tints, swarms, life, taken } = tools;
+  const { findSwarm, isLeaving, flash, show, tints, swarms, life, taken } = tools;
   /** a swarm of which something is missing, or the place where you have eaten one up */
   function use() {
+    const { lastMeal } = tools;
     const swarm = findSwarm(within, ({ left, full, helped }) => left < full * POOR && helped.whirledFor <= 0, true);
     if (swarm) return { swarm, place: swarm.center };
-    return tools.lastMeal && { swarm: null, place: tools.lastMeal.clone() };
+    return lastMeal && !isLeaving(lastMeal) ? { swarm: null, place: lastMeal.clone() } : null;
   }
   const isGone = ({ swarm, born }) => swarm.born !== born || !swarm.left;
   /** this swarm it is from now on. Null if there is none @returns {boolean} */
@@ -44,7 +45,7 @@ export function createWhirling(tools, { within, portions, lasts }) {
       const { swarm } = helper;
       helper.place.copy(swarm.center);
       if (!helper.isThere && group.centre.distanceTo(swarm.center) < swarm.radius * 1.5) {
-        helper.isThere = helper.isUsed = true;
+        Object.assign(helper, { isThere: true, isUsed: true, news: { food: swarm.food.kind } });
         swarms.helped.whirl(swarm, round(swarm.full * portions), lasts);
         show(() => texts.helped.more(texts.food[swarm.food.kind]), swarm.center, swarm.radius, SHOWS, swarm);
         flash(swarm.center, swarm.radius * 2, tints.manta, { inward: true, seconds: 2.6 });

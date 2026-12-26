@@ -40,10 +40,10 @@ export function createRules({
   const voice = createVoice({ world, flight, feeding, effects, audio, life, hud, company, onAwake: waking.wakeUp });
   const course = createCourse({ flight, progress, pointing, phenomena });
   const arrivals = createArrivals({ flight, phenomena, audio, hud, progress, course });
-  const lessons = createLessons({ world, flight, swarms, hud, voice, company });
+  const lessons = createLessons({ world, flight, swarms, hud, voice });
   const display = createDisplay({ world, flight, feeding, life, hud, view, pointing, course, voice, company });
   watchFriendships({ life, hud, audio });
-  watchCompany({ life, company, hud });
+  const helpers = watchCompany({ world, life, company, hud });
   const childhood = createChildhood({ flight, life, hud });
   let saveIn = SAVES;
   /** the song gets fuller by so many percent, from food or from light */
@@ -112,6 +112,7 @@ export function createRules({
       voice.step(dt, isSinging);
       arrivals.step();
       lessons.step();
+      helpers.step();
       waking.step(dt);
       childhood.step(dt);
       sunlight.step();

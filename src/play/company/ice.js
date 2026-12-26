@@ -9,7 +9,7 @@ const THIN = { ahead: 150, wide: 1.6, shines: 1.6 }; // units ahead of a humpbac
 const SHOWS = 4; // seconds for which the display goes on pointing there
 
 /** @param {import('./tools.js').Tools} tools @param {import('../../data/helps.js').Help} help */
-export function createIceHelp({ flight, life, farFor, flash, signs, show, tints }, { within, force }) {
+export function createIceHelp({ world, flight, life, farFor, flash, signs, show, tints }, { within, force }) {
   const out = v3();
   const isAtIce = () => {
     const { near, altitude, sea } = flight;
@@ -44,9 +44,10 @@ export function createIceHelp({ flight, life, farFor, flash, signs, show, tints 
     return { hole: null, place: out.clone(), wide: THIN.wide * animal.length };
   }
   return {
+    isPossible: () => world.bodies.some(({ ice }) => ice),
     use: () => (isAtIce() ? (nextHole() ?? thinPlace()) : null),
     begin(helper, { hole, place, wide }) {
-      Object.assign(helper, { place, hole, wide, shineIn: 0.8, sayIn: 2, sign: null });
+      Object.assign(helper, { place, hole, wide, shineIn: 0.8, sayIn: 2, sign: null, news: { isHole: !!hole, isBelow: !!flight.sea } });
       life.sendOut(helper.group, { shape: 'watch', place, wide });
       life.say(helper.group, 'click');
     },

@@ -2,59 +2,98 @@
 // worth stands in company.test.mjs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ALONE, FAMILY_RESTS, HELPS, STAYS_LONGER } from '../src/data/helps.js';
+import { ALONE, ASKED, FAMILY_RESTS, HELPS, STAYS_LONGER } from '../src/data/helps.js';
 import { SPECIES_IDS } from '../src/data/species.js';
 import { texts } from '../src/data/texts.js';
 import { begin } from '../src/life/groups.js';
 import { feeling, MANNERS } from '../src/life/social.js';
+import { advanceClock } from '../src/core/clock.js';
 import { createPlans } from '../src/play/autopilot/plans.js';
 import { whatItDoes } from '../src/play/menus/animals.js';
+import { watchCompany } from '../src/play/rules/company.js';
 import { askFor, bring, call, game, graze, hands, helpOf, join, logbook, run, start, state, yousOf } from './beside.mjs';
 import { events, hud, menus } from './whole.mjs';
 
 /* ---------- when it begins and ends ---------- */
 
-test('they do it by themselves now and then, and your call asks for it at once, but not again and again', async () => {
+/** You eat all the time and are never full. Returns when they began and ended within so many seconds, and calls each() after every step */
+function watch(species, seconds, each = (state) => {}) {
+  const turns = [];
+  let was = helpOf(species);
+  let t = 0;
+  run(seconds, () => {
+    graze();
+    t += 1 / 30;
+    state.song = Math.min(state.song, 50);
+    const now = helpOf(species);
+    if ((now === 'on') !== (was === 'on')) turns.push({ isOn: now === 'on', at: t });
+    was = now;
+    each(now);
+  });
+  return turns;
+}
+/** seconds from the end of one of their helps to the beginning of the next */
+const restsIn = (turns) => turns.flatMap(({ isOn, at }, i) => (isOn && i ? [at - turns[i - 1].at] : []));
+
+test('they do it by themselves as soon as it is of use and they have rested, and your call brings them to it a little earlier', async () => {
   for (const [species, you] of [
     ['dolphin', 'humpback'],
     ['orca', 'orca'],
     ['whaleshark', 'dolphin'],
     ['manta', 'whaleshark'],
   ]) {
+    const { rests } = HELPS[species];
     await start(you);
     join(species);
-    const { every, lasts, rests } = HELPS[species];
-    let isOn = false;
-    let times = 0;
-    run(80, () => {
-      graze();
-      const now = helpOf(species) === 'on';
-      if (now && !isOn) times++;
-      isOn = now;
-    });
-    assert.ok(times >= 1 && times <= 1 + 80 / every[0], `${species}: ${times} times in 80 seconds`);
-    run(40, () => (graze(), helpOf(species) !== 'on')); // they may be at it by themselves
-    assert.ok(askFor(species, 140), `${species}: it does not listen`);
-    run(lasts + 2, () => helpOf(species) !== 'on');
+    const alone = restsIn(watch(species, 110));
+    assert.ok(alone.length >= 1, `${species}: ${alone.length + 1} times in 110 seconds, and nobody has called`);
+    // when all of it was eaten before they were there they try again sooner
+    assert.ok(
+      Math.max(...alone) > rests - 0.5 && Math.min(...alone) > 0.25 * rests,
+      `${species} rest for ${alone.map((n) => n.toFixed(0))} seconds`,
+    );
+    // a call right after it does nothing
+    run(90, () => (graze(), (state.song = Math.min(state.song, 50)), helpOf(species) === 'on'));
+    assert.equal(helpOf(species), 'on', species);
+    run(HELPS[species].lasts + 2, () => helpOf(species) !== 'on');
     call();
     run(0.1);
-    assert.equal(helpOf(species), 'rests', `${species}: a second call right after it does nothing`);
-    let rested = 0;
-    run(rests + 25, () => ((rested += 1 / 30), helpOf(species) !== 'rests'));
-    assert.ok(rested > 1, 'it rested for a while');
+    assert.equal(helpOf(species), 'rests', species);
+    /** @type {number[]} */
+    let asked;
+    do {
+      // another one of its kind may hear you as well, and take its place
+      await start(you);
+      join(species);
+      asked = restsIn(watch(species, 80, (now) => now === 'ready' && call()));
+    } while (helpOf(species) === null || !asked.length);
+    assert.ok(
+      Math.min(...asked) < 0.9 * rests && Math.min(...asked) > ASKED * rests - 0.5,
+      `${species}, called: ${asked.map((n) => n.toFixed(0))}`,
+    );
   }
 });
 
-test('your own young that are grown help only when you call, and rest longer. Those who say goodbye do not help any more', async () => {
+test('nobody brings you food while your song is full, or while you sing', async () => {
+  await start('humpback');
+  join('dolphin');
+  for (const [song, sing] of [
+    [100, false],
+    [40, true],
+  ]) {
+    hands.sing = sing;
+    run(50, () => (graze(), (state.song = song), helpOf('dolphin') === 'on'));
+    assert.notEqual(helpOf('dolphin'), 'on', `a song of ${song}%${sing ? ', and you sing' : ''}`);
+  }
+  hands.sing = false;
+  assert.ok(watch('dolphin', 30).length, 'and then they do');
+});
+
+test('your own young that are grown help as well, but rest longer. Those who say goodbye do not help any more', async () => {
   await start('orca');
   const family = join('orca', { until: Infinity, kin: true });
-  run(100, () => (graze(), helpOf('orca') === 'on'));
-  assert.notEqual(helpOf('orca'), 'on', 'never by themselves');
-  assert.ok(askFor('orca'), 'but when you call');
-  run(HELPS.orca.lasts + 1, () => (graze(), helpOf('orca') !== 'on'));
-  let rested = 0;
-  run(HELPS.orca.rests * FAMILY_RESTS + 40, () => (graze(), (rested += 1 / 30), helpOf('orca') === 'ready'));
-  assert.ok(rested > HELPS.orca.rests * FAMILY_RESTS - 1, `${rested.toFixed(0)} seconds`);
+  const rested = restsIn(watch('orca', 2 * HELPS.orca.rests * FAMILY_RESTS));
+  assert.ok(rested.length && rested[0] > HELPS.orca.rests * FAMILY_RESTS - 0.5, `${rested.map((n) => n.toFixed(0))} seconds`);
   assert.equal(family.until, Infinity);
   family.until = 1e6; // they set out on their own
   run(1);
@@ -68,7 +107,7 @@ test('whoever has helped you stays a little longer, but not for ever, and then s
   const { each, most } = STAYS_LONGER;
   const longer = [];
   for (let i = 0; i < 6; i++) {
-    askFor('spermwhale', 120);
+    assert.ok(askFor('spermwhale', 120));
     run(HELPS.spermwhale.lasts + 1);
     longer.push(group.until - until);
   }
@@ -226,6 +265,83 @@ test('when somebody joins you the news says what they do for you, three times fo
   const told = [];
   for (let i = 0; i < 5; i++) told.push(befriend('dolphin').some((text) => line.test(text)));
   assert.deepEqual(told, [true, true, true, false, false]);
+});
+
+/** the news of those who swim with you, without the game around it. tell(event, detail): something has happened, wait(seconds): the clock goes on */
+function newsroom() {
+  localStorage.removeItem('cetus2-helps');
+  const handlers = {};
+  const on = (event, handle) => (handlers[event] = handle);
+  const said = [];
+  const display = { isTelling: false, say: (text) => said.push(text) };
+  const world = { bodies: [{ sleeps: true, awake: false }] };
+  const news = watchCompany(/** @type {any} */ ({ world, life: { on }, company: { on, canHelp: () => true }, hud: display }));
+  const wait = (seconds) => {
+    for (let t = 0; t < seconds; t += 0.5) {
+      advanceClock(0.5);
+      news.step();
+    }
+  };
+  const tell = (event, species, more) => handlers[event]({ species, group: { species, members: [{}, {}], kin: false }, ...more });
+  return { said, display, tell, wait };
+}
+
+test('you are told when others have done something that you can use now: the first times, and then only after a long while', () => {
+  const { said, display, tell, wait } = newsroom();
+  const drive = () => (tell('help', 'dolphin', { food: 'sardines' }), wait(30));
+  for (let i = 0; i < 6; i++) drive();
+  assert.deepEqual(said, Array(2).fill('The dolphins have driven the sardines together. Swim right through'));
+  wait(900);
+  for (let i = 0; i < 3; i++) drive();
+  assert.equal(said.length, 3);
+  // never while something else is on the screen, and not when its moment is over
+  said.length = 0;
+  display.isTelling = true;
+  tell('help', 'orca', { food: 'herring' });
+  wait(2);
+  assert.deepEqual(said, []);
+  display.isTelling = false;
+  wait(1);
+  assert.deepEqual(said, ['The orcas have stunned the herring. Now they cannot flee']);
+  display.isTelling = true;
+  tell('help', 'orca', { food: 'herring' });
+  wait(10);
+  display.isTelling = false;
+  wait(10);
+  assert.equal(said.length, 1, 'it comes too late');
+  // the autopilot makes use of it by itself
+  state.auto = true;
+  drive();
+  tell('help', 'manta', { food: 'krill' });
+  wait(5);
+  state.auto = false;
+  assert.equal(said.length, 1);
+});
+
+test('every kind has words for the moment, for one of them and for more, and they say what you can do', () => {
+  const about = {
+    dolphin: [{ food: 'krill' }],
+    orca: [{ food: 'salmon' }],
+    humpback: [
+      { world: 'Tau Ceti', withYou: true },
+      { world: 'Tau Ceti', withYou: false },
+      { world: null, withYou: true },
+      { world: null, withYou: false },
+    ],
+    spermwhale: [{ food: 'herring' }, { vent: 'geyser' }, { vent: 'whirl' }, { isGas: true }, { isGas: false }],
+    narwhal: [true, false].flatMap((isHole) => [true, false].map((isBelow) => ({ isHole, isBelow }))),
+    whaleshark: [{ food: 'plankton' }],
+    hammerhead: [{}],
+    manta: [{ food: 'plankton' }],
+  };
+  for (const [species, all] of Object.entries(about))
+    for (const more of all)
+      for (const isAlone of [true, false]) {
+        const line = texts.helps.now(species, isAlone, more);
+        assert.match(line, /^The [a-z ]+ (has|have|is|are|sings?|takes?) /, line);
+        assert.ok(line.length <= 80 && !/[;–—]|undefined|null|\.$/.test(line), line);
+      }
+  assert.equal(texts.helps.now('bluewhale', true, {}), null, 'whatever has answered is news of its own');
 });
 
 /* ---------- the autopilot ---------- */

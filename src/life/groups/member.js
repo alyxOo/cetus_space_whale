@@ -35,6 +35,7 @@ import { createMotion } from '../steering.js';
  * @property {Vector3} place    where it wants to be right now
  * @property {Vector3} pace     how fast that place moves
  * @property {number} off       how far it still is from there, in units
+ * @property {number} room      units between your skin and its own, after its last step. Infinity while it does not swim with you, see wave.js
  * @property {boolean} isUnder  it is below the surface of a sea, see depths.js
  *
  * what the shape asks of it, see shapes.js
@@ -71,6 +72,7 @@ import { createMotion } from '../steering.js';
  *
  * eyes, voice and breath
  * @property {number} lookFor   seconds until it looks at something else
+ * @property {number} eats      0..1, how far its mouth is open because it eats beside you, see play/company/eating.js
  * @property {number} sounding  seconds that it still sounds
  * @property {number} gesture   falls from 1 to 0 while it answers with its body
  * @property {Vector3} spot     its place when it began to turn a loop
@@ -108,6 +110,7 @@ export function createMember(group, body, index) {
     place: new Vector3(),
     pace: new Vector3(),
     off: 0,
+    room: Infinity,
     isUnder: false,
     face: new Vector3(0, 0, 1),
     back: new Vector3(0, 1, 0),
@@ -134,6 +137,7 @@ export function createMember(group, body, index) {
     whimAt: random.span(...own.every) * random(),
     keep: 0,
     lookFor: 0,
+    eats: 0,
     sounding: 0,
     gesture: 0,
     spot: new Vector3(),

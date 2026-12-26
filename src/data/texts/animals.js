@@ -1,25 +1,36 @@
 // What the logbook and the menus say about the animals, and what those who swim with you do for you.
-import { withArticle } from './swimming.js';
+import { FOOD, withArticle } from './swimming.js';
 
 /**
  * What each kind does for you while it swims with you, see data/helps.js. words: beside its name on the display, so two or three of them. one, many: a sentence
- * without its beginning, for one animal and for more
+ * without its beginning, for one animal and for more. now: the news at the moment from which on you have something of it, and what you can do. It gets who it is and
+ * whether it is alone. What else an act says about it stands in play/company/, `news`
  */
 const HELPS = {
   dolphin: {
     words: 'herding food',
     one: 'drives your food together, and every bite brings more',
     many: 'drive your food together, and every bite brings more',
+    now: (is, { food }) => `${is('The dolphin has', 'The dolphins have')} driven the ${food} together. Swim right through`,
   },
   orca: {
     words: 'stunning food',
     one: 'strikes your food with its tail, and it cannot flee any more',
     many: 'strike your food with their tails, and it cannot flee any more',
+    now: (is, { food }) => `${is('The orca has', 'The orcas have')} stunned the ${food}. Now they cannot flee`,
   },
   humpback: {
     words: 'singing along',
     one: 'sings along, so worlds wake sooner with less of your song',
     many: 'sing along, so worlds wake sooner with less of your song',
+    /** where no world sleeps any more */
+    oneAwake: 'sings along, so the ground lights up and geysers answer',
+    manyAwake: 'sing along, so the ground lights up and geysers answer',
+    /** withYou: you sing as well */
+    now(is, { world, withYou }) {
+      if (withYou) return `${is('The humpback is', 'The humpbacks are')} singing with you${world ? `. ${world} wakes sooner` : ''}`;
+      return `${is('The humpback sings', 'The humpbacks sing')} to ${world ?? 'the ground below'}. Sing along`;
+    },
   },
   bluewhale: {
     words: 'calling far out',
@@ -30,28 +41,46 @@ const HELPS = {
     words: 'finding secrets',
     one: 'clicks and shows you the best food, geysers and the deep',
     many: 'click and show you the best food, geysers and the deep',
+    now(is, about) {
+      return `${is('The sperm whale has', 'The sperm whales have')} found ${secretOf(about)}. Follow the sign`;
+    },
   },
   narwhal: {
     words: 'finding holes',
     one: 'finds holes in the ice for you, and it breaks more easily',
     many: 'find holes in the ice for you, and it breaks more easily',
+    now(is, { isHole, isBelow }) {
+      const found = `${is('The narwhal has', 'The narwhals have')} found ${isHole ? 'a hole in the ice' : 'thin ice'}`;
+      if (isHole) return `${found}. ${isBelow ? 'Swim up through it' : 'Dive in there'}`;
+      return `${found}. ${isBelow ? 'Swim up' : 'Dive'} at it, and it breaks`;
+    },
   },
   whaleshark: {
     words: 'bringing food',
     one: 'draws small life around it, and some of that is food for you',
     many: 'draw small life around them, and some of that is food for you',
+    now: (is, { food }) => `${is('The whale shark has', 'The whale sharks have')} brought ${food}, right ahead of you`,
   },
   hammerhead: {
     words: 'knowing the way',
     one: 'knows the currents and takes you faster through open space',
     many: 'know the currents and take you faster through open space',
+    now: (is) => `${is('The hammerhead takes', 'The hammerheads take')} you along in a current`,
   },
   manta: {
     words: 'gathering food',
     one: 'circles, and what you have left of a swarm comes together again',
     many: 'circle, and what you have left of a swarm comes together again',
+    now: (is, { food }) => `${is('The manta has', 'The mantas have')} gathered the ${food} again. Swim back into it`,
   },
 };
+const VENTS = { geyser: 'Geyser', volcano: 'Volcano', sparks: 'Fountain of light', whirl: 'Whirl of dust' };
+/** what a sperm whale has found, in the middle of a line */
+function secretOf({ food, vent, isGas }) {
+  if (food) return `plenty of ${food}`;
+  if (vent) return withArticle(VENTS[vent]);
+  return isGas ? 'the deep clouds' : 'the floor of the sea';
+}
 
 /** the name of a food in the middle of a line */
 const inside = (name) => name.replace(/^(?!Arctic)./, (letter) => letter.toLowerCase());
@@ -85,17 +114,26 @@ export const animals = {
   helps: {
     /** beside the name on the display */
     words: (species) => HELPS[species].words,
-    /** the news when they have joined you */
-    line: (species, isAlone) => `${isAlone ? 'It' : 'They'} ${HELPS[species][isAlone ? 'one' : 'many']}`,
+    /** the news when they have joined you. isAwake: nothing sleeps in this sky any more */
+    line(species, isAlone, isAwake = false) {
+      const { one, many, oneAwake = one, manyAwake = many } = /** @type {any} */ (HELPS[species]);
+      return isAlone ? `It ${isAwake ? oneAwake : one}` : `They ${isAwake ? manyAwake : many}`;
+    },
+    /**
+     * The news when you can use it. about: what the act says about it, food by its kind. Null if there is nothing to say
+     * @param {string} species @param {boolean} isAlone @param {any} about
+     */
+    now(species, isAlone, about) {
+      const is = (one, many) => (isAlone ? one : many);
+      return HELPS[species].now?.(is, { ...about, food: FOOD[about.food] }) ?? null;
+    },
   },
   /** the signs to what they have found for you, beside the distance */
   helped: {
     food: (name) => `Plenty of ${inside(name)}`,
     more: (name) => `More ${inside(name)}`,
-    vent: (kind, seconds) => {
-      const name = { geyser: 'Geyser', volcano: 'Volcano', sparks: 'Fountain of light', whirl: 'Whirl of dust' }[kind];
-      return seconds > 0 ? `${name}, erupts in ${seconds} s` : name;
-    },
+    vent: (kind, seconds) =>
+      seconds > 0 ? `${VENTS[kind]}, ${kind === 'geyser' || kind === 'volcano' ? 'erupts' : 'rises'} in ${seconds} s` : VENTS[kind],
     deep: (isGas) => (isGas ? 'Deep clouds' : 'Floor of the sea'),
     ice: (isHole) => (isHole ? 'Hole in the ice' : 'Thin ice'),
   },

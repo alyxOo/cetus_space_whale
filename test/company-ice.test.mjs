@@ -44,6 +44,7 @@ function swimWith(species, from, ahead, hasCompany) {
   return {
     ...{ one, company, sent, blows },
     async step(way, how) {
+      group.centre.copy(one.animal.position); // at your side
       company.step(DT, rules);
       one.step(way, how);
       await pond.update(one.animal.position);

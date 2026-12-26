@@ -16,7 +16,7 @@ const theOne = ({ kind, name }) =>
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 /** what the swarms are made of, by the kinds in world/swarms/habits.js */
-const FOOD = {
+export const FOOD = {
   krill: 'krill',
   plankton: 'plankton',
   herring: 'herring',
@@ -117,11 +117,6 @@ export const swimming = {
       gamepad: 'Press [Y] and it swims by itself',
     },
     talk: { any: 'This one is listening. Call it, then wait for its answer' },
-    help: {
-      keys: 'Tap [Space], and those who swim with you help you at once',
-      touch: 'Tap Sing, and those who swim with you help you at once',
-      gamepad: 'Tap [A], and those who swim with you help you at once',
-    },
     /** what one can do with the ground, the sea and the ice of a world that is awake */
     dive: {
       keys: (flipped) => `This world lets you in. Dive with ${flipped ? '[S]' : '[W]'}`,

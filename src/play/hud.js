@@ -58,6 +58,10 @@ export function createHud() {
     say: news.say,
     /** a line of the story, see data/texts/story.js */
     tell: news.tell,
+    /** something is on the screen to read: the big name of a place or a line of news. Whatever is less important waits for the end of it */
+    get isTelling() {
+      return arrival.isShown || !at('news').classList.contains('away');
+    },
     /** may be called in every frame while the moment lasts, see hud/lessons.js */
     teach: lessons.teach,
     /** remembered for good */

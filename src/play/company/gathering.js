@@ -4,6 +4,7 @@ import { texts } from '../../data/texts.js';
 
 /** so far ahead on your way: as far as you get in that time, but so many units for a humpback at least. It takes some seconds to get there */
 const AHEAD = { seconds: 7, least: 260 };
+const LATE = 2.7; // seconds. Whoever is there sooner than that is too fast for a whale shark, and gone before anything has gathered
 const FREE = 34; // units that have to be free below and above it for a humpback, or it looks for another place
 const RING = 1.3; // radii of the swarm from its middle to the whale shark
 const SHOWS = 6; // seconds for which the display points there
@@ -17,6 +18,7 @@ export function createGathering({ world, flight, farFor, flash, show, tints, swa
     const { animal, near, sea, speed, altitude, up } = flight;
     if (!swarms.list.some(({ left }) => left)) return null;
     const far = clamp(speed * AHEAD.seconds, farFor(AHEAD.least), within);
+    if (far < speed * LATE) return null;
     spot.copy(animal.position).addScaledVector(animal.forward, far);
     if (!near || altitude > near.radius * 1.5) return spot;
     const room = farFor(FREE);
@@ -47,7 +49,7 @@ export function createGathering({ world, flight, farFor, flash, show, tints, swa
       if (group.centre.distanceTo(place) > 12) return true;
       const fresh = swarms.helped.bring(place, portions);
       if (!fresh) return false;
-      Object.assign(helper, { swarm: fresh, born: fresh.born, isUsed: true });
+      Object.assign(helper, { swarm: fresh, born: fresh.born, isUsed: true, news: { food: fresh.food.kind } });
       taken.add(fresh);
       show(() => texts.helped.more(texts.food[fresh.food.kind]), place, fresh.radius, SHOWS, fresh);
       flash(place, fresh.radius, tints.whaleshark, { inward: true, seconds: 2.4 });

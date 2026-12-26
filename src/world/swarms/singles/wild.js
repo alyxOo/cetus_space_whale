@@ -2,7 +2,9 @@
 import { look, part, swimOn } from '../../../core/crowd.js';
 import { clamp, max, min, sqrt, TAU, v3 } from '../../../core/math.js';
 import { chance } from '../../../core/random.js';
-import { createGroup, NOBODY } from './group.js';
+import { createFright } from './fright.js';
+import { createGroup, GUEST, NOBODY } from './group.js';
+import { createGuests, ways } from './guests.js';
 
 /** @typedef {import('../habits.js').Habit} Habit */
 /** @typedef {import('../hunt.js').Hunter} Hunter */
@@ -11,23 +13,23 @@ const APPEARS = 1.5; // how fast a new one grows to its full size, per second
 const HOPS = 3; // times as far as they stray. Whoever is farther away from its portion swims back instead of hopping about
 const GATHERS = 0.9; // how fast it makes up for the distance to its portion, as a rate per second
 const OFF = 2; // how fast one swims off that got away, compared with its usual speed
-// the body of a humpback, in units
-const BODY = 1.55; // to each side. Nobody swims through it
-const NECK = 0.6; // it begins so far behind the lips
-const SHOVE = 0.3; // how much of the way out of there somebody is pushed in one step
-const ESCAPE = { aside: 1.8, up: 1.4, ahead: 0.7 }; // they flee aside rather than up or down, and a little ahead of him
 const STILL = ['tx', 'ty', 'tz', 'mx', 'my', 'mz', 'sx', 'sy', 'sz', 'fx', 'fy', 'fz', 'fear', 'speed', 'extra']; // what is 0 in the beginning
 
 export function createWild(most, portions) {
-  const group = createGroup(most);
+  const way = ways(most);
+  const group = createGroup(most, way);
   const { crowd, of } = group;
-  const { x, y, z, hx, hy, hz, mx, my, mz, wx, wy, wz, fx, fy, fz, ax, ay, az } = crowd;
-  const { want, speed, size, seed, pace, push, left, beat, stroke, extra, fear } = crowd;
-  const { base, home, at, still } = portions;
+  const { x, y, z, hx, hy, hz, mx, my, mz, wx, wy, wz, ax, ay, az } = crowd;
+  const { want, speed, size, seed, pace, push, left, beat, stroke, extra } = crowd;
+  const { home, at, still } = portions;
   /** the portions whose animals make room for others @type {Set<number>} */
   const shrinking = new Set();
   const a = v3();
   let isLooking = false;
+  /** @type {Habit} */
+  let habitNow; // of those that were dressed last
+  const guests = createGuests(group, way, portions, renew);
+  const mind = createFright(group, portions);
 
   /** it pushes off or glides, and before each push it may pick another spot near its portion. ax, ay, az: that spot */
   function decide(i, habit) {
@@ -49,6 +51,7 @@ export function createWild(most, portions) {
     const growth = dt * APPEARS;
     for (let i = 0; i < crowd.n; i++) {
       const k = of[i];
+      if (k === GUEST) continue; // it swims into the mouth of somebody else
       extra[i] = clamp(extra[i] + (shrinking.has(k) ? -growth : growth));
       if ((left[i] -= dt) < 0) decide(i, habit);
       if (k === NOBODY) {
@@ -86,65 +89,34 @@ export function createWild(most, portions) {
     }
   }
 
-  /** nobody swims through the hunter, and what can flee tries to get away from his mouth */
-  function mind(hunter, habit) {
-    const { mouth, forward } = hunter;
-    const mouthX = mouth.x - base.x;
-    const mouthY = mouth.y - base.y;
-    const mouthZ = mouth.z - base.z;
-    const neck = -NECK * hunter.size;
-    const wide = BODY * hunter.size + 0.5 * habit.size;
-    const close = habit.minds * hunter.size;
-    for (let i = 0; i < crowd.n; i++) {
-      const rx = x[i] - mouthX;
-      const ry = y[i] - mouthY;
-      const rz = z[i] - mouthZ;
-      const d2 = rx * rx + ry * ry + rz * rz;
-      if (d2 > close * close) continue;
-      // ahead of the lips, and aside from the way he swims
-      const ahead = rx * forward.x + ry * forward.y + rz * forward.z;
-      let qx = rx - forward.x * ahead;
-      let qy = ry - forward.y * ahead;
-      let qz = rz - forward.z * ahead;
-      const aside = sqrt(qx * qx + qy * qy + qz * qz) + 1e-4;
-      qx /= aside;
-      qy /= aside;
-      qz /= aside;
-      if (ahead < neck && aside < wide) {
-        // his body pushes the water aside, and what swims in it
-        const shove = (wide - aside) * SHOVE;
-        x[i] += qx * shove;
-        y[i] += qy * shove;
-        z[i] += qz * shove;
-      }
-      if (!habit.flees || (of[i] !== NOBODY && still[of[i]])) continue;
-      const fright = clamp(1 - sqrt(d2) / (close * (0.7 + 0.3 * seed[i])));
-      fx[i] = (qx * ESCAPE.aside + forward.x * ESCAPE.ahead) * fright;
-      fy[i] = (qy * ESCAPE.up + forward.y * ESCAPE.ahead) * fright;
-      fz[i] = (qz * ESCAPE.aside + forward.z * ESCAPE.ahead) * fright;
-      fear[i] = max(fear[i], fright);
-    }
+  /** animal i is a new one of portion k, somewhere around its place. It begins small and grows */
+  function renew(i, k) {
+    of[i] = k;
+    for (const name of STILL) crowd[name][i] = 0;
+    pickSpot(i);
+    x[i] = at.x[k] + a.x * habitNow.loose;
+    y[i] = at.y[k] + a.y * habitNow.loose;
+    z[i] = at.z[k] + a.z * habitNow.loose;
   }
 
   return {
     ...group,
     shrinking,
+    /** others who eat beside the hunter, see guests.js. from: the portion of those that swim into their mouths */
+    guests,
+    from: way.from,
     /**
      * Puts the animals of a portion into the water around its place. They begin small and grow. Returns false if there is no room
      * @param {number} k  the portion
      * @param {Habit} habit
      */
     dress(k, habit) {
-      const { many, loose } = habit;
+      const { many } = habit;
       if (crowd.n + many > most) return false;
+      habitNow = habit;
       for (let m = 0; m < many; m++) {
         const i = crowd.n++;
-        of[i] = k;
-        for (const name of STILL) crowd[name][i] = 0;
-        pickSpot(i);
-        x[i] = at.x[k] + a.x * loose;
-        y[i] = at.y[k] + a.y * loose;
-        z[i] = at.z[k] + a.z * loose;
+        renew(i, k);
         seed[i] = chance();
         size[i] = habit.size * (0.8 + 0.4 * seed[i]);
         // they rather look aside than up or down
@@ -188,8 +160,10 @@ export function createWild(most, portions) {
       if (isLooking) look(crowd, habit, dt * 2);
       roam(habit, dt);
       if (hunter) mind(hunter, habit);
+      for (const { guest } of guests.slots) if (guest) mind(guest, habit);
       swimOn(crowd, habit, dt);
       part(crowd, habit, dt);
+      guests.carry(dt);
     },
   };
 }

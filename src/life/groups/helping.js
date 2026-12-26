@@ -1,13 +1,16 @@
 // The shapes in which a group works for you while it swims with you: round and round your food, tails first against it, in a whirl, round a hole in the ice, or
-// upright over the place where small life gathers. Which of them belongs to whom stands in play/company/, how they get there and back in tasks.js.
+// upright over the place where small life gathers. And the one in which they swim through a swarm to eat themselves. Which of them belongs to whom stands in
+// play/company/, how they get there and back in tasks.js.
 import { Vector3 } from 'three';
-import { cos, floor, max, min, PI, sin, TAU } from '../../core/math.js';
+import { abs, clamp, cos, floor, max, min, PI, sin, TAU } from '../../core/math.js';
 
 /** @import { Group } from './group.js' */
 /** @import { Shape } from './shapes.js' */
 
 const CLOSEST = 1.45; // body lengths from one to the next on a ring
 const QUICK = { turn: 0.8, dash: 0.55 }; // nobody swims round faster than with so much of its turn, or at so much of its hurried speed
+const PASS = { row: 4, lane: 0.55, next: 1.35, wave: 0.12 }; // so many side by side through a swarm, and in lengths: free water from flank to flank, from one row to
+// the next, and how far they rise and dive
 const SLAPS = { every: 2.6, takes: 0.9 }; // seconds from the stroke of one tail to that of the next
 
 /** how wide the ring is, so that everybody has room on it */
@@ -102,6 +105,23 @@ export const HELPING = {
       member.face.set(-cos(a), -0.45, -sin(a));
       member.back.set(-cos(a) * 0.45, 1, -sin(a) * 0.45);
       member.hold = 0.75;
+    },
+  },
+  // to eat they swim right through a swarm, as many side by side as find room in it, and nobody at the same height as its neighbour. Those who strain the water
+  // follow each other in a chain
+  pass: {
+    pace: 1,
+    free: 0.2,
+    turns: true,
+    put(group, member, place) {
+      const { slot, w } = member;
+      const { L, members, spec } = group;
+      const across = 2 * group.girth + PASS.lane * L;
+      const inRow = spec.feeding === 'filter' ? 1 : clamp(floor((2 * (group.task?.wide ?? 0)) / across), 1, min(PASS.row, members.length));
+      const row = floor(slot / inRow);
+      const col = (slot % inRow) - (min(inRow, members.length - row * inRow) - 1) / 2;
+      const high = (slot % 2 ? 0.5 : -0.5) * (inRow > 1 ? 0.35 : 0.1) + PASS.wave * sin(group.clock * 0.9 + w * 9);
+      place.set(col * across, high * L, -(row * PASS.next + abs(col) * 0.2) * L);
     },
   },
   // a whale shark stands upright in the water over the place where small life gathers, and sucks it in. Beside it, so that your way in is free

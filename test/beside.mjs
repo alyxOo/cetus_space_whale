@@ -21,15 +21,22 @@ export const helpOf = (species) => game.parts.company.stateOf(species);
 export const steerTo = (place) => (hands.steer = game.parts.flight.toward(way.subVectors(place, game.player.position).normalize()));
 export const steerAway = (place) => (hands.steer = game.parts.flight.toward(way.subVectors(game.player.position, place).normalize()));
 
-/** A new voyage as this animal, over a world of dolphins where there is food. isOut: on the way from there to the next world, far from everything */
-export async function start(species, { isOut = false, voyage = 'cetus' } = {}) {
+/** the first two worlds of a voyage with a ground. In Cetus these are Diphda, a world of dolphins where there is food, and Tau Ceti */
+export const worldsHere = () => game.parts.world.bodies.filter(({ kind }) => kind !== 'star').slice(0, 2);
+/** halfway to the next world, far from everything */
+export function putOut() {
+  const [here, there] = worldsHere();
+  game.parts.flight.put(way.lerpVectors(here.position, there.position, 0.35).clone(), there.position);
+  game.parts.view.jump();
+}
+/** A new voyage as this animal, low over its first world. isOut: far from everything */
+export async function start(species, { isOut = false, voyage = 'cetus', seed = 1 } = {}) {
   for (const id of SPECIES_IDS) logbook.animals[id] = 9; // everybody trusts you, so you can be anybody
   Object.assign(hands, { steer: { x: 0, y: 0 }, fast: false, sing: false });
   hands.taps.length = 0;
-  await game.start({ voyage, species, fresh: true });
-  const [here, there] = [placeOf('diphda'), placeOf('tauCeti')];
-  if (isOut) game.parts.flight.put(way.lerpVectors(here.position, there.position, 0.35).clone(), there.position);
-  else putOver(here, 220);
+  await game.start({ voyage, seed, species, fresh: true });
+  if (isOut) putOut();
+  else putOver(worldsHere()[0], 220);
   run(2);
 }
 /** a wild group of this kind is all around you */
@@ -64,7 +71,7 @@ export function swarmOf(group) {
 export function faceFood(far = 280) {
   const { swarms, flight } = game.parts;
   const swarm = swarms.nearest(game.player.position);
-  const up = way.subVectors(swarm.center, placeOf('diphda').position).normalize();
+  const up = way.subVectors(swarm.center, flight.near.position).normalize();
   const along = new Vector3(up.y, -up.x, 0).normalize();
   flight.put(swarm.center.clone().addScaledVector(along, far * brisk()), swarm.center);
   return swarm;

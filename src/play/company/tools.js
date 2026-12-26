@@ -14,7 +14,10 @@ const ALREADY = 3; // radii: a swarm this close need not lie ahead of you
 const RIBBON = { wide: 0.09, most: 0.7, seen: 0.14, fades: 1.8 }; // body lengths, units at most, more for the eyes of a humpback, and seconds until it is out
 const GLOWS = { most: 0.9, rate: 3 }; // how much light of its own whoever works has. You have 1
 const COVERS = 0.17; // of the way to it: a ring close to your eyes is no larger, or it would lie around everything you see
+const GULPS = 2; // seconds that others need until they are at a swarm and something has come of it
 const MEAL = 26; // seconds for which somebody remembers where you have eaten
+/** Who leaves a place behind: units a second, the cosine between your nose and the place, and units that you are away from it after so many seconds */
+const OFF = { speed: 110, ahead: 0.3, soon: 1.2, far: 240 };
 
 /** wakes: ribbons of light, see world/effects/trails.js. count: how many there are */
 export function createTools({ world, phenomena, flight, swarms, feeding, life, effects, audio, wakes, count }) {
@@ -64,6 +67,12 @@ export function createTools({ world, phenomena, flight, swarms, feeding, life, e
     signs,
     tints,
     farFor,
+    /** Whoever gulps a whole swarm at once is through with it before anybody else has got there */
+    isTooLate({ center, radius }) {
+      const { animal, speed } = flight;
+      const { feeding: style, view } = animal.spec;
+      return style === 'lunge' && center.distanceTo(animal.mouth) - radius - FEEDING.reach * view < speed * GULPS;
+    },
     /** a swarm that is worth it, the closest one ahead of you first. fits(swarm): is it one of those that are meant? anywhere: it may lie behind you as well
      * @param {number} within @param {(swarm: Swarm) => boolean} fits @param {boolean} [anywhere] */
     findSwarm(within, fits, anywhere = false) {
@@ -71,13 +80,19 @@ export function createTools({ world, phenomena, flight, swarms, feeding, life, e
       let best = null;
       let least = farFor(within);
       for (const swarm of swarms.list) {
-        if (!swarm.left || taken.has(swarm) || !fits(swarm)) continue;
+        if (!swarm.left || taken.has(swarm) || tools.isLeaving(swarm.center) || !fits(swarm)) continue;
         const far = way.subVectors(swarm.center, position).length();
         const isAhead = way.dot(forward) > far * 0.35 || far < swarm.radius * ALREADY;
         const cost = isAhead ? far : far * 1.5;
         if ((isAhead || anywhere) && cost < least) [best, least] = [swarm, cost];
       }
       return best;
+    },
+    /** You dash away from a place, and whoever goes to work there would lose you at once. They come back to you then, see life/groups/tasks.js */
+    isLeaving(place) {
+      const { animal, speed } = flight;
+      const far = way.subVectors(place, animal.position).length();
+      return speed > OFF.speed && way.dot(animal.forward) < OFF.ahead * far && far + speed * OFF.soon > OFF.far;
     },
     /** You are eating from this swarm, or about to. What is on its way into your mouth counts as well, for you may be far beyond the swarm by then */
     isAtTable: ({ center, radius, busy }) =>
