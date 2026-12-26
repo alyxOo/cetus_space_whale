@@ -2,7 +2,7 @@
 // This module ties the pure logic (groups, calf, school) to what can be seen and heard. The rest of the game talks only to this one and to animal.js.
 import * as THREE from 'three';
 import { now } from '../core/clock.js';
-import { createRandom } from '../core/random.js';
+import { chance as luck, createRandom } from '../core/random.js';
 import { PHENOMENA } from '../data/phenomena.js';
 import { camera, scene as stage } from '../render/stage.js';
 import { createEscorts } from './escorts.js';
@@ -31,7 +31,7 @@ const RICH = 500; // units around the camera: near a world or a landmark the wat
 /** phenomena: the landmarks, by default those of the voyage */
 export function createLife(world, effects, audio, { phenomena = PHENOMENA[world.voyage.id] ?? [] } = {}) {
   const random = createRandom(world.voyage.id.length * 131 + (world.voyage.seed ?? 0)); // the same in every visit
-  const chance = createRandom((Date.now() & 0xffff) + 7);
+  const chance = createRandom(Math.floor(luck() * 65536) + 7); // another one every time you play
   const parent = new THREE.Group();
   stage.add(parent);
   const landmarks = phenomena.filter((place) => place.position);

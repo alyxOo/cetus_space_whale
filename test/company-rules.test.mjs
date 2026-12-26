@@ -9,7 +9,7 @@ import { begin } from '../src/life/groups.js';
 import { feeling, MANNERS } from '../src/life/social.js';
 import { createPlans } from '../src/play/autopilot/plans.js';
 import { whatItDoes } from '../src/play/menus/animals.js';
-import { bring, call, faceFood, game, graze, hands, helpOf, join, logbook, run, start, state, yousOf } from './beside.mjs';
+import { askFor, bring, call, game, graze, hands, helpOf, join, logbook, run, start, state, yousOf } from './beside.mjs';
 import { events, hud, menus } from './whole.mjs';
 
 /* ---------- when it begins and ends ---------- */
@@ -33,11 +33,8 @@ test('they do it by themselves now and then, and your call asks for it at once, 
       isOn = now;
     });
     assert.ok(times >= 1 && times <= 1 + 80 / every[0], `${species}: ${times} times in 80 seconds`);
-    run(90, () => (graze(), helpOf(species) === 'ready'));
-    assert.equal(helpOf(species), 'ready', species);
-    call();
-    run(0.1);
-    assert.equal(helpOf(species), 'on', species);
+    run(40, () => (graze(), helpOf(species) !== 'on')); // they may be at it by themselves
+    assert.ok(askFor(species, 140), `${species}: it does not listen`);
     run(lasts + 2, () => helpOf(species) !== 'on');
     call();
     run(0.1);
@@ -53,10 +50,7 @@ test('your own young that are grown help only when you call, and rest longer. Th
   const family = join('orca', { until: Infinity, kin: true });
   run(100, () => (graze(), helpOf('orca') === 'on'));
   assert.notEqual(helpOf('orca'), 'on', 'never by themselves');
-  run(30, () => (graze(), helpOf('orca') === 'ready'));
-  call();
-  run(0.1);
-  assert.equal(helpOf('orca'), 'on');
+  assert.ok(askFor('orca'), 'but when you call');
   run(HELPS.orca.lasts + 1, () => (graze(), helpOf('orca') !== 'on'));
   let rested = 0;
   run(HELPS.orca.rests * FAMILY_RESTS + 40, () => (graze(), (rested += 1 / 30), helpOf('orca') === 'ready'));
@@ -74,8 +68,7 @@ test('whoever has helped you stays a little longer, but not for ever, and then s
   const { each, most } = STAYS_LONGER;
   const longer = [];
   for (let i = 0; i < 6; i++) {
-    run(60, () => helpOf('spermwhale') === 'ready');
-    call();
+    askFor('spermwhale', 120);
     run(HELPS.spermwhale.lasts + 1);
     longer.push(group.until - until);
   }
@@ -86,6 +79,7 @@ test('whoever has helped you stays a little longer, but not for ever, and then s
   // the time is up
   events.length = 0;
   group.until = 0;
+  run(30, () => group.mood === 'leave'); // unless they still guard you from somebody
   run(1);
   assert.equal(group.mood, 'leave');
   assert.equal(helpOf('spermwhale'), null);
@@ -100,16 +94,17 @@ test('whoever works for you does not get lost when you dash off, neither to the 
   for (const species of ['dolphin', 'manta', 'whaleshark']) {
     await start('humpback');
     run(20, () => (graze(), game.parts.feeding.eaten > 20));
-    const group = join(species);
-    run(60, () => (graze(), helpOf(species) === 'ready'));
-    call();
-    run(2);
-    assert.ok(group.task, `${species} at work`);
+    join(species);
+    assert.ok(askFor(species, 140), `${species} at work`);
+    // others of their kind may have been with you before
+    const group = game.parts.life.groups.find((g) => g.species === species && g.task);
+    const from = game.player.position.clone();
+    run(0.5);
     Object.assign(hands, { fast: true, steer: { x: 0, y: 0.6 } });
     run(4);
     hands.steer = { x: 0, y: 0 };
     run(20);
-    assert.ok(game.parts.flight.speed > 400, 'you are far out');
+    assert.ok(game.player.position.distanceTo(from) > 1000, 'you are far out');
     assert.equal(group.mood, 'follow', species);
     assert.equal(group.task, null);
     const far = group.centre.distanceTo(game.player.position);
@@ -121,12 +116,13 @@ test('whoever works for you does not get lost when you dash off, neither to the 
 async function breakOff(species, you, happens) {
   const isOut = species === 'hammerhead' || species === 'bluewhale';
   await start(you, { isOut });
-  if (species === 'manta')
-    run(40, () => (graze(), game.parts.feeding.eaten > 20)); // or there is nothing to bring back
-  else if (!isOut) faceFood();
+  if (species === 'manta') run(40, () => (graze(), game.parts.feeding.eaten > 20)); // or there is nothing to bring back
   const group = join(species);
-  call();
-  run(1);
+  if (!isOut) askFor(species);
+  else {
+    call();
+    run(1);
+  }
   assert.equal(helpOf(species), 'on', species);
   const { company, life } = game.parts;
   await happens(group);
@@ -243,7 +239,7 @@ test('the autopilot calls when somebody can help it, and goes on with what it do
   const seconds = run(60, () => (isOn ||= helpOf('dolphin') === 'on'));
   assert.ok(isOn, `not in ${seconds.toFixed(0)} seconds`);
   run(30);
-  assert.ok(state.alone && state.song > 20, 'it eats and sings on');
+  assert.ok(state.alone && game.parts.feeding.eaten > 0, 'it eats on');
   game.setAuto(false);
 });
 

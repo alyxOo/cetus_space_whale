@@ -248,9 +248,12 @@ test('the names of those who swim with you are not cut short', { skip }, () =>
       function cutShort(others) {
         ui.lay.show({ companions: [{ species: 'humpback', name: 'Your calf, still small' }, ...others] });
         const lines = [...document.querySelectorAll('#company li span, #company li small')].filter((e) => e.offsetWidth); // the smallest phones only show who it is
-        return lines
-          .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getClientRects().length > 2)
-          .map((e) => `${e.textContent}: ${e.clientWidth} of ${e.scrollWidth} pixels`);
+        return (
+          lines
+            // what stands in a line of text has no width of its own, and Firefox says so with 0
+            .filter((e) => (e.clientWidth && e.scrollWidth > e.clientWidth + 1) || e.getClientRects().length > 2)
+            .map((e) => `${e.textContent}: ${e.clientWidth} of ${e.scrollWidth} pixels`)
+        );
       }
     }),
   ),

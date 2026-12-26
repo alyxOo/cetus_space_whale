@@ -109,7 +109,8 @@ export default async ({ page, game, complete, run, shot, check, log, options }) 
       `song ${before.song.toFixed(0)} and now ${song.toFixed(0)}, autopilot ${auto}, ${awake} worlds awake`,
     );
     first[level] ??= geometries;
-    const isClean = !left.length && geometries <= first[level];
+    // A shape moves to the card when it is seen for the first time, so there may be one or two more than at first. What is left over would be dozens
+    const isClean = !left.length && geometries <= first[level] + 2;
     check('    and nothing is left over from before', isClean, [`${textures} textures, ${geometries} shapes`, ...left]);
     await look('detail-' + level);
   }

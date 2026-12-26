@@ -73,4 +73,19 @@ export function graze() {
   const swarm = game.parts.swarms.nearest(game.player.position);
   if (swarm) steerTo(swarm.center);
 }
+/**
+ * You eat and call until they do something for you. You may just be eating up what they could do something for, then nothing comes of the first call. Returns
+ * whether they are at it
+ */
+export function askFor(species, seconds = 60) {
+  run(seconds, () => {
+    graze();
+    if (helpOf(species) === 'ready') {
+      call();
+      run(0.1);
+    }
+    return helpOf(species) === 'on';
+  });
+  return helpOf(species) === 'on';
+}
 export { game, hands, placeOf, putOver, run, state, logbook };

@@ -52,6 +52,7 @@ export default async ({ page, game, run, shot, check, log }) => {
           };
         })
         .filter((s) => s.front && s.x > 20 && s.x < innerWidth - 20 && s.y > 60 && s.y < innerHeight - 60)
+        .filter((s) => document.elementFromPoint(s.x, s.y)?.id === 'view') // a button may lie over it
         .sort((a, b) => a.far - b.far);
       return seen[0] ?? null;
     }, what);
