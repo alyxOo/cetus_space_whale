@@ -1,6 +1,6 @@
 # Cetus, Space whale
 
-![A humpback whale and her calf swim past a sun of neon, through a sea, through ice and over glowing woods](docs/trailer.webp)
+![A humpback whale swims toward a neon sun, past a web of glowing threads, through kelp and through ice, an orca over glowing woods and a manta ray before Saturn](docs/trailer.webp)
 
 **[Play it now](https://alyxoo.github.io/cetus_space_whale/)** in your browser. No account, nothing to install, and after the first visit it also runs offline.
 
