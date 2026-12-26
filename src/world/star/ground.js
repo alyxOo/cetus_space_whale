@@ -54,15 +54,17 @@ void main(){
       embers=(vein+.25)*torn*w;
     }
   }
-  float quake=quakeAt(vW);
-  c*=1.+.75*max(quake,0.)-1.05*max(-quake,0.);c+=mix(uInk[2],uInk[3],.5)*max(quake,0.)*1.7;
+  float quake=quakeAt(vW),crest=max(quake,0.),trough=max(-quake,0.);
+  // among the many bright and dark cells of a calm star nobody would see a ring, so all of them melt together in it
+  c=mix(mix(c,uInk[2]*2.6,.8*uCalm*min(1.,crest*1.5)),uInk[0]*1.3,.8*uCalm*min(1.,trough*2.));
+  c*=1.+.75*crest-1.05*trough;c+=mix(uInk[2],uInk[3],.5)*crest*1.7;
   c*=mix(vec3(.34,.19,.12),vec3(1.),pow(ndv,.55)); // darker and redder toward the limb
   c*=1.+uFlare*2.2*smoothstep(.35,.0,acos(clamp(dot(P,uFlareAt),-1.,1.)))+uFlare*.5;
   c*=mix(.55,1.,smoothstep(.02,.5,length(cameraPosition-uCtr)/uR-1.)); // an eye down there gets used to the light
   if(uWake<1.){
     // asleep: embers under ash
     vec3 z=mix(vec3(.010,.008,.018),vec3(.085,.022,.040),smoothstep(.42,.72,h))+ambient(G,normalize(uSunP-vW))*.05
-      +uAir*((.05+.20*uHum)*pow(1.-ndv,3.4)+.5*max(quake,0.))+(uInk[0]+uInk[1]*.8)*embers; // whoever lies down on it stirs them up
+      +uAir*((.05+.20*uHum)*pow(1.-ndv,3.4)+.5*crest)+(uInk[0]+uInk[1]*.8)*embers; // whoever lies down on it stirs them up
     float n=VOL(P*.9+.2).r*.65+VOL(P*3.1).g*.35,d=acos(clamp(dot(P,uDir),-1.,1.))/3.14159+(n-.5)*.34,
       front=uWake*1.36-.18,on=1.-smoothstep(front-.030,front+.004,d);
     c=mix(z,c,on)+exp(-pow(abs((d-front)/.026),2.))*step(.002,uWake)*(1.-step(.999,uWake))*(uAir*1.8+vec3(.5,.25,.5));

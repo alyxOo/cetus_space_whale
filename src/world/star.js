@@ -20,8 +20,8 @@ const SWELLS = 0.7; // how quickly its flares rise in calm motion, as a rate per
 const FLARE = { strong: 0.8, fades: 0.5 }; // of a loop that is torn: how bright, compared with those of a flare star, and how quickly it fades, per second
 const DIM = 0.6; // so much of its light is missing right over a dark spot
 const RINGS = { more: 0.5, fades: 0.14 }; // how much a song makes its ground ring, and how quickly that fades, per second
-/** the rings that run over it: units, units a second and units for whoever sings right over the ground, and times the height above it for those higher up */
-const SONG = { reach: [1900, 2.6], speed: [430, 0.8], wide: [60, 0.085] };
+/** the rings that run over it: units, units a second and units at least, times the height of whoever sings above the ground, and times the radius of the star */
+const SONG = { reach: [1900, 2.6, 0.2], speed: [430, 0.8, 0.03], wide: [60, 0.085, 0.008] };
 const QUAKE = { reach: 0.95, speed: 0.17, wide: 0.02, strength: 0.95 }; // the same when a loop snaps, in radii
 /** how many deep notes it hums back. many: when so many answers are asked for, it is a new song. apart: seconds from one to the next, far: units from the singer */
 const ANSWERS = { first: 3, others: 1, many: 10, apart: 1.7, far: 60 };
@@ -121,7 +121,9 @@ export function createStar(spec, { parent, awake, marks, waves }) {
      * sings, height: above the ground, count: how many answers are asked for. See echo.js for what comes back
      */
     answer(from, p, { height, strength, count }) {
-      const [reach, speed, wide] = [SONG.reach, SONG.speed, SONG.wide].map(([least, times]) => max(least, height * times));
+      const [reach, speed, wide] = [SONG.reach, SONG.speed, SONG.wide].map(([least, high, large]) =>
+        max(least, height * high, radius * large),
+      );
       waves.send(from, { strength, reach: min(reach, radius * 1.5), speed, wide });
       rings.value = min(1, rings.value + RINGS.more * strength);
       loops.hear(p, strength);

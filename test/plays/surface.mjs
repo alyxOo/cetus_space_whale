@@ -121,7 +121,8 @@ export default async ({ game, shot, check, log, options }) => {
             game.tick(1 / 30);
             for (const [key, value] of own) value ? Object.defineProperty(input, key, value) : delete input[key];
           }
-          const { sunk = 0, altitude, touch, sea, speed } = flight;
+          const { sunk = 0, altitude, touch, sea, speed, near } = flight;
+          const star = near.own?.group.children.find(({ material }) => material?.uniforms?.uRings); // the ground of a star
           return {
             isPlaying: pilot.isPlaying || flight.thrown.isOn,
             sunk: Math.round(sunk),
@@ -129,7 +130,7 @@ export default async ({ game, shot, check, log, options }) => {
             touch: touch.strength.toFixed(2),
             sea: !!sea,
             speed: Math.round(speed),
-            rings: Number((flight.near.loops?.list.reduce((most, { shine }) => Math.max(most, shine), 0) ?? 0).toFixed(2)),
+            rings: Number((star?.material.uniforms.uRings.value ?? 0).toFixed(2)),
           };
         },
         { seconds: Number(every), auto, name, isGame },
