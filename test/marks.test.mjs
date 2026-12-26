@@ -4,9 +4,12 @@ import { test } from 'node:test';
 import { Group, Vector3 } from 'three';
 import { advanceClock, createAnimal } from './bodies.mjs';
 import { SPECIES } from '../src/data/species.js';
+import { VOYAGES } from '../src/data/voyages.js';
 
 const { renderer, shared } = await import('../src/render/stage.js');
-const { createMarks } = await import('../src/world/bodies/marks.js');
+const { createBody } = await import('../src/world/bodies.js');
+const { createMarks, MARKS } = await import('../src/world/bodies/marks.js');
+const { createWaves } = await import('../src/world/bodies/waves.js');
 
 const DT = 1 / 30;
 const R = 3000;
@@ -74,19 +77,38 @@ test('whoever comes to another world has a shadow there at once, although the fu
   marks.dispose();
 });
 
+/** the numbers for a furrow in a ground, or in the floor of a sea */
+function lookOf(stuff, isUnder) {
+  const body = worldAt(0, 0, stuff);
+  const { marks, swim } = stage();
+  marks.add(body, new Vector3(0, R, 0), { kind: 'furrow', wide: 2 });
+  shared.uUnder.value = isUnder ? 1 : 0; // the eye is in the sea
+  swim(0.2, body, 5);
+  shared.uUnder.value = 0;
+  marks.dispose();
+  return marks.uniforms.uMarkLook.value.toArray();
+}
+
 test('a furrow in the floor of a sea looks like one in sand, whatever the land above is made of', () => {
-  const lookOf = (stuff, isUnder) => {
-    const body = worldAt(0, 0, stuff);
-    const { marks, swim } = stage();
-    marks.add(body, new Vector3(0, R, 0), { kind: 'furrow', wide: 2 });
-    shared.uUnder.value = isUnder ? 1 : 0; // the eye is in the sea
-    swim(0.2, body, 5);
-    shared.uUnder.value = 0;
-    marks.dispose();
-    return marks.uniforms.uMarkLook.value.toArray();
-  };
   for (const stuff of ['ice', 'snow', 'earth', 'leaves']) {
     assert.deepEqual(lookOf(stuff, true), lookOf('sand', false), stuff);
     assert.notDeepEqual(lookOf(stuff, false), lookOf('sand', false), stuff);
+  }
+});
+
+test('the clouds of a giant that sleeps are frozen hard and show a furrow as snow does, and as soon as it wakes they do not', () => {
+  assert.deepEqual(lookOf('gas', false), lookOf('snow', false));
+  for (const spec of VOYAGES.cetus.bodies.filter(({ kind }) => kind === 'giant')) {
+    const parent = new Group();
+    const body = createBody(
+      { spec, maps: null },
+      { sunAt: new Vector3(1e6, 0, 0), parent, awake: false, marks: createMarks(), waves: createWaves() },
+    );
+    assert.equal(body.stuff, 'gas');
+    const shaders = [];
+    parent.traverse(({ material }) => material?.fragmentShader?.includes(MARKS.code) && shaders.push(material.fragmentShader));
+    assert.equal(shaders.length, 1, `the ground of ${spec.name} knows nothing of marks`);
+    assert.ok(shaders[0].includes(`if(uWake<1.){${MARKS.code}`), spec.name);
+    body.dispose();
   }
 });

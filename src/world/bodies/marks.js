@@ -25,6 +25,7 @@ const THROWN = 90; // units for a humpback, as high as an animal may be so that 
 const LOOKS = {
   sand: [0.68, 1.16, 0.9, 0],
   snow: [0.8, 1.08, 0.85, 0.3],
+  gas: [0.8, 1.08, 0.85, 0.3], // the frozen clouds of a giant that sleeps
   dust: [0.56, 1.12, 0.85, 0],
   ash: [0.42, 0.9, 0.7, 0],
   salt: [1.25, 1.35, 0.2, 0],
