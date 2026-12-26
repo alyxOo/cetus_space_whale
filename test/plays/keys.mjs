@@ -135,7 +135,8 @@ export default async ({ page, game, run, shot, check, pastStory }) => {
   check('the name shows under the mouse', (await page.textContent('#hover')) === world.name, world.name);
   await page.mouse.click(world.x, world.y);
   await run(0.5);
-  const goal = await game(() => window.game.parts.pilot.goal?.thing.id);
+  // to the very place that was meant the helm leads the way, and to a world as a whole the autopilot
+  const goal = await game(() => (window.game.parts.pointing.goal ?? window.game.parts.pilot.goal)?.thing.id);
   check('a click sends the autopilot there', goal === world.id, `${goal} ${world.id}`);
   check('with a sign', (await page.locator('#target.picked b').textContent()) === world.name);
   await shot('marked');

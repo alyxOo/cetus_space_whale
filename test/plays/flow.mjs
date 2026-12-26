@@ -64,9 +64,9 @@ export default async ({ page, game, run, shot, check, complete, pastStory, log }
       if (!b.awake) parts.rules.wakeUp(b);
     }
   });
-  await run(12);
+  await run(17); // so long there are news of the last world
   await expect('the finale begins with the last world', 'finale cetus orca, open: null, 6 worlds awake');
-  await run(8);
+  await run(9);
   await shot('9-finale');
   await expect('and ends with a page', 'finale cetus orca, open: finale, 6 worlds awake');
   await game(() => window.game.menus.open === 'finale' && document.querySelector('#finale button, [data-screen="finale"] button')?.click());
