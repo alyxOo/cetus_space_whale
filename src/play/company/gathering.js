@@ -2,7 +2,8 @@
 import { clamp, v3 } from '../../core/math.js';
 import { texts } from '../../data/texts.js';
 
-const AHEAD = { seconds: 7, least: 260 }; // so far ahead on your way: as far as you get in that time, but so many units for a humpback at least. It takes some seconds to get there
+/** so far ahead on your way: as far as you get in that time, but so many units for a humpback at least. It takes some seconds to get there */
+const AHEAD = { seconds: 7, least: 260 };
 const FREE = 34; // units that have to be free below and above it for a humpback, or it looks for another place
 const RING = 1.3; // radii of the swarm from its middle to the whale shark
 const SHOWS = 6; // seconds for which the display points there
