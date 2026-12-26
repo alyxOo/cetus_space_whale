@@ -64,7 +64,7 @@ const HUMS = {
   ...NEBULAE_HUM,
   /** the lowest, slowest sound of all, with a voice in it that is none */
   blackhole: {
-    level: 0.17,
+    level: 0.168,
     build({ random, noise, gain, filter, swing, play }, to) {
       for (const [pitch, level] of [
         [36.7, 0.7],
@@ -76,9 +76,15 @@ const HUMS = {
         const { frequency } = swing(pitch, gain(level, to), { type: 'triangle' });
         swing(0.05 + random() * 0.09, gain(pitch * 0.018, frequency));
       }
-      const moan = filter('bandpass', 190, 9, gain(2.2, to));
-      swing(0.07, gain(60, moan.frequency));
-      play(noise, { to: moan, loop: true, speed: 0.5 });
+      // the voice, and an overtone of it, which is all that a phone can play
+      for (const [pitch, q, level, speed] of [
+        [190, 9, 2.2, 0.07],
+        [540, 7, 1.35, 0.05],
+      ]) {
+        const moan = filter('bandpass', pitch, q, gain(level, to));
+        swing(speed, gain(pitch * 0.32, moan.frequency));
+        play(noise, { to: moan, loop: true, speed: 0.5 });
+      }
     },
   },
   /** gas racing round a giant */

@@ -41,7 +41,7 @@ export function createVentSounds({ context, random, gain, panner, hiss, thud, ou
         sweep: [[1.6, 190]],
       });
       for (let i = 0; i < 5; i++)
-        thud({ at: at + 0.15 + i * 0.3 + random() * 0.1, high: 58, low: 30, seconds: 0.3, level: 0.1 + i * 0.04, to });
+        thud({ at: at + 0.15 + i * 0.3 + random() * 0.1, high: 58, low: 30, seconds: 0.3, level: 0.095 + i * 0.038, to, rough: 1.2 });
     },
     /** kind: see data/vents.js */
     eruption(kind, closeness, pan = 0) {

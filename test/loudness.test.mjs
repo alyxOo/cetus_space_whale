@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import { LIST } from '../lab/audio-list.js';
 import { createEngine } from '../src/audio/engine.js';
 import { createSounds } from '../src/audio/sounds.js';
-import { loudest } from './ear.mjs';
-import { BAND, bandLoudness, hear, tooLoud } from './hear.mjs';
+import { loudest, onPhone } from './ear.mjs';
+import { BAND, bandLoudness, hear, tooDeep, tooLoud } from './hear.mjs';
 import { createSoundCard } from './soundcard.mjs';
 
 const heard = (act, seconds = 1.2) => loudest(hear(seconds, [[0.1, act]]));
@@ -31,6 +31,13 @@ test('everything that the desk can make a sound of is in the list, also what is 
 
 test('nothing that you hear around you is much louder than the band, also when many things happen at once', () => {
   assert.deepEqual(tooLoud(['great', 'crowd', 'moment']), []);
+});
+
+test('a phone plays something of every sound, also of thunder and of the hardest landing, and thunder goes on rolling there', () => {
+  assert.deepEqual(tooDeep(['great', 'crowd', 'moment']), []);
+  const thunder = hear(4, [[0.1, ({ sounds }) => sounds.thunder(0.74)]]);
+  const [whole, small] = [thunder, onPhone(thunder)].map((sides) => loudest(sides, 44100, { from: 1 }));
+  assert.ok(whole - small < 10, `${(whole - small).toFixed(1)} LU softer on a phone`);
 });
 
 test('many sounds at once are held back, one that is soft stays as it is, and the music and the animals pass untouched', () => {

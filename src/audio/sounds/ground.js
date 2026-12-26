@@ -146,6 +146,7 @@ const GROUNDS = {
 const HUM = { loud: 0.12, pitch: 420 }; // the purr of whoever rolls about
 const BONES = { pitch: 150, loud: 0.19 };
 const SLOW = 0.09; // about how many seconds a change takes
+const ROUGH = 1; // of a landing, see thud() in engine/bursts.js
 
 /* ---------- ice ---------- */
 
@@ -276,7 +277,15 @@ export function createGround(engine, { wet, ping, bubbles }, shelf, currentMusic
       const at = context.currentTime;
       const small = clamp(size, 0.15, 1.6) ** -0.35;
       const loud = 0.11 + 0.31 * clamp(power);
-      thud({ at, high: 104 * small, low: 32 * small, seconds: (0.35 + 0.4 * power) / small ** 0.5, level: loud, to: wet });
+      thud({
+        at,
+        high: 104 * small,
+        low: 32 * small,
+        seconds: (0.35 + 0.4 * power) / small ** 0.5,
+        level: loud * 0.99,
+        to: wet,
+        rough: ROUGH,
+      });
       hiss({
         at,
         shape: [

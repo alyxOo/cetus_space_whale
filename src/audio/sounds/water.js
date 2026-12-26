@@ -36,11 +36,16 @@ export function createWater({ context, random, noise, gain, filter, swing, play,
     const level = gain(0, out.effects.clear);
     const swell = gain(1, level);
     swing(0.11, gain(0.35, swell.gain));
-    play(noise, { to: filter('lowpass', 95, 0.9, gain(2.6, swell)), loop: true, speed: 0.35 });
-    // water that moves past, far away
-    const drift = filter('bandpass', 260, 2.4, gain(0.5, swell));
-    swing(0.07, gain(110, drift.frequency));
-    play(noise, { to: drift, loop: true, speed: 0.5 });
+    play(noise, { to: filter('lowpass', 95, 0.9, gain(2.5, swell)), loop: true, speed: 0.35 });
+    // water that moves past, far away. A phone plays only the second one
+    for (const [pitch, q, loud, speed] of [
+      [260, 2.4, 0.5, 0.07],
+      [500, 1.6, 0.22, 0.05],
+    ]) {
+      const drift = filter('bandpass', pitch, q, gain(loud, swell));
+      swing(speed, gain(pitch * 0.42, drift.frequency));
+      play(noise, { to: drift, loop: true, speed: 0.5 });
+    }
     return level.gain;
   }
 
@@ -140,8 +145,11 @@ export function createWater({ context, random, noise, gain, filter, swing, play,
       });
       /** @type {[number, number][]} */
       const roll = [0.1, 0.55, 0.95, 1.6, 2.1].map((t, i) => [t * random.span(0.8, 1.2), level * (i % 2 ? 0.4 : 1) * random.span(0.7, 1)]);
-      hiss({ at: at + 0.03, shape: [...roll, [4.6, 0]], type: 'lowpass', pitch: 170, q: 0.7, to: wet, sweep: [[3.5, 60]] });
-      thud({ at, high: 62, low: 26, seconds: 1.8, level: level * 0.8, to: wet });
+      /** most of it is felt more than heard, and a breath in the middle is all that a phone can play of it @type {(share: number) => [number, number][]} */
+      const rolling = (share) => [...roll.map(([t, loud]) => /** @type {[number, number]} */ ([t, loud * share])), [4.6, 0]];
+      hiss({ at: at + 0.03, shape: rolling(0.85), type: 'lowpass', pitch: 170, q: 0.7, to: wet, sweep: [[3.5, 60]] });
+      hiss({ at: at + 0.03, shape: rolling(0.27), pitch: 500, to: wet, sweep: [[3.5, 300]] });
+      thud({ at, high: 62, low: 26, seconds: 1.8, level: level * 0.78, to: wet, rough: 0.7 });
     },
   };
 }

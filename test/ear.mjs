@@ -401,30 +401,48 @@ export function createEarCard(rate = 44100) {
   return card;
 }
 
+/** one filter over all samples, in place */
+function run(samples, [b0, b1, b2], [a1, a2]) {
+  let [x1, x2, y1, y2] = [0, 0, 0, 0];
+  for (let i = 0; i < samples.length; i++) {
+    const x = samples[i];
+    const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    [x2, x1, y2, y1] = [x1, x, y1, y];
+    samples[i] = y;
+  }
+}
 /** the weight that the ear gives to each pitch, as in the standard BS.1770: two filters after each other, worked out for this rate */
 function weigh(samples, rate) {
-  const run = ([b0, b1, b2], [a1, a2]) => {
-    let [x1, x2, y1, y2] = [0, 0, 0, 0];
-    for (let i = 0; i < samples.length; i++) {
-      const x = samples[i];
-      const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-      [x2, x1, y2, y1] = [x1, x, y1, y];
-      samples[i] = y;
-    }
-  };
   let [k, q] = [Math.tan((Math.PI * 1681.974450955533) / rate), 0.7071752369554196];
   const [high, middle] = [10 ** (3.999843853973347 / 20), 10 ** ((3.999843853973347 / 20) * 0.4996667741545416)];
   let all = 1 + k / q + k * k;
   run(
+    samples,
     [high + (middle * k) / q + k * k, 2 * (k * k - high), high - (middle * k) / q + k * k].map((x) => x / all),
     [2 * (k * k - 1), 1 - k / q + k * k].map((x) => x / all),
   );
   [k, q] = [Math.tan((Math.PI * 38.13547087602444) / rate), 0.5003270373238773];
   all = 1 + k / q + k * k;
   run(
+    samples,
     [1, -2, 1],
     [2 * (k * k - 1), 1 - k / q + k * k].map((x) => x / all),
   );
+}
+/** what is left of it on the loudspeaker of a phone: next to nothing below this pitch, see research/sound.md */
+export function onPhone(sides, rate = 44100, pitch = 250) {
+  const k = Math.tan((Math.PI * pitch) / rate);
+  const all = 1 + Math.SQRT2 * k + k * k;
+  return sides.map((side) => {
+    const samples = Float64Array.from(side);
+    for (let i = 0; i < 2; i++)
+      run(
+        samples,
+        [1, -2, 1].map((x) => x / all),
+        [2 * (k * k - 1), 1 - Math.SQRT2 * k + k * k].map((x) => x / all),
+      );
+    return samples;
+  });
 }
 /** How loud it is in its loudest moment, in LUFS. seconds: how long a moment is. from: the seconds before that do not count */
 export function loudest([left, right], rate = 44100, { seconds = 0.4, from = 0 } = {}) {
