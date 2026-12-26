@@ -168,7 +168,7 @@ test('the ribbons behind the fins are equally long on a slow and on a fast machi
 
 test('who leaps out of a cloud is wrapped in soft mist, also a small dolphin, and small sparks stay hard', () => {
   const silent = new Proxy({}, { get: () => () => {} });
-  const clouds = [{ position: new Vector3(), radius: 10, light: new Vector3(1, 1, 1) }];
+  const clouds = [{ position: new Vector3(), radius: 10, look: { ink: ['#ffffff'] } }];
   const trip = { world: { clouds }, flight: { speed: 20 }, view: silent };
   for (const [id, spec] of Object.entries(SPECIES)) {
     const sparks = createSparks();

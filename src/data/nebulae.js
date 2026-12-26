@@ -81,7 +81,7 @@ export const NEBULAE = {
       ],
       weave: { full: 0.2, lumps: [0, 0.6, 0.5, 3.2], opaque: 1.3 },
       dust: {
-        ...{ from: -0.4, grows: 0.31, lumps: [1, 0.14, 0.05, 0.25], reach: 0.78, sharp: 28 },
+        ...{ from: -0.4, grows: 0.31, lumps: [1, 0.08, 0.02, 0.25], reach: 0.78, sharp: 28 },
         ...{ opaque: 40, skin: 0.35, rim: '#ff8a50', burns: 6 },
       },
       ink: ['#20d0ff', '#ff2f74', '#a80c30'],
@@ -230,7 +230,7 @@ export const NEBULAE = {
       ],
       weave: { full: 0.34, lumps: [1.8, 0.4, 0.3, 1.6], opaque: 1 },
       dust: {
-        ...{ from: -0.75, grows: 0.36, lumps: [0.6, 0.1, 0.05, 0.5], reach: 0.2, sharp: 14 },
+        ...{ from: -0.75, grows: 0.36, lumps: [0.6, 0.04, 0, 0.5], reach: 0.2, sharp: 14 },
         ...{ opaque: 30, skin: 0.6, rim: '#ff5a28', burns: 1.6 },
       },
       ink: ['#ffe2a0', '#ff6a1c', '#a81890'],

@@ -78,20 +78,25 @@ export const gasUniforms = {
  * Dust hides whatever lies behind it, and so it would also swallow every light before it, because light leaves no distance in the picture. So the
  * shaders of small lights ask whether a dark nebula lies behind them, see LAMP in material.js. It is the closest one that is meant. Call this
  * before the world is drawn
+ * Returns how deep the eye is in such a nebula, 0..1. No light of the sun gets in there
  * @param {Nebula[]} clouds @param {import('three').PerspectiveCamera} camera @param {{ width: number, height: number }} picture
  */
 export function lightBefore(clouds, camera, { width, height }) {
   let least = Infinity;
+  let shade = 0;
   BEFORE_DARK.uDark.value.set(0, 0, 0, 2); // nothing lies in a direction whose cosine is 2
-  for (const { look, position, radius } of clouds) {
-    const far = from.copy(position).applyMatrix4(camera.matrixWorldInverse).length();
+  for (const cloud of clouds) {
+    const { look, position, radius } = cloud;
+    const far = position.distanceTo(camera.position);
     if (!look.dust?.isBehind || far > least) continue;
     least = far;
-    from.divideScalar(far || 1);
+    shade = far < radius * 2 ? gasAt([cloud], camera.position) : 0;
+    from.copy(position).applyMatrix4(camera.matrixWorldInverse).normalize();
     BEFORE_DARK.uDark.value.set(from.x, from.y, from.z, far > radius ? sqrt(1 - (radius / far) ** 2) : -1);
   }
   const { elements: e } = camera.projectionMatrix;
   BEFORE_DARK.uLens.value.set(2 / (e[0] * width), 2 / (e[5] * height), (1 - e[8]) / e[0], (1 - e[9]) / e[5]);
+  return shade;
 }
 
 let shown = null;
@@ -222,11 +227,16 @@ export const GAS = `
         // right where it crosses the shell the place is exact. Beside that, and where the ray runs along the shell, it may lie anywhere within the step
         float along=sqrt(max(span*span-ds*ds,0.))/max(length(x),${RAYS}),graze=gShells.y/(gShells.y+abs(ds));
         vec2 blur=along*(f>0.&&f<1.?graze*graze:1.)*vec2(${STEEP.join()})*gGrain.xy;
-        float g=gasWeave(n,blur)*dot(gasShells(s0+dent,s1+dent),gBright.xy)*edge,u1=gasDust(n,s,r),du=fresh?0.:u1-u0;
-        vec2 dust=gasEdge(u1-du,u1,span)*edge;
+        float g=gasWeave(n,blur)*dot(gasShells(s0+dent,s1+dent),gBright.xy)*edge,du=0.;
+        vec2 dust=vec2(0.);
+        if(gBright.w>0.){
+          float u1=gasDust(n,s,r);
+          if(!fresh)du=u1-u0;
+          dust=gasEdge(u1-du,u1,span)*edge;
+          u0=u1;
+        }
         e0=e1;
         s0=s1;
-        u0=u1;
         fresh=false;
         if(g+dust.x+dust.y<.002)continue;
         // what lies before the dust in this step is seen in full, what lies behind it is not

@@ -18,7 +18,7 @@ const BEFORE = `
     shine();
     gl_FragColor.rgb*=gl_FragColor.a;
     vec3 v=normalize(vec3(gl_FragCoord.xy*uLens.xy-uLens.zw,-1.)),c=gl_FragColor.rgb;
-    bool isBefore=dot(v,uDark.xyz)>uDark.w&&max(c.r,max(c.g,c.b))>.06&&dot(v,normalize((viewMatrix*vec4(uSunP,1.)).xyz))<.93;
+    bool isBefore=dot(v,uDark.xyz)>uDark.w&&max(c.r,max(c.g,c.b))>.035&&dot(v,normalize((viewMatrix*vec4(uSunP,1.)).xyz))<.93;
     gl_FragColor.a=isBefore?.001/gl_FragCoord.w:1000.;
   }`;
 const isLamp = (/** @type {any} */ { blendEquationAlpha }) => blendEquationAlpha === THREE.MinEquation;

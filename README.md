@@ -24,6 +24,10 @@ Swim through an outrun sky as a whale. Eat what your kind eats in the sea to fil
 | ------------------------------------------------------ | ------------------------------------------------------------------------ |
 | Woods on Theta Ceti light up where your song passes    | The sea of Xi Ceti                                                       |
 
+| ![A whale and her calf before a black cloud with a burning edge](docs/dark.jpg)          | ![A whale before a globe of glowing threads](docs/arc.jpg) |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| The black whale swallows the light of the stars, and the burning pillars stand behind it | The Cetus Arc, what is left of a star that blew up         |
+
 ## Controls
 
 |                           | Keyboard and mouse                 | Touch                            | Gamepad               |

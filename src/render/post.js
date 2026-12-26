@@ -176,11 +176,13 @@ export function rehearse(object) {
   for (const geometry of empty) geometry.instanceCount = 0;
 }
 
+const SHADY = 0.8; // so much of the sun is missing deep in a dark nebula
 const sunlight = v3();
 /** the solid world. In a sea everything sinks into the water, and there as well as in the clouds of a giant the light of the sun is weaker */
-function drawWorld(water, mist) {
+function drawWorld(water, mist, shade) {
   shared.uUnder.value = water ? 1 : 0;
   sunlight.copy(shared.uSunlight.value);
+  shared.uSunlight.value.multiplyScalar(1 - SHADY * shade);
   if (water) dive(water, camera.position, shared.uSunlight.value);
   if (mist) enterFog(mist, camera.position, shared.uSunlight.value);
   renderer.setRenderTarget(main);
@@ -198,8 +200,7 @@ function drawWorld(water, mist) {
 export function drawPicture({ clouds: all, plumes = [], water = null, mist = null, blackHole = null, rush, crisp }) {
   const isAlone = !!water || (!!mist && isShut(mist.height)); // nothing out there can be seen from in here
   const clouds = isAlone ? [] : all;
-  lightBefore(clouds, camera, main);
-  drawWorld(water, mist);
+  drawWorld(water, mist, lightBefore(clouds, camera, main));
   const g = gas.uniforms,
     e = camera.matrixWorld.elements,
     p = camera.projectionMatrix.elements;
