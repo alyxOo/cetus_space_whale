@@ -29,7 +29,7 @@ export const HELPS = {
   bluewhale: { every: [34, 60], lasts: 17, rests: 40 },
   spermwhale: { every: [24, 42], lasts: 16, rests: 20, within: 1500 },
   narwhal: { every: [16, 30], lasts: 22, rests: 14, within: 620, force: 2 },
-  whaleshark: { every: [24, 40], lasts: 13, rests: 26, within: 340, portions: 0.38 },
+  whaleshark: { every: [24, 40], lasts: 13, rests: 26, within: 400, portions: 0.38 },
   hammerhead: { every: null, lasts: 12, rests: 30, stream: 0.6, push: 1 },
   manta: { every: [18, 32], lasts: 14, rests: 20, within: 480, portions: 0.7 },
 };

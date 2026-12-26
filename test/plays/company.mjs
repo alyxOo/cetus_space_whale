@@ -3,7 +3,7 @@
 const SCENES = {
   dolphin: { at: [1.8, 2.9] },
   orca: { at: [2, 3.4], you: 'orca' },
-  humpback: { place: 'tauCeti', at: [1.2, 3], sleeps: true, high: 700, dips: 1 },
+  humpback: { place: 'tauCeti', at: [1.2, 3], sleeps: true, high: 1500, dips: 2.6 },
   bluewhale: { at: [1.6, 6.6], isOut: true },
   spermwhale: { at: [1.3, 3.2] },
   narwhal: { place: 'kaffaljidhma', at: [2.2, 4], high: 90, dips: 0.3 },
@@ -127,7 +127,14 @@ export default async ({ page, game, run, shot, log, options, complete }) => {
       window.game.hud.forget(); // only what they do is in the picture
       window.game.parts.rules.call();
     });
-    let t = 0;
+    let t = 0.3;
+    await run(t);
+    // look at what they do
+    await game((species) => {
+      const { life, flight } = window.game.parts;
+      const { task } = life.groups.find((one) => one.species === species && one.mood === 'follow' && !one.kin) ?? {};
+      if (task) flight.put(window.game.player.position.clone(), task.place);
+    }, species);
     for (const moment of options.at?.split(',').map(Number) ?? scene.at) {
       await run(moment - t);
       t = moment;

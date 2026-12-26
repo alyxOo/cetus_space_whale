@@ -12,7 +12,7 @@ const DEEP = 45; // units of water below a humpback, with less nobody has to be 
 const SOON = 60; // seconds: a geyser that erupts later is not worth a word
 
 /** @param {import('./tools.js').Tools} tools @param {import('../../data/helps.js').Help} help */
-export function createClicking({ world, flight, swarms, life, effects, farFor, flash, show, soon, travels, tints }, { within }) {
+export function createClicking({ world, flight, swarms, life, effects, farFor, flash, show, isEaten, soon, travels, tints }, { within }) {
   const way = v3();
   /** the swarm with the most in it, a little rather one that is close */
   function richest() {
@@ -25,7 +25,15 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
       const worth = (swarm.left / swarm.full) * (1.4 - far / farFor(within));
       if (worth > most) [best, most] = [swarm, worth];
     }
-    return best && { name: () => texts.helped.food(texts.food[best.food.kind]), position: best.center, radius: best.radius };
+    return (
+      best && {
+        name: () => texts.helped.food(texts.food[best.food.kind]),
+        position: best.center,
+        radius: best.radius,
+        swarm: best,
+        born: best.born,
+      }
+    );
   }
   /** the geyser or volcano that erupts next */
   function vent() {
@@ -66,15 +74,17 @@ export function createClicking({ world, flight, swarms, life, effects, farFor, f
           if (way.lengthSq() < 1) way.copy(body.forward);
           effects.sonar(body.mouth, way, farFor(within));
         });
-      helper.found.forEach(({ name, position, radius }, i) => {
+      helper.found.forEach((one, i) => {
+        const { name, position, radius, swarm } = one;
         soon(0.5 + travels(flight.animal.position, position) * 2, () => flash(position, radius * 1.3, tints.spermwhale, { power: 1.6 }));
-        soon(0.6 + i * EACH, () => show(name, position, radius, EACH));
+        soon(0.6 + i * EACH, () => isEaten(one) || show(name, position, radius, EACH, swarm));
       });
     },
     step(dt, helper) {
       if ((helper.pulseIn -= dt) > 0) return true;
       helper.pulseIn = PULSES;
-      for (const { position, radius } of helper.found) flash(position, radius * 1.2, tints.spermwhale, { power: 0.8, seconds: 1.3 });
+      for (const one of helper.found)
+        if (!isEaten(one)) flash(one.position, one.radius * 1.2, tints.spermwhale, { power: 0.8, seconds: 1.3 });
       return true;
     },
     end() {},

@@ -13,6 +13,7 @@ const LEAST = 0.45; // small animals do not see everything smaller by as much as
 const ALREADY = 3; // radii: a swarm this close need not lie ahead of you
 const RIBBON = { wide: 0.09, most: 0.7, seen: 0.14, fades: 1.8 }; // body lengths, units at most, more for the eyes of a humpback, and seconds until it is out
 const GLOWS = { most: 0.9, rate: 3 }; // how much light of its own whoever works has. You have 1
+const COVERS = 0.17; // of the way to it: a ring close to your eyes is no larger, or it would lie around everything you see
 const MEAL = 26; // seconds for which somebody remembers where you have eaten
 
 /** wakes: ribbons of light, see world/effects/trails.js. count: how many there are */
@@ -22,13 +23,15 @@ export function createTools({ world, phenomena, flight, swarms, feeding, life, e
   const tints = Object.fromEntries(Object.entries(SOCIAL).map(([species, { tint }]) => [species, linear(tint)]));
   /** the swarms that somebody works at. No two groups are sent to the same one @type {Set<Swarm>} */
   const taken = new Set();
-  /** what they have found for you, and for how many seconds the display still shows the way there @type {{ name: () => string, position: any, radius: number,
-   * left: number }[]} */
+  /** what they have found for you, and for how many seconds the display still shows the way there. swarm, born: food that may be eaten up before that
+   * @type {{ name: () => string, position: any, radius: number, left: number, swarm: Swarm | null, born: number }[]} */
   const signs = [];
   const ribbons = Array.from({ length: count }, () => ({ body: null, at: v3(), left: 0 }));
   const meal = { place: v3(), at: -Infinity, eaten: 0 }; // where you have eaten last
   let round = 0; // whatever was planned before you left belongs to an earlier one
 
+  /** it is eaten up, and has perhaps turned up somewhere else already */
+  const isEaten = ({ swarm, born }) => !!swarm && (swarm.born !== born || !swarm.left);
   /** units for this animal */
   const farFor = (units) => units * max(LEAST, flight.brisk);
 
@@ -98,12 +101,15 @@ export function createTools({ world, phenomena, flight, swarms, feeding, life, e
     travels: (from, to) => from.distanceTo(to) / FLIGHT.soundSpeed,
     /** rings of light that run toward each other round a place, or away from it. turned: they lie across the way to you */
     flash(place, wide, colour, { power = 0.8, seconds = 1.2, inward = false, width = 0.05 } = {}) {
-      way.subVectors(camera.position, place).normalize();
-      effects.ring(place, way, inward ? wide * 1.9 : wide * 0.35, inward ? wide * 0.8 : wide * 1.7, seconds, colour, { width, power });
+      way.subVectors(camera.position, place);
+      const r = min(wide, way.length() * COVERS);
+      effects.ring(place, way.normalize(), inward ? r * 1.9 : r * 0.35, inward ? r * 0.8 : r * 1.7, seconds, colour, { width, power });
     },
-    /** the display shows the way there for some seconds. name(): it may change, as the seconds until a geyser erupts */
-    show(name, position, radius, seconds) {
-      signs.push({ name, position, radius, left: seconds });
+    isEaten,
+    /** The display shows the way there for some seconds. name(): it may change, as the seconds until a geyser erupts. swarm: if it is one
+     * @param {() => string} name @param {any} position @param {number} radius @param {number} seconds @param {Swarm | null} [swarm] */
+    show(name, position, radius, seconds, swarm = null) {
+      signs.push({ name, position, radius, left: seconds, swarm, born: swarm?.born ?? 0 });
     },
     /** ribbons of light follow them as long as they are at work */
     follow(group) {
@@ -126,7 +132,7 @@ export function createTools({ world, phenomena, flight, swarms, feeding, life, e
         if (feeding.eaten > meal.eaten) Object.assign(meal, { at: now() }).place.copy(flight.animal.mouth);
         meal.eaten = feeding.eaten;
       }
-      for (let i = signs.length; i--;) if ((signs[i].left -= dt) <= 0) signs.splice(i, 1);
+      for (let i = signs.length; i--;) if ((signs[i].left -= dt) <= 0 || isEaten(signs[i])) signs.splice(i, 1);
       shine(dt, helpers);
       drawRibbons(dt);
     },

@@ -181,14 +181,21 @@ test('sperm whale: the display points to the fullest swarm around, as long as it
       food.some(({ left, full }) => left > 0.5 * full),
       'there it really is',
     );
+    // somebody has eaten it up meanwhile
+    const { company } = game.parts;
+    const shown = swarms.list.find(({ center }) => center === company.sign.position);
+    shown.left = 0;
+    run(0.1);
+    assert.notEqual(company.sign?.position, shown.center, 'nobody is sent there any more');
     run(HELPS.spermwhale.lasts + 4);
     assert.ok(!hud.last.target?.isFound, 'and then the display shows the way as before');
   }
 });
 
-test('whale shark: a small swarm of your food gathers on your way', async () => {
+test('whale shark: a small swarm of your food gathers on your way, early enough to see it', async () => {
   for (const you of yousOf('whaleshark')) {
     await start(you);
+    putOver(placeOf('diphda'), 220); // the nose along the ground
     const { swarms, flight } = game.parts;
     const group = join('whaleshark');
     const from = game.player.position.clone();
@@ -202,6 +209,8 @@ test('whale shark: a small swarm of your food gathers on your way', async () => 
     run(0.1);
     assert.match(hud.last.target.name, /^More [a-zA-Z ]+$/, 'and the display points there');
     assert.ok(way.subVectors(fresh.center, from).normalize().dot(ahead) > 0.8, 'it lies ahead');
+    const left = fresh.center.distanceTo(game.player.position);
+    assert.ok(left > 0.8 * flight.speed, `you see it before you are there, ${left.toFixed(0)} units ahead`);
     assert.ok(fresh.left > 15 && fresh.left < 32, `${fresh.left} portions`);
     assert.ok(Object.keys(SPECIES[you].eats).includes(fresh.food.kind), fresh.food.kind);
     // and you get it by just swimming on

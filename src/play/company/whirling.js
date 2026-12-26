@@ -46,7 +46,7 @@ export function createWhirling(tools, { within, portions, lasts }) {
       if (!helper.isThere && group.centre.distanceTo(swarm.center) < swarm.radius * 1.5) {
         helper.isThere = helper.isUsed = true;
         swarms.helped.whirl(swarm, round(swarm.full * portions), lasts);
-        show(() => texts.helped.more(texts.food[swarm.food.kind]), swarm.center, swarm.radius, SHOWS);
+        show(() => texts.helped.more(texts.food[swarm.food.kind]), swarm.center, swarm.radius, SHOWS, swarm);
         flash(swarm.center, swarm.radius * 2, tints.manta, { inward: true, seconds: 2.6 });
       }
       if (helper.isThere && (helper.sayIn -= dt) <= 0) {
