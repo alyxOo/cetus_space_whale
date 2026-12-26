@@ -11,7 +11,7 @@ import { camera } from '../../render/stage.js';
 
 const LEAST = 0.45; // small animals do not see everything smaller by as much as they are: so far they see at least, compared with a humpback
 const ALREADY = 3; // radii: a swarm this close need not lie ahead of you
-const RIBBON = { wide: 0.05, fades: 1.8 }; // body lengths, and seconds that it takes to go out
+const RIBBON = { wide: 0.09, most: 0.7, seen: 0.14, fades: 1.8 }; // body lengths, units at most, more for the eyes of a humpback, and seconds until it is out
 const GLOWS = { most: 0.9, rate: 3 }; // how much light of its own whoever works has. You have 1
 const MEAL = 26; // seconds for which somebody remembers where you have eaten
 
@@ -112,7 +112,7 @@ export function createTools({ world, phenomena, flight, swarms, feeding, life, e
       group.members.slice(0, most).forEach(({ body }, k) => {
         const { ribbon, i } = free[k];
         Object.assign(ribbon, { body, left: RIBBON.fades });
-        wakes.set(i, tints[group.species], RIBBON.wide * body.length + 0.05 * flight.animal.spec.view);
+        wakes.set(i, tints[group.species], min(RIBBON.most, RIBBON.wide * body.length) + RIBBON.seen * flight.animal.spec.view);
         wakes.fill(i, tailOf(body, ribbon.at));
       });
     },

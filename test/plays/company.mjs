@@ -1,19 +1,19 @@
 // What those who swim with you do for you, as you see it. For each kind it takes some pictures after your call. options: kinds (species, separated by commas), you (the
 // animal that you are), at (seconds after the call, for all of them)
 const SCENES = {
-  dolphin: { at: [2.4, 3.6] },
+  dolphin: { at: [1.8, 2.9] },
   orca: { at: [2, 3.4], you: 'orca' },
   humpback: { place: 'tauCeti', at: [1.2, 3], sleeps: true, high: 700, dips: 1 },
   bluewhale: { at: [1.6, 6.6], isOut: true },
   spermwhale: { at: [1.3, 3.2] },
   narwhal: { place: 'kaffaljidhma', at: [2.2, 4], high: 90, dips: 0.3 },
-  whaleshark: { at: [2.4, 4.2] },
+  whaleshark: { at: [3, 4.6] },
   hammerhead: { at: [2, 5], isOut: true, isFast: true },
-  manta: { at: [3, 5.2] },
+  manta: { at: [2.6, 4.2] },
 };
 const HUNGRY = ['dolphin', 'orca', 'manta']; // they need a swarm before them
 
-export default async ({ game, run, shot, log, options, complete }) => {
+export default async ({ page, game, run, shot, log, options, complete }) => {
   let last = '';
   for (const species of (options.kinds ?? Object.keys(SCENES).join(',')).split(',')) {
     const { place = 'diphda', sleeps, isOut = false, isFast = false, high = 120, dips = 0.1, ...scene } = SCENES[species];
@@ -36,16 +36,20 @@ export default async ({ game, run, shot, log, options, complete }) => {
           place,
           up: world.sun.position.clone().sub(place.position).normalize().multiplyScalar(0.35).add({ x: 0.1, y: 0.9, z: 0.2 }).normalize(),
         };
+        window.scene.beside = (group) => {
+          const { player } = game;
+          group.centre.copy(player.position);
+          group.members.forEach(({ body }, i) => {
+            const aside = (i % 2 ? 1 : -1) * (player.length + group.L * (1.2 + 0.7 * i));
+            body.position.copy(player.position).addScaledVector(player.right, aside);
+            body.heading.copy(player.heading);
+          });
+          group.carried = 1;
+        };
         window.scene.put = (from, to) => {
           const { flight, view } = game.parts;
-          const { player } = game;
-          const before = player.position.clone();
           flight.put(from, to);
-          for (const group of life.groups)
-            if (group.mood === 'follow') {
-              group.centre.add(player.position).sub(before);
-              for (const { body } of group.members) body.position.add(player.position).sub(before);
-            }
+          for (const group of life.groups) if (group.mood === 'follow') window.scene.beside(group);
           view.jump();
         };
       },
@@ -93,15 +97,9 @@ export default async ({ game, run, shot, log, options, complete }) => {
     await compose(false);
     await run(2);
     await game((species) => {
-      const { parts, player } = window.game;
-      const group = parts.life.groups.find((one) => one.species === species && !one.kin && one.mood !== 'follow');
-      group.centre.copy(player.position);
-      group.members.forEach(({ body }, i) => {
-        const aside = (i % 2 ? 1 : -1) * (player.length + group.L * (1.2 + 0.7 * i));
-        body.position.copy(player.position).addScaledVector(player.right, aside);
-        body.heading.copy(player.heading);
-      });
-      Object.assign(group, { friend: true, mood: 'curious', since: 60, lasts: 1e9, carried: 1 }); // whoever has been there for a while comes along
+      const group = window.game.parts.life.groups.find((one) => one.species === species && !one.kin && one.mood !== 'follow');
+      window.scene.beside(group);
+      Object.assign(group, { friend: true, mood: 'curious', since: 60, lasts: 1e9 }); // whoever has been there for a while comes along
     }, species);
     for (let i = 0; i < 24 && !(await game((species) => window.game.parts.company.stateOf(species), species)); i++) await run(0.5);
     await run(4); // the news are read
@@ -111,19 +109,24 @@ export default async ({ game, run, shot, log, options, complete }) => {
       await game((species) => {
         const { swarms, flight } = window.game.parts;
         const { place, up, put } = window.scene;
-        const { player } = window.game;
         const along = up.clone().cross({ x: 0.2, y: 0.1, z: 1 }).normalize();
         const from = place.position.clone().addScaledVector(up, place.radius + 110);
+        // mantas work beside your way, or you would eat what they have just brought back
+        const aside = along.clone().cross(up);
+        const isManta = species === 'manta';
         const center = from
           .clone()
-          .addScaledVector(along, 230 * Math.max(0.6, flight.brisk))
-          .addScaledVector(up, -30);
-        swarms.helped.bring(center, species === 'manta' ? 0.25 : 1);
-        put(from, center);
-        player.place();
+          .addScaledVector(along, (isManta ? 210 : 175) * Math.max(0.6, flight.brisk))
+          .addScaledVector(up, -25);
+        if (isManta) center.addScaledVector(aside, 60);
+        swarms.helped.bring(center, isManta ? 0.25 : 1);
+        put(from, isManta ? center.clone().addScaledVector(aside, -90) : center);
       }, species);
-    if (isFast) await game(() => window.game.input && Object.assign(window.game.input, { fast: true }));
-    await game(() => window.game.parts.rules.call());
+    if (isFast) await page.keyboard.down('Shift');
+    await game(() => {
+      window.game.hud.forget(); // only what they do is in the picture
+      window.game.parts.rules.call();
+    });
     let t = 0;
     for (const moment of options.at?.split(',').map(Number) ?? scene.at) {
       await run(moment - t);
@@ -135,6 +138,6 @@ export default async ({ game, run, shot, log, options, complete }) => {
       log(`${species}: ${state} after ${moment} s, ${sign ?? 'no sign'}`);
       await shot(`${species}-${moment}`);
     }
-    if (isFast) await game(() => window.game.input && Object.assign(window.game.input, { fast: false }));
+    if (isFast) await page.keyboard.up('Shift');
   }
 };

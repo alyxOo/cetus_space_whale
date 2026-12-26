@@ -199,6 +199,8 @@ test('whale shark: a small swarm of your food gathers on your way', async () => 
     let fresh = null;
     run(6, () => (fresh = swarms.list.find(({ center, left }) => left && center.distanceTo(place) < 0.1)));
     assert.ok(fresh, `${you}: none in six seconds`);
+    run(0.1);
+    assert.match(hud.last.target.name, /^More [a-zA-Z ]+$/, 'and the display points there');
     assert.ok(way.subVectors(fresh.center, from).normalize().dot(ahead) > 0.8, 'it lies ahead');
     assert.ok(fresh.left > 15 && fresh.left < 32, `${fresh.left} portions`);
     assert.ok(Object.keys(SPECIES[you].eats).includes(fresh.food.kind), fresh.food.kind);

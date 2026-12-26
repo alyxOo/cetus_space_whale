@@ -2,15 +2,17 @@
 // middle.
 import { round } from '../../core/math.js';
 import { chance } from '../../core/random.js';
+import { texts } from '../../data/texts.js';
 
 const POOR = 0.75; // a swarm with more than this left has lost nothing worth it
 const ROOM = 0.95; // radii of the swarm: so wide is their ring
 const BEGINS = 0.06; // what is still there where you have eaten everything, compared with a full swarm
 const CLAPS = [2.2, 4]; // seconds from one clap of their wings to the next
+const SHOWS = 7; // seconds for which the display points there, for it mostly lies behind you
 
 /** @param {import('./tools.js').Tools} tools @param {import('../../data/helps.js').Help} help */
 export function createWhirling(tools, { within, portions, lasts }) {
-  const { findSwarm, flash, tints, swarms, life, taken } = tools;
+  const { findSwarm, flash, show, tints, swarms, life, taken } = tools;
   /** a swarm of which something is missing, or the place where you have eaten one up */
   function use() {
     const swarm = findSwarm(within, ({ left, full, helped }) => left < full * POOR && helped.whirledFor <= 0, true);
@@ -44,6 +46,7 @@ export function createWhirling(tools, { within, portions, lasts }) {
       if (!helper.isThere && group.centre.distanceTo(swarm.center) < swarm.radius * 1.5) {
         helper.isThere = helper.isUsed = true;
         swarms.helped.whirl(swarm, round(swarm.full * portions), lasts);
+        show(() => texts.helped.more(texts.food[swarm.food.kind]), swarm.center, swarm.radius, SHOWS);
         flash(swarm.center, swarm.radius * 2, tints.manta, { inward: true, seconds: 2.6 });
       }
       if (helper.isThere && (helper.sayIn -= dt) <= 0) {

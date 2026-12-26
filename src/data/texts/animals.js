@@ -53,6 +53,8 @@ const HELPS = {
   },
 };
 
+/** the name of a food in the middle of a line */
+const inside = (name) => name.replace(/^(?!Arctic)./, (letter) => letter.toLowerCase());
 const often = (n) => ['never', 'once', 'twice'][n] ?? `${n} times`;
 
 export const animals = {
@@ -88,7 +90,8 @@ export const animals = {
   },
   /** the signs to what they have found for you, beside the distance */
   helped: {
-    food: (name) => `Plenty of ${name.replace(/^(?!Arctic)./, (letter) => letter.toLowerCase())}`,
+    food: (name) => `Plenty of ${inside(name)}`,
+    more: (name) => `More ${inside(name)}`,
     vent: (kind, seconds) => {
       const name = { geyser: 'Geyser', volcano: 'Volcano', sparks: 'Fountain of light', whirl: 'Whirl of dust' }[kind];
       return seconds > 0 ? `${name}, erupts in ${seconds} s` : name;

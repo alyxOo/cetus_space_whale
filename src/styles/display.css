@@ -837,7 +837,17 @@
     display: none;
   }
 }
-/* wide, but low: what they do for you stands beside their names */
+/* a small phone on its side has no room for both: what they do for you stands in for their name as long as they are at it */
+@media (max-height: 500px) and (max-width: 760px) {
+  #company small,
+  #company [data-help='on'] b {
+    display: none;
+  }
+  #company [data-help='on'] small {
+    display: inline;
+  }
+}
+/* wide, but low: it stands beside their names */
 @media (max-height: 500px) and (min-width: 761px) {
   #company small {
     display: inline;

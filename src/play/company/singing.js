@@ -2,9 +2,9 @@
 // without you.
 import { v3 } from '../../core/math.js';
 
-const RINGS = 0.55; // seconds from one ring to the next, whoever sends it
+const RINGS = 0.5; // seconds from one ring to the next, whoever sends it
+const RING = { grows: 22, seconds: 2.6, speed: 130 }; // how large one gets for a humpback, how long you see it, and units a second that it is faster than you
 const PHRASE = 6.5; // seconds from one voice to the next
-const GROWS = 13; // how large a ring gets for a humpback
 
 /** @param {import('./tools.js').Tools} tools @param {import('../../data/helps.js').Help} help */
 export function createSinging({ life, effects, flight, tints }, { chorus, alone }) {
@@ -27,7 +27,8 @@ export function createSinging({ life, effects, flight, tints }, { chorus, alone 
         const { body } = group.members[helper.turn++ % group.members.length];
         const s = body.length / 12.6;
         way.subVectors(hearing.position, body.mouth).normalize();
-        effects.ring(body.mouth, way, s, GROWS * s, 1.5, tints.humpback, { width: 0.05, speed: flight.speed + 90, power: 0.8 });
+        const look = { width: 0.045, speed: flight.speed + RING.speed, power: 1 };
+        effects.ring(body.mouth, way, s, RING.grows * s, RING.seconds, tints.humpback, look);
       }
       for (const member of group.members) member.sounding = 1; // they shine as whoever sings
       if ((helper.sayIn -= dt) <= 0) {
