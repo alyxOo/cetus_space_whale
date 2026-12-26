@@ -128,13 +128,14 @@ export function createLoops(spec, { radius, position, inward, outward, seed, isA
     }
     return { far: least, u: best };
   }
-  const a = v3();
-  const b = v3();
+  const a = v3(); // where a swimmer was, in the space of the star, and
+  const b = v3(); // where it is
   const seen = v3();
+  const [was, is] = [v3(), v3()]; // the same two places as a loop sees them
   /** how a place lies to a loop: along it, up and aside */
-  const beside = ({ middle, along, rise, aside }, p) => {
+  const beside = ({ middle, along, rise, aside }, p, out) => {
     seen.subVectors(p, middle);
-    return v3(seen.dot(along), seen.dot(rise), seen.dot(aside));
+    return out.set(seen.dot(along), seen.dot(rise), seen.dot(aside));
   };
   /** is a place in its plane below its gas? */
   function isIn(loop, { x, y }) {
@@ -145,11 +146,11 @@ export function createLoops(spec, { radius, position, inward, outward, seed, isA
   }
   /** To which side somebody tears it who swims from a to b, right through the loop or against its gas: 1 along its `aside`, -1 against that, 0: not at all */
   function tornBy(loop) {
-    const [p, q] = [beside(loop, a), beside(loop, b)];
-    const way = q.z < p.z ? -1 : 1;
-    if (p.z * q.z <= 0 && isIn(loop, p.lerp(q, p.z / (p.z - q.z || 1)))) return way;
-    const reach = max(loop.wide * (1 + OPENS), tallOf(loop)) + THICK.top;
-    if (q.length() > reach * 1.5) return 0;
+    beside(loop, a, was);
+    beside(loop, b, is);
+    const way = is.z < was.z ? -1 : 1;
+    if (was.z * is.z <= 0 && isIn(loop, was.lerp(is, was.z / (was.z - is.z || 1)))) return way;
+    if (is.length() > 1.5 * max(loop.wide * (1 + OPENS), tallOf(loop))) return 0;
     const { far, u } = closestOn(loop, b);
     return far < THICK.foot + (THICK.top - THICK.foot) * sin(PI * u) ? way : 0;
   }
@@ -201,16 +202,16 @@ export function createLoops(spec, { radius, position, inward, outward, seed, isA
       }
       return null;
     },
-    /** The one whose gas is closest to a place: how many units away that is, and `at`, where it is. Null while none of them stands */
-    closest(p, at = v3()) {
+    /** The one whose gas is closest to a place, and how many units away that is. at: becomes the place of that gas. Null while none of them stands */
+    closest(p, at) {
       into(a, p);
       let best = null;
       for (const loop of list) {
         const near = isWhole(loop) ? closestOn(loop, a) : null;
         if (near && !(best?.far < near.far)) best = { loop, ...near };
       }
-      if (best) outOf(pointOn(best.loop, best.u, at));
-      return best && { loop: best.loop, far: best.far * radius, at };
+      if (best && at) outOf(pointOn(best.loop, best.u, at));
+      return best && { loop: best.loop, far: best.far * radius };
     },
     /** it snaps. Nobody can swim through it until it has grown again */
     tear(loop) {

@@ -14,8 +14,8 @@ import { MOST, OPENS, SPOT } from './loops.js';
  */
 const THREADS = [
   { count: [9, 14, 20], wide: [0.0014, 0.0032], light: [0.45, 1], soft: 0, tall: [0.78, 1.08], fan: 0.33, around: 0.6 },
-  { count: [6, 8, 11], wide: [0.011, 0.024], light: [0.42, 0.75], soft: 0.5, tall: [0.76, 1.05], fan: 0.27, around: 0.42 },
-  { count: [1, 1, 2], wide: [0.05, 0.065], light: [0.13, 0.18], soft: 1, tall: [0.92, 0.98], fan: 0.06, around: 0 },
+  { count: [5, 7, 10], wide: [0.011, 0.024], light: [0.42, 0.75], soft: 0.5, tall: [0.76, 1.05], fan: 0.27, around: 0.42 },
+  { count: [1, 1, 1], wide: [0.045, 0.055], light: [0.15, 0.2], soft: 1, tall: [0.92, 0.98], fan: 0.06, around: 0 },
 ];
 
 /** where a thread runs, in radii from the middle of the star: the same as pointOn() in loops.js. u: from foot to foot. runAt() is which way it runs there */
@@ -57,20 +57,23 @@ void main(){
   vOver=step(0.,ahead)*(1.-smoothstep(.975,1.005,length(o-d*ahead)/uR));
   vQ=vec4(position.y,u,own,aLook.x);
   // right before the eye it would be nothing but a wall of light
-  vK=vec4(light*(wide/r)*ends*smoothstep(.35,2.4,deep/r)*exp(-deep*uHaze)*step(.02,k.x),s,length(b-a)+2.*length(tall),k.y);
+  vK=vec4(light*(wide/r)*ends*smoothstep(.5,3.2,deep/r)*exp(-deep*uHaze)*step(.02,k.x),s,length(b-a)+2.*length(tall),k.y);
   vTone=mix(mix(uFire[0],uFire[1],smoothstep(.0,.34,s)),uFire[2],smoothstep(.36,.95,s+.3*(own-.5)));
 }`;
 const fragment = `
 varying vec4 vQ,vK;varying vec3 vTone;varying float vOver;
 void main(){
   float x=vQ.x*vQ.x,own=vQ.z,soft=vQ.w,far=vQ.y*vK.z,way=own>.5?1.:-1.,isBand=1.-abs(soft*2.-1.);
-  // light runs along it, in clumps and now and then as one bright drop. A broad band is full of fine fibres
-  float run=uT*(.030+.03*own)*(1.+vK.w)*way,clumps=VOL(vec3(far*.8-run,own*7.1+vQ.x*.10*isBand,own*3.7+uT*.004)).g,
-    fibre=VOL(vec3(far*.55-run*1.6,own*5.3+vQ.x*mix(.05,.62,isBand),own*11.+far*.06)).g,
-    drop1=exp(-pow((fract(vQ.y-uT*(.05+.05*own)*way+own*13.)-.5)*(17.-7.*vK.w),2.));
-  float core=mix(exp(-x*6.)*.8+exp(-x*46.)*.8,exp(-x*2.6),min(1.,soft*2.))*(1.-smoothstep(.62,1.,x));
-  float thread=smoothstep(.30,.72,clumps)*1.45+.09,band=(.25+1.15*smoothstep(.30,.70,clumps))*(.16+1.7*pow(smoothstep(.34,.74,fibre),1.6));
-  float light=vK.x*core*(mix(mix(thread,band,isBand),.5+clumps,step(.9,soft))+drop1*(1.-min(1.,soft*2.))*(1.2+1.6*vK.w));
+  float core=mix(exp(-x*6.)*.8+exp(-x*46.)*.8,exp(-x*2.6),min(1.,soft*2.))*(1.-smoothstep(.62,1.,x)),light=vK.x*core;
+  if(light<.002)discard;
+  // light runs along it, in clumps and now and then as one bright drop. A broad band is full of fine fibres, and a haze has nothing in it
+  if(soft<.9){
+    float run=uT*(.045+.035*own)*way,clumps=smoothstep(.30,.72,VOL(vec3(far*.8-run,own*7.1+vQ.x*.10*isBand,own*3.7+uT*.004)).g);
+    if(isBand>.5){
+      float fibre=smoothstep(.34,.74,VOL(vec3(far*.55-run*1.6,own*5.3+vQ.x*.62,own*11.+far*.06)).g);
+      light*=(.25+1.15*clumps)*(.16+1.7*fibre*sqrt(fibre));
+    }else light*=clumps*1.45+.09+exp(-pow((fract(vQ.y-uT*(.05+.05*own)*way+own*13.)-.5)*(17.-7.*vK.w),2.))*(1.2+1.6*vK.w);
+  }
   // before the sky it glows, and its heart is nearly white. Before the ground it is a ribbon of its own colour that covers what lies behind it
   vec3 sky=vTone*light*1.5+vec3(1.,.80,.62)*light*light*mix(.34,.03,min(1.,soft*2.)),ground=vTone*light*1.25;
   float covers=mix(light*.55,light*mix(1.7,.9,step(.9,soft)),vOver);

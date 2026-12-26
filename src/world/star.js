@@ -46,7 +46,7 @@ export function createStar(spec, { parent, awake, marks, waves }) {
   const spin = createSpin({ ...STAND, ...spec }, { position, toSun: UP });
   const { group, inward, outward } = spin;
   parent.add(group);
-  const dome = createDome(radius, 0, inward);
+  const dome = createDome(radius, 0, inward, true);
   const isAwake = () => !record.sleeps || record.wake >= 1;
   const loops = createLoops(spec.loops, { radius, position, inward, outward, seed, isAwake });
   const shine = createShine(record, linear(ink[1]).lerp(linear(ink[2]), 0.35));

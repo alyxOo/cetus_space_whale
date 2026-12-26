@@ -82,9 +82,12 @@ function slicesIn({ matrixWorld, projectionMatrix }, slices, { pole, side, over,
   return count > slices * MOST ? null : { first: ((first % slices) + slices) % slices, count };
 }
 
-/** lift: how high the peaks are, as a share of the radius. inward(v): turns a direction in space into the space of the world, see spin.js */
-export function createDome(radius, lift, inward) {
-  const [rings, sectors] = byTier([120, 224], [190, 360], [240, 448]);
+/**
+ * lift: how high the peaks are, as a share of the radius. inward(v): turns a direction in space into the space of the world, see spin.js. isSmooth: it has no
+ * hills, so that half as many corners will do
+ */
+export function createDome(radius, lift, inward, isSmooth = false) {
+  const [rings, sectors] = isSmooth ? byTier([64, 112], [96, 184], [120, 224]) : byTier([120, 224], [190, 360], [240, 448]);
   const near = getMesh(rings, sectors);
   const far = getMesh(40, 80);
   const tiny = getMesh(18, 40);

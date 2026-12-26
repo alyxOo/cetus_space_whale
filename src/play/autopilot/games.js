@@ -1,7 +1,7 @@
 // What the autopilot plays with a world while it is there, each species in its own way: it dives to the floor of a sea and leaps out of it, rolls on the
 // ground, breaks through ice, swims into the clouds of a giant, and lets a geyser throw it up. At a star it sings until all of it rings, and swims through a loop of
 // fire. How it does that stands in games/moves.js and games/stars.js.
-import { cos, max, min, sin, v3 } from '../../core/math.js';
+import { clamp, cos, max, min, sin, v3 } from '../../core/math.js';
 import { chance } from '../../core/random.js';
 import { createMoves } from './games/moves.js';
 import { createStarMoves } from './games/stars.js';
@@ -17,7 +17,7 @@ const RAM = { height: [70, 110], tries: 3 }; // units above the ice from which i
 const REACH = 2600; // units. So far it swims for a geyser
 const BEGINS = { dive: 'go', leap: 'go', ram: 'up', ride: 'go', ring: 'sing', hoop: 'go' }; // all others go down first
 const AT_STARS = ['ring', 'hoop']; // nobody plays these anywhere else, and nothing else there
-const RINGS = { seconds: [5, 8], high: 0.13 }; // so long it sings to a star, and so many radii above its ground
+const RINGS = { seconds: [5, 8], high: [0.04, 0.2] }; // so long it sings to a star, and so many radii above its ground, at least and at most
 const TURNS = 0.5; // a loop of fire behind it counts as so much farther away for each part that it lies aside
 
 /** taps: see autopilot.js */
@@ -96,7 +96,10 @@ export function createGames({ world, flight, ways, taps }) {
       const vent = findVent();
       return vent && { vent, sung: 0 };
     },
-    ring: ({ radius, wake }) => (wake >= 1 ? { stays: chance.span(...RINGS.seconds), height: RINGS.high * radius } : null),
+    ring({ radius, wake }) {
+      const height = clamp(flight.altitude / radius, ...RINGS.high) * radius; // as high as it is anyway, so that one sees the ground that rings
+      return wake >= 1 ? { stays: chance.span(...RINGS.seconds), height } : null;
+    },
     hoop(body) {
       const loop = findLoop(body);
       return loop && { loop, sung: 0 };

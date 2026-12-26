@@ -266,7 +266,7 @@ const WORLDS = [
     calm: 0.3,
     seed: 5,
     flares: 22,
-    loops: { count: 6, high: [0.22, 0.4], wide: [0.15, 0.23], ink: ['#ffb070', '#ff3a7c', '#8a5cff'] },
+    loops: { count: 6, high: [0.22, 0.4], wide: [0.15, 0.23], ink: ['#ff9468', '#ff3a7c', '#8a5cff'] },
     line: 'Quiet, quiet, quiet, and then all of a sudden not.',
     facts: [
       'UV Ceti is a red dwarf 8.8 light-years away that flares up without warning.',

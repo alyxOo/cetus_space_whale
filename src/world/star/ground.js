@@ -26,18 +26,13 @@ vec3 boil(vec3 P,float far,float close,float nearer){
     c=VOL(q*8.1+b*.4-vec3(0.,uT*.007,0.)).g,d=nearer>0.?VOL(q*27.+c*.5+vec3(uT*.011,0.,0.)).g:.5,
     e=close>0.?VOL(q*83.+d*.4-vec3(0.,0.,uT*.017)).g:.5;
   c=mix(.5,c,nearer*.55+.45); // from afar the small cells melt together
-  float h=mix(a*.50+b*.30+c*.18,.10+a*.16+b*.20+c*.52,uCalm)+(d-.5)*mix(.13,.30,uCalm)*nearer+(e-.5)*mix(.10,.22,uCalm)*close+.01;
-  float low=1.-smoothstep(140.,1100.,far),tiny=1.-smoothstep(16.*uSize,150.*uSize,far);
-  if(low>0.){
-    // right above it one sees single cells: bright gas that comes up, and thin dark lanes between them where it goes down again
-    float f=VOL(P*uR*.0131+h*.6+vec3(0.,uT*.010,0.)).g,lane=1.-smoothstep(0.,.13,abs(f-.5));
-    h+=((f-.5)*.34-lane*.10)*low;
-    if(tiny>0.){float g=VOL(P*uR*.071/(.25+.75*uSize)+f*.5-vec3(uT*.035,0.,0.)).g;h+=((g-.5)*.42-.07*(1.-smoothstep(0.,.10,abs(g-.5))))*tiny;}
-  }
-  float s=VOL(P*.83+uSeed*.31+vec3(uT*.0006,0.,0.)).r+.26*(VOL(P*3.7+uSeed*.2).g-.5)+.10*(c-.5),
-    spot=smoothstep(.70,.79,s)*(1.-smoothstep(.45,.75,abs(P.y))),
-    foot=footAt(P)+(c-.5)*1.5+(b-.5)*1.7+(d-.5)*.5*nearer;
-  return vec3(h,max(spot,smoothstep(.10,.38,foot)),z);
+  float h=mix(a*.50+b*.30+c*.18,.10+a*.16+b*.20+c*.52,uCalm)+(d-.5)*mix(.13,.30,uCalm)*nearer+(e-.5)*mix(.14,.24,uCalm)*close+.01;
+  // right above it one sees single cells: bright gas that comes up, and thin dark lanes between them where it goes down again
+  h-=.10*(1.-smoothstep(0.,.13,abs(e-.5)))*(1.-smoothstep(140.,1100.,far));
+  float tiny=1.-smoothstep(16.*uSize,150.*uSize,far);
+  if(tiny>0.){float f=VOL(P*uR*.071/(.25+.75*uSize)+e*.5-vec3(uT*.035,0.,0.)).g;h+=((f-.5)*.42-.07*(1.-smoothstep(0.,.10,abs(f-.5))))*tiny;}
+  float foot=footAt(P)+(c-.5)*1.5+(b-.5)*1.7+(d-.5)*.5*nearer;
+  return vec3(h,smoothstep(.10,.38,foot),z);
 }
 void main(){
   vec3 P=normalize(vP),G=normalize(mat3(modelMatrix)*P),E=cameraPosition-vW;float far=length(E);vec3 V=E/far;

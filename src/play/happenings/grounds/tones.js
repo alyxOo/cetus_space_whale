@@ -30,6 +30,7 @@ const OWN = {
   snow: ['#eef2fa', '#c8d4ea', '#dfe8ff'],
   fire: [1, 0, 2],
 };
+const EMBERS = ['#54464e', '#2c2228', 1]; // a star that sleeps: ash, and what still glows below it
 const GREY = v3(0.25, 0.45, 0.3);
 
 /**
@@ -63,11 +64,12 @@ export function tonesOf(body, stuff) {
 function mix(body, stuff, sleeps) {
   // a real planet wears a photograph. The ink of the ground that stands in for it is close to its colours
   const ink = body.spec.fallback?.ink ?? body.spec.ink ?? [];
-  const paints = OWN[stuff] ?? PAINTS[groundOf(body)] ?? GASES;
+  const isEmbers = sleeps && body.kind === 'star';
+  const paints = isEmbers ? EMBERS : (OWN[stuff] ?? PAINTS[groundOf(body)] ?? GASES);
   const colourOf = (paint) => linear(typeof paint === 'number' ? (ink[paint] ?? ink[1] ?? '#a09890') : paint);
   const [usual, other, glow] = stuff === 'floor' ? floorOf(body) : paints.map(colourOf);
   // nothing is so dark that it could not be seen against the ground that it comes from
   for (const colour of [usual, other]) colour.multiplyScalar(max(1, 0.05 / max(colour.x, colour.y, colour.z, 1e-3)));
-  if (sleeps) for (const colour of [usual, other, glow]) frozen(colour);
+  if (sleeps && !isEmbers) for (const colour of [usual, other, glow]) frozen(colour);
   return { usual, other, glow, shines: sleeps || body.spec.map || body.spec.fallback ? 0 : 1 };
 }
