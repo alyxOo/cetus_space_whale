@@ -152,7 +152,7 @@ Light that is added to the picture leaves no distance there, so a dark nebula wo
 ## Sound
 
 `audio.js` is safe at any time, also before the first click. Everything runs through the desk in `engine.js`, which has a part each for music, voices and effects, so each has a volume of its own. All of it is computed: `calls.js` paints what the animals say after recordings and studies,
-`voices.js` sends it through the water, `music/` holds a band whose players join in as more worlds wake, and `sounds/` has one file for each topic.
+`voices.js` sends it through the water, `music/` holds a band whose players join in as more worlds wake, and `sounds/` has one file for each topic. What oscillators cannot make, such as sand, ice and rain, is painted little by little from the first moment with sound (`sounds/shelf.js`), so that it is ready when you touch it.
 
 ## Display and menus
 

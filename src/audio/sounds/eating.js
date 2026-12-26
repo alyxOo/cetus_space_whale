@@ -1,6 +1,6 @@
 // How the animals eat: lunges, baleen, jaws, sucking, water that runs through an open mouth, and every single bite.
 import { clamp, min, PI, sin } from '../../core/math.js';
-import { BRIGHT, clicks, DEEP, pulses, rush } from '../synth.js';
+import { BRIGHT, DEEP, slowly } from '../synth.js';
 
 /** size of a mouthful, 1 is the humpback */
 const MOUTH = {
@@ -16,9 +16,9 @@ const MOUTH = {
 };
 
 /** thousands of bristles that brush the water */
-function paintBristles(strip, random) {
+function* paintBristles(strip, random) {
   const arc = (u) => sin(PI * min(1, u * 1.15)) ** 0.8;
-  pulses(strip, {
+  yield* slowly.pulses(strip, {
     seconds: 2.5,
     pulseRate: (u) => 85 + 130 * arc(u),
     level: (u) => 0.5 * arc(u),
@@ -31,28 +31,31 @@ function paintBristles(strip, random) {
     shimmer: 0.8,
     random,
   });
-  rush(strip, { seconds: 2.5, level: (u) => 0.5 * arc(u), low: 1500, high: (u) => 7500 - 3500 * u, random });
+  yield* slowly.rush(strip, { seconds: 2.5, level: (u) => 0.5 * arc(u), low: 1500, high: (u) => 7500 - 3500 * u, random });
 }
 /** upper and lower jaw do not quite meet at the same time */
-function paintClap(strip) {
+function* paintClap(strip) {
   const teeth = [
     { pitch: 980, decay: 0.0035, level: 1 },
     { pitch: 2350, decay: 0.0018, level: 0.9 },
     { pitch: 5200, decay: 0.0007, level: 0.5 },
   ];
-  clicks(strip, teeth, [
+  yield* slowly.clicks(strip, teeth, [
     { at: 0.001, level: 1 },
     { at: 0.013, level: 0.55 },
   ]);
 }
+const BRISTLES = { name: 'bristles', seconds: 2.6, rate: DEEP, level: 0.12, paint: paintBristles };
+const CLAP = { name: 'clap', seconds: 0.09, rate: BRIGHT, level: 0.3, paint: paintClap };
 
 /**
  * @param {import('../engine.js').Engine} engine
  * @param {ReturnType<typeof import('./tones.js').createTones>} tones
- * @param {ReturnType<typeof import('./shelf.js').createShelf>} painted
+ * @param {import('./shelf.js').Shelf} shelf
  */
-export function createEating(engine, { wet, ping, bubbles }, painted) {
-  const { context, random, gain, filter, play, whileAsked, hiss, thud, noise, out } = engine;
+export function createEating(engine, { wet, ping, bubbles }, shelf) {
+  const { context, gain, filter, play, whileAsked, hiss, thud, noise, out } = engine;
+  shelf.expect(BRISTLES, CLAP);
   const flow = gain(0, out.effects.clear);
   play(noise, { to: filter('bandpass', 620, 0.8, flow), loop: true, speed: 0.8 });
   play(noise, { to: filter('highpass', 3800, 0.5, gain(0.22, flow)), loop: true, speed: 1.1 });
@@ -95,15 +98,13 @@ export function createEating(engine, { wet, ping, bubbles }, painted) {
     /** water pressed out through the baleen, then the last drops */
     strain(species = 'humpback') {
       const at = context.currentTime;
-      const bristles = painted('bristles', { seconds: 2.6, rate: DEEP, level: 0.12 }, (strip) => paintBristles(strip, random));
-      play(bristles, { at, to: gain(0.48, ...wet), speed: 1 / MOUTH[species] ** 0.35 });
+      play(shelf.take(BRISTLES), { at, to: gain(0.48, ...wet), speed: 1 / MOUTH[species] ** 0.35 });
       bubbles(at + 1.5, 7, 1.3, 0.035);
     },
     /** jaws that clap */
     snap(species = 'dolphin') {
       const at = context.currentTime;
-      const clap = painted('clap', { seconds: 0.09, rate: BRIGHT, level: 0.3 }, paintClap);
-      play(clap, { at, to: gain(0.42, ...wet), speed: 0.75 + 0.35 / MOUTH[species] ** 0.4 });
+      play(shelf.take(CLAP), { at, to: gain(0.42, ...wet), speed: 0.75 + 0.35 / MOUTH[species] ** 0.4 });
       thud({ at, high: 150, low: 62, seconds: 0.1, level: 0.24, to: wet });
     },
     /** prey that disappears with a plop */

@@ -1,15 +1,15 @@
 // Into a sea and out of it, and how it sounds in there: the slap of the water and the bubbles that rush past, the roar of a leap and the drops that rain down
 // after it, and the dark of the deep, which is more felt than heard. And the thunder in the clouds of a giant.
 import { clamp } from '../../core/math.js';
-import { clicks, BRIGHT } from '../synth.js';
+import { BRIGHT, slowly } from '../synth.js';
 
-const RAIN = 3.2; // seconds for which drops fall after a leap
+const FALLS = 3.2; // seconds for which drops fall after a leap
 const HUM = { shallow: 0.035, deep: 0.075 }; // how loud the dark is, right below the surface and far down
 const BY_SIZE = 0.35; // how much higher the splash of a small animal sounds
 const LOUD = 0.8; // of a splash with all its force
 
 /** Drops that fall back: every one of them a small, bright plop, many at first and then fewer and fewer */
-function paintRain(strip, random) {
+function* paintRain(strip, random) {
   for (const [pitch, share] of [
     [1150, 1],
     [1900, 0.8],
@@ -17,18 +17,20 @@ function paintRain(strip, random) {
     [4300, 0.35],
   ]) {
     const list = [];
-    for (let t = 0.02; t < RAIN - 0.1; t += random.span(0.006, 0.05) * (1 + 2.2 * t))
-      list.push({ at: t, level: random() ** 3 * share * (1 - t / RAIN) ** 1.4 });
-    clicks(strip, [{ pitch: pitch * random.span(0.9, 1.1), decay: 0.0045, level: 1 }], list);
+    for (let t = 0.02; t < FALLS - 0.1; t += random.span(0.006, 0.05) * (1 + 2.2 * t))
+      list.push({ at: t, level: random() ** 3 * share * (1 - t / FALLS) ** 1.4 });
+    yield* slowly.clicks(strip, [{ pitch: pitch * random.span(0.9, 1.1), decay: 0.0045, level: 1 }], list);
   }
 }
+const RAIN = { name: 'rain', seconds: FALLS, rate: BRIGHT, level: 0.12, paint: paintRain };
 
 /**
  * @param {import('../engine.js').Engine} engine
  * @param {ReturnType<typeof import('./tones.js').createTones>} tones
- * @param {ReturnType<typeof import('./shelf.js').createShelf>} painted
+ * @param {import('./shelf.js').Shelf} shelf
  */
-export function createWater({ context, random, noise, gain, filter, swing, play, whileAsked, hiss, thud, out }, { wet, bubbles }, painted) {
+export function createWater({ context, random, noise, gain, filter, swing, play, whileAsked, hiss, thud, out }, { wet, bubbles }, shelf) {
+  shelf.expect(RAIN);
   let dark = null; // built when you dive for the first time, and quiet whenever you are out of the water
   function buildDark() {
     const level = gain(0, out.effects.clear);
@@ -118,8 +120,7 @@ export function createWater({ context, random, noise, gain, filter, swing, play,
         sweep: [[0.5, 1500 * high]],
       });
       thud({ at, high: 85 * high, low: 38 * high, seconds: 0.45 + 0.3 * power, level: 0.34 * loud, to: wet });
-      const rain = painted('rain', { seconds: RAIN, rate: BRIGHT, level: 0.12 }, (strip) => paintRain(strip, random));
-      play(rain, { at: at + 0.35 + 0.35 * power, speed: 0.85 * high ** 0.6 + 0.1, to: gain(0.5 * loud, ...wet) });
+      play(shelf.take(RAIN), { at: at + 0.35 + 0.35 * power, speed: 0.85 * high ** 0.6 + 0.1, to: gain(0.5 * loud, ...wet) });
     },
     /** lightning struck somewhere in the clouds around you, and it rolls away. closeness: 1 right beside you, 0 as far as anybody sees in there */
     thunder(closeness) {

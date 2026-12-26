@@ -16,6 +16,7 @@ export const BRIGHT = 44100;
 
 const STEP = 32; // curves are read every so many samples and joined by straight lines
 const PERIOD = 2048;
+const BIT = 4096; // samples in one go, for whoever paints slowly
 
 /** @returns {Strip} */
 export const createStrip = (seconds, rate) => ({ rate, samples: new Float32Array(ceil(seconds * rate)) });
@@ -59,12 +60,26 @@ const span = (strip, at, seconds) => {
   return { from, count: min(floor(seconds * strip.rate), strip.samples.length - from) };
 };
 
+/* ---------- four brushes. Each of them stops after a little while, for whoever has something else to do in between, see slowly ---------- */
+
+/** the next samples of a tone. phase: how far it is on its wave. Returns how far it is then */
+function ride(samples, from, end, { wave, phase, speed, faster, loud, louder }) {
+  for (let i = from; i < end; i++) {
+    const k = phase | 0;
+    samples[i] += (wave[k] + (wave[k + 1] - wave[k]) * (phase - k)) * loud;
+    phase += speed;
+    if (phase >= PERIOD) phase -= PERIOD;
+    speed += faster;
+    loud += louder;
+  }
+  return phase;
+}
 /**
  * a voiced tone. pitch in Hz
  * @param {Strip} strip
  * @param {{ at?: number, seconds: number, pitch: Curve, level: Curve, overtones: number[] }} sound
  */
-export function tone(strip, { at = 0, seconds, pitch, level, overtones }) {
+function* toneSlowly(strip, { at = 0, seconds, pitch, level, overtones }) {
   const { samples, rate } = strip;
   const { from, count } = span(strip, at, seconds);
   let highest = 0;
@@ -73,20 +88,12 @@ export function tone(strip, { at = 0, seconds, pitch, level, overtones }) {
   const perSample = PERIOD / rate;
   let phase = 0;
   for (let i = 0; i < count; i += STEP) {
+    if (i && i % BIT === 0) yield;
     const next = min(1, (i + STEP) / count);
-    let speed = pitch(i / count) * perSample;
-    let loud = level(i / count);
-    const speedUp = (pitch(next) * perSample - speed) / STEP;
-    const louder = (level(next) - loud) / STEP;
-    const end = min(STEP, count - i);
-    for (let j = 0; j < end; j++) {
-      const k = phase | 0;
-      samples[from + i + j] += (wave[k] + (wave[k + 1] - wave[k]) * (phase - k)) * loud;
-      phase += speed;
-      if (phase >= PERIOD) phase -= PERIOD;
-      speed += speedUp;
-      loud += louder;
-    }
+    const speed = pitch(i / count) * perSample;
+    const loud = level(i / count);
+    const [faster, louder] = [(pitch(next) * perSample - speed) / STEP, (level(next) - loud) / STEP];
+    phase = ride(samples, from + i, from + min(i + STEP, count), { wave, phase, speed, faster, loud, louder });
   }
 }
 
@@ -107,6 +114,7 @@ function ringing(body, rate) {
   }
   return shape;
 }
+const STAMPS = 6 * BIT; // it is simpler than the other brushes, and quicker
 function stamp(samples, shape, position, loud) {
   const first = floor(position);
   const part = position - first;
@@ -126,17 +134,22 @@ function stamp(samples, shape, position, loud) {
  * @param {{ at?: number, seconds: number, pulseRate: Curve, level: Curve, body: Ring[] | ((u: number) => Ring[]), jitter?: number, shimmer?: number,
  *   random: Random }} sound
  */
-export function pulses(strip, { at = 0, seconds, pulseRate, level, body, jitter = 0.02, shimmer = 0.12, random }) {
+function* pulsesSlowly(strip, { at = 0, seconds, pulseRate, level, body, jitter = 0.02, shimmer = 0.12, random }) {
   const { samples, rate } = strip;
   const moving = typeof body === 'function';
   const shapes = [];
   let t = 0;
+  let painted = 0;
   while (t < seconds) {
     const u = t / seconds;
     const k = moving ? min(9, floor(u * 10)) : 0;
     shapes[k] ??= ringing(moving ? body((k + 0.5) / 10) : body, rate);
     stamp(samples, shapes[k], (at + t) * rate, level(u) * (1 + random.span(-shimmer, shimmer)));
     t += (1 + random.span(-jitter, jitter)) / max(0.5, pulseRate(u));
+    painted += shapes[k].length;
+    if (painted < STAMPS) continue;
+    painted = 0;
+    yield;
   }
 }
 
@@ -146,41 +159,65 @@ export function pulses(strip, { at = 0, seconds, pulseRate, level, body, jitter 
  * @param {Ring[]} body
  * @param {{ at: number, level: number }[]} list
  */
-export function clicks(strip, body, list) {
+function* clicksSlowly(strip, body, list) {
   const shape = ringing(body, strip.rate);
-  for (const { at, level } of list) stamp(strip.samples, shape, at * strip.rate, level);
+  const count = ceil(STAMPS / shape.length);
+  for (const [i, { at, level }] of list.entries()) {
+    if (i && i % count === 0) yield;
+    stamp(strip.samples, shape, at * strip.rate, level);
+  }
 }
 
+/** the next samples of air that rushes through three filters. flow: how far each of them has been filled, and how far they are open */
+function blow(samples, from, end, flow) {
+  const { random, lowK, highK, louder } = flow;
+  let { a, b, under, loud } = flow;
+  for (let i = from; i < end; i++) {
+    a += (random() * 2 - 1 - a) * highK;
+    b += (a - b) * highK;
+    under += (b - under) * lowK;
+    samples[i] += (b - under) * loud;
+    loud += louder;
+  }
+  Object.assign(flow, { a, b, under });
+}
 /**
  * air or water rushing. low and high are the edges of the band in Hz
  * @param {Strip} strip
  * @param {{ at?: number, seconds: number, level: Curve, low: number | Curve, high: number | Curve, random: Random }} sound
  */
-export function rush(strip, { at = 0, seconds, level, low, high, random }) {
+function* rushSlowly(strip, { at = 0, seconds, level, low, high, random }) {
   const { samples, rate } = strip;
   const { from, count } = span(strip, at, seconds);
   const read = (edge, u) => 1 - exp((-TAU * (typeof edge === 'function' ? edge(u) : edge)) / rate);
-  let a = 0;
-  let b = 0;
-  let under = 0;
-  let lowK = 0;
-  let highK = 0;
-  let loud = 0;
-  let louder = 0;
-  for (let i = 0; i < count; i++) {
-    if (i % STEP === 0) {
-      lowK = read(low, i / count);
-      highK = read(high, i / count);
-      loud = level(i / count);
-      louder = (level(min(1, (i + STEP) / count)) - loud) / STEP;
-    }
-    a += (random() * 2 - 1 - a) * highK;
-    b += (a - b) * highK;
-    under += (b - under) * lowK;
-    samples[from + i] += (b - under) * loud;
-    loud += louder;
+  const flow = { random, a: 0, b: 0, under: 0, lowK: 0, highK: 0, loud: 0, louder: 0 };
+  for (let i = 0; i < count; i += STEP) {
+    if (i && i % BIT === 0) yield;
+    flow.lowK = read(low, i / count);
+    flow.highK = read(high, i / count);
+    flow.loud = level(i / count);
+    flow.louder = (level(min(1, (i + STEP) / count)) - flow.loud) / STEP;
+    blow(samples, from + i, from + min(i + STEP, count), flow);
   }
 }
+
+/** The four brushes for sounds that nobody waits for: yield* slowly.tone(strip, sound) */
+export const slowly = { tone: toneSlowly, pulses: pulsesSlowly, clicks: clicksSlowly, rush: rushSlowly };
+/**
+ * and for those that are needed now
+ * @template {any[]} Sound
+ * @param {(...sound: Sound) => Generator} brush
+ * @returns {(...sound: Sound) => void}
+ */
+const atOnce =
+  (brush) =>
+  (...sound) => {
+    for (const step of brush(...sound)) void step;
+  };
+export const tone = atOnce(toneSlowly);
+export const pulses = atOnce(pulsesSlowly);
+export const clicks = atOnce(clicksSlowly);
+export const rush = atOnce(rushSlowly);
 
 /**
  * sends the sound through the hollow spaces of a body. dry: how much passes unchanged
