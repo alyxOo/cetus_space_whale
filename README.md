@@ -6,11 +6,11 @@
 
 You are a whale in an outrun sky. Eat what your kind eats in the sea until you are full of song, sing dark worlds awake, and make friends with the animals that you meet. Whoever swims with you helps you with what it does best, and once one of them trusts you, you can swim as one of its kind.
 
-| ![A whale before a nebula with burning pillars](docs/nebula.jpg) | ![A whale and her calf above rocks on the floor of a sea](docs/reef.jpg)   |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| The burning pillars, one of eight nebulae of the first voyage    | The sea of Xi Ceti                                                         |
-| ![A whale over glowing woods at night](docs/woods.jpg)           | ![A whale and her calf between a sea world and the sun](docs/swimming.jpg) |
-| Woods on Theta Ceti light up where your song passes              | A calf stays beside its mother until it is grown                           |
+| ![A whale before a web of glowing threads](docs/arc.jpg)                 | ![A whale and her calf before a black cloud with a burning rim](docs/dark.jpg) |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| The Cetus Arc, what is left of a star that exploded                      | The black whale, dust that swallows the light                                  |
+| ![A whale and her calf above rocks on the floor of a sea](docs/reef.jpg) | ![A whale over glowing woods at night](docs/woods.jpg)                         |
+| The sea of Xi Ceti                                                       | Woods on Theta Ceti light up where your song passes                            |
 
 ## Three skies
 

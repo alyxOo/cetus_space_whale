@@ -10,6 +10,7 @@ import fs from 'node:fs';
  */
 const SCENES = [
   { name: 'sun', voyage: 'cetus', me: 'humpback', does: 'straight', before: 1.5, lasts: 2.6 },
+  { name: 'arc', voyage: 'cetus', me: 'humpback', at: 'cetusArc', side: 20, high: 12, far: 1.5, does: 'straight', before: 1, lasts: 2.4 },
   { name: 'kelp', voyage: 'cetus', me: 'humpback', at: 'diphda', side: 40, high: 8, above: 60, does: 'dive', before: 9, lasts: 2.6 },
   { name: 'ice', voyage: 'cetus', me: 'humpback', at: 'kaffaljidhma', side: 40, high: 8, above: 60, does: 'ram', before: 2.6, lasts: 2.6 },
   { name: 'woods', voyage: 'cetus', me: 'orca', at: 'thetaCeti', side: 118, high: 14, above: 30, does: 'sing', before: 2, lasts: 2.6 },
