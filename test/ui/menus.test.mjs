@@ -135,9 +135,9 @@ test('a mark on the chart of the logbook leads to its entry', { skip }, async ()
   const { page } = desk;
   await page.evaluate(() => ui.scene('logbook'));
   const spots = page.locator('.chart .spot');
-  assert.equal(await spots.count(), 17, 'every world and every phenomenon');
+  assert.equal(await spots.count(), 18, 'every world and every phenomenon');
   await spots.last().click();
-  assert.equal(await page.textContent('#logbookTabs [aria-selected="true"]'), 'Phenomena0 of 3');
+  assert.equal(await page.textContent('#logbookTabs [aria-selected="true"]'), 'Phenomena0 of 4');
   await spots.first().click();
   assert.match(await page.textContent('#logbookTabs [aria-selected="true"]'), /^Worlds/);
   assert.equal(await page.locator('#entries [aria-current]').count(), 1);

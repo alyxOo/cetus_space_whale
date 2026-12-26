@@ -31,7 +31,8 @@ function reachOf(bodies, things, isAmongPlanets) {
   if (isAmongPlanets) return bodies;
   const marks = [...bodies, ...things.filter(({ isBeyond }) => !isBeyond)];
   const farthest = max(...marks.map(farOut));
-  return here.position && farOut(here) < farthest * WANDERS ? [...marks, here] : marks;
+  const isLost = marks.length && here.position && farOut(here) > farthest * WANDERS;
+  return here.position && !isLost ? [...marks, here] : marks;
 }
 
 /** width in real pixels, so that the marks stay as large on a phone as on a desk. pick(entry) hears which mark was clicked. whale: draws her too, see outline() */

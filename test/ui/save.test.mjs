@@ -143,7 +143,7 @@ test('a chosen file is on the title and in the logbook at once', { skip }, async
   assert.equal(await page.textContent('#titleLine'), '3 of 14 worlds awake');
   assert.equal(await page.textContent('#pickAnimal b'), 'Orca');
   await page.click('[data-show="logbook"]');
-  assert.deepEqual(await page.locator('#logbookTabs small').allTextContents(), ['3 of 14', '3 of 9', '1 of 3']);
+  assert.deepEqual(await page.locator('#logbookTabs small').allTextContents(), ['4 of 9', '3 of 14', '3 of 9', '1 of 4']);
   assert.equal(await page.locator('#entries .bright').count(), 3);
   // the same file once more, the chooser must not be tired of it
   await scene(page, 'file');

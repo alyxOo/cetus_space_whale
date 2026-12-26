@@ -79,7 +79,7 @@ test('the logbook tells how it began, which parts of the whale are awake, and wh
   });
   const lines = await page.locator('#entries li b').allTextContents();
   const parts = Object.values(story.parts).map(({ name }) => name);
-  assert.deepEqual(lines, [story.book.opening, ...parts, story.book.ending]);
+  assert.deepEqual(lines, [story.book.opening, ...parts, story.book.ending, story.book.sun]);
   assert.equal(await page.locator('.chart .whale').count(), 1, 'the chart shows her too');
   const read = async (id) => {
     await page.click(`#entries [data-id="${id}"]`);
