@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
 import './bodies.mjs'; // brings a stand-in for the graphics card
+import { readShader } from './glsl.mjs';
 
 const { canvas, renderer, shared } = await import('../src/render/stage.js');
 // tells: whether it says how long it works on a picture, as some browsers do. takes: so many milliseconds
@@ -31,6 +32,7 @@ Object.assign(globalThis, { innerWidth: 1920, innerHeight: 1080, devicePixelRati
 const { startCube } = await import('../src/render/bake.js');
 const { drawPicture, dressPicture, pictureMaterials, resizePictures } = await import('../src/render/post.js');
 const { crispness, keepPace, resetPace, resize, view, watch } = await import('../src/render/quality.js');
+const { SOFT, STAGGER } = await import('../src/render/post/shaders.js');
 const { createStopwatch } = await import('../src/render/stopwatch.js');
 const { createWaking } = await import('../src/play/rules/waking.js');
 const { state } = await import('../src/play/state.js');
@@ -50,6 +52,23 @@ test('a window may be as small as it likes', () => {
         dressPicture({ smooth: true, glow, shafts, film: true, brightness: 1 });
         assert.doesNotThrow(() => drawPicture({ clouds: [], rush: 0, crisp: 0 }), `${width} x ${height}, glow ${glow}, shafts ${shafts}`);
       }
+});
+
+test('pixels that touch begin their march at four places, and the blur takes a quarter from each of them wherever it looks', () => {
+  const at = { gl_FragCoord: [0, 0] };
+  const { stagger } = readShader(STAGGER, { fract: (x) => x - Math.floor(x), gl_FragCoord: at.gl_FragCoord });
+  const [, share] = /k=(.+?)\*/.exec(SOFT);
+  const { weight } = readShader(`float weight(vec2 o){return ${share};}`, { exp2: (x) => 2 ** x });
+  for (let x = 0; x < 4; x++)
+    for (let y = 0; y < 4; y++) {
+      const shares = {};
+      for (const i of [-1, 0, 1])
+        for (const j of [-1, 0, 1]) {
+          at.gl_FragCoord.splice(0, 2, 40.5 + x + i, 40.5 + y + j);
+          shares[stagger()] = (shares[stagger()] ?? 0) + weight([i, j]) / 4;
+        }
+      assert.deepEqual(shares, { 0.125: 0.25, 0.375: 0.25, 0.625: 0.25, 0.875: 0.25 }, `${x} ${y}`);
+    }
 });
 
 test('the gas knows where a black hole hides it, and that there is none in the next sky', () => {

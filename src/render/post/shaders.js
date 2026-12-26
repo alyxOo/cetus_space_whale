@@ -1,7 +1,14 @@
 // The shaders of the last passes over the picture: how the gas is smoothed and laid over it, the glow in seven sizes, the shafts of light, the
 // colours and the edges. post.js knows what each of them gets and in which order they run.
 
-/** the gas is drawn small and with some noise. Each pixel takes from its neighbours, but not across the edge of something solid */
+/**
+ * The passes that march through gas, fog and water take few steps, and what they see depends on where these begin. So four pixels that touch each other begin at
+ * four places, a quarter of a step apart. GLSL: stagger() is one of these places, 0 to 1. SOFT takes a quarter from each of the four wherever it looks, and so
+ * nothing of the pattern is left, however much changes within a step. Whoever changes one of the two has to change the other
+ */
+export const STAGGER = 'float stagger(){return fract(dot(gl_FragCoord.xy,vec2(.5,.75))+.5);}';
+
+/** the gas is drawn small. Each pixel takes from its neighbours, but not across the edge of something solid */
 export const SOFT = `
 uniform sampler2D uMain,uGas;
 uniform vec2 uGp;
@@ -10,7 +17,7 @@ void main(){
   float w=0.,z=texture2D(uMain,vU).a;
   for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){
     vec2 o=vec2(x,y),u=vU+uGp*o;
-    float d=texture2D(uMain,u).a,k=exp(-dot(o,o)*.55)*exp(-abs(log((d+.001)/(z+.001)))*6.)+1e-5;
+    float d=texture2D(uMain,u).a,k=exp2(-dot(o,o))*exp(-abs(log((d+.001)/(z+.001)))*6.)+1e-5;
     s+=texture2D(uGas,u)*k;
     w+=k;
   }

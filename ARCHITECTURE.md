@@ -134,6 +134,7 @@ A nebula is a landmark like the others, with a name, facts and a place in the lo
 
 All kinds come out of one formula with three reads of the noise, `render/gas.js`: two shells around a heart or a ball, a pattern of lumps, strands or threads, dust with an edge that shines, three colours. What makes a kind what it is are its numbers in `data/nebulae.js`, which go to the graphics card as a small table. So another kind costs no time and no code.
 The pass takes only 14 to 36 steps through a nebula, much longer ones than a thread is wide. So each step adds up what lies between its beginning and its end instead of asking for one place, and thin shells are asked for right where the step crosses them.
+What a ray sees still depends on where its first step begins. Four pixels that touch begin at four places (`STAGGER`), and the blur after it takes a quarter from each of them (`SOFT`, both in `render/post/shaders.js`), so nothing of that pattern is left.
 `gasAt()` is the same formula on the processor side. `test/nebulae.test.mjs` runs the shader in Node (`test/glsl.mjs`) and compares them, so whoever changes one has to change both.
 
 Light that is added to the picture leaves no distance there, so a dark nebula would hide a jellyfish right before your eyes. Small lights are made with `LAMP` instead of `GLOW` (`render/material.js`) and say how far away they are when a dark one lies behind them.

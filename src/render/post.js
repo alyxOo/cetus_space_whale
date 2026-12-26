@@ -7,7 +7,7 @@ import { enterFog, FOG, FOG_FROM, isShut } from './fog.js';
 import { GAS, gasUniforms, HIDDEN, lightBefore, showClouds } from './gas.js';
 import { COMMON } from './glsl.js';
 import { PLUMES, plumeUniforms, showPlumes } from './plumes.js';
-import { DOWN, FIRST, LAST, RISE, SMOOTH, SOFT } from './post/shaders.js';
+import { DOWN, FIRST, LAST, RISE, SMOOTH, SOFT, STAGGER } from './post/shaders.js';
 import { camera, renderer, scene, shared } from './stage.js';
 import { BEAMS, BEAMS_FROM, dive, SEA } from './water.js';
 
@@ -39,6 +39,7 @@ const view = {
 // march through the clouds, nearest first, and stop at whatever stands in the way. Behind a black hole they fade away as its own picture takes over
 const gas = pass(
   COMMON +
+    STAGGER +
     'uniform vec3 uCam;uniform float uSteps;' +
     GAS +
     HIDDEN +
@@ -50,7 +51,7 @@ const gas = pass(
       uniform vec2 uTan;
       void main(){
         vec3 rd=normalize(uFw+uRt*(vU.x*2.-1.)*uTan.x+uUp*(vU.y*2.-1.)*uTan.y),C=vec3(0.);
-        float T=1.,far=texture2D(uMain,vU).a*1000.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        float T=1.,far=texture2D(uMain,vU).a*1000.,j=stagger();
         vec3 h=uHole.xyz-uCam;
         float R=uHole.w,hole=dot(h,rd),left=R>0.?1.-hidden(length(h-rd*hole)/R,hole/R,length(h)/R):1.;
         plumes(rd,far,j,C,T);
@@ -68,10 +69,10 @@ const gas = pass(
   },
 );
 // under water light comes down in shafts instead
-const beams = pass(COMMON + BEAMS, { ...view, ...shared, ...SEA, ...BEAMS_FROM });
+const beams = pass(COMMON + STAGGER + BEAMS, { ...view, ...shared, ...SEA, ...BEAMS_FROM });
 // the clouds of a giant lie before everything else, so they cover what is in the picture of the gas already
 const fog = pass(
-  COMMON + FOG,
+  COMMON + STAGGER + FOG,
   { ...view, ...shared, ...SEA, ...FOG_FROM },
   {
     transparent: true,

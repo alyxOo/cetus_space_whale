@@ -87,7 +87,7 @@ const TILE = 170; // units after which the pattern of the shafts comes again
 export const BEAMS = `uniform sampler2D uMain;uniform vec3 uCam,uRt,uUp,uFw,uEyeIn,uBeam;uniform vec2 uTan;uniform float uSteps;
 void main(){
   vec3 rd=normalize(uFw+uRt*(vU.x*2.-1.)*uTan.x+uUp*(vU.y*2.-1.)*uTan.y),slant=uSeaSun.xyz/max(dot(uSeaSun.xyz,uSea.xyz),.3);
-  float up=dot(rd,uSea.xyz),far=min(texture2D(uMain,vU).a*1000.,190.),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  float up=dot(rd,uSea.xyz),far=min(texture2D(uMain,vU).a*1000.,190.),j=stagger();
   if(up>0.)far=min(far,uSea.w/up);
   float n=floor(uSteps*.5+1.),dt=far/n,t=dt*j,clear=min(uSeaThick.x,min(uSeaThick.y,uSeaThick.z)),light=0.;
   for(float i=0.;i<n;i++){
