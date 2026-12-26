@@ -12,4 +12,4 @@ Swim through an outrun sky as a whale, sing dark worlds awake and make friends w
 | Any other Linux             | `cetus-space-whale-VERSION-linux-x86_64.AppImage` | make the file executable                                                                             |
 | Android 10 or newer         | `cetus-space-whale-VERSION-ANDROID.apk`           | allow your browser to install apps                                                                   |
 
-TRIAL
+NOTE

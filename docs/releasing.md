@@ -17,7 +17,7 @@ Both carry the whole game inside, never go online and keep the progress on the d
 
 1. Raise `version` in `package.json`. All apps read it there.
 2. `npm run build`, commit and push to `main`. The web version is online a minute later.
-3. On GitHub open **Actions**, choose **release** and press **Run workflow**. That builds all apps, starts each of them on a real machine of its kind (Android in an emulator) and plays for half a minute. The Mac that GitHub lends has no graphics, so there the app only starts and quits, and somebody with a Mac should have a look at it. It takes about ten minutes and publishes nothing. The apps and pictures of them lie at the bottom of the page of that run. If one of them fails, **Re-run failed jobs** tries only that one again.
+3. On GitHub open **Actions**, choose **release** and press **Run workflow**. That builds all apps, starts each of them on a real machine of its kind (Android in an emulator) and plays for half a minute. The Mac that GitHub lends has no graphics, so there the app only starts and quits, and somebody with a Mac should have a look at it. It takes about ten minutes and publishes nothing. The apps and pictures of them lie at the bottom of the page of that run. If one of them fails, **Re-run failed jobs** tries only that one again. At the end of 2026 GitHub often had no Mac to spare, and the job for it gave up after 15 minutes without having done anything.
 4. If you like them, give the version a tag:
 
    ```bash
@@ -25,7 +25,7 @@ Both carry the whole game inside, never go online and keep the progress on the d
    git push origin v2.6.0
    ```
 
-   The same happens again, and at the end there is a draft under **Releases** with all files. Nobody else sees it.
+   The same happens again, and at the end there is a draft under **Releases** with all files. Nobody else sees it. If only the Mac was missing, the draft comes without it, and **Re-run failed jobs** adds its apps later, also when it has been published already.
 
 5. Open the draft, write what is new, press **Publish release**. Which file is for whom stands there already, it comes from [release-page.md](release-page.md).
 

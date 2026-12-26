@@ -24,7 +24,7 @@ jobs:
         include:
           - { system: linux, runner: ubuntu-latest, screen: xvfb-run -a }
           - { system: win, runner: windows-latest }
-          - { system: mac, runner: macos-15-intel } # it makes both apps. Of the newer ones GitHub often has none free
+          - { system: mac, runner: macos-26-intel } # it makes both apps. Of those with an Apple chip GitHub hardly ever has one free
     name: desktop, ${{ matrix.system }}
     if: inputs.only != 'android'
     runs-on: ${{ matrix.runner }}
@@ -149,11 +149,14 @@ jobs:
 
   draft:
     name: draft of the release
-    if: startsWith(github.ref, 'refs/tags/')
+    # GitHub often has no Mac to spare. Then the draft comes without the apps for Macs, and "Re-run failed jobs" adds them later
+    if: always() && startsWith(github.ref, 'refs/tags/')
     needs: [desktop, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -163,14 +166,25 @@ jobs:
           merge-multiple: true
       - name: the tag fits the version
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - name: all others are there
+        run: ls files/*.deb files/*.AppImage files/*-setup.exe files/*-portable.exe files/*.apk
       - name: which file is for whom, see docs/release-page.md
         run: |
-          android=android trial=
-          if [ ! -f files/*-android.apk ]; then
+          android=android note=
+          if ! ls files/*-android.apk; then
             android=android-trial
-            trial='The Android app is a trial version: remove the old one before you install a newer one, and take a save file along.'
+            note='The Android app is a trial version: remove the old one before you install a newer one, and take a save file along.'
           fi
-          sed -e "s/VERSION/${GITHUB_REF_NAME#v}/" -e "s/ANDROID/$android/" -e "s/TRIAL/$trial/" docs/release-page.md > page.md
-      - run: gh release create "$GITHUB_REF_NAME" files/* --draft --title "Cetus, Space whale ${GITHUB_REF_NAME#v}" --notes-file page.md --generate-notes
-        env:
-          GH_TOKEN: ${{ github.token }}
+          sed -e "s/VERSION/${GITHUB_REF_NAME#v}/" -e "s/ANDROID/$android/" -e "s/NOTE/$note/" docs/release-page.md > page.md
+          ls files/*.dmg || printf '\nThe apps for Macs follow as soon as GitHub has a Mac to build them.\n' >> page.md
+      - name: a new draft, or what was missing in the last one
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --json body --jq .body > before.md; then
+            gh release upload "$GITHUB_REF_NAME" files/* --clobber
+            if ls files/*.dmg; then
+              grep -v '^The apps for Macs follow' before.md > after.md
+              gh release edit "$GITHUB_REF_NAME" --notes-file after.md
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" files/* --draft --title "Cetus, Space whale ${GITHUB_REF_NAME#v}" --notes-file page.md --generate-notes
+          fi
