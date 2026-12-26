@@ -1,6 +1,6 @@
 // From the map to the space you swim through. The tables in this folder count in the units of a small map, see scale.js. These functions put everything
 // into its place, make it as large as it should be, and fill in what an entry leaves out.
-import { linear, v3 } from '../core/math.js';
+import { v3 } from '../core/math.js';
 import { GROWTH, LANDMARK, SPREAD } from './scale.js';
 
 /** @typedef {import('three').Vector3} Vector3 */
@@ -29,24 +29,6 @@ export function grownWorld(world) {
   if (world.fallback) grown.fallback = sixColours(world.fallback);
   return { air: null, ...sixColours(grown) };
 }
-
-/**
- * a cloud of gas in its real size
- * @param {Vector3} position
- * @param {number} radius
- * @param {number[]} stretch how much longer it is along x, y and z
- * @param {string[]} colours in the light and in the shade
- * @param {number} [kind] 0: full of gas, 1: a hollow shell
- * @returns {import('./voyages.js').Cloud}
- */
-export const cloud = (position, radius, stretch, [light, shade], kind = 0) => ({
-  position,
-  radius: radius * GROWTH,
-  stretch: v3(1 / stretch[0], 1 / stretch[1], 1 / stretch[2]),
-  light: linear(light),
-  shade: linear(shade),
-  kind,
-});
 
 /**
  * a landmark in its real size

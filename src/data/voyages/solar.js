@@ -2,7 +2,7 @@
 // true order, only closer together: distances from the Sun are drawn as their square roots. So Neptune, which is thirty times as far away as Earth,
 // is five and a half times as far away here, and the giants still have more room between them than the small planets by the Sun.
 import { sqrt, UP, v3 } from '../../core/math.js';
-import { beside, cloud, grownWorld, spot } from '../map.js';
+import { beside, grownWorld, spot } from '../map.js';
 import { GROWTH, SPREAD } from '../scale.js';
 import { axisOf, placeOfMoon, planetOf } from './solar/moons.js';
 import { placeOfPlanet, placeOnOrbit, PLANETS, wayOfPlanet } from './solar/planets.js';
@@ -10,6 +10,26 @@ import { WORLDS } from './solar/worlds.js';
 
 const UNIT = 34000; // on the map: how far Earth is from the Sun, which is one astronomical unit
 const START = { sunward: 4100, aside: 2300, above: 900 }; // on the map of a world: where you begin, seen from Earth
+
+/** There are no nebulae here, only two thin clouds of dust without a name. For the numbers in `look` see ../nebulae.js @returns {any} */
+const cloudOfDust = (position, radius, stretch, ink) => ({
+  position,
+  radius: radius * GROWTH,
+  stretch,
+  look: {
+    grain: [0.6, 1.4, 6],
+    seed: [0.4, 0.7, 0.1],
+    wobble: 0.6,
+    shells: [
+      [0, 0.55, 1],
+      [0, 1, 0],
+    ],
+    weave: { full: 0.25, lumps: [1.4, 0.7, 0.4, 1.6], opaque: 2.4 },
+    ink,
+    hue: [0.1, 0.7, -1, 0.6],
+    light: [0.5, 0, 0],
+  },
+});
 const STEPS = 120; // points of an orbit on the chart
 
 /** how far from the Sun something is on the map that is so many astronomical units away */
@@ -66,8 +86,8 @@ export function createSolar(date) {
     bodies: WORLDS.map((world) => real({ ...world, at: places[world.id], ...axisOf(world.id) })),
     clouds: [
       // dust outside the belt of asteroids, and far out beyond Neptune
-      cloud(across('jupiter', 3.7), 2400, [1.3, 0.6, 1.1], ['#e8c090', '#3c2c34']),
-      cloud(across('pluto', 41), 2100, [1.1, 0.8, 1], ['#90b8f0', '#28304c']),
+      cloudOfDust(across('jupiter', 3.7), 2400, [1.3, 0.6, 1.1], ['#e8c090', '#a07860', '#3c2c34']),
+      cloudOfDust(across('pluto', 41), 2100, [1.1, 0.8, 1], ['#90b8f0', '#5870a0', '#28304c']),
     ],
     ways: PLANETS.map((id) => wayOfPlanet(id, date, STEPS).map(placed)),
     homes: {

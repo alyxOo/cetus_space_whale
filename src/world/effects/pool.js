@@ -1,6 +1,6 @@
 // A pool of small squares, enough of them from the start, so that nothing is created while you play. The oldest one makes room for the next.
 import * as THREE from 'three';
-import { add, createMaterial, GLOW, instanced, quad } from '../../render/material.js';
+import { add, createMaterial, LAMP, instanced, quad } from '../../render/material.js';
 
 const LONG_AGO = -99; // seconds. Whatever began then is over
 const REACH = 3000; // units from the point that all places are counted from. It moves on when something begins farther away
@@ -9,10 +9,10 @@ const REACH = 3000; // units from the point that all places are counted from. It
  * @param {number} size  how many squares there are
  * @param {string[]} names  what the shader knows about each of them, as attributes with four numbers. The first one is its place, and when it began or
  *   how large it is. Below zero there is nothing to see yet. Places are counted from the middle of the mesh, so the shader has to use modelViewMatrix
- * @param {{ vs: string, fs: string, uniforms?: object, order?: number, side?: THREE.Side, light?: object }} look  light: GLOW adds it to what is behind, VEIL
+ * @param {{ vs: string, fs: string, uniforms?: object, order?: number, side?: THREE.Side, light?: object }} look  light: LAMP adds it to what is behind, VEIL
  *   covers that
  */
-export function createPool(size, names, { vs, fs, uniforms = {}, order = 7, side = THREE.FrontSide, light = GLOW }) {
+export function createPool(size, names, { vs, fs, uniforms = {}, order = 7, side = THREE.FrontSide, light = LAMP }) {
   const geometry = quad();
   const slots = Object.fromEntries(
     names.map((name) => [name, instanced(new Float32Array(size * 4).fill(name === names[0] ? LONG_AGO : 0), 4)]),

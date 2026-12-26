@@ -1,6 +1,6 @@
 // What happens to the animal on its way, as you see and hear it: bumps, gates, clouds, rolls and breath. Seas and the touch of a ground stand in happenings/.
 import { later } from '../core/clock.js';
-import { cos, min, v3 } from '../core/math.js';
+import { cos, linear, min, v3 } from '../core/math.js';
 import { chance } from '../core/random.js';
 import { texts } from '../data/texts.js';
 import { createGrounds } from './happenings/grounds.js';
@@ -24,6 +24,7 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
     const { clouds } = trip().world;
     const depth = (c) => c.position.distanceTo(position) / c.radius;
     const cloud = clouds.reduce((best, c) => (depth(c) < depth(best) ? c : best));
+    const colour = linear(cloud.look.ink[0]);
     const s = spec.view;
     effects.sparks(count, () => [
       chance
@@ -36,7 +37,7 @@ export function createHappenings({ trip, player, effects, trails, audio, hud }) 
         .multiplyScalar(16 * s)
         .addScaledVector(forward, trip().flight.speed * push),
       chance.span(1.2, 2.8),
-      cloud.light,
+      colour,
       chance.span(4, 11) * s,
       true,
     ]);

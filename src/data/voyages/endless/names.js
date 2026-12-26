@@ -5,9 +5,9 @@ const LAST = ['ra', 'on', 'is', 'une', 'ath', 'eia', 'os', 'el', 'une', 'yx', 'o
 
 const isPronounceable = (name) => name.length > 3 && !/(.)\1\1/.test(name);
 
-/** Returns a function that gives another name each time, and none of them twice */
-export function createNames(random) {
-  const used = new Set();
+/** Returns a function that gives another name each time, none of them twice and none of those that are taken */
+export function createNames(random, taken = []) {
+  const used = new Set(taken);
   return () => {
     let name;
     do name = random.pick(FIRST) + random.pick(MIDDLE) + random.pick(LAST);

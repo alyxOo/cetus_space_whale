@@ -2,10 +2,10 @@
 // so the order in which random numbers are drawn must never change.
 import { linear, PI, UP, v3 } from '../../core/math.js';
 import { createRandom } from '../../core/random.js';
-import { between, cloud } from '../map.js';
 import { GROWTH, SPREAD } from '../scale.js';
 import { shiftHue } from './endless/hue.js';
 import { createNames } from './endless/names.js';
+import { inventNebulae } from './endless/nebulae.js';
 import { inventWorlds } from './endless/worlds.js';
 import { COOL, HAZE, sunAt, SUNSET, WARM } from './outrun.js';
 
@@ -18,20 +18,6 @@ function lightOf(sunset) {
   const light = middle.add(top).lerp(v3(1, 1, 1), 0.35);
   return light.multiplyScalar(6.4 / (light.x + light.y + light.z));
 }
-
-/** one cloud on each way from world to world, now and then a hollow one */
-const inventClouds = (story, random) =>
-  story.slice(1).map((next, i) => {
-    const hue = random();
-    const offset = () => random.span(-900, 900);
-    return cloud(
-      between(story[i].at, next.at, random.span(0.4, 0.6), [offset(), offset(), offset()]),
-      random.span(1700, 2900),
-      [random.span(0.85, 1.3), random.span(0.7, 1), random.span(0.85, 1.2)],
-      [shiftHue('#ff6a8a', hue), shiftHue('#2a1a78', hue + random.span(-0.15, 0.15))],
-      random() < 0.25 ? 1 : 0,
-    );
-  });
 
 /** Where you begin: the first world stands before the sun, and nothing else is in the way. Out of a few places it takes the freest one */
 function findStart(first, others, toSun) {
@@ -73,7 +59,7 @@ export function createEndless(seed) {
     .normalize()
     .applyAxisAngle(UP, PI + random.span(-0.7, 0.7))
     .normalize();
-  const clouds = inventClouds(story, random);
+  const clouds = inventNebulae(story, { seed, random, names: bodies.map(({ name }) => name) });
   return {
     id: 'endless',
     seed,

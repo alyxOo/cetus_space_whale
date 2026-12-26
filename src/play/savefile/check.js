@@ -1,5 +1,6 @@
 // What may come in from a save file: only what the game knows and what makes sense, and never a word that could get on the screen.
 // An entry is what core/store.js keeps under one key.
+import { NEBULAE } from '../../data/nebulae.js';
 import { COMPANIONS, PHENOMENA, VISITORS } from '../../data/phenomena.js';
 import { SPECIES, SPECIES_IDS } from '../../data/species.js';
 import { texts } from '../../data/texts.js';
@@ -23,7 +24,8 @@ const MOST = { krill: 1e9, seconds: 1e9, exchanges: 1e6, sky: 999999, worlds: 64
 const SKY = '[1-9]\\d{0,5}'; // the number of an endless sky
 const VOYAGE = new RegExp(`^voyage-(?:${Object.keys(VOYAGES).join('|')}|endless-${SKY})$`);
 const ENDLESS_WORLD = new RegExp(`^e(${SKY})-([a-z]{3,20})$`);
-const ENDLESS_SIGHT = new RegExp(`^(?:${[...VISITORS.map((o) => o.kind), ...COMPANIONS.map((o) => o.id)].join('|')})-${SKY}$`);
+const VISITS = [...VISITORS.map((o) => o.kind), ...COMPANIONS.map((o) => o.id), ...Object.keys(NEBULAE)];
+const ENDLESS_SIGHT = new RegExp(`^(?:${VISITS.join('|')})-${SKY}$`);
 const SIGHTS = new Set(Object.values(PHENOMENA).flatMap((list) => list.map((o) => o.id)));
 const WORLDS = new Map(Object.values(VOYAGES).flatMap((v) => v.bodies.map(({ id, name }) => [id, { name, voyage: v.id }])));
 

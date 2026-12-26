@@ -1,7 +1,7 @@
 // Ribbons of light behind the tips of the fins.
 import * as THREE from 'three';
 import { floor, max, min, smoothstep, v3 } from '../../core/math.js';
-import { add, attribute, createMaterial, GLOW } from '../../render/material.js';
+import { add, attribute, createMaterial, LAMP } from '../../render/material.js';
 
 const SAMPLES = 64; // points along a ribbon
 const EVERY = 1 / 36; // seconds from one point to the next
@@ -33,7 +33,7 @@ export function createTrails(count) {
     new THREE.Mesh(
       geometry,
       createMaterial({
-        ...GLOW,
+        ...LAMP,
         side: THREE.DoubleSide,
         vs: `attribute vec4 aAlong,aTone;attribute vec2 aEdge;varying vec2 vK;varying vec4 vC;
           void main(){vec3 p=(modelViewMatrix*vec4(position,1.)).xyz,s=normalize(cross(mat3(modelViewMatrix)*aAlong.xyz+1e-5,normalize(p)));

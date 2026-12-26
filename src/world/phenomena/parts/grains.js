@@ -1,6 +1,6 @@
 // Grains around the eye, for when you are inside something. You see by them that you move.
 import { v3 } from '../../../core/math.js';
-import { GLOW, instanced, quad } from '../../../render/material.js';
+import { LAMP, instanced, quad } from '../../../render/material.js';
 import { shared } from '../../../render/stage.js';
 import { addPart, wrapInto } from './space.js';
 import { SPARK, SPRITE } from './sprites.js';
@@ -30,7 +30,7 @@ export function createGrains(
   const grains = addPart(
     geometry,
     {
-      ...GLOW,
+      ...LAMP,
       uniforms: { ...uniforms, uShift: { value: shift }, uDrift: { value: drift } },
       before(eye) {
         moved.addScaledVector(drift, shared.uT.value - time);

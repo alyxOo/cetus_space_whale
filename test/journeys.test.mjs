@@ -71,8 +71,8 @@ test('there is sound again when you come back from another tab', async () => {
 test('a cloud ends where you leave the voyage', async () => {
   const dive = () => {
     const { flight, world } = game.parts;
-    const [{ position }] = world.clouds;
-    flight.put(position.clone(), position.clone().add({ x: 100, y: 0, z: 0 }));
+    const { position, radius } = world.clouds.find(({ gas }) => gas === 'dark'); // it is thick all the way through
+    flight.put(position.clone(), position.clone().add({ x: radius, y: 0, z: 0 }));
     run(2);
     assert.ok(sound.isMuffled && flight.under, 'everything sounds dull in there');
     game.pause(true);

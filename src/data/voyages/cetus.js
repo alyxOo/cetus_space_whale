@@ -1,11 +1,10 @@
 // The voyage through Cetus, the whale. Its worlds stand where the real stars are, see constellation.js. How they look is invented, their facts are true.
 import { v3 } from '../../core/math.js';
 import { place, STARS } from '../constellation.js';
-import { beside, between, cloud, grownWorld } from '../map.js';
+import { beside, grownWorld } from '../map.js';
+import { CETUS_LANDMARKS } from '../phenomena/cetus.js';
 import { GROWTH, SPREAD } from '../scale.js';
 import { COOL, HAZE, sunAt, SUNSET, WARM } from './outrun.js';
-
-const EPSILON_CETI = place(39.89, -11.87, 3800); // not one of the figure, but a cloud lies on the way to it
 
 /**
  * The stars at the corners of the figure know their place and whether they belong to the story. The others have a place of their own
@@ -288,7 +287,7 @@ const WORLDS = [
   {
     id: 'epsilonCeti',
     name: 'Epsilon Ceti',
-    at: EPSILON_CETI,
+    at: place(39.89, -11.87, 3800),
     radius: 1800,
     kind: 'giant',
     surface: 'storms',
@@ -414,18 +413,6 @@ const WORLDS = [
   },
 ];
 
-const CLOUDS = [
-  cloud(between(STARS.diphda.at, STARS.tauCeti.at, 0.36, [0, 300, -700]), 2700, [1, 0.8, 1.15], ['#ff8a5a', '#4a1470']),
-  cloud(between(STARS.diphda.at, STARS.tauCeti.at, 0.7, [500, -600, 1000]), 2300, [1.1, 0.85, 0.95], ['#56d4ee', '#12246e']),
-  cloud(between(STARS.tauCeti.at, STARS.batenKaitos.at, 0.47, [-700, 200, 0]), 1900, [0.85, 1.15, 0.9], ['#ff62b0', '#1b2a80']),
-  cloud(between(STARS.batenKaitos.at, STARS.mira.at, 0.5, [800, -300, -300]), 2900, [1.2, 0.8, 1], ['#8f7bff', '#141c66']),
-  cloud(between(STARS.mira.at, STARS.kaffaljidhma.at, 0.52, [1100, -400, 500]), 2600, [1.3, 0.75, 1.1], ['#ff4f86', '#1a1a70']),
-  cloud(between(STARS.kaffaljidhma.at, STARS.menkar.at, 0.4, [-900, 300, 1300]), 2000, [1, 0.9, 1], ['#ffa066', '#5a1660']),
-  cloud(between(EPSILON_CETI, STARS.mira.at, 0.45, [0, -600, 0]), 2400, [1.1, 0.8, 1.2], ['#60e0c0', '#1c2c78']),
-  // the Skull Nebula: the outer layers of a dying star, a hollow shell
-  cloud(place(11.76, -11.87, -1600), 2500, [1, 1.12, 0.94], ['#5ce0d8', '#a02860'], 1),
-];
-
 const toSun = v3(-0.843, 0, -0.537).normalize();
 
 /** @type {import('../voyages.js').Voyage} */
@@ -440,7 +427,7 @@ export const CETUS = {
     lookAt: STARS.diphda.at,
   },
   bodies: WORLDS.map(grownWorld),
-  clouds: CLOUDS,
+  clouds: /** @type {any[]} */ (CETUS_LANDMARKS.filter(({ kind }) => kind === 'nebula')),
   homes: {
     dolphin: 'diphda',
     orca: 'batenKaitos',
