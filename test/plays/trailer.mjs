@@ -10,6 +10,7 @@ import fs from 'node:fs';
  */
 const SCENES = [
   { name: 'sun', voyage: 'cetus', me: 'humpback', does: 'straight', before: 1.5, lasts: 2.6 },
+  { name: 'hollow', voyage: 'cetus', me: 'humpback', at: 'greatSun', side: 0, high: -12, far: 0.8, does: 'hum', before: 1, lasts: 2.4 },
   { name: 'arc', voyage: 'cetus', me: 'humpback', at: 'cetusArc', side: 20, high: 12, far: 1.9, does: 'straight', before: 1, lasts: 2.4 },
   { name: 'kelp', voyage: 'cetus', me: 'humpback', at: 'diphda', side: 40, high: 8, above: 60, does: 'dive', before: 9, lasts: 2.6 },
   { name: 'ice', voyage: 'cetus', me: 'humpback', at: 'kaffaljidhma', side: 40, high: 8, above: 60, does: 'ram', before: 2.6, lasts: 2.6 },
@@ -49,6 +50,7 @@ function prepare() {
   /** what the player would do with the keys */
   const drive = {
     straight: () => ({ x: 0, y: 0 }),
+    hum: () => ({ x: 0, y: 0, sing: true }),
     along: () => game.parts.ways.along(game.parts.flight.near, 22 * game.player.spec.view + 8),
     sing: () => ({ ...drive.along(), sing: true }),
   };
@@ -78,8 +80,10 @@ function prepare() {
       if (at) {
         const place = [...world.bodies, ...phenomena.list].find(({ id }) => id === at);
         if (!place) return false;
-        Object.assign(place, { wake: 1, awake: true });
-        const out = world.sun.position.clone().sub(place.position).setY(0).normalize().applyAxisAngle(up(), turn(side));
+        if (place.kind !== 'greatSun') Object.assign(place, { wake: 1, awake: true });
+        const toSun = world.sun.position.clone().sub(place.position);
+        if (!toSun.lengthSq()) toSun.copy(place.position).negate(); // the great sun itself, seen from the middle of the voyage
+        const out = toSun.setY(0).normalize().applyAxisAngle(up(), turn(side));
         out.multiplyScalar(cos(turn(high))).y = sin(turn(high));
         const spot = out
           .clone()
